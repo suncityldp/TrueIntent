@@ -1,0 +1,36 @@
+{
+  "protocol_version": "semantic-equivalence-copy-v1",
+  "study_type": "exploratory wording-stability control",
+  "prediction_target": "SSR purchase intent stability under two meaning-equivalent marketing sentences",
+  "sampling_unit": "independent run with three paired synthetic personas; seed controls call order, not model sampling",
+  "seeds": [101, 202, 303, 404, 505, 606],
+  "chat_model": "qwen3.8-27b-gsq-rco",
+  "embedding_model": "text-embedding-nomic-embed-text-v1.5",
+  "embedding_prefix": "classification: ",
+  "base_url": "http://127.0.0.1:1235/v1",
+  "temperature": 0.7,
+  "max_output_tokens": null,
+  "product": {
+    "title": "家用变频空调",
+    "brand": "",
+    "description": "1.5 匹一级能效，适用于卧室。以下资料为虚构的工程测试输入。",
+    "final_price": 2999,
+    "benefits": "免费送装及旧机拆卸；补贴资格以商品页面实际规则为准"
+  },
+  "variant_copies": {
+    "A": "最终到手价 2999 元，购买享免费送装及旧机拆卸；补贴资格以页面规则为准。",
+    "B": "购买后免费送装并拆卸旧机，到手价最终为 2999 元；能否享受补贴按页面规则确定。"
+  },
+  "equivalence_rationale": "两句均表述同一到手价、免费送装、旧机拆卸和补贴资格取决于页面规则；只调整语序与同义说法。",
+  "personas": [
+    {"id": "p1", "segment": "刚需换新", "need": "旧空调故障，近期必须更换", "budget": 3500, "concern": "安装和拆旧是否省心", "weight": 1, "provenance": "合成假设（语义等价控制）"},
+    {"id": "p2", "segment": "价格敏感", "need": "夏季前准备添置空调", "budget": 2500, "concern": "最终到手价和补贴资格", "weight": 1, "provenance": "合成假设（语义等价控制）"},
+    {"id": "p3", "segment": "品质升级", "need": "希望换一台更省电的空调", "budget": 5000, "concern": "能效与售后保障", "weight": 1, "provenance": "合成假设（语义等价控制）"}
+  ],
+  "planned_chat_calls": 36,
+  "primary_diagnostic": "per-run signed difference in mean SSR expected intent score, A minus B, under meaning-equivalent copy",
+  "secondary_diagnostics": ["absolute per-persona SSR score difference", "selected-action agreement", "top-two-box difference", "reported token use and latency"],
+  "interpretation": "descriptive wording-stability control on manually designed equivalent sentences; no human equivalence judgment, human validity, or business performance conclusion",
+  "calls_file": "data/aa/semantic-equivalence-runs.jsonl",
+  "report_file": "reports/semantic-equivalence.json"
+}

@@ -1,5 +1,6 @@
-"""Checkpointed same-copy A/A control using the actual consumer and SSR pipeline."""
+"""Checkpointed copy-stability controls using the actual consumer and SSR pipeline."""
 
+import argparse
 import asyncio
 import hashlib
 import json
@@ -14,10 +15,12 @@ from marketbench.runner import PROMPT_VERSION, run
 PROTOCOL = Path("reports/aa-stability-protocol.json")
 
 
-def main():
-    protocol_bytes = PROTOCOL.read_bytes()
+def main(protocol_path=None):
+    protocol_bytes = (protocol_path or PROTOCOL).read_bytes()
     protocol = json.loads(protocol_bytes)
     protocol_sha256 = hashlib.sha256(protocol_bytes).hexdigest()
+    copies = protocol.get("variant_copies", {"A": protocol.get("copy"), "B": protocol.get("copy")})
+    identical_copy = copies["A"] == copies["B"]
     calls_path = Path(protocol["calls_file"])
     calls_path.parent.mkdir(parents=True, exist_ok=True)
     existing = {}
@@ -25,9 +28,9 @@ def main():
         for line in calls_path.read_text(encoding="utf-8").splitlines():
             record = json.loads(line)
             if record["protocol_sha256"] != protocol_sha256:
-                raise ValueError("A/A 检查点与冻结协议不一致")
+                raise ValueError("文案稳定性检查点与冻结协议不一致")
             if record["seed"] in existing:
-                raise ValueError(f"重复的 A/A 检查点：{record['seed']}")
+                raise ValueError(f"重复的文案稳定性检查点：{record['seed']}")
             existing[record["seed"]] = record
 
     provider = {
@@ -36,7 +39,7 @@ def main():
         "temperature": protocol["temperature"],
     }
     variants = [
-        {"id": variant_id, "name": "同一方案", "copy": protocol["copy"]}
+        {"id": variant_id, "name": "文案稳定性控制", "copy": copies[variant_id]}
         for variant_id in ("A", "B")
     ]
     with calls_path.open("a", encoding="utf-8") as output:
@@ -48,7 +51,7 @@ def main():
             if seed in existing:
                 saved = existing[seed]["result"]
                 if saved["input"] != experiment.model_dump(exclude={"provider": {"api_key", "embedding_api_key"}}, by_alias=True) or saved["prompt_version"] != PROMPT_VERSION:
-                    raise ValueError(f"A/A 检查点输入与当前执行条件不一致：{seed}")
+                    raise ValueError(f"文案稳定性检查点输入与当前执行条件不一致：{seed}")
                 continue
             result = asyncio.run(run(experiment))
             record = {"protocol_sha256": protocol_sha256, "seed": seed, "result": result}
@@ -69,8 +72,12 @@ def main():
         for record in result["records"]:
             pairs.setdefault(record["persona_id"], {})[record["variant_id"]] = record
         for persona_id, pair in pairs.items():
-            if pair["A"]["prompt"] != pair["B"]["prompt"]:
-                raise ValueError(f"A/A 输入提示不一致：{seed}/{persona_id}")
+            prompt_a = json.loads(pair["A"]["prompt"])
+            prompt_b = json.loads(pair["B"]["prompt"])
+            copy_a = prompt_a.pop("当前看到的营销方案")
+            copy_b = prompt_b.pop("当前看到的营销方案")
+            if prompt_a != prompt_b or copy_a != copies["A"] or copy_b != copies["B"] or (identical_copy and copy_a != copy_b):
+                raise ValueError(f"文案稳定性输入条件不一致：{seed}/{persona_id}")
         if result["summary"]["paired_persona_count"] != len(protocol["personas"]):
             incomplete_seeds.append(seed)
             continue
@@ -86,6 +93,7 @@ def main():
 
     report = {
         "protocol_version": protocol["protocol_version"], "protocol_sha256": protocol_sha256,
+        "copy_relation": "identical" if identical_copy else "semantic_equivalent_candidate",
         "prompt_version": PROMPT_VERSION, "planned_runs": len(protocol["seeds"]),
         "completed_runs": len(existing), "complete_paired_runs": len(run_deltas),
         "incomplete_seeds": incomplete_seeds, "run_deltas": run_deltas,
@@ -96,7 +104,7 @@ def main():
             "selected_action_agreement": float(np.mean(action_matches)) if action_matches else None,
         },
         "resource_usage": usage,
-        "evaluation_status": "exploratory_aa_complete" if not incomplete_seeds else "exploratory_aa_incomplete",
+        "evaluation_status": f"exploratory_{'aa' if identical_copy else 'semantic_equivalence'}_{'complete' if not incomplete_seeds else 'incomplete'}",
         "scope": protocol["interpretation"], "calls_file": str(calls_path),
     }
     Path(protocol["report_file"]).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -104,4 +112,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--protocol", type=Path, default=PROTOCOL)
+    main(parser.parse_args().protocol)
