@@ -46,6 +46,8 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 同一方案再次录入结果时，页面显示最新版，旧计数保留在追加式修订记录中。结果页可按方案查看历史，接口为 `GET /api/experiments/{experiment_id}/outcomes/{variant_id}/history`；每次新保存记录版本 ID 与保存时间。升级前已有的旧结果仍可读取，首次修订时会作为保存时间未知的旧版记录写入历史。
 
+结果页可在录入真实结果前点击“锁定当前预测快照”，或调用 `POST /api/experiments/{experiment_id}/lock`。锁定凭证含 UTC 时间及完整实验快照 SHA-256，重复调用不产生新凭证；已录入结果的实验不能补锁。`GET /api/experiments/{experiment_id}` 返回凭证及当前快照哈希匹配状态。真实结果保存时关联锁定凭证；快照不匹配则拒绝写入。该本地留痕须与外部投放、实验分组和上线时间记录核对，才可评估前瞻性。
+
 ## 公开数据入口
 
 从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。报告保存到 `data/uci-baseline.json`。基线只用会话入口背景字段；标签为 Revenue。同一留出集比较历史频率、Logistic、训练分区内五折 Platt 和 CatBoost。CatBoost 的 Log Loss 略低于 Logistic，但配对区间跨过零；结果见 [UCI CatBoost 对照](reports/UCI-CatBoost-对照.md)。该任务不支持推断家电营销方案的真实 CTR、CVR 或因果增量。

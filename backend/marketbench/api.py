@@ -54,6 +54,7 @@ async def create_experiment(experiment: ExperimentInput):
         raise HTTPException(status_code=502, detail=f"模型调用或 SSR 计算失败：{exc}") from exc
     storage.save(result)
     result["outcomes"] = []
+    result["prediction_lock"] = None
     return result
 
 
@@ -68,7 +69,18 @@ def experiment(experiment_id: str):
     if result is None:
         raise HTTPException(status_code=404, detail="实验不存在")
     result["outcomes"] = storage.get_outcomes(experiment_id)
+    result["prediction_lock"] = storage.get_prediction_lock(experiment_id)
     return result
+
+
+@app.post("/api/experiments/{experiment_id}/lock")
+def lock_prediction(experiment_id: str):
+    if storage.get(experiment_id) is None:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    try:
+        return storage.lock_prediction(experiment_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/experiments/{experiment_id}/outcomes")
@@ -78,9 +90,15 @@ def record_outcome(experiment_id: str, outcome: Outcome):
         raise HTTPException(status_code=404, detail="实验不存在")
     if outcome.variant_id not in {variant["id"] for variant in result["input"]["variants"]}:
         raise HTTPException(status_code=422, detail="方案不属于该实验")
+    prediction_lock = storage.get_prediction_lock(experiment_id)
+    if prediction_lock and not prediction_lock["matches_current_snapshot"]:
+        raise HTTPException(status_code=409, detail="实验快照与预测锁定凭证不一致")
     stored = outcome.model_dump(mode="json")
     stored["material_snapshot_id"] = experiment_id
     stored["prediction_time"] = result["created_at"]
+    if prediction_lock:
+        stored["prediction_lock_sha256"] = prediction_lock["snapshot_sha256"]
+        stored["prediction_locked_at"] = prediction_lock["locked_at"]
     stored["verification_status"] = "user_provided"
     return storage.save_outcome(experiment_id, stored)
 
@@ -107,6 +125,7 @@ def replay(experiment_id: str):
     result["summary"] = summarize(result["records"], ExperimentInput.model_validate(result["input"]))
     result["replayed_from"] = experiment_id
     result["outcomes"] = storage.get_outcomes(experiment_id)
+    result["prediction_lock"] = storage.get_prediction_lock(experiment_id)
     return result
 
 

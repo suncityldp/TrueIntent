@@ -98,8 +98,15 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     storage.save(result)
     client = TestClient(app)
     assert client.get(f"/api/experiments/{result['id']}").status_code == 200
+    lock_path = f"/api/experiments/{result['id']}/lock"
+    lock = client.post(lock_path).json()
+    assert len(lock["snapshot_sha256"]) == 64
+    assert lock["matches_current_snapshot"] is True
+    assert client.post(lock_path).json() == lock
+    assert client.get(f"/api/experiments/{result['id']}").json()["prediction_lock"] == lock
     replayed = client.post(f"/api/experiments/{result['id']}/replay").json()
     assert replayed["summary"] == result["summary"]
+    assert replayed["prediction_lock"] == lock
     outcome = {
         "variant_id": "A", "data_source": "测试后台", "measurement_start": "2026-11-01",
         "measurement_end": "2026-11-07", "attribution_window": "7 天", "exposure_count": 100,
@@ -110,6 +117,7 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert first.json()["outcome_version_id"]
     loaded = client.get(f"/api/experiments/{result['id']}").json()
     assert loaded["outcomes"][0]["material_snapshot_id"] == result["id"]
+    assert loaded["outcomes"][0]["prediction_lock_sha256"] == lock["snapshot_sha256"]
     assert loaded["outcomes"][0]["paid_users"] == 2
     correction = client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "paid_users": 3})
     assert correction.status_code == 200
@@ -119,6 +127,41 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert client.get(f"/api/experiments/{result['id']}").json()["outcomes"][0]["paid_users"] == 3
     assert client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "paid_users": 21}).status_code == 422
     assert len(client.get(f"/api/experiments/{result['id']}/outcomes/A/history").json()) == 2
+    assert client.post(lock_path).json() == lock
+
+
+def test_prediction_cannot_be_locked_after_outcome(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "late-lock.sqlite3")
+    result = asyncio.run(run(experiment(), FakeClient()))
+    storage.save(result)
+    client = TestClient(app)
+    outcome = {
+        "variant_id": "A", "data_source": "测试后台", "measurement_start": "2026-11-01",
+        "measurement_end": "2026-11-07", "attribution_window": "7 天", "exposure_count": 100,
+        "click_count": 10, "unique_visitors": 20, "paid_users": 2,
+    }
+    assert client.post(f"/api/experiments/{result['id']}/outcomes", json=outcome).status_code == 200
+    assert client.post(f"/api/experiments/{result['id']}/lock").status_code == 422
+    assert client.get(f"/api/experiments/{result['id']}").json()["prediction_lock"] is None
+
+
+def test_prediction_lock_detects_changed_snapshot(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "lock-integrity.sqlite3")
+    result = asyncio.run(run(experiment(), FakeClient()))
+    storage.save(result)
+    client = TestClient(app)
+    path = f"/api/experiments/{result['id']}"
+    receipt = client.post(f"{path}/lock").json()
+    changed = {**result, "summary": {**result["summary"], "status": "altered"}}
+    with storage.connect() as db:
+        db.execute("UPDATE experiments SET payload = ? WHERE id = ?", (json.dumps(changed, ensure_ascii=False), result["id"]))
+    assert client.get(path).json()["prediction_lock"] == {**receipt, "matches_current_snapshot": False}
+    outcome = {
+        "variant_id": "A", "data_source": "测试后台", "measurement_start": "2026-11-01",
+        "measurement_end": "2026-11-07", "attribution_window": "7 天", "exposure_count": 100,
+        "click_count": 10, "unique_visitors": 20, "paid_users": 2,
+    }
+    assert client.post(f"{path}/outcomes", json=outcome).status_code == 409
 
 
 def test_legacy_outcome_is_preserved_when_corrected(tmp_path, monkeypatch):

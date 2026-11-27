@@ -8,11 +8,12 @@ type Persona = { id: string; segment: string; need: string; budget: number; conc
 type AudienceCalibration = { source: string; population_scope: string; margins: Record<string, Record<string, number>>; algorithm_version: string; iterations: number; max_abs_margin_error: number; effective_sample_size: number; verification_status: string }
 type CalibrationResult = { personas: Persona[]; metadata: AudienceCalibration; achieved_margins: Record<string, Record<string, number>> }
 type Outcome = { variant_id: string; data_source: string; measurement_start: string; measurement_end: string; attribution_window: string; exposure_count: number; click_count: number; unique_visitors: number; paid_users: number; assigned_users: number | null; assignment_unit: string | null; verification_status?: string }
+type PredictionLock = { locked_at: string; snapshot_sha256: string; matches_current_snapshot: boolean }
 type Result = {
   id: string; created_at: string; summary: { status: string; paired_persona_count: number; total_persona_count: number; pairing_diagnostics?: { total_weight: number; paired_weight_fraction: number; by_segment: { segment: string; total_count: number; paired_count: number; total_weight: number; paired_weight: number; paired_weight_fraction: number }[] }; variants: { id: string; name: string; intent_distribution: number[] | null; expected_intent_score: number | null; top_two_box_probability: number | null; barriers: [string, number][]; valid_count: number }[] };
   records: { persona_id: string; variant_id: string; status: string; response?: { natural_response: string; selected_action: string; purchase_barriers: string[]; recognized_benefits: string[] }; ssr?: { expected_intent_score: number }; error?: string }[];
   resource_usage?: { chat_calls_attempted: number; chat_calls_succeeded: number; chat_usage_reported_calls: number; chat_prompt_tokens_reported: number; chat_completion_tokens_reported: number; chat_latency_seconds: number; embedding_calls: number; embedding_input_count: number; embedding_latency_seconds: number };
-  input: { product: { title: string }; variants: Variant[] }; replayed_from?: string; outcomes: Outcome[]
+  input: { product: { title: string }; variants: Variant[] }; replayed_from?: string; outcomes: Outcome[]; prediction_lock?: PredictionLock | null
 }
 type Past = { id: string; created_at: string; product: string }
 type BaselineScores = { log_loss: number; brier_score: number; roc_auc: number; ece_10_bins?: number }
@@ -161,6 +162,15 @@ export default function App() {
     } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
+  async function lockPrediction() {
+    if (!result) return
+    setBusy(true); setError('')
+    try {
+      const locked = await api<PredictionLock>(`/api/experiments/${result.id}/lock`, { method: 'POST' })
+      setResult({ ...result, prediction_lock: locked })
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
   async function inspectBusiness(file: File) {
     setBusinessFile(file); setInspection(null); setBusy(true); setError('')
     try { const form = new FormData(); form.append('file', file); setInspection(await api<BusinessInspection>('/api/business-data/inspect', { method: 'POST', body: form })) }
@@ -239,6 +249,7 @@ export default function App() {
         {result && <section className="results" id="results"><div className="results-heading"><div><span className="eyebrow">EXPERIMENT RESULT</span><h2>实验结果</h2><p>{result.input.product.title} · {new Date(result.created_at).toLocaleString('zh-CN')} · 完整配对 {result.summary.paired_persona_count}/{result.summary.total_persona_count} 人</p></div><button className="subtle-button" onClick={() => load(result.id, true)} disabled={busy}>重放 SSR 计算</button></div>
           {result.replayed_from && <div className="notice">已从保存的向量与原始反应重算 SSR 和汇总。</div>}
           <div className="notice">以下为探索性购买意向，不是点击率、支付转化率或增量成交预测。仅使用各方案均成功的消费者汇总。</div>
+          {result.prediction_lock ? <p className="muted">预测快照已锁定：{new Date(result.prediction_lock.locked_at).toLocaleString('zh-CN')} · SHA-256 {result.prediction_lock.snapshot_sha256} · 当前快照{result.prediction_lock.matches_current_snapshot ? '匹配' : '不匹配'}。前瞻性仍须与外部投放时间及分组记录核对。</p> : <p className="muted"><button className="subtle-button" onClick={lockPrediction} disabled={busy || result.outcomes.length > 0}>锁定当前预测快照</button> 本地锁定记录可用于上线前留痕；已录入结果的实验不能补锁。</p>}
           {result.resource_usage && <p className="muted">模型用量：聊天 {result.resource_usage.chat_calls_succeeded}/{result.resource_usage.chat_calls_attempted} 次成功，累计耗时 {fmt(result.resource_usage.chat_latency_seconds, 1)} 秒；Embedding {result.resource_usage.embedding_calls} 次、{result.resource_usage.embedding_input_count} 条输入、耗时 {fmt(result.resource_usage.embedding_latency_seconds, 1)} 秒。{result.resource_usage.chat_usage_reported_calls > 0 && `聊天 Token（${result.resource_usage.chat_usage_reported_calls} 次报告）：输入 ${result.resource_usage.chat_prompt_tokens_reported.toLocaleString()}、输出 ${result.resource_usage.chat_completion_tokens_reported.toLocaleString()}。`}</p>}
           {result.summary.paired_persona_count < result.summary.total_persona_count && result.summary.pairing_diagnostics && <div className="notice"><strong>配对覆盖检查</strong><p>完整配对权重占输入权重的 {fmt(result.summary.pairing_diagnostics.paired_weight_fraction * 100, 1)}%；缺失可能改变人群构成。</p><div className="table-wrap"><table><thead><tr><th>人群</th><th>完整配对人数</th><th>保留权重</th></tr></thead><tbody>{result.summary.pairing_diagnostics.by_segment.map(row => <tr key={row.segment}><td>{row.segment}</td><td>{row.paired_count}/{row.total_count}</td><td>{fmt(row.paired_weight_fraction * 100, 1)}%</td></tr>)}</tbody></table></div></div>}
           <div className="result-grid">{result.summary.variants.map(v => <div className="result-card" key={v.id}><div className="variant-head"><span>方案 {v.id}</span><span>{v.valid_count} 条有效反应</span></div><h3>{v.name}</h3><div className="big-number">{fmt(v.expected_intent_score)} <small>/ 5</small></div><div className="metric-label">加权平均购买意向</div><div className="bars">{v.intent_distribution?.map((value, i) => <div className="bar-row" key={i}><span>{i + 1} 级</span><div><i style={{ width: `${value * 100}%` }} /></div><b>{Math.round(value * 100)}%</b></div>) || '缺少完整配对样本'}</div><p className="top-two">4–5 级占比 {v.top_two_box_probability == null ? '—' : `${Math.round(v.top_two_box_probability * 100)}%`}</p><div className="barriers"><strong>常见购买障碍</strong><p>{v.barriers.length ? v.barriers.map(([text, count]) => `${text}（${count}）`).join(' · ') : '未记录'}</p></div></div>)}</div>

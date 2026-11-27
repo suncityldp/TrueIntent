@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import sqlite3
@@ -15,6 +16,7 @@ def connect():
     connection.execute("CREATE TABLE IF NOT EXISTS experiments (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS outcomes (experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (experiment_id, variant_id), FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
     connection.execute("CREATE TABLE IF NOT EXISTS outcome_versions (sequence INTEGER PRIMARY KEY AUTOINCREMENT, experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, saved_at TEXT, payload TEXT NOT NULL, FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
+    connection.execute("CREATE TABLE IF NOT EXISTS prediction_locks (experiment_id TEXT PRIMARY KEY, locked_at TEXT NOT NULL, snapshot_sha256 TEXT NOT NULL, FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
     connection.execute("CREATE TABLE IF NOT EXISTS business_imports (sha256 TEXT PRIMARY KEY, imported_at TEXT NOT NULL, filename TEXT NOT NULL, row_count INTEGER NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS business_rows (import_sha256 TEXT NOT NULL, row_number INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (import_sha256, row_number), FOREIGN KEY (import_sha256) REFERENCES business_imports(sha256))")
     connection.execute("CREATE TABLE IF NOT EXISTS business_raw_files (sha256 TEXT PRIMARY KEY, content BLOB NOT NULL, FOREIGN KEY (sha256) REFERENCES business_imports(sha256))")
@@ -38,6 +40,38 @@ def list_experiments() -> list[dict]:
         rows = db.execute("SELECT payload FROM experiments ORDER BY created_at DESC LIMIT 50").fetchall()
     items = [json.loads(payload) for (payload,) in rows]
     return [{"id": item["id"], "created_at": item["created_at"], "product": item["input"]["product"]["title"], "summary": item["summary"]} for item in items]
+
+
+def _snapshot_sha256(payload: str) -> str:
+    canonical = json.dumps(json.loads(payload), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def get_prediction_lock(experiment_id: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT locked_at, snapshot_sha256 FROM prediction_locks WHERE experiment_id = ?", (experiment_id,)).fetchone()
+        if row is None:
+            return None
+        experiment = db.execute("SELECT payload FROM experiments WHERE id = ?", (experiment_id,)).fetchone()
+    return {"locked_at": row[0], "snapshot_sha256": row[1], "matches_current_snapshot": bool(experiment and _snapshot_sha256(experiment[0]) == row[1])}
+
+
+def lock_prediction(experiment_id: str) -> dict:
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        existing = db.execute("SELECT locked_at, snapshot_sha256 FROM prediction_locks WHERE experiment_id = ?", (experiment_id,)).fetchone()
+        if existing:
+            experiment = db.execute("SELECT payload FROM experiments WHERE id = ?", (experiment_id,)).fetchone()
+            return {"locked_at": existing[0], "snapshot_sha256": existing[1], "matches_current_snapshot": bool(experiment and _snapshot_sha256(experiment[0]) == existing[1])}
+        if db.execute("SELECT 1 FROM outcomes WHERE experiment_id = ? LIMIT 1", (experiment_id,)).fetchone():
+            raise ValueError("已录入真实结果的实验不能补做预测锁定")
+        experiment = db.execute("SELECT payload FROM experiments WHERE id = ?", (experiment_id,)).fetchone()
+        if experiment is None:
+            raise ValueError("实验不存在")
+        locked_at = datetime.now(timezone.utc).isoformat()
+        digest = _snapshot_sha256(experiment[0])
+        db.execute("INSERT INTO prediction_locks VALUES (?, ?, ?)", (experiment_id, locked_at, digest))
+    return {"locked_at": locked_at, "snapshot_sha256": digest, "matches_current_snapshot": True}
 
 
 def save_outcome(experiment_id: str, outcome: dict):
