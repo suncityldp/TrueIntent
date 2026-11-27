@@ -73,7 +73,8 @@ def format_prompt(pid, target, profile_ids, earlier, catalog, with_profile):
 
 
 def evaluate():
-    protocol = json.loads(PROTOCOL.read_text(encoding="utf-8"))
+    protocol_bytes = PROTOCOL.read_bytes()
+    protocol = json.loads(protocol_bytes)
     hashes, earlier, later, catalog, test_ids = load_data()
     if hashes != protocol["source_file_sha256"] or not set(protocol["participant_ids"]) <= set(test_ids):
         raise ValueError("源文件或留出参与者与冻结协议不一致")
@@ -81,15 +82,21 @@ def evaluate():
     profile_ids = protocol["profile_question_ids"]
     if set(targets) & set(profile_ids):
         raise ValueError("画像题和待预测题不能重叠")
+    expected_keys = {(pid, target, condition) for pid in protocol["participant_ids"] for target in targets for condition in protocol["conditions"]}
+    if len(expected_keys) != protocol["planned_calls"]:
+        raise ValueError("冻结协议的调用键不唯一或调用预算不一致")
     existing = {}
     if CALLS.exists():
         for line in CALLS.read_text(encoding="utf-8").splitlines():
             record = json.loads(line)
-            if record["protocol_version"] == protocol["protocol_version"]:
-                key = (record["pid"], record["question_id"], record["condition"])
-                if key in existing:
-                    raise ValueError(f"重复的 Twin 断点记录：{key}")
-                existing[key] = record
+            if record["protocol_version"] != protocol["protocol_version"]:
+                raise ValueError("Twin 断点记录与冻结协议版本不一致")
+            key = (record["pid"], record["question_id"], record["condition"])
+            if key not in expected_keys:
+                raise ValueError(f"Twin 断点记录不属于冻结任务：{key}")
+            if key in existing:
+                raise ValueError(f"重复的 Twin 断点记录：{key}")
+            existing[key] = record
     with httpx.Client(timeout=300) as client, CALLS.open("a", encoding="utf-8") as output:
         for pid in protocol["participant_ids"]:
             for target in targets:
@@ -149,7 +156,8 @@ def evaluate():
         resources[condition] = {"calls": len(records), "prompt_tokens": sum(record["usage"]["prompt_tokens"] for record in records),
                                 "completion_tokens": sum(record["usage"]["completion_tokens"] for record in records),
                                 "latency_seconds": sum(record["latency_seconds"] for record in records)}
-    report = {"protocol_version": protocol["protocol_version"], "source_file_sha256": hashes,
+    report = {"protocol_version": protocol["protocol_version"], "protocol_sha256": hashlib.sha256(protocol_bytes).hexdigest(),
+              "calls_file_sha256": hashlib.sha256(CALLS.read_bytes()).hexdigest(), "source_file_sha256": hashes,
               "participants": len(profile), "target_questions": len(targets), "test_answer_cells": len(profile) * len(targets),
               "observed_yes_count": observed_yes, "observed_yes_rate": observed_yes / (len(profile) * len(targets)),
               "predicted_yes_count": predicted_yes,
