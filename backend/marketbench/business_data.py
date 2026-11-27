@@ -82,7 +82,7 @@ def parse(data: bytes) -> dict:
             problems.append({"line": line, "error": "案例、方案、商品、人群、渠道、素材版本及统计窗口重复"})
             continue
         seen.add(key)
-        rows.append(row.model_dump(mode="json"))
+        rows.append(row.model_dump(mode="json") | {"verification_status": "user_provided"})
     if not rows and not problems:
         raise ValueError("CSV 没有数据行")
     return {"sha256": checksum, "source_rows": len(rows) + len(problems), "valid_rows": len(rows), "problems": problems, "rows": rows}

@@ -5,7 +5,7 @@ import httpx
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from . import storage
@@ -129,13 +129,14 @@ async def inspect_business_data(file: UploadFile = File(...)):
 
 @app.post("/api/business-data/imports")
 async def import_business_data(file: UploadFile = File(...)):
+    data = await file.read()
     try:
-        result = parse_business_data(await file.read())
+        result = parse_business_data(data)
     except (ValueError, UnicodeDecodeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if result["problems"]:
         raise HTTPException(status_code=422, detail={"invalid_rows": len(result["problems"]), "problems": result["problems"][:20]})
-    return storage.save_business_import(result["sha256"], file.filename or "unnamed.csv", result["rows"])
+    return storage.save_business_import(result["sha256"], file.filename or "unnamed.csv", result["rows"], data)
 
 
 @app.get("/api/business-data/imports")
@@ -149,6 +150,14 @@ def business_rows(checksum: str):
     if rows is None:
         raise HTTPException(status_code=404, detail="导入批次不存在")
     return rows
+
+
+@app.get("/api/business-data/imports/{checksum}/raw")
+def business_raw(checksum: str):
+    raw = storage.get_business_raw(checksum)
+    if raw is None:
+        raise HTTPException(status_code=404, detail="原始文件不存在")
+    return Response(raw, media_type="text/csv; charset=utf-8")
 
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"

@@ -14,6 +14,7 @@ def connect():
     connection.execute("CREATE TABLE IF NOT EXISTS outcomes (experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (experiment_id, variant_id), FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
     connection.execute("CREATE TABLE IF NOT EXISTS business_imports (sha256 TEXT PRIMARY KEY, imported_at TEXT NOT NULL, filename TEXT NOT NULL, row_count INTEGER NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS business_rows (import_sha256 TEXT NOT NULL, row_number INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (import_sha256, row_number), FOREIGN KEY (import_sha256) REFERENCES business_imports(sha256))")
+    connection.execute("CREATE TABLE IF NOT EXISTS business_raw_files (sha256 TEXT PRIMARY KEY, content BLOB NOT NULL, FOREIGN KEY (sha256) REFERENCES business_imports(sha256))")
     return connection
 
 
@@ -46,7 +47,7 @@ def get_outcomes(experiment_id: str) -> list[dict]:
     return [json.loads(row[0]) for row in rows]
 
 
-def save_business_import(checksum: str, filename: str, rows: list[dict]) -> dict:
+def save_business_import(checksum: str, filename: str, rows: list[dict], raw: bytes) -> dict:
     from datetime import datetime, timezone
 
     with connect() as db:
@@ -56,6 +57,7 @@ def save_business_import(checksum: str, filename: str, rows: list[dict]) -> dict
         imported_at = datetime.now(timezone.utc).isoformat()
         db.execute("INSERT INTO business_imports VALUES (?, ?, ?, ?)", (checksum, imported_at, filename, len(rows)))
         db.executemany("INSERT INTO business_rows VALUES (?, ?, ?)", ((checksum, number, json.dumps(row, ensure_ascii=False)) for number, row in enumerate(rows, start=1)))
+        db.execute("INSERT INTO business_raw_files VALUES (?, ?)", (checksum, raw))
     return {"sha256": checksum, "imported_at": imported_at, "filename": filename, "row_count": len(rows), "already_imported": False}
 
 
@@ -70,3 +72,9 @@ def get_business_rows(checksum: str) -> list[dict] | None:
         exists = db.execute("SELECT 1 FROM business_imports WHERE sha256 = ?", (checksum,)).fetchone()
         rows = db.execute("SELECT payload FROM business_rows WHERE import_sha256 = ? ORDER BY row_number", (checksum,)).fetchall() if exists else None
     return [json.loads(row[0]) for row in rows] if rows is not None else None
+
+
+def get_business_raw(checksum: str) -> bytes | None:
+    with connect() as db:
+        row = db.execute("SELECT content FROM business_raw_files WHERE sha256 = ?", (checksum,)).fetchone()
+    return row[0] if row else None

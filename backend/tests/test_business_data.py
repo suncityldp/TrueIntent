@@ -35,6 +35,8 @@ def test_business_import_inspect_save_and_read(tmp_path, monkeypatch):
     stored = client.get(f"/api/business-data/imports/{imported['sha256']}/rows").json()
     assert [row["variant_id"] for row in stored] == ["A", "B"]
     assert stored[0]["marketing_copy"] == "价格表达"
+    assert stored[0]["verification_status"] == "user_provided"
+    assert client.get(f"/api/business-data/imports/{imported['sha256']}/raw").content == data
     assert client.get("/api/business-data/imports/not-found/rows").status_code == 404
 
 
