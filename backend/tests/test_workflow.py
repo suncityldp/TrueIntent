@@ -103,6 +103,8 @@ def test_uci_baseline_real_file():
     assert result["rows"] == 12330
     assert "PageValues" in result["excluded_columns"]
     assert result["logistic_regression"]["log_loss"] < result["historical_frequency"]["log_loss"]
+    assert result["logistic_platt_cv5"]["log_loss"] > 0
+    assert "training partition only" in result["calibration"]
 
 
 def test_openai_compatible_requests_and_result():

@@ -3,6 +3,7 @@ from io import BytesIO
 
 import numpy as np
 import pandas as pd
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -35,10 +36,15 @@ def evaluate(data: bytes) -> dict:
     model = Pipeline([("features", transform), ("classifier", LogisticRegression(max_iter=1000))])
     model.fit(x_train, y_train)
     prediction = model.predict_proba(x_test)[:, 1]
+    calibrated = CalibratedClassifierCV(estimator=model, method="sigmoid", cv=5)
+    calibrated.fit(x_train, y_train)
+    calibrated_prediction = calibrated.predict_proba(x_test)[:, 1]
     historical = np.full(len(y_test), y_train.mean())
 
     def metrics(probabilities):
-        return {"log_loss": float(log_loss(y_test, probabilities)), "brier_score": float(brier_score_loss(y_test, probabilities)), "roc_auc": float(roc_auc_score(y_test, probabilities))}
+        bins = np.minimum((probabilities * 10).astype(int), 9)
+        ece = sum(np.mean(bins == index) * abs(np.mean(y_test[bins == index]) - np.mean(probabilities[bins == index])) for index in range(10) if np.any(bins == index))
+        return {"log_loss": float(log_loss(y_test, probabilities)), "brier_score": float(brier_score_loss(y_test, probabilities)), "roc_auc": float(roc_auc_score(y_test, probabilities)), "ece_10_bins": float(ece)}
 
     return {
         "dataset": "UCI Online Shoppers Purchasing Intention",
@@ -53,6 +59,8 @@ def evaluate(data: bytes) -> dict:
         "split": "stratified random, 25% test, seed 42",
         "historical_frequency": metrics(historical),
         "logistic_regression": metrics(prediction),
+        "logistic_platt_cv5": metrics(calibrated_prediction),
+        "calibration": "Platt sigmoid; 5-fold cross-fitting inside the training partition only; same frozen test partition",
         "evaluation_status": "exploratory",
         "scope": "公开购物会话购买预测；未验证中国家电营销素材或事前转化预测",
     }

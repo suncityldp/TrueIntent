@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import storage
 from .benchmarks import REGISTRY
+from .business_data import parse as parse_business_data
 from .models import ExperimentInput, Outcome
 from .runner import run, summarize
 from .ssr import score
@@ -115,6 +116,39 @@ def benchmark_report(benchmark_id: str):
         raise HTTPException(status_code=404, detail="Benchmark 不存在")
     path = storage.DB_PATH.parent / entry["report_filename"]
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"evaluation_status": "not_run"}
+
+
+@app.post("/api/business-data/inspect")
+async def inspect_business_data(file: UploadFile = File(...)):
+    try:
+        result = parse_business_data(await file.read())
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {key: value for key, value in result.items() if key != "rows"}
+
+
+@app.post("/api/business-data/imports")
+async def import_business_data(file: UploadFile = File(...)):
+    try:
+        result = parse_business_data(await file.read())
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if result["problems"]:
+        raise HTTPException(status_code=422, detail={"invalid_rows": len(result["problems"]), "problems": result["problems"][:20]})
+    return storage.save_business_import(result["sha256"], file.filename or "unnamed.csv", result["rows"])
+
+
+@app.get("/api/business-data/imports")
+def business_imports():
+    return storage.list_business_imports()
+
+
+@app.get("/api/business-data/imports/{checksum}/rows")
+def business_rows(checksum: str):
+    rows = storage.get_business_rows(checksum)
+    if rows is None:
+        raise HTTPException(status_code=404, detail="导入批次不存在")
+    return rows
 
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"

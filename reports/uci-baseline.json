@@ -31,13 +31,22 @@
   "historical_frequency": {
     "log_loss": 0.430808815987768,
     "brier_score": 0.13078132849776142,
-    "roc_auc": 0.5
+    "roc_auc": 0.5,
+    "ece_10_bins": 3.346370263379583e-05
   },
   "logistic_regression": {
     "log_loss": 0.39912651619879647,
     "brier_score": 0.1221874760582677,
-    "roc_auc": 0.6990041526488623
+    "roc_auc": 0.6990041526488623,
+    "ece_10_bins": 0.008901422947476022
   },
+  "logistic_platt_cv5": {
+    "log_loss": 0.3991963680812037,
+    "brier_score": 0.12222285917372741,
+    "roc_auc": 0.6998206847285171,
+    "ece_10_bins": 0.009762323730088618
+  },
+  "calibration": "Platt sigmoid; 5-fold cross-fitting inside the training partition only; same frozen test partition",
   "evaluation_status": "exploratory",
   "scope": "公开购物会话购买预测；未验证中国家电营销素材或事前转化预测"
 }

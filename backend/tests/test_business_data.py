@@ -1,0 +1,60 @@
+import csv
+from io import StringIO
+
+from fastapi.testclient import TestClient
+
+from marketbench import storage
+from marketbench.api import app
+from marketbench.business_data import parse
+
+
+def sample_csv(paid=2):
+    rows = [
+        {"campaign_id": "case-1", "variant_id": variant, "sku_id": "ac-1", "product_title": "空调", "product_description": "1.5 匹", "marketing_copy": copy, "final_price": "2999", "promotion_rules": "符合资格者享补贴", "service_benefits": "免费送装", "channel": "站内", "traffic_source": "搜索", "material_version": "v1", "available_at": "2026-11-01", "measurement_start": "2026-11-02", "measurement_end": "2026-11-08", "attribution_window": "7 天", "exposure_count": "100", "click_count": "10", "unique_visitors": "20", "paid_users": str(paid), "data_source": "测试导出"}
+        for variant, copy in [("A", "价格表达"), ("B", "服务表达")]
+    ]
+    output = StringIO()
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    return output.getvalue().encode()
+
+
+def test_business_import_inspect_save_and_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "business.sqlite3")
+    client = TestClient(app)
+    data = sample_csv()
+    inspected = client.post("/api/business-data/inspect", files={"file": ("case.csv", data, "text/csv")}).json()
+    assert inspected["valid_rows"] == 2
+    assert inspected["problems"] == []
+    imported = client.post("/api/business-data/imports", files={"file": ("case.csv", data, "text/csv")}).json()
+    assert imported["row_count"] == 2
+    assert not imported["already_imported"]
+    assert client.post("/api/business-data/imports", files={"file": ("case.csv", data, "text/csv")}).json()["already_imported"]
+    assert len(client.get("/api/business-data/imports").json()) == 1
+    stored = client.get(f"/api/business-data/imports/{imported['sha256']}/rows").json()
+    assert [row["variant_id"] for row in stored] == ["A", "B"]
+    assert stored[0]["marketing_copy"] == "价格表达"
+    assert client.get("/api/business-data/imports/not-found/rows").status_code == 404
+
+
+def test_invalid_business_rows_are_not_partially_imported(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "business.sqlite3")
+    client = TestClient(app)
+    invalid = sample_csv(paid=21)
+    parsed = parse(invalid)
+    assert parsed["valid_rows"] == 0
+    assert len(parsed["problems"]) == 2
+    response = client.post("/api/business-data/imports", files={"file": ("bad.csv", invalid, "text/csv")})
+    assert response.status_code == 422
+    assert client.get("/api/business-data/imports").json() == []
+
+
+def test_business_import_rejects_late_material_and_duplicate_window():
+    original = sample_csv().decode()
+    assert len(parse(original.replace("2026-11-01", "2026-11-03").encode())["problems"]) == 2
+    lines = original.splitlines()
+    duplicate = "\n".join([lines[0], lines[1], lines[1]]) + "\n"
+    parsed = parse(duplicate.encode())
+    assert parsed["valid_rows"] == 1
+    assert parsed["problems"][0]["line"] == 3
