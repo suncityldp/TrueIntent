@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 type Version = {
   outcome_version_id?: string
@@ -13,7 +13,7 @@ type Version = {
   assignment_unit?: string | null
 }
 
-export default function OutcomeHistory({ experimentId, variantId }: { experimentId: string; variantId: string }) {
+export default function OutcomeHistory({ experimentId, variantId, latestVersionId }: { experimentId: string; variantId: string; latestVersionId?: string }) {
   const [versions, setVersions] = useState<Version[] | null>(null)
   const [error, setError] = useState('')
 
@@ -25,6 +25,8 @@ export default function OutcomeHistory({ experimentId, variantId }: { experiment
       setError('')
     } catch (cause) { setError(String(cause)) }
   }
+
+  useEffect(() => { if (versions !== null) void reload() }, [latestVersionId])
 
   return <div>
     <button className="subtle-button" onClick={() => void reload()}>查看方案 {variantId} 的结果修订记录</button>
