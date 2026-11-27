@@ -90,7 +90,7 @@ def evaluate():
                 if key in existing:
                     raise ValueError(f"重复的 Twin 断点记录：{key}")
                 existing[key] = record
-    with httpx.Client(timeout=120) as client, CALLS.open("a", encoding="utf-8") as output:
+    with httpx.Client(timeout=300) as client, CALLS.open("a", encoding="utf-8") as output:
         for pid in protocol["participant_ids"]:
             for target in targets:
                 condition_order = protocol["conditions"] if int(hashlib.sha256(f"{pid}:{target}".encode()).hexdigest(), 16) % 2 == 0 else list(reversed(protocol["conditions"]))
