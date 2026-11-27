@@ -63,6 +63,12 @@ $env:PYTHONPATH = 'backend'
 
 检查页同时给出案例、商品、素材版本、多方案可配对组、随机分配字段覆盖和逐行计数摘要。导入后可用 `/api/business-data/imports/{sha256}/quality` 重取同一质量摘要。计数合计未按重叠统计窗口去重，不能当作总体 CTR 或 CVR。
 
+## 商品图片解析
+
+“商品图片解析”接受 PNG、JPEG 和 WebP 主图、海报或页面截图，使用支持图片输入的 OpenAI-compatible 聊天模型提取商品名、规格、价格、优惠、服务及视觉层级。每一项附带模型给出的图片文字或区域描述，并标明可见文字或视觉推断；输出状态为“模型生成，待人工核验”。接口不自行计算优惠，也不把图片上的优惠声称当作已核验到手价。
+
+解析结果保存原图 SHA-256、原始图片字节、模型原始响应、模型 ID 和提示版本。`POST /api/materials/images` 使用 multipart 字段 `file`、`base_url`、`model`、可选 `api_key`；`GET /api/materials/images` 列出最近 50 次解析，`GET /api/materials/images/{id}` 查询结果，`GET /api/materials/images/{id}/raw` 下载原图。上传密钥只用于当次调用，不写入记录。合成海报的真实模型与页面检查见[图片解析验证](reports/商品图片解析验证.md)。
+
 ## 验证
 
 ```powershell

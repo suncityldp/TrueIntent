@@ -17,6 +17,8 @@ type IntentBaseline = { evaluation_status: string; rows?: number; clicked_count?
 type PersonaBaseline = { evaluation_status: string; participants?: number; eligible_choice_columns?: number; test_answer_cells?: number; split?: { test_participants: number }; baselines?: Record<string, { participant_macro_accuracy: number; question_macro_accuracy: number; answer_micro_accuracy: number }>; own_answer_minus_mode_95pct_participant_bootstrap_interval?: number[]; scope?: string }
 type BusinessInspection = { sha256: string; source_rows: number; valid_rows: number; problems: { line: number; error: string }[]; quality: { campaign_count: number; sku_count: number; material_version_count: number; groups_with_multiple_variants: number; groups_with_one_variant: number; assigned_rows: number; row_count_totals: { exposure_count: number; click_count: number; unique_visitors: number; paid_users: number }; aggregation_note: string } }
 type BusinessImport = { sha256: string; imported_at: string; filename: string; row_count: number; already_imported?: boolean }
+type MaterialRecord = { id: string; created_at: string; filename: string; sha256: string; width: number; height: number; model_id: string; prompt_version: string; verification_status: string; omitted_empty_items: number; extraction: { items: { field_name: string; value: string; evidence_text: string; region: string; source_kind: string }[] } }
+type MaterialSummary = Pick<MaterialRecord, 'id' | 'created_at' | 'filename' | 'sha256' | 'model_id'>
 
 const initialPersonas: Persona[] = [
   { id: 'p1', segment: '刚需换新', need: '旧空调故障，近期必须更换', budget: 3500, concern: '安装和拆旧是否省心', weight: 1, provenance: '用户设定（探索性）' },
@@ -37,7 +39,7 @@ async function api<T>(path: string, options?: RequestInit): Promise<T> {
 const fmt = (value: number | null | undefined, digits = 2) => value == null ? '—' : value.toFixed(digits)
 
 export default function App() {
-  const [tab, setTab] = useState<'experiment' | 'history' | 'baseline' | 'business'>('experiment')
+  const [tab, setTab] = useState<'experiment' | 'history' | 'baseline' | 'business' | 'materials'>('experiment')
   const [product, setProduct] = useState({ title: '家用变频空调', brand: '', description: '1.5 匹一级能效，适用于卧室。以下资料为示例，请按真实商品修改。', final_price: 2999, benefits: '免费送装及旧机拆卸；补贴资格以商品页面实际规则为准' })
   const [variants, setVariants] = useState(initialVariants)
   const [personas, setPersonas] = useState(initialPersonas)
@@ -54,6 +56,10 @@ export default function App() {
   const [businessFile, setBusinessFile] = useState<File | null>(null)
   const [inspection, setInspection] = useState<BusinessInspection | null>(null)
   const [businessImports, setBusinessImports] = useState<BusinessImport[]>([])
+  const [vision, setVision] = useState({ base_url: 'http://127.0.0.1:1234/v1', model: '', api_key: '' })
+  const [materialImage, setMaterialImage] = useState<File | null>(null)
+  const [material, setMaterial] = useState<MaterialRecord | null>(null)
+  const [materials, setMaterials] = useState<MaterialSummary[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -65,6 +71,7 @@ export default function App() {
     api<IntentBaseline>('/api/benchmarks/taobao-intent').then(setIntentBaseline).catch(() => {})
     api<PersonaBaseline>('/api/benchmarks/twin-persona').then(setPersonaBaseline).catch(() => {})
     api<BusinessImport[]>('/api/business-data/imports').then(setBusinessImports).catch(() => {})
+    api<MaterialSummary[]>('/api/materials/images').then(setMaterials).catch(() => {})
   }, [])
 
   function updateVariant(index: number, patch: Partial<Variant>) { setVariants(variants.map((item, i) => i === index ? { ...item, ...patch } : item)) }
@@ -143,6 +150,27 @@ export default function App() {
     } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
+  async function extractMaterial() {
+    if (!materialImage || !vision.model) return
+    setBusy(true); setError('')
+    try {
+      const form = new FormData()
+      form.append('file', materialImage)
+      form.append('base_url', vision.base_url)
+      form.append('model', vision.model)
+      form.append('api_key', vision.api_key)
+      const saved = await api<MaterialRecord>('/api/materials/images', { method: 'POST', body: form })
+      setMaterial(saved)
+      setMaterials(items => [{ id: saved.id, created_at: saved.created_at, filename: saved.filename, sha256: saved.sha256, model_id: saved.model_id }, ...items].slice(0, 50))
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function loadMaterial(id: string) {
+    setBusy(true); setError('')
+    try { setMaterial(await api<MaterialRecord>(`/api/materials/images/${id}`)) }
+    catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">M</span><div><strong>MarketBench</strong><small>营销方案实验台 · V0.1</small></div></div>
@@ -151,12 +179,14 @@ export default function App() {
         <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>▤ <span>历史实验</span></button>
         <button className={tab === 'baseline' ? 'active' : ''} onClick={() => setTab('baseline')}>▥ <span>公开数据基线</span></button>
         <button className={tab === 'business' ? 'active' : ''} onClick={() => setTab('business')}>▧ <span>业务数据导入</span></button>
+        <button className={tab === 'materials' ? 'active' : ''} onClick={() => setTab('materials')}>▣ <span>商品图片解析</span></button>
       </nav>
       <div className="sidebar-foot"><span className="dot" /> 探索性购买意向<br /><small>真实转化能力须经独立验证</small></div>
     </aside>
     <main className="content">
-      <header><div><div className="eyebrow">MARKET INTELLIGENCE / 工作台</div><h1>{tab === 'experiment' ? '比较营销表达，观察消费反应' : tab === 'history' ? '历史实验' : tab === 'business' ? '业务数据导入' : '公开数据基线'}</h1><p>{tab === 'experiment' ? '同一商品 · 同一消费者面板 · 各方案独立模拟' : tab === 'history' ? '读取已保存的输入、模型原始响应和计算结果。' : tab === 'business' ? '检查营销素材、可用时间和真实结果的配对记录。' : '用公开数据检验独立预测任务。'}</p></div><span className="status-pill">EXPLORATORY</span></header>
+      <header><div><div className="eyebrow">MARKET INTELLIGENCE / 工作台</div><h1>{tab === 'experiment' ? '比较营销表达，观察消费反应' : tab === 'history' ? '历史实验' : tab === 'business' ? '业务数据导入' : tab === 'materials' ? '解析商品图片' : '公开数据基线'}</h1><p>{tab === 'experiment' ? '同一商品 · 同一消费者面板 · 各方案独立模拟' : tab === 'history' ? '读取已保存的输入、模型原始响应和计算结果。' : tab === 'business' ? '检查营销素材、可用时间和真实结果的配对记录。' : tab === 'materials' ? '保留原图和模型逐项证据，供人工核对。' : '用公开数据检验独立预测任务。'}</p></div><span className="status-pill">EXPLORATORY</span></header>
       {error && <div className="error">{error}</div>}
+      {tab === 'materials' && materials.length > 0 && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>最近解析</h2><p>读取本机保存的原图与模型结果。</p></div></div>{materials.map(item => <div className="history-row" key={item.id}><div><strong>{item.filename}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.model_id} · {item.sha256}</small></div><button className="subtle-button" disabled={busy} onClick={() => loadMaterial(item.id)}>查看</button></div>)}</section>}
       {tab === 'experiment' && <>
         <section className="card"><div className="section-title"><span className="step">01</span><div><h2>商品与实际条件</h2><p>方案之间共用这些事实，营销文案只改变表达。</p></div></div>
           <div className="grid two"><label>商品名称<input value={product.title} onChange={e => setProduct({ ...product, title: e.target.value })} /></label><label>品牌<input value={product.brand} onChange={e => setProduct({ ...product, brand: e.target.value })} placeholder="选填" /></label><label className="wide">商品描述<textarea value={product.description} onChange={e => setProduct({ ...product, description: e.target.value })} rows={2} /></label><label>实际到手价 · 元<input type="number" min="0" value={product.final_price} onChange={e => setProduct({ ...product, final_price: Number(e.target.value) })} /></label><label>真实权益与限制<input value={product.benefits} onChange={e => setProduct({ ...product, benefits: e.target.value })} /></label></div>
@@ -184,6 +214,7 @@ export default function App() {
           <div className="run-id">实验 ID：{result.id}</div>
         </section>}
       </>}
+      {tab === 'materials' && <section className="card"><div className="section-title"><span className="step">01</span><div><h2>商品图片信息提取</h2><p>上传主图、海报或页面截图；模型列出可见事实及图片位置。</p></div></div><div className="notice">提取内容由视觉模型生成，尚未经人工核验；优惠资格和到手价仍须依据原始规则确认。</div><div className="grid two"><label className="wide">视觉模型接口地址<input value={vision.base_url} onChange={e => setVision({ ...vision, base_url: e.target.value })} placeholder="http://127.0.0.1:1234/v1" /></label><label>视觉模型 ID<input value={vision.model} onChange={e => setVision({ ...vision, model: e.target.value })} placeholder="支持图片的模型 ID" /></label><label>API Key<input type="password" value={vision.api_key} onChange={e => setVision({ ...vision, api_key: e.target.value })} placeholder="本地服务可留空" /></label></div><label className="upload">选择 PNG、JPEG 或 WebP 图片<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { setMaterialImage(e.target.files?.[0] ?? null); setMaterial(null) }} /></label><button className="primary" disabled={busy || !materialImage || !vision.model} onClick={extractMaterial}>{busy ? '解析中…' : '解析并保存原图'}</button>{material && <><p className="baseline-meta">{material.filename} · {material.width} × {material.height} · SHA-256 {material.sha256}</p><img style={{ maxWidth: '100%', maxHeight: 400, objectFit: 'contain' }} src={`/api/materials/images/${material.id}/raw`} alt="已保存的商品原图" /><div className="table-wrap"><table><thead><tr><th>字段</th><th>提取内容</th><th>图片证据</th><th>位置</th><th>类型</th></tr></thead><tbody>{material.extraction.items.map((item, index) => <tr key={`${item.field_name}-${index}`}><td>{item.field_name}</td><td>{item.value}</td><td>{item.evidence_text || '—'}</td><td>{item.region}</td><td>{item.source_kind === 'visible_text' ? '可见文字' : '视觉推断'}</td></tr>)}</tbody></table></div><p className="muted">解析 ID：{material.id} · 模型 {material.model_id} · 提示版本 {material.prompt_version} · 状态：模型生成，待人工核验。</p></>}</section>}
       {tab === 'history' && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>已保存实验</h2><p>最近 50 次，结果与原始模型响应保存在本机 SQLite。</p></div></div>{past.length ? past.map(item => <div className="history-row" key={item.id}><div><strong>{item.product}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.id}</small></div><button className="subtle-button" onClick={() => load(item.id)}>查看</button></div>) : <p className="empty">还没有实验记录。</p>}</section>}
       {tab === 'baseline' && <><section className="card"><div className="section-title"><span className="step">01</span><div><h2>UCI 购物会话购买预测</h2><p>上传官方 CSV，比较训练集历史频率、Logistic Regression、Platt 校准与 CatBoost。</p></div></div><div className="notice">使用会话入口可用的字段；不使用 PageValues、页面浏览计数或时长。校准只在训练分区内交叉拟合，留出集仅评测。</div><label className="upload">选择 online_shoppers_intention.csv<input type="file" accept=".csv" disabled={busy} onChange={e => e.target.files?.[0] && upload(e.target.files[0])} /></label>{baseline?.rows && <><p className="baseline-meta">{baseline.rows.toLocaleString()} 行 · 留出集 {baseline.test_rows?.toLocaleString()} 行 · 探索性评测</p><div className="table-wrap"><table><thead><tr><th>方法</th><th>Log Loss ↓</th><th>Brier ↓</th><th>ROC AUC ↑</th><th>ECE ↓</th></tr></thead><tbody>{[['训练集历史频率', baseline.historical_frequency], ['Logistic Regression', baseline.logistic_regression], ['Logistic + Platt', baseline.logistic_platt_cv5], ['CatBoost', baseline.catboost]].filter(([, scores]) => scores).map(([name, scores]) => { const s = scores as BaselineScores; return <tr key={name as string}><td>{name as string}</td><td>{fmt(s.log_loss, 4)}</td><td>{fmt(s.brier_score, 4)}</td><td>{fmt(s.roc_auc, 4)}</td><td>{fmt(s.ece_10_bins, 4)}</td></tr> })}</tbody></table></div>{baseline.catboost_vs_logistic_log_loss_gain && <p className="muted">CatBoost 相对 Logistic 的 Log Loss 改善 {fmt(baseline.catboost_vs_logistic_log_loss_gain.estimate, 5)}；配对 95% 区间 [{baseline.catboost_vs_logistic_log_loss_gain.paired_bootstrap_95pct_interval.map(value => fmt(value, 5)).join(', ')}]。</p>}<p className="muted">{baseline.scope}</p></>}</section>
         <section className="card"><div className="section-title"><span className="step">02</span><div><h2>Upworthy 标题 A/B 排序</h2><p>同图标题配对；原始实验及重复标题隔离训练与测试。</p></div></div><div className="notice">使用官方探索集。排除创建日期缺失及官方提示可能存在随机分配问题的时段；比较的是观测点击率排序，不代表中国电商购买预测。</div><label className="upload">选择 Upworthy exploratory packages CSV<input type="file" accept=".csv" disabled={busy} onChange={e => e.target.files?.[0] && uploadCreative(e.target.files[0])} /></label>{creativeBaseline?.dataset_quality && creativeBaseline.split && creativeBaseline.baselines && <><p className="baseline-meta">原始实验 {creativeBaseline.dataset_quality.source_tests.toLocaleString()} 组 · 同图配对 {creativeBaseline.dataset_quality.paired_tests_same_image.toLocaleString()} 组 · 留出 {creativeBaseline.split.test_pairs} 组</p><div className="table-wrap"><table><thead><tr><th>方法</th><th>观测胜者准确率 ↑</th><th>平均观测决策损失 · 百分点 ↓</th></tr></thead><tbody>{[['随机选择期望', creativeBaseline.baselines.random_expected], ['较短标题', creativeBaseline.baselines.shorter_headline], ['成对 TF-IDF + Logistic', creativeBaseline.baselines.pairwise_tfidf_logistic]].map(([name, value]) => { const row = value as NonNullable<CreativeBaseline['baselines']>[string]; return <tr key={name as string}><td>{name as string}</td><td>{row.observed_pair_accuracy == null ? '—' : `${fmt(row.observed_pair_accuracy * 100, 1)}%`}</td><td>{fmt(row.macro_observed_regret_percentage_points, 4)}</td></tr> })}</tbody></table></div><p className="muted">{creativeBaseline.test_pairs_with_uncertain_observed_winner} 组留出实验的观测胜负未超过约 1.96 倍标准误；结果保持探索性。{creativeBaseline.scope}</p></>}</section>

@@ -15,6 +15,7 @@ def connect():
     connection.execute("CREATE TABLE IF NOT EXISTS business_imports (sha256 TEXT PRIMARY KEY, imported_at TEXT NOT NULL, filename TEXT NOT NULL, row_count INTEGER NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS business_rows (import_sha256 TEXT NOT NULL, row_number INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (import_sha256, row_number), FOREIGN KEY (import_sha256) REFERENCES business_imports(sha256))")
     connection.execute("CREATE TABLE IF NOT EXISTS business_raw_files (sha256 TEXT PRIMARY KEY, content BLOB NOT NULL, FOREIGN KEY (sha256) REFERENCES business_imports(sha256))")
+    connection.execute("CREATE TABLE IF NOT EXISTS material_extractions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, sha256 TEXT NOT NULL, filename TEXT NOT NULL, mime TEXT NOT NULL, payload TEXT NOT NULL, content BLOB NOT NULL)")
     return connection
 
 
@@ -78,3 +79,30 @@ def get_business_raw(checksum: str) -> bytes | None:
     with connect() as db:
         row = db.execute("SELECT content FROM business_raw_files WHERE sha256 = ?", (checksum,)).fetchone()
     return row[0] if row else None
+
+
+def save_material(record: dict, content: bytes):
+    with connect() as db:
+        db.execute(
+            "INSERT INTO material_extractions VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (record["id"], record["created_at"], record["sha256"], record["filename"], record["mime"], json.dumps(record, ensure_ascii=False), content),
+        )
+
+
+def get_material(material_id: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT payload FROM material_extractions WHERE id = ?", (material_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def list_materials() -> list[dict]:
+    with connect() as db:
+        rows = db.execute("SELECT payload FROM material_extractions ORDER BY created_at DESC LIMIT 50").fetchall()
+    records = [json.loads(payload) for (payload,) in rows]
+    return [{key: record[key] for key in ("id", "created_at", "filename", "sha256", "model_id")} for record in records]
+
+
+def get_material_raw(material_id: str) -> tuple[bytes, str] | None:
+    with connect() as db:
+        row = db.execute("SELECT content, mime FROM material_extractions WHERE id = ?", (material_id,)).fetchone()
+    return (row[0], row[1]) if row else None

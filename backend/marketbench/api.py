@@ -1,14 +1,18 @@
+import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
+from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import storage
+from . import materials, storage
 from .benchmarks import REGISTRY
 from .business_data import parse as parse_business_data, quality_report
 from .models import ExperimentInput, Outcome
@@ -166,6 +170,59 @@ def business_raw(checksum: str):
     if raw is None:
         raise HTTPException(status_code=404, detail="原始文件不存在")
     return Response(raw, media_type="text/csv; charset=utf-8")
+
+
+@app.post("/api/materials/images")
+async def extract_material_image(file: UploadFile = File(...), base_url: str = Form(...), model: str = Form(...), api_key: str = Form("")):
+    content = await file.read()
+    try:
+        mime, width, height = materials.inspect_image(content)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=f"图片无效：{exc}") from exc
+    try:
+        extracted, raw, omitted = await materials.call_model(content, mime, base_url, model, api_key)
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"视觉模型解析失败：{exc}") from exc
+    record = {
+        "id": str(uuid4()),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "filename": file.filename or "unnamed-image",
+        "mime": mime,
+        "width": width,
+        "height": height,
+        "model_base_url": base_url,
+        "model_id": model,
+        "prompt_version": materials.PROMPT_VERSION,
+        "verification_status": "model_generated_unverified",
+        "omitted_empty_items": omitted,
+        "extraction": extracted.model_dump(),
+        "raw_model_response": raw,
+    }
+    storage.save_material(record, content)
+    return record
+
+
+@app.get("/api/materials/images")
+def material_images():
+    return storage.list_materials()
+
+
+@app.get("/api/materials/images/{material_id}")
+def material_image(material_id: str):
+    record = storage.get_material(material_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="素材解析不存在")
+    return record
+
+
+@app.get("/api/materials/images/{material_id}/raw")
+def material_image_raw(material_id: str):
+    found = storage.get_material_raw(material_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="原图不存在")
+    content, mime = found
+    return Response(content, media_type=mime)
 
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
