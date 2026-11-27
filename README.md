@@ -28,6 +28,8 @@ $env:PYTHONPATH = 'backend'
 
 SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-similarity-rating/blob/main/semantic_similarity_rating/compute.py)：平移后的余弦相似度减去该套五级锚点最小值，加入 `epsilon=1e-6` 后归一化；两套锚点的分布取均值。固定向量测试覆盖公式与温度缩放。中文锚点的测量有效性尚待真实中文标注验证。
 
+`scripts/verify_ssr_reference.py` 可对下载的官方 `compute.py` 直接调用原函数，用固定向量比较本项目输出；本次两种输入的最大绝对差为 `1.39e-17`，来源文件哈希及逐项分布见 [官方数值对照](reports/ssr-official-check.json)。这只验证算法数值，中文锚点仍需真人标签验证。
+
 结果页可按方案录入真实曝光、点击、独立访客和支付用户计数，关联到保存的素材快照。系统据此展示观测 CTR 与支付 CVR。用户提供的计数与实验分组尚未独立核验，不作为因果增量证据。
 
 ## 公开数据入口

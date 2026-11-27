@@ -1,0 +1,44 @@
+{
+  "source": "https://github.com/pymc-labs/semantic-similarity-rating/blob/main/semantic_similarity_rating/compute.py",
+  "official_source_sha256": "42edd5eaa3659457955ba993914b51c65f584d74b42584467daf0bd80bc42641",
+  "epsilon": 1e-06,
+  "cases": [
+    {
+      "name": "two_anchor_sets",
+      "official_pmf": [
+        6.544760433960345e-09,
+        0.049173051025243796,
+        0.26984128894348447,
+        0.31288012576346336,
+        0.3681055277230479
+      ],
+      "marketbench_pmf": [
+        6.544760433960345e-09,
+        0.04917305102524381,
+        0.26984128894348447,
+        0.31288012576346336,
+        0.3681055277230479
+      ],
+      "maximum_absolute_difference": 1.3877787807814457e-17
+    },
+    {
+      "name": "equal_similarity_boundary",
+      "official_pmf": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "marketbench_pmf": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "maximum_absolute_difference": 0.0
+    }
+  ],
+  "status": "pass"
+}
