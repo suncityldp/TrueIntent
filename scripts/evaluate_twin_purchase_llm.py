@@ -86,7 +86,10 @@ def evaluate():
         for line in CALLS.read_text(encoding="utf-8").splitlines():
             record = json.loads(line)
             if record["protocol_version"] == protocol["protocol_version"]:
-                existing[(record["pid"], record["question_id"], record["condition"])] = record
+                key = (record["pid"], record["question_id"], record["condition"])
+                if key in existing:
+                    raise ValueError(f"重复的 Twin 断点记录：{key}")
+                existing[key] = record
     with httpx.Client(timeout=120) as client, CALLS.open("a", encoding="utf-8") as output:
         for pid in protocol["participant_ids"]:
             for target in targets:
@@ -94,6 +97,10 @@ def evaluate():
                 for condition in condition_order:
                     key = (pid, target, condition)
                     if key in existing:
+                        saved = existing[key]
+                        expected_user = format_prompt(pid, target, profile_ids, earlier, catalog, condition == "other_early_purchase_answers")
+                        if saved["system"] != SYSTEM or saved["user"] != expected_user:
+                            raise ValueError(f"Twin 断点记录与冻结提示不一致：{key}")
                         continue
                     user = format_prompt(pid, target, profile_ids, earlier, catalog, condition == "other_early_purchase_answers")
                     payload = {"model": protocol["chat_model"], "temperature": protocol["temperature"], "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}
@@ -103,6 +110,8 @@ def evaluate():
                     elapsed = time.perf_counter() - started
                     raw = response.json()
                     answer = raw["choices"][0]["message"]["content"].strip()
+                    if str(json.loads(answer)["answer"]) not in ("1", "2"):
+                        raise ValueError(f"Twin 模型答案无效：{pid}/{target}/{condition}: {answer}")
                     record = {"protocol_version": protocol["protocol_version"], "pid": pid, "question_id": target, "condition": condition,
                               "system": SYSTEM, "user": user, "answer": answer, "finish_reason": raw["choices"][0].get("finish_reason"),
                               "usage": raw.get("usage"), "latency_seconds": elapsed}

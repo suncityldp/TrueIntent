@@ -55,7 +55,10 @@ def main():
         for line in calls_path.read_text(encoding="utf-8").splitlines():
             record = json.loads(line)
             if record["protocol_version"] == protocol["protocol_version"]:
-                existing[(record["test_id"], record["condition"], record["repetition"])] = record
+                key = (record["test_id"], record["condition"], record["repetition"])
+                if key in existing:
+                    raise ValueError(f"重复的 Upworthy 断点记录：{key}")
+                existing[key] = record
 
     with httpx.Client(timeout=120) as client, calls_path.open("a", encoding="utf-8") as output:
         for row in selected.itertuples(index=False):
@@ -64,6 +67,9 @@ def main():
                 for condition, persona in (("no_persona", None), ("synthetic_persona", PERSONAS[repetition])):
                     key = (row.test_id, condition, repetition)
                     if key in existing:
+                        saved = existing[key]
+                        if saved["system"] != SYSTEM or saved["user"] != prompt(row, saved["order"], persona) or saved["order"] != order:
+                            raise ValueError(f"Upworthy 断点记录与冻结提示不一致：{key}")
                         continue
                     user = prompt(row, order, persona)
                     payload = {"model": protocol["chat_model"], "temperature": protocol["temperature"], "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}
