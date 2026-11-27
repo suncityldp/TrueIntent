@@ -1,0 +1,67 @@
+{
+  "protocol_version": "twin-purchase-llm-v1",
+  "source": "https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500",
+  "source_file_sha256": {
+    "wave1_3_response.csv": "fc227b1682e2654fd4b2a8152294b68118c0e3be4d83f4a9af5f3e96df56d3f0",
+    "wave4_response.csv": "09ec1a88bdd48fec95963da3102df0ca467378bf729cbc1c0b869b0f1e4fb942",
+    "question_catalog.json": "e72e305f0c7c83bb990e97de4c0cf2c718ead18cc197239b7feeb354c9ac1bef"
+  },
+  "split": "participant-disjoint wave4 25% holdout, seed 42",
+  "selection_seed": 20261128,
+  "participant_ids": [
+    "298",
+    "585",
+    "1334",
+    "234",
+    "1231",
+    "240",
+    "267",
+    "369",
+    "1484",
+    "399",
+    "655",
+    "1491",
+    "1433",
+    "1212",
+    "553",
+    "1367",
+    "2003",
+    "1490",
+    "1380",
+    "944",
+    "1597",
+    "1352",
+    "1139",
+    "533"
+  ],
+  "target_question_ids": [
+    "QID9_40",
+    "QID9_20",
+    "QID9_31",
+    "QID9_27",
+    "QID9_3",
+    "QID9_12"
+  ],
+  "profile_question_ids": [
+    "QID9_13",
+    "QID9_4",
+    "QID9_7",
+    "QID9_17",
+    "QID9_8",
+    "QID9_6",
+    "QID9_16",
+    "QID9_23"
+  ],
+  "conditions": [
+    "no_profile",
+    "other_early_purchase_answers"
+  ],
+  "call_order": "conditions alternate by SHA-256(pid:question_id) parity",
+  "chat_model": "qwen3.8-27b-gsq-rco",
+  "temperature": 0.7,
+  "calls_file": "data\\twin\\purchase-llm-calls.jsonl",
+  "report_file": "reports\\twin-purchase-llm.json",
+  "primary_metric": "mean participant exact-answer accuracy across six repeated product purchase questions",
+  "planned_calls": 288,
+  "scope": "US grocery product purchase survey retest; prior answer to the target question is hidden from model prompts; exploratory pilot"
+}

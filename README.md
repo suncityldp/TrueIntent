@@ -57,6 +57,8 @@ $env:PYTHONPATH = 'backend'
 
 从 [Twin-2K-500 官方文件页](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv)下载 `wave1_3_response.csv`、`wave4_response.csv` 和 `question_catalog.json`，把这三个文件放在 ZIP 根目录后上传。PersonaBench 比较训练人群题目众数和本人早期同题回答对第四轮真人答案的预测，暂不含 LLM 画像；结果见 [PersonaBench 报告](reports/PersonaBench-首轮评测.md)。五个任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
 
+商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。原始调用会逐次保存到本机 `data/twin/purchase-llm-calls.jsonl`，完成后输出 `reports/twin-purchase-llm.json`。目前尚未运行该对照。
+
 ## 业务数据批量导入
 
 “业务数据导入”接受 UTF-8 CSV。字段和两行**虚构示例**见 [business-data-example.csv](examples/business-data-example.csv)。每行同时记录上线前可见的商品及营销素材、流量条件、结果统计窗口和原始计数；案例、方案、商品、人群、渠道、流量来源、素材版本及统计窗口的组合在一个文件内唯一。`assigned_users`、`assignment_unit` 和 `audience_id` 可留空，其余列必填。`available_at` 必须不晚于 `measurement_start`。检查页报告逐行问题；只有全文件有效才会保存到本地 SQLite，重复文件按 SHA-256 幂等处理。原始文件字节保存在同一数据库，可从 `/api/business-data/imports/{sha256}/raw` 原样取回；规范化记录在 `/api/business-data/imports/{sha256}/rows`，批次列表在 `/api/business-data/imports`。导入记录标记为用户提供，随机分配及指标真实性须按原始记录核验。
