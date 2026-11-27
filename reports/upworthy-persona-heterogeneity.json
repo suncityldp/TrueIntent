@@ -1,0 +1,37 @@
+{
+  "source_report": "reports\\upworthy-llm-holdout.json",
+  "dataset_sha256": "8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce",
+  "evaluated_pairs": 439,
+  "condition_diversity": {
+    "no_persona": {
+      "unanimous_pair_fraction": 0.7107061503416856,
+      "mean_pairwise_choice_agreement": 0.8071374335611238,
+      "two_to_one_pairs": 127
+    },
+    "synthetic_persona": {
+      "unanimous_pair_fraction": 0.43735763097949887,
+      "mean_pairwise_choice_agreement": 0.6249050873196659,
+      "two_to_one_pairs": 247
+    }
+  },
+  "same_repetition_cross_condition_choice_agreement": 0.6947608200455581,
+  "synthetic_profile_metrics": {
+    "a 25-year-old mobile social-media reader interested in entertainment and surprising stories": {
+      "observed_pair_accuracy": 0.5785876993166287,
+      "macro_observed_regret_percentage_points": 0.15718729120168642,
+      "traffic_weighted_observed_regret_percentage_points": 0.1574837499565184
+    },
+    "a 40-year-old parent interested in family, health, and practical stories": {
+      "observed_pair_accuracy": 0.5398633257403189,
+      "macro_observed_regret_percentage_points": 0.17242161872032552,
+      "traffic_weighted_observed_regret_percentage_points": 0.16058399243339436
+    },
+    "a 65-year-old reader interested in public affairs and human-interest stories": {
+      "observed_pair_accuracy": 0.5375854214123007,
+      "macro_observed_regret_percentage_points": 0.19119540211712752,
+      "traffic_weighted_observed_regret_percentage_points": 0.18946644777617405
+    }
+  },
+  "evaluation_status": "post_hoc_exploratory_diagnostic",
+  "scope": "Choice diversity in three stochastic calls is not evidence that synthetic profiles reproduce real population heterogeneity."
+}
