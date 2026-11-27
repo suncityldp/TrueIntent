@@ -1,0 +1,12 @@
+{
+  "source": "演示假设，非真实调查",
+  "population_scope": "演示家电消费者面板",
+  "margins": {
+    "segment": {
+      "刚需换新": 0.4,
+      "价格敏感": 0.4,
+      "品质升级": 0.2
+    }
+  },
+  "attributes_by_persona": {}
+}

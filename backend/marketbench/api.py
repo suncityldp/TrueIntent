@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from . import materials, storage
+from .audience import CalibrationRequest, calibrate
 from .benchmarks import REGISTRY
 from .business_data import parse as parse_business_data, quality_report
 from .models import ExperimentInput, Outcome
@@ -30,6 +31,14 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": "0.1.0"}
+
+
+@app.post("/api/audiences/calibrate")
+def calibrate_audiences(request: CalibrationRequest):
+    try:
+        return calibrate(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/promotions/quote")

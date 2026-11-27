@@ -63,7 +63,7 @@ $env:PYTHONPATH = 'backend'
 
 `GET /api/benchmarks` 同时列出输入 Schema、划分与预处理版本、许可和任务范围。新上传的评测文件在报告中记录字节数，注册表从已保存报告读取校验和、字节数及样本量；旧报告没有字节数时该字段为空。
 
-商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。原始调用会逐次保存到本机 `data/twin/purchase-llm-calls.jsonl`，完成后输出 `reports/twin-purchase-llm.json`。目前尚未运行该对照。
+商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。原始调用逐次保存到本机 `data/twin/purchase-llm-calls.jsonl`，完成后输出 `reports/twin-purchase-llm.json`。已保存 26 次调用；一次接口读取超时中断了运行，待当前 Upworthy 独立留出评测结束后从检查点续跑。
 
 ## 业务数据批量导入
 
@@ -82,6 +82,12 @@ $env:PYTHONPATH = 'backend'
 “优惠试算”把已核实的规则录成结构化输入，再计算到手价。支持立减、满减、比例折扣、优惠券、补贴及封顶、套购、以旧换新，以及配送、安装、拆旧等服务费。每条规则保留原文、资格和可选互斥组；按输入顺序检查门槛并作用于当前商品小计，最后加入服务费。资格未确认时不输出确定价格。试算价用于方案实验前，需同步核对商品条件和各方案文案。
 
 `POST /api/promotions/quote` 的金额以元为单位，比例 `rate=0.10` 表示减免 10%；返回金额为两位小数字符串。计算、接口和页面验证见[优惠试算验证](reports/优惠试算验证.md)。
+
+## 人群权重校准
+
+“人群权重”接受有来源说明的边际比例配置，并以迭代比例拟合（IPF）调整当前消费者面板的权重。[JSON 示例](examples/audience-margins-example.json)只演示输入格式，不代表真实人群。`margins.segment` 使用面板的人群名称；其他分类字段可在 `attributes_by_persona` 中按消费者 ID 补充。每个字段的目标类别须与面板实际类别完全一致，各类别比例为正且合计为 1；面板缺少必要的属性组合时接口返回不相容错误。
+
+页面先显示新权重、最大边际误差和有效样本量；点击“应用到方案实验”后才改变面板。应用后的来源、适用范围、目标边际和算法版本随实验输入保存，属性随消费者画像进入模型提示。手动改动面板会撤销校准记录。来源和比例由用户提供，系统只验证数学匹配，不赋予真实人群代表性。接口为 `POST /api/audiences/calibrate`；计算、接口和页面检查见[人群边际校准验证](reports/人群边际校准验证.md)。
 
 ## 验证
 

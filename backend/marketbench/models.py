@@ -1,4 +1,5 @@
 from datetime import date
+from math import isfinite
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -24,8 +25,20 @@ class Persona(BaseModel):
     need: str = Field(min_length=1)
     budget: float = Field(ge=0)
     concern: str = ""
-    weight: float = Field(gt=0)
+    weight: float = Field(gt=0, allow_inf_nan=False)
     provenance: str = "用户设定（探索性）"
+    attributes: dict[str, str] = Field(default_factory=dict)
+
+
+class AudienceCalibration(BaseModel):
+    source: str = Field(min_length=1)
+    population_scope: str = Field(min_length=1)
+    margins: dict[str, dict[str, float]]
+    algorithm_version: Literal["ipf-v1"]
+    iterations: int = Field(ge=1)
+    max_abs_margin_error: float = Field(ge=0)
+    effective_sample_size: float = Field(gt=0)
+    verification_status: Literal["user_provided_unverified"] = "user_provided_unverified"
 
 
 class Provider(BaseModel):
@@ -46,6 +59,7 @@ class ExperimentInput(BaseModel):
     provider: Provider
     seed: int = 42
     anchor_version: Literal["zh-v0.1"] = "zh-v0.1"
+    audience_calibration: AudienceCalibration | None = None
 
     @model_validator(mode="after")
     def unique_ids(self):
@@ -53,6 +67,20 @@ class ExperimentInput(BaseModel):
             raise ValueError("方案 ID 必须唯一")
         if len({p.id for p in self.personas}) != len(self.personas):
             raise ValueError("消费者 ID 必须唯一")
+        if self.audience_calibration is not None:
+            total_weight = sum(persona.weight for persona in self.personas)
+            if not isfinite(total_weight):
+                raise ValueError("消费者总权重必须是有限数")
+            for field, margins in self.audience_calibration.margins.items():
+                observed = {persona.segment if field == "segment" else persona.attributes.get(field) for persona in self.personas}
+                if not margins or observed != set(margins):
+                    raise ValueError(f"{field} 的面板类别与所附边际校准记录不一致")
+                for category, target in margins.items():
+                    if not isfinite(target):
+                        raise ValueError("目标边际比例必须是有限数")
+                    actual = sum(persona.weight for persona in self.personas if (persona.segment if field == "segment" else persona.attributes.get(field)) == category) / total_weight
+                    if abs(actual - target) > 1e-6:
+                        raise ValueError(f"{field} 的当前面板权重与所附边际校准记录不一致")
         return self
 
 
