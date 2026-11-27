@@ -1,0 +1,61 @@
+{
+  "protocol_version": "aa-identical-copy-v1",
+  "protocol_sha256": "781896acbbc1f53a200523f4f101efb2321d3846e874fb7332bb2d8707318dee",
+  "copy_relation": "identical",
+  "prompt_version": "zh-consumer-stimulus-v2",
+  "planned_runs": 6,
+  "completed_runs": 6,
+  "complete_paired_runs": 6,
+  "incomplete_seeds": [],
+  "run_deltas": [
+    {
+      "seed": 101,
+      "expected_intent_score_A_minus_B": -0.324841818026945,
+      "top_two_box_A_minus_B": 0.061877378465722055
+    },
+    {
+      "seed": 202,
+      "expected_intent_score_A_minus_B": 0.256549125615273,
+      "top_two_box_A_minus_B": 0.1403286491164647
+    },
+    {
+      "seed": 303,
+      "expected_intent_score_A_minus_B": 0.1225115561049459,
+      "top_two_box_A_minus_B": 0.026802936176875403
+    },
+    {
+      "seed": 404,
+      "expected_intent_score_A_minus_B": -0.13332702467403257,
+      "top_two_box_A_minus_B": -0.004073403637670503
+    },
+    {
+      "seed": 505,
+      "expected_intent_score_A_minus_B": 0.03387577255219698,
+      "top_two_box_A_minus_B": -0.03009366042432854
+    },
+    {
+      "seed": 606,
+      "expected_intent_score_A_minus_B": -0.24568317329633294,
+      "top_two_box_A_minus_B": -0.021620538836926384
+    }
+  ],
+  "summary": {
+    "mean_signed_expected_intent_score_difference": -0.048485926954149106,
+    "mean_absolute_expected_intent_score_difference": 0.18613141171162106,
+    "mean_absolute_persona_score_difference": 0.1962476001550298,
+    "selected_action_agreement": 0.7222222222222222
+  },
+  "resource_usage": {
+    "chat_calls_attempted": 36,
+    "chat_calls_succeeded": 36,
+    "chat_prompt_tokens_reported": 12564,
+    "chat_completion_tokens_reported": 41376,
+    "chat_latency_seconds": 374.99028789962176,
+    "embedding_calls": 6,
+    "embedding_input_count": 96,
+    "embedding_latency_seconds": 0.8870004999917
+  },
+  "evaluation_status": "exploratory_aa_complete",
+  "scope": "descriptive A/A noise check only; no human validity or business performance conclusion",
+  "calls_file": "data\\aa\\identical-copy-runs.jsonl"
+}

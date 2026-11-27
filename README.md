@@ -32,7 +32,7 @@ $env:PYTHONPATH = 'backend'
 
 每条新模拟记录保存聊天调用耗时和服务端返回的 Token 用量；实验结果汇总尝试/成功调用次数、已报告的输入与输出 Token、聊天总耗时，以及 Embedding 的调用次数、输入条数和耗时。Token 只合计服务端实际报告的调用，不据此推算未报告用量。
 
-同文案 A/A 稳定性控制实验的冻结输入在 [A/A 协议](reports/aa-stability-protocol.json)，执行脚本为 `scripts/evaluate_aa_stability.py`。两套方案的消费者可见文案完全相同，六次运行各包含三位合成消费者的独立配对调用；脚本逐次保存原始结果，完成后报告 SSR 分数差、行动一致率和用量。Twin 结束后已启动本机运行。
+同文案 A/A 稳定性控制实验的冻结输入在 [A/A 协议](reports/aa-stability-protocol.json)，执行脚本为 `scripts/evaluate_aa_stability.py`。两套方案的消费者可见文案完全相同，六次运行各包含三位合成消费者的独立配对调用。A/A 与语义等价候选文案均已完成本机模型运行，结果、逐轮差值及适用范围见 [稳定性控制报告](reports/消费者模拟稳定性控制实验.md)。
 
 语义等价控制使用同一脚本和 [语义等价协议](reports/semantic-equivalence-protocol.json)：`python scripts/evaluate_aa_stability.py --protocol reports/semantic-equivalence-protocol.json`。两句文案的价格、服务和补贴资格条件相同，语序与同义说法不同；原始调用保存在 `data/aa/semantic-equivalence-runs.jsonl`，汇总输出为 `reports/semantic-equivalence.json`。该实验检查模型对改写的稳定性，文案的真人感知等价性尚未验证。
 
