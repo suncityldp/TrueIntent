@@ -76,6 +76,7 @@ def lock_prediction(experiment_id: str) -> dict:
 
 def save_outcome(experiment_id: str, outcome: dict):
     with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
         previous = db.execute("SELECT payload FROM outcomes WHERE experiment_id = ? AND variant_id = ?", (experiment_id, outcome["variant_id"])).fetchone()
         if previous:
             legacy = json.loads(previous[0])
