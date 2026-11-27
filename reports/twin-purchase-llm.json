@@ -1,0 +1,49 @@
+{
+  "protocol_version": "twin-purchase-llm-v1",
+  "protocol_sha256": "13713209aa3e9ecf5e4897938c6782ddfcaa0b0fd7b39c1cd9ca36b72ccdd83a",
+  "calls_file_sha256": "55c3c0c7396ce2e83a96ff96a13bff08093c853a4c5bb4725a18e9f5c51463fb",
+  "source_file_sha256": {
+    "wave1_3_response.csv": "fc227b1682e2654fd4b2a8152294b68118c0e3be4d83f4a9af5f3e96df56d3f0",
+    "wave4_response.csv": "09ec1a88bdd48fec95963da3102df0ca467378bf729cbc1c0b869b0f1e4fb942",
+    "question_catalog.json": "e72e305f0c7c83bb990e97de4c0cf2c718ead18cc197239b7feeb354c9ac1bef"
+  },
+  "participants": 24,
+  "target_questions": 6,
+  "test_answer_cells": 144,
+  "observed_yes_count": 51,
+  "observed_yes_rate": 0.3541666666666667,
+  "predicted_yes_count": {
+    "no_profile": 123,
+    "other_early_purchase_answers": 75
+  },
+  "predicted_yes_rate": {
+    "no_profile": 0.8541666666666666,
+    "other_early_purchase_answers": 0.5208333333333334
+  },
+  "participant_macro_accuracy": {
+    "no_profile": 0.375,
+    "other_early_purchase_answers": 0.4305555555555555
+  },
+  "training_population_question_mode_accuracy": 0.6458333333333333,
+  "own_earlier_target_answer_accuracy": 0.8333333333333334,
+  "profile_minus_no_profile_95pct_participant_bootstrap_interval": [
+    -0.04861111111111111,
+    0.16666666666666666
+  ],
+  "resources": {
+    "no_profile": {
+      "calls": 144,
+      "prompt_tokens": 29592,
+      "completion_tokens": 102205,
+      "latency_seconds": 1139.606723500765
+    },
+    "other_early_purchase_answers": {
+      "calls": 144,
+      "prompt_tokens": 133272,
+      "completion_tokens": 542835,
+      "latency_seconds": 5570.959272000124
+    }
+  },
+  "status": "exploratory",
+  "scope": "US grocery product purchase survey retest; prior answer to the target question is hidden from model prompts; exploratory pilot"
+}

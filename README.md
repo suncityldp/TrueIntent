@@ -32,7 +32,7 @@ $env:PYTHONPATH = 'backend'
 
 每条新模拟记录保存聊天调用耗时和服务端返回的 Token 用量；实验结果汇总尝试/成功调用次数、已报告的输入与输出 Token、聊天总耗时，以及 Embedding 的调用次数、输入条数和耗时。Token 只合计服务端实际报告的调用，不据此推算未报告用量。
 
-同文案 A/A 稳定性控制实验的冻结输入在 [A/A 协议](reports/aa-stability-protocol.json)，执行脚本为 `scripts/evaluate_aa_stability.py`。两套方案的消费者可见文案完全相同，六次运行各包含三位合成消费者的独立配对调用；脚本逐次保存原始结果，完成后报告 SSR 分数差、行动一致率和用量。当前等待 Twin 本机评测结束后执行。
+同文案 A/A 稳定性控制实验的冻结输入在 [A/A 协议](reports/aa-stability-protocol.json)，执行脚本为 `scripts/evaluate_aa_stability.py`。两套方案的消费者可见文案完全相同，六次运行各包含三位合成消费者的独立配对调用；脚本逐次保存原始结果，完成后报告 SSR 分数差、行动一致率和用量。Twin 结束后已启动本机运行。
 
 语义等价控制使用同一脚本和 [语义等价协议](reports/semantic-equivalence-protocol.json)：`python scripts/evaluate_aa_stability.py --protocol reports/semantic-equivalence-protocol.json`。两句文案的价格、服务和补贴资格条件相同，语序与同义说法不同；原始调用保存在 `data/aa/semantic-equivalence-runs.jsonl`，汇总输出为 `reports/semantic-equivalence.json`。该实验检查模型对改写的稳定性，文案的真人感知等价性尚未验证。
 
@@ -67,7 +67,7 @@ $env:PYTHONPATH = 'backend'
 
 从 [Taobao Serendipity Dataset 官方仓库](https://github.com/greenblue96/Taobao-Serendipity-Dataset)取得 `umap2020_TSD_Wang.csv`，在同页上传。IntentBench 比较真人五级购买意向、九项问卷与记录点击的关系；`Purchased` 只有 10 个正例且合并购买和加购，不做支付预测。来源限制再分发及未经许可的商业使用；原始文件留在本机，不随本仓库分发。结果见 [IntentBench 报告](reports/IntentBench-首轮评测.md)。
 
-从 [Twin-2K-500 官方文件页](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv)下载 `wave1_3_response.csv`、`wave4_response.csv` 和 `question_catalog.json`，把这三个文件放在 ZIP 根目录后上传。PersonaBench 比较训练人群题目众数和本人早期同题回答对第四轮真人答案的预测，暂不含 LLM 画像；结果见 [PersonaBench 报告](reports/PersonaBench-首轮评测.md)。五个可运行任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
+从 [Twin-2K-500 官方文件页](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv)下载 `wave1_3_response.csv`、`wave4_response.csv` 和 `question_catalog.json`，把这三个文件放在 ZIP 根目录后上传。PersonaBench 的真人重测基线见 [首轮报告](reports/PersonaBench-首轮评测.md)，同预算本机画像对照见 [Twin LLM 报告](reports/PersonaBench-Twin-LLM对照.md)。五个可运行任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
 
 CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hybrid_Bandit_Model_with_Visual_Priors_for_Creative_Ranking)要求另行下载原始图片与列表；当前官方天池旧详情入口未返回数据，暂不能建立同商品图片排序评测。注册表已记录其阻塞状态，上传接口会拒绝未核验的文件。核查记录见 [CreativeRanking 数据可得性核查](reports/CreativeRanking-数据可得性核查.md)。
 
