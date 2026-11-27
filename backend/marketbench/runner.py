@@ -1,5 +1,6 @@
 import json
 import random
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -73,19 +74,28 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None) ->
                 "当前看到的营销方案": variant.model_dump(by_alias=True),
             }, ensure_ascii=False)
             record = {"persona_id": persona.id, "variant_id": variant.id, "status": "ok", "prompt": prompt}
+            started = time.perf_counter()
             try:
                 response, raw = await client.chat(SYSTEM, prompt)
                 record["response"] = response.model_dump()
                 record["raw_model_response"] = raw
+                record["chat_usage"] = raw.get("usage")
             except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
                 record["status"] = "failed"
                 record["error"] = str(exc)
+            record["chat_latency_seconds"] = time.perf_counter() - started
             records.append(record)
 
         successful = [r for r in records if r["status"] == "ok"]
+        embedding_latency_seconds = 0.0
+        embedding_input_count = 0
         if successful:
             texts = [r["response"]["natural_response"] for r in successful]
-            vectors = await client.embed(texts + [anchor for anchor_set in ANCHOR_SETS for anchor in anchor_set])
+            embedding_inputs = texts + [anchor for anchor_set in ANCHOR_SETS for anchor in anchor_set]
+            started = time.perf_counter()
+            vectors = await client.embed(embedding_inputs)
+            embedding_latency_seconds = time.perf_counter() - started
+            embedding_input_count = len(embedding_inputs)
             anchor_vectors = [vectors[len(texts) + i * 5:len(texts) + (i + 1) * 5] for i in range(len(ANCHOR_SETS))]
             for record, vector in zip(successful, vectors[:len(texts)]):
                 record["response_embedding"] = vector
@@ -99,6 +109,17 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None) ->
             "records": records,
             "anchor_vectors": anchor_vectors,
             "summary": summarize(records, experiment),
+            "resource_usage": {
+                "chat_calls_attempted": len(records),
+                "chat_calls_succeeded": len(successful),
+                "chat_usage_reported_calls": sum(isinstance(r.get("chat_usage"), dict) for r in records),
+                "chat_prompt_tokens_reported": sum((r.get("chat_usage") or {}).get("prompt_tokens", 0) for r in records),
+                "chat_completion_tokens_reported": sum((r.get("chat_usage") or {}).get("completion_tokens", 0) for r in records),
+                "chat_latency_seconds": sum(r["chat_latency_seconds"] for r in records),
+                "embedding_calls": int(bool(successful)),
+                "embedding_input_count": embedding_input_count,
+                "embedding_latency_seconds": embedding_latency_seconds,
+            },
             "chat_model": experiment.provider.chat_model,
             "embedding_model": experiment.provider.embedding_model,
             "ssr_algorithm_version": ALGORITHM_VERSION,

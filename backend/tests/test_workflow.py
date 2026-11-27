@@ -70,7 +70,7 @@ class FakeClient:
             selected_action="加购" if good else "退出",
             recognized_benefits=[], misunderstood_benefits=[], purchase_motives=[], purchase_barriers=["预算"], additional_information_needed=[],
         )
-        return response, {"choices": [{"message": {"content": response.model_dump_json()}}]}
+        return response, {"choices": [{"message": {"content": response.model_dump_json()}}], "usage": {"prompt_tokens": 20, "completion_tokens": 10}}
 
     async def embed(self, texts):
         assert len(texts) == 14
@@ -82,6 +82,12 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     result = asyncio.run(run(experiment(), FakeClient()))
     assert len(result["records"]) == 4
     assert result["summary"]["paired_persona_count"] == 2
+    assert result["resource_usage"]["chat_calls_attempted"] == 4
+    assert result["resource_usage"]["chat_calls_succeeded"] == 4
+    assert result["resource_usage"]["chat_prompt_tokens_reported"] == 80
+    assert result["resource_usage"]["chat_completion_tokens_reported"] == 40
+    assert result["resource_usage"]["embedding_input_count"] == 14
+    assert all("chat_latency_seconds" in record for record in result["records"])
     assert "api_key" not in result["input"]["provider"]
     assert "embedding_api_key" not in result["input"]["provider"]
     storage.save(result)
