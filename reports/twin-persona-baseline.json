@@ -1,0 +1,689 @@
+{
+  "benchmark": "PersonaBench",
+  "dataset": "Twin-2K-500 human wave 4 retest",
+  "source": "https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500",
+  "sha256": "ad57d6cbe25c4e46ad2c884f742ec6477b06b6f1d68740d3bbf90b038690985d",
+  "source_file_sha256": {
+    "wave1_3_response.csv": "fc227b1682e2654fd4b2a8152294b68118c0e3be4d83f4a9af5f3e96df56d3f0",
+    "wave4_response.csv": "09ec1a88bdd48fec95963da3102df0ca467378bf729cbc1c0b869b0f1e4fb942",
+    "question_catalog.json": "e72e305f0c7c83bb990e97de4c0cf2c718ead18cc197239b7feeb354c9ac1bef"
+  },
+  "participants": 2058,
+  "eligible_choice_columns": 108,
+  "split": {
+    "method": "participant-disjoint 25% holdout, seed 42",
+    "train_participants": 1543,
+    "test_participants": 515,
+    "test_participants_with_answers": 515
+  },
+  "test_answer_cells": 42228,
+  "primary_metric": "mean per-participant exact-answer accuracy on repeated MC/Matrix questions",
+  "baselines": {
+    "training_population_question_mode": {
+      "participant_macro_accuracy": 0.5197838650023116,
+      "question_macro_accuracy": 0.5259670496818669,
+      "answer_micro_accuracy": 0.5199630576868428
+    },
+    "own_earlier_answer": {
+      "participant_macro_accuracy": 0.714244105409154,
+      "question_macro_accuracy": 0.6866599301308344,
+      "answer_micro_accuracy": 0.7142417353414796
+    }
+  },
+  "own_answer_minus_mode_95pct_participant_bootstrap_interval": [
+    0.18620879565418402,
+    0.20321367891816922
+  ],
+  "question_scores": [
+    {
+      "column": "QID287_1",
+      "test_answers": 515,
+      "modal_accuracy": 0.40194174757281553,
+      "previous_answer_accuracy": 0.6446601941747573
+    },
+    {
+      "column": "QID287_2",
+      "test_answers": 515,
+      "modal_accuracy": 0.3553398058252427,
+      "previous_answer_accuracy": 0.5728155339805825
+    },
+    {
+      "column": "QID287_3",
+      "test_answers": 515,
+      "modal_accuracy": 0.3611650485436893,
+      "previous_answer_accuracy": 0.5922330097087378
+    },
+    {
+      "column": "QID287_4",
+      "test_answers": 515,
+      "modal_accuracy": 0.5087378640776699,
+      "previous_answer_accuracy": 0.6718446601941748
+    },
+    {
+      "column": "QID287_5",
+      "test_answers": 515,
+      "modal_accuracy": 0.3320388349514563,
+      "previous_answer_accuracy": 0.6019417475728155
+    },
+    {
+      "column": "QID287_6",
+      "test_answers": 515,
+      "modal_accuracy": 0.4077669902912621,
+      "previous_answer_accuracy": 0.6446601941747573
+    },
+    {
+      "column": "QID287_7",
+      "test_answers": 515,
+      "modal_accuracy": 0.5087378640776699,
+      "previous_answer_accuracy": 0.6660194174757281
+    },
+    {
+      "column": "QID287_10",
+      "test_answers": 515,
+      "modal_accuracy": 0.5436893203883495,
+      "previous_answer_accuracy": 0.6718446601941748
+    },
+    {
+      "column": "QID287_11",
+      "test_answers": 515,
+      "modal_accuracy": 0.2446601941747573,
+      "previous_answer_accuracy": 0.6038834951456311
+    },
+    {
+      "column": "QID287_12",
+      "test_answers": 515,
+      "modal_accuracy": 0.29514563106796116,
+      "previous_answer_accuracy": 0.5203883495145631
+    },
+    {
+      "column": "QID158",
+      "test_answers": 258,
+      "modal_accuracy": 0.375968992248062,
+      "previous_answer_accuracy": 0.3875968992248062
+    },
+    {
+      "column": "QID160_1",
+      "test_answers": 270,
+      "modal_accuracy": 0.4111111111111111,
+      "previous_answer_accuracy": 0.35185185185185186
+    },
+    {
+      "column": "QID160_2",
+      "test_answers": 270,
+      "modal_accuracy": 0.4111111111111111,
+      "previous_answer_accuracy": 0.3888888888888889
+    },
+    {
+      "column": "QID160_3",
+      "test_answers": 270,
+      "modal_accuracy": 0.34814814814814815,
+      "previous_answer_accuracy": 0.3592592592592593
+    },
+    {
+      "column": "QID161",
+      "test_answers": 265,
+      "modal_accuracy": 0.4830188679245283,
+      "previous_answer_accuracy": 0.4981132075471698
+    },
+    {
+      "column": "QID165",
+      "test_answers": 264,
+      "modal_accuracy": 0.8181818181818182,
+      "previous_answer_accuracy": 0.7840909090909091
+    },
+    {
+      "column": "QID169",
+      "test_answers": 256,
+      "modal_accuracy": 0.671875,
+      "previous_answer_accuracy": 0.78125
+    },
+    {
+      "column": "QID171",
+      "test_answers": 173,
+      "modal_accuracy": 0.4277456647398844,
+      "previous_answer_accuracy": 0.48554913294797686
+    },
+    {
+      "column": "QID174",
+      "test_answers": 173,
+      "modal_accuracy": 0.3872832369942196,
+      "previous_answer_accuracy": 0.5375722543352601
+    },
+    {
+      "column": "QID177",
+      "test_answers": 173,
+      "modal_accuracy": 0.28901734104046245,
+      "previous_answer_accuracy": 0.5144508670520231
+    },
+    {
+      "column": "QID184",
+      "test_answers": 251,
+      "modal_accuracy": 0.7171314741035857,
+      "previous_answer_accuracy": 0.7848605577689243
+    },
+    {
+      "column": "QID191",
+      "test_answers": 172,
+      "modal_accuracy": 0.36046511627906974,
+      "previous_answer_accuracy": 0.5465116279069767
+    },
+    {
+      "column": "QID192",
+      "test_answers": 272,
+      "modal_accuracy": 0.6801470588235294,
+      "previous_answer_accuracy": 0.7904411764705882
+    },
+    {
+      "column": "QID195",
+      "test_answers": 261,
+      "modal_accuracy": 0.3218390804597701,
+      "previous_answer_accuracy": 0.46360153256704983
+    },
+    {
+      "column": "QID203_1",
+      "test_answers": 258,
+      "modal_accuracy": 0.9651162790697675,
+      "previous_answer_accuracy": 0.9302325581395349
+    },
+    {
+      "column": "QID203_2",
+      "test_answers": 258,
+      "modal_accuracy": 0.8914728682170543,
+      "previous_answer_accuracy": 0.8294573643410853
+    },
+    {
+      "column": "QID203_3",
+      "test_answers": 258,
+      "modal_accuracy": 0.6511627906976745,
+      "previous_answer_accuracy": 0.6937984496124031
+    },
+    {
+      "column": "QID203_4",
+      "test_answers": 258,
+      "modal_accuracy": 0.8217054263565892,
+      "previous_answer_accuracy": 0.751937984496124
+    },
+    {
+      "column": "QID203_5",
+      "test_answers": 258,
+      "modal_accuracy": 0.6356589147286822,
+      "previous_answer_accuracy": 0.6744186046511628
+    },
+    {
+      "column": "QID203_6",
+      "test_answers": 258,
+      "modal_accuracy": 0.6201550387596899,
+      "previous_answer_accuracy": 0.6434108527131783
+    },
+    {
+      "column": "QID288_1",
+      "test_answers": 515,
+      "modal_accuracy": 0.4058252427184466,
+      "previous_answer_accuracy": 0.5766990291262136
+    },
+    {
+      "column": "QID288_2",
+      "test_answers": 515,
+      "modal_accuracy": 0.3378640776699029,
+      "previous_answer_accuracy": 0.5184466019417475
+    },
+    {
+      "column": "QID288_3",
+      "test_answers": 515,
+      "modal_accuracy": 0.21941747572815534,
+      "previous_answer_accuracy": 0.429126213592233
+    },
+    {
+      "column": "QID288_4",
+      "test_answers": 515,
+      "modal_accuracy": 0.27766990291262134,
+      "previous_answer_accuracy": 0.4116504854368932
+    },
+    {
+      "column": "QID289_1",
+      "test_answers": 515,
+      "modal_accuracy": 0.34757281553398056,
+      "previous_answer_accuracy": 0.42330097087378643
+    },
+    {
+      "column": "QID289_2",
+      "test_answers": 515,
+      "modal_accuracy": 0.3359223300970874,
+      "previous_answer_accuracy": 0.47766990291262135
+    },
+    {
+      "column": "QID289_3",
+      "test_answers": 515,
+      "modal_accuracy": 0.2757281553398058,
+      "previous_answer_accuracy": 0.4446601941747573
+    },
+    {
+      "column": "QID289_4",
+      "test_answers": 515,
+      "modal_accuracy": 0.32427184466019415,
+      "previous_answer_accuracy": 0.4679611650485437
+    },
+    {
+      "column": "QID291",
+      "test_answers": 515,
+      "modal_accuracy": 0.3786407766990291,
+      "previous_answer_accuracy": 0.516504854368932
+    },
+    {
+      "column": "QID196",
+      "test_answers": 515,
+      "modal_accuracy": 0.6271844660194175,
+      "previous_answer_accuracy": 0.7417475728155339
+    },
+    {
+      "column": "QID9_1",
+      "test_answers": 515,
+      "modal_accuracy": 0.5475728155339806,
+      "previous_answer_accuracy": 0.8330097087378641
+    },
+    {
+      "column": "QID9_2",
+      "test_answers": 515,
+      "modal_accuracy": 0.5883495145631068,
+      "previous_answer_accuracy": 0.8271844660194175
+    },
+    {
+      "column": "QID9_3",
+      "test_answers": 515,
+      "modal_accuracy": 0.5203883495145631,
+      "previous_answer_accuracy": 0.8388349514563107
+    },
+    {
+      "column": "QID9_4",
+      "test_answers": 515,
+      "modal_accuracy": 0.5592233009708738,
+      "previous_answer_accuracy": 0.8116504854368932
+    },
+    {
+      "column": "QID9_5",
+      "test_answers": 515,
+      "modal_accuracy": 0.5631067961165048,
+      "previous_answer_accuracy": 0.8349514563106796
+    },
+    {
+      "column": "QID9_6",
+      "test_answers": 515,
+      "modal_accuracy": 0.5864077669902913,
+      "previous_answer_accuracy": 0.8543689320388349
+    },
+    {
+      "column": "QID9_7",
+      "test_answers": 515,
+      "modal_accuracy": 0.537864077669903,
+      "previous_answer_accuracy": 0.8330097087378641
+    },
+    {
+      "column": "QID9_8",
+      "test_answers": 515,
+      "modal_accuracy": 0.5902912621359223,
+      "previous_answer_accuracy": 0.8640776699029126
+    },
+    {
+      "column": "QID9_9",
+      "test_answers": 515,
+      "modal_accuracy": 0.566990291262136,
+      "previous_answer_accuracy": 0.8504854368932039
+    },
+    {
+      "column": "QID9_10",
+      "test_answers": 515,
+      "modal_accuracy": 0.5631067961165048,
+      "previous_answer_accuracy": 0.8174757281553398
+    },
+    {
+      "column": "QID9_11",
+      "test_answers": 515,
+      "modal_accuracy": 0.5242718446601942,
+      "previous_answer_accuracy": 0.858252427184466
+    },
+    {
+      "column": "QID9_12",
+      "test_answers": 515,
+      "modal_accuracy": 0.6019417475728155,
+      "previous_answer_accuracy": 0.8504854368932039
+    },
+    {
+      "column": "QID9_13",
+      "test_answers": 515,
+      "modal_accuracy": 0.5398058252427185,
+      "previous_answer_accuracy": 0.8601941747572815
+    },
+    {
+      "column": "QID9_14",
+      "test_answers": 515,
+      "modal_accuracy": 0.5631067961165048,
+      "previous_answer_accuracy": 0.8737864077669902
+    },
+    {
+      "column": "QID9_15",
+      "test_answers": 515,
+      "modal_accuracy": 0.5572815533980583,
+      "previous_answer_accuracy": 0.8310679611650486
+    },
+    {
+      "column": "QID9_16",
+      "test_answers": 515,
+      "modal_accuracy": 0.537864077669903,
+      "previous_answer_accuracy": 0.8349514563106796
+    },
+    {
+      "column": "QID9_17",
+      "test_answers": 515,
+      "modal_accuracy": 0.566990291262136,
+      "previous_answer_accuracy": 0.858252427184466
+    },
+    {
+      "column": "QID9_18",
+      "test_answers": 515,
+      "modal_accuracy": 0.5572815533980583,
+      "previous_answer_accuracy": 0.8563106796116505
+    },
+    {
+      "column": "QID9_19",
+      "test_answers": 515,
+      "modal_accuracy": 0.5495145631067961,
+      "previous_answer_accuracy": 0.887378640776699
+    },
+    {
+      "column": "QID9_20",
+      "test_answers": 515,
+      "modal_accuracy": 0.5611650485436893,
+      "previous_answer_accuracy": 0.8524271844660194
+    },
+    {
+      "column": "QID9_21",
+      "test_answers": 515,
+      "modal_accuracy": 0.5203883495145631,
+      "previous_answer_accuracy": 0.8504854368932039
+    },
+    {
+      "column": "QID9_22",
+      "test_answers": 515,
+      "modal_accuracy": 0.5611650485436893,
+      "previous_answer_accuracy": 0.8349514563106796
+    },
+    {
+      "column": "QID9_23",
+      "test_answers": 515,
+      "modal_accuracy": 0.5650485436893203,
+      "previous_answer_accuracy": 0.8427184466019417
+    },
+    {
+      "column": "QID9_24",
+      "test_answers": 515,
+      "modal_accuracy": 0.5553398058252427,
+      "previous_answer_accuracy": 0.8466019417475729
+    },
+    {
+      "column": "QID9_25",
+      "test_answers": 515,
+      "modal_accuracy": 0.5553398058252427,
+      "previous_answer_accuracy": 0.8330097087378641
+    },
+    {
+      "column": "QID9_26",
+      "test_answers": 515,
+      "modal_accuracy": 0.5495145631067961,
+      "previous_answer_accuracy": 0.8407766990291262
+    },
+    {
+      "column": "QID9_27",
+      "test_answers": 515,
+      "modal_accuracy": 0.5689320388349515,
+      "previous_answer_accuracy": 0.8485436893203884
+    },
+    {
+      "column": "QID9_28",
+      "test_answers": 515,
+      "modal_accuracy": 0.5980582524271845,
+      "previous_answer_accuracy": 0.858252427184466
+    },
+    {
+      "column": "QID9_29",
+      "test_answers": 515,
+      "modal_accuracy": 0.5533980582524272,
+      "previous_answer_accuracy": 0.8427184466019417
+    },
+    {
+      "column": "QID9_30",
+      "test_answers": 515,
+      "modal_accuracy": 0.5398058252427185,
+      "previous_answer_accuracy": 0.8466019417475729
+    },
+    {
+      "column": "QID9_31",
+      "test_answers": 515,
+      "modal_accuracy": 0.5980582524271845,
+      "previous_answer_accuracy": 0.8388349514563107
+    },
+    {
+      "column": "QID9_32",
+      "test_answers": 515,
+      "modal_accuracy": 0.5689320388349515,
+      "previous_answer_accuracy": 0.8349514563106796
+    },
+    {
+      "column": "QID9_33",
+      "test_answers": 515,
+      "modal_accuracy": 0.5689320388349515,
+      "previous_answer_accuracy": 0.8427184466019417
+    },
+    {
+      "column": "QID9_34",
+      "test_answers": 515,
+      "modal_accuracy": 0.5592233009708738,
+      "previous_answer_accuracy": 0.8407766990291262
+    },
+    {
+      "column": "QID9_35",
+      "test_answers": 515,
+      "modal_accuracy": 0.5572815533980583,
+      "previous_answer_accuracy": 0.8466019417475729
+    },
+    {
+      "column": "QID9_36",
+      "test_answers": 515,
+      "modal_accuracy": 0.574757281553398,
+      "previous_answer_accuracy": 0.8640776699029126
+    },
+    {
+      "column": "QID9_37",
+      "test_answers": 515,
+      "modal_accuracy": 0.5514563106796116,
+      "previous_answer_accuracy": 0.8504854368932039
+    },
+    {
+      "column": "QID9_38",
+      "test_answers": 515,
+      "modal_accuracy": 0.5436893203883495,
+      "previous_answer_accuracy": 0.829126213592233
+    },
+    {
+      "column": "QID9_39",
+      "test_answers": 515,
+      "modal_accuracy": 0.566990291262136,
+      "previous_answer_accuracy": 0.8504854368932039
+    },
+    {
+      "column": "QID9_40",
+      "test_answers": 515,
+      "modal_accuracy": 0.5766990291262136,
+      "previous_answer_accuracy": 0.8368932038834952
+    },
+    {
+      "column": "QID162",
+      "test_answers": 250,
+      "modal_accuracy": 0.504,
+      "previous_answer_accuracy": 0.456
+    },
+    {
+      "column": "QID163",
+      "test_answers": 251,
+      "modal_accuracy": 0.8087649402390438,
+      "previous_answer_accuracy": 0.796812749003984
+    },
+    {
+      "column": "QID167",
+      "test_answers": 259,
+      "modal_accuracy": 0.9575289575289575,
+      "previous_answer_accuracy": 0.9459459459459459
+    },
+    {
+      "column": "QID190",
+      "test_answers": 185,
+      "modal_accuracy": 0.2864864864864865,
+      "previous_answer_accuracy": 0.41081081081081083
+    },
+    {
+      "column": "QID194",
+      "test_answers": 254,
+      "modal_accuracy": 0.35039370078740156,
+      "previous_answer_accuracy": 0.468503937007874
+    },
+    {
+      "column": "QID198_1",
+      "test_answers": 257,
+      "modal_accuracy": 0.9221789883268483,
+      "previous_answer_accuracy": 0.8910505836575876
+    },
+    {
+      "column": "QID198_2",
+      "test_answers": 257,
+      "modal_accuracy": 0.8715953307392996,
+      "previous_answer_accuracy": 0.8249027237354085
+    },
+    {
+      "column": "QID198_3",
+      "test_answers": 257,
+      "modal_accuracy": 0.7704280155642024,
+      "previous_answer_accuracy": 0.7626459143968871
+    },
+    {
+      "column": "QID198_4",
+      "test_answers": 257,
+      "modal_accuracy": 0.7937743190661478,
+      "previous_answer_accuracy": 0.7354085603112841
+    },
+    {
+      "column": "QID198_5",
+      "test_answers": 257,
+      "modal_accuracy": 0.7665369649805448,
+      "previous_answer_accuracy": 0.7276264591439688
+    },
+    {
+      "column": "QID198_6",
+      "test_answers": 257,
+      "modal_accuracy": 0.6848249027237354,
+      "previous_answer_accuracy": 0.6964980544747081
+    },
+    {
+      "column": "QID198_7",
+      "test_answers": 257,
+      "modal_accuracy": 0.7354085603112841,
+      "previous_answer_accuracy": 0.6809338521400778
+    },
+    {
+      "column": "QID198_8",
+      "test_answers": 257,
+      "modal_accuracy": 0.6498054474708171,
+      "previous_answer_accuracy": 0.6614785992217899
+    },
+    {
+      "column": "QID198_9",
+      "test_answers": 257,
+      "modal_accuracy": 0.5992217898832685,
+      "previous_answer_accuracy": 0.6614785992217899
+    },
+    {
+      "column": "QID198_10",
+      "test_answers": 257,
+      "modal_accuracy": 0.688715953307393,
+      "previous_answer_accuracy": 0.7003891050583657
+    },
+    {
+      "column": "QID157",
+      "test_answers": 257,
+      "modal_accuracy": 0.29961089494163423,
+      "previous_answer_accuracy": 0.36186770428015563
+    },
+    {
+      "column": "QID172",
+      "test_answers": 190,
+      "modal_accuracy": 0.20526315789473684,
+      "previous_answer_accuracy": 0.42105263157894735
+    },
+    {
+      "column": "QID175",
+      "test_answers": 190,
+      "modal_accuracy": 0.5368421052631579,
+      "previous_answer_accuracy": 0.6
+    },
+    {
+      "column": "QID178",
+      "test_answers": 190,
+      "modal_accuracy": 0.35789473684210527,
+      "previous_answer_accuracy": 0.5105263157894737
+    },
+    {
+      "column": "QID183",
+      "test_answers": 264,
+      "modal_accuracy": 0.7196969696969697,
+      "previous_answer_accuracy": 0.7992424242424242
+    },
+    {
+      "column": "QID193",
+      "test_answers": 243,
+      "modal_accuracy": 0.6378600823045267,
+      "previous_answer_accuracy": 0.6748971193415638
+    },
+    {
+      "column": "QID159_1",
+      "test_answers": 245,
+      "modal_accuracy": 0.3551020408163265,
+      "previous_answer_accuracy": 0.3346938775510204
+    },
+    {
+      "column": "QID159_2",
+      "test_answers": 245,
+      "modal_accuracy": 0.30612244897959184,
+      "previous_answer_accuracy": 0.34285714285714286
+    },
+    {
+      "column": "QID159_3",
+      "test_answers": 245,
+      "modal_accuracy": 0.3346938775510204,
+      "previous_answer_accuracy": 0.42857142857142855
+    },
+    {
+      "column": "QID173",
+      "test_answers": 152,
+      "modal_accuracy": 0.24342105263157895,
+      "previous_answer_accuracy": 0.4144736842105263
+    },
+    {
+      "column": "QID176",
+      "test_answers": 152,
+      "modal_accuracy": 0.5855263157894737,
+      "previous_answer_accuracy": 0.6644736842105263
+    },
+    {
+      "column": "QID179",
+      "test_answers": 152,
+      "modal_accuracy": 0.34210526315789475,
+      "previous_answer_accuracy": 0.5526315789473685
+    },
+    {
+      "column": "QID189",
+      "test_answers": 158,
+      "modal_accuracy": 0.2974683544303797,
+      "previous_answer_accuracy": 0.43037974683544306
+    }
+  ],
+  "evaluation_status": "exploratory",
+  "scope": "美国参与者问卷重测的选择题基线；早期本人回答可用，第四轮答案仅作标签；尚未评测 LLM 画像，也不代表中国电商购买预测"
+}

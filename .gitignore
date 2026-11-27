@@ -12,6 +12,7 @@ data/uci/
 data/upworthy/
 data/hillstrom/
 data/taobao/
+data/twin/
 .npm-cache/
 .pip-cache/
 .test-tmp/

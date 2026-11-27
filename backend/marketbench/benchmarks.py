@@ -3,6 +3,7 @@
 from .baseline import evaluate as evaluate_uci
 from .creative import evaluate as evaluate_upworthy
 from .intent import evaluate as evaluate_taobao_intent
+from .persona import evaluate as evaluate_twin_persona
 from .uplift import evaluate as evaluate_hillstrom
 
 
@@ -62,5 +63,19 @@ REGISTRY = {
         "feature_availability": "使用收到推荐后填写的九项量表；不是营销上线前可用特征",
         "report_filename": "taobao-intent-baseline.json",
         "evaluate": evaluate_taobao_intent,
+    },
+    "twin-persona": {
+        "dataset_id": "twin-2k-500-human-retest",
+        "benchmark": "PersonaBench",
+        "source_url": "https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500",
+        "download_url": "https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv",
+        "source_version": "question catalog and human response CSV at ae844ad; individual file checksums in report",
+        "license": "CC BY 4.0",
+        "measurement_unit": "独立问卷参与者与重复选择题",
+        "label_definition": "第四轮 MC/Matrix 选择题的真人回答",
+        "supported_tasks": ["真人重测基线", "消费者画像回答预测参照"],
+        "feature_availability": "只用本人早期同题回答；第四轮标签及训练人群题目众数不进入本人输入",
+        "report_filename": "twin-persona-baseline.json",
+        "evaluate": evaluate_twin_persona,
     },
 }
