@@ -22,6 +22,7 @@ from .models import ExperimentInput, Outcome
 from .pricing import QuoteInput, quote
 from .runner import run, summarize
 from .ssr import score
+from .variant_generation import GenerationRequest, generate
 
 
 app = FastAPI(title="MarketBench", version="0.1.0")
@@ -56,6 +57,14 @@ async def create_experiment(experiment: ExperimentInput):
     result["outcomes"] = []
     result["prediction_lock"] = None
     return result
+
+
+@app.post("/api/variants/generate")
+async def generate_variants(request: GenerationRequest):
+    try:
+        return await generate(request)
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"文案草稿生成失败：{exc}") from exc
 
 
 @app.get("/api/experiments")

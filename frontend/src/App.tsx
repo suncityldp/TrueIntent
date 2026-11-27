@@ -3,7 +3,9 @@ import PromotionCalculator from './PromotionCalculator'
 import ResearchResults from './ResearchResults'
 import OutcomeHistory from './OutcomeHistory'
 
-type Variant = { id: string; name: string; copy: string }
+type Variant = { id: string; name: string; copy: string; provenance?: '用户输入' | 'AI 草稿（已选用）' }
+type GeneratedDraft = { name: string; copy: string }
+type GenerationResult = { variants: GeneratedDraft[]; status: 'model_generated_unverified'; model_id: string; prompt_version: string; usage?: { prompt_tokens?: number; completion_tokens?: number } }
 type Persona = { id: string; segment: string; need: string; budget: number; concern: string; weight: number; provenance: string; attributes?: Record<string, string> }
 type AudienceCalibration = { source: string; population_scope: string; margins: Record<string, Record<string, number>>; algorithm_version: string; iterations: number; max_abs_margin_error: number; effective_sample_size: number; verification_status: string }
 type CalibrationResult = { personas: Persona[]; metadata: AudienceCalibration; achieved_margins: Record<string, Record<string, number>> }
@@ -36,6 +38,12 @@ const initialVariants: Variant[] = [
   { id: 'A', name: '价格表达', copy: '补贴后到手价 2999 元，具体资格以页面规则为准。' },
   { id: 'B', name: '服务表达', copy: '购买享免费送装及旧机拆卸服务，最终到手价 2999 元，具体资格以页面规则为准。' },
 ]
+function nextVariantId(variants: Variant[]) {
+  const used = new Set(variants.map(item => item.id))
+  let number = 1
+  while (used.has(`V${number}`)) number++
+  return `V${number}`
+}
 
 async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options)
@@ -49,6 +57,8 @@ export default function App() {
   const [tab, setTab] = useState<'experiment' | 'history' | 'baseline' | 'business' | 'materials' | 'pricing' | 'audience'>('experiment')
   const [product, setProduct] = useState({ title: '家用变频空调', brand: '', description: '1.5 匹一级能效，适用于卧室。以下资料为示例，请按真实商品修改。', final_price: 2999, benefits: '免费送装及旧机拆卸；补贴资格以商品页面实际规则为准' })
   const [variants, setVariants] = useState(initialVariants)
+  const [draftCount, setDraftCount] = useState(2)
+  const [drafts, setDrafts] = useState<{ productSnapshot: string; result: GenerationResult } | null>(null)
   const [personas, setPersonas] = useState(initialPersonas)
   const [audienceCalibration, setAudienceCalibration] = useState<AudienceCalibration | null>(null)
   const [calibrationJson, setCalibrationJson] = useState('')
@@ -85,6 +95,19 @@ export default function App() {
   }, [])
 
   function updateVariant(index: number, patch: Partial<Variant>) { setVariants(variants.map((item, i) => i === index ? { ...item, ...patch } : item)) }
+  async function generateDrafts() {
+    setBusy(true); setError(''); setDrafts(null)
+    try {
+      const count = Math.min(draftCount, 8 - variants.length)
+      const generated = await api<GenerationResult>('/api/variants/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, existing_variants: variants, count, base_url: provider.base_url, chat_model: provider.chat_model, api_key: provider.api_key, temperature: provider.temperature }) })
+      setDrafts({ productSnapshot: JSON.stringify(product), result: generated })
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+  function useDraft(index: number) {
+    if (!drafts || variants.length >= 8) return
+    setVariants([...variants, { id: nextVariantId(variants), ...drafts.result.variants[index], provenance: 'AI 草稿（已选用）' }])
+    setDrafts({ ...drafts, result: { ...drafts.result, variants: drafts.result.variants.filter((_, i) => i !== index) } })
+  }
   function editPanel(next: Persona[]) { setPersonas(audienceCalibration ? next.map(persona => ({ ...persona, provenance: '用户调整（探索性）' })) : next); setAudienceCalibration(null); setCalibrationResult(null) }
   function updatePersona(index: number, patch: Partial<Persona>) { editPanel(personas.map((item, i) => i === index ? { ...item, ...patch } : item)) }
 
@@ -209,6 +232,7 @@ export default function App() {
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
+  const screened = result?.summary.variants.filter(item => item.expected_intent_score !== null).sort((a, b) => (b.expected_intent_score ?? 0) - (a.expected_intent_score ?? 0)) ?? []
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">M</span><div><strong>MarketBench</strong><small>营销方案实验台 · V0.1</small></div></div>
@@ -234,8 +258,9 @@ export default function App() {
           <div className="grid two"><label>商品名称<input value={product.title} onChange={e => setProduct({ ...product, title: e.target.value })} /></label><label>品牌<input value={product.brand} onChange={e => setProduct({ ...product, brand: e.target.value })} placeholder="选填" /></label><label className="wide">商品描述<textarea value={product.description} onChange={e => setProduct({ ...product, description: e.target.value })} rows={2} /></label><label>实际到手价 · 元<input type="number" min="0" value={product.final_price} onChange={e => setProduct({ ...product, final_price: Number(e.target.value) })} /></label><label>真实权益与限制<input value={product.benefits} onChange={e => setProduct({ ...product, benefits: e.target.value })} /></label></div>
         </section>
         <section className="card"><div className="section-title"><span className="step">02</span><div><h2>营销方案</h2><p>至少两套，价格和权益事实应保持一致。</p></div></div>
-          <div className="variant-grid">{variants.map((variant, i) => <div className="variant" key={variant.id}><div className="variant-head"><span>方案 {variant.id}</span><button className="text-button" disabled={variants.length <= 2} onClick={() => setVariants(variants.filter((_, j) => j !== i))}>移除</button></div><label>方案名称<input value={variant.name} onChange={e => updateVariant(i, { name: e.target.value })} /></label><label>消费者看到的表达<textarea rows={4} value={variant.copy} onChange={e => updateVariant(i, { copy: e.target.value })} /></label></div>)}</div>
-          <button className="subtle-button" disabled={variants.length >= 8} onClick={() => setVariants([...variants, { id: `V${variants.length + 1}`, name: '新方案', copy: '' }])}>＋ 添加方案</button>
+          <div className="variant-grid">{variants.map((variant, i) => <div className="variant" key={variant.id}><div className="variant-head"><span>方案 {variant.id}{variant.provenance === 'AI 草稿（已选用）' ? ' · AI 草稿' : ''}</span><button className="text-button" disabled={variants.length <= 2} onClick={() => setVariants(variants.filter((_, j) => j !== i))}>移除</button></div><label>方案名称<input value={variant.name} onChange={e => updateVariant(i, { name: e.target.value })} /></label><label>消费者看到的表达<textarea rows={4} value={variant.copy} onChange={e => updateVariant(i, { copy: e.target.value })} /></label></div>)}</div>
+          <button className="subtle-button" disabled={variants.length >= 8} onClick={() => setVariants([...variants, { id: nextVariantId(variants), name: '新方案', copy: '' }])}>＋ 添加方案</button>
+          <div className="notice"><strong>生成营销文案草稿</strong><p>使用上方商品事实和下方聊天模型生成不同表达角度。生成结果需核对价格、优惠资格及服务承诺；选用后可编辑，再与原方案一起运行探索性模拟。</p><div className="grid two"><label>草稿数量<input type="number" min="1" max={8 - variants.length} value={draftCount} onChange={e => setDraftCount(Number(e.target.value))} /></label><div className="run-bar"><button className="subtle-button" disabled={busy || !provider.chat_model || variants.length >= 8 || draftCount < 1} onClick={generateDrafts}>{busy ? '生成中…' : '生成草稿'}</button></div></div>{drafts?.productSnapshot === JSON.stringify(product) && drafts.result.variants.map((draft, index) => <div className="history-row" key={`${draft.name}-${index}`}><div><strong>{draft.name}</strong><small>{draft.copy}</small></div><button className="subtle-button" disabled={variants.length >= 8} onClick={() => useDraft(index)}>选用并编辑</button></div>)}{drafts?.productSnapshot === JSON.stringify(product) && <p className="muted">模型：{drafts.result.model_id} · 提示版本：{drafts.result.prompt_version} · 状态：模型草稿，待核对。{drafts.result.usage?.completion_tokens != null && `输出 Token ${drafts.result.usage.completion_tokens}。`}</p>}</div>
         </section>
         <section className="card"><div className="section-title"><span className="step">03</span><div><h2>消费者面板</h2><p>权重用于总体汇总；默认画像是示例假设。</p></div></div>
           <div className="persona-list">{personas.map((persona, i) => <div className="persona" key={persona.id}><div className="persona-top"><strong>{persona.id}</strong><input aria-label="人群" value={persona.segment} onChange={e => updatePersona(i, { segment: e.target.value })} /><button className="text-button" disabled={personas.length <= 1} onClick={() => editPanel(personas.filter((_, j) => j !== i))}>移除</button></div><div className="grid persona-fields"><label>购买需求<input value={persona.need} onChange={e => updatePersona(i, { need: e.target.value })} /></label><label>主要顾虑<input value={persona.concern} onChange={e => updatePersona(i, { concern: e.target.value })} /></label><label>预算 · 元<input type="number" min="0" value={persona.budget} onChange={e => updatePersona(i, { budget: Number(e.target.value) })} /></label><label>权重<input type="number" min="0" step="any" value={persona.weight} onChange={e => updatePersona(i, { weight: Number(e.target.value) })} /></label></div>{persona.attributes && Object.keys(persona.attributes).length > 0 && <p className="muted">分类属性：{JSON.stringify(persona.attributes)}</p>}</div>)}</div>
@@ -252,6 +277,7 @@ export default function App() {
           {result.prediction_lock ? <p className="muted">预测快照已锁定：{new Date(result.prediction_lock.locked_at).toLocaleString('zh-CN')} · SHA-256 {result.prediction_lock.snapshot_sha256} · 当前快照{result.prediction_lock.matches_current_snapshot ? '匹配' : '不匹配'}。前瞻性仍须与外部投放时间及分组记录核对。</p> : <p className="muted"><button className="subtle-button" onClick={lockPrediction} disabled={busy || result.outcomes.length > 0}>锁定当前预测快照</button> 本地锁定记录可用于上线前留痕；已录入结果的实验不能补锁。</p>}
           {result.resource_usage && <p className="muted">模型用量：聊天 {result.resource_usage.chat_calls_succeeded}/{result.resource_usage.chat_calls_attempted} 次成功，累计耗时 {fmt(result.resource_usage.chat_latency_seconds, 1)} 秒；Embedding {result.resource_usage.embedding_calls} 次、{result.resource_usage.embedding_input_count} 条输入、耗时 {fmt(result.resource_usage.embedding_latency_seconds, 1)} 秒。{result.resource_usage.chat_usage_reported_calls > 0 && `聊天 Token（${result.resource_usage.chat_usage_reported_calls} 次报告）：输入 ${result.resource_usage.chat_prompt_tokens_reported.toLocaleString()}、输出 ${result.resource_usage.chat_completion_tokens_reported.toLocaleString()}。`}</p>}
           {result.summary.paired_persona_count < result.summary.total_persona_count && result.summary.pairing_diagnostics && <div className="notice"><strong>配对覆盖检查</strong><p>完整配对权重占输入权重的 {fmt(result.summary.pairing_diagnostics.paired_weight_fraction * 100, 1)}%；缺失可能改变人群构成。</p><div className="table-wrap"><table><thead><tr><th>人群</th><th>完整配对人数</th><th>保留权重</th></tr></thead><tbody>{result.summary.pairing_diagnostics.by_segment.map(row => <tr key={row.segment}><td>{row.segment}</td><td>{row.paired_count}/{row.total_count}</td><td>{fmt(row.paired_weight_fraction * 100, 1)}%</td></tr>)}</tbody></table></div></div>}
+          {screened.length > 0 && <div className="notice"><strong>方案初筛 · 探索性意向</strong><p>按本轮完整配对消费者的加权意向分数排列，供人工筛选。排序不代表真实点击或支付效果。</p><div className="table-wrap"><table><thead><tr><th>排序</th><th>方案</th><th>来源</th><th>意向分数</th><th>4–5 级占比</th></tr></thead><tbody>{screened.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td>{item.name}</td><td>{result.input.variants.find(variant => variant.id === item.id)?.provenance ?? '用户输入'}</td><td>{fmt(item.expected_intent_score)}</td><td>{item.top_two_box_probability == null ? '—' : `${fmt(item.top_two_box_probability * 100, 1)}%`}</td></tr>)}</tbody></table></div></div>}
           <div className="result-grid">{result.summary.variants.map(v => <div className="result-card" key={v.id}><div className="variant-head"><span>方案 {v.id}</span><span>{v.valid_count} 条有效反应</span></div><h3>{v.name}</h3><div className="big-number">{fmt(v.expected_intent_score)} <small>/ 5</small></div><div className="metric-label">加权平均购买意向</div><div className="bars">{v.intent_distribution?.map((value, i) => <div className="bar-row" key={i}><span>{i + 1} 级</span><div><i style={{ width: `${value * 100}%` }} /></div><b>{Math.round(value * 100)}%</b></div>) || '缺少完整配对样本'}</div><p className="top-two">4–5 级占比 {v.top_two_box_probability == null ? '—' : `${Math.round(v.top_two_box_probability * 100)}%`}</p><div className="barriers"><strong>常见购买障碍</strong><p>{v.barriers.length ? v.barriers.map(([text, count]) => `${text}（${count}）`).join(' · ') : '未记录'}</p></div></div>)}</div>
           <h3 className="subheading">逐人反应</h3><div className="response-list">{result.records.map((record, i) => <article key={i}><div><b>{record.persona_id}</b><span>方案 {record.variant_id}</span><span>{record.status === 'ok' ? record.response?.selected_action : '调用失败'}</span><strong>{record.ssr ? `${fmt(record.ssr.expected_intent_score)} / 5` : '—'}</strong></div><p>{record.response?.natural_response || record.error}</p>{record.response?.purchase_barriers.length ? <small>障碍：{record.response.purchase_barriers.join(' · ')}</small> : null}</article>)}</div>
           <div className="outcome-panel"><h3>关联真实结果</h3><p>按本次实验的素材快照和方案 ID 保存原始计数。录入后显示观测指标；用户提供的数据尚未独立核验。</p><div className="grid outcome-fields"><label>方案<select value={outcome.variant_id} onChange={e => setOutcome({ ...outcome, variant_id: e.target.value })}>{result.input.variants.map(v => <option key={v.id} value={v.id}>{v.id} · {v.name}</option>)}</select></label><label>数据来源<input value={outcome.data_source} onChange={e => setOutcome({ ...outcome, data_source: e.target.value })} placeholder="例如：活动后台导出" /></label><label>统计开始<input type="date" value={outcome.measurement_start} onChange={e => setOutcome({ ...outcome, measurement_start: e.target.value })} /></label><label>统计结束<input type="date" value={outcome.measurement_end} onChange={e => setOutcome({ ...outcome, measurement_end: e.target.value })} /></label><label>归因窗口<input value={outcome.attribution_window} onChange={e => setOutcome({ ...outcome, attribution_window: e.target.value })} /></label><label>曝光次数<input type="number" min="0" value={outcome.exposure_count} onChange={e => setOutcome({ ...outcome, exposure_count: Number(e.target.value) })} /></label><label>点击次数<input type="number" min="0" value={outcome.click_count} onChange={e => setOutcome({ ...outcome, click_count: Number(e.target.value) })} /></label><label>独立访客数<input type="number" min="0" value={outcome.unique_visitors} onChange={e => setOutcome({ ...outcome, unique_visitors: Number(e.target.value) })} /></label><label>支付用户数<input type="number" min="0" value={outcome.paid_users} onChange={e => setOutcome({ ...outcome, paid_users: Number(e.target.value) })} /></label></div><div className="grid two"><label>随机分配用户数 · 可选<input type="number" min="0" value={outcome.assigned_users ?? ''} onChange={e => setOutcome({ ...outcome, assigned_users: e.target.value === '' ? null : Number(e.target.value) })} /></label><label>分配单位 · 可选<input value={outcome.assignment_unit ?? ''} onChange={e => setOutcome({ ...outcome, assignment_unit: e.target.value || null })} placeholder="例如：用户" /></label></div><p className="muted">分配人数须与分配单位同时填写；分组与统计口径核验后再用于增量判断。</p><button className="subtle-button" onClick={saveOutcome} disabled={busy || !outcome.data_source || !outcome.measurement_start || !outcome.measurement_end}>保存真实结果</button>

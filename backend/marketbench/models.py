@@ -17,6 +17,7 @@ class Variant(BaseModel):
     id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     marketing_copy: str = Field(alias="copy", min_length=1)
+    provenance: Literal["用户输入", "AI 草稿（已选用）"] = "用户输入"
 
 
 class Persona(BaseModel):
