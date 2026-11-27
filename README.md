@@ -36,7 +36,7 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 ## 公开数据入口
 
-从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。报告保存到 `data/uci-baseline.json`。基线只用会话入口背景字段；标签为 Revenue。Platt 校准使用训练分区内五折交叉拟合，在同一留出集上与未校准 Logistic 比较。首轮校准后的 Log Loss、Brier 和 10 桶 ECE 都略高，当前不应将它选为更优模型。该任务不支持推断家电营销方案的真实 CTR、CVR 或因果增量。
+从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。报告保存到 `data/uci-baseline.json`。基线只用会话入口背景字段；标签为 Revenue。同一留出集比较历史频率、Logistic、训练分区内五折 Platt 和 CatBoost。CatBoost 的 Log Loss 略低于 Logistic，但配对区间跨过零；结果见 [UCI CatBoost 对照](reports/UCI-CatBoost-对照.md)。该任务不支持推断家电营销方案的真实 CTR、CVR 或因果增量。
 
 保存当前未校准 UCI 基线模型：
 

@@ -46,6 +46,36 @@
     "roc_auc": 0.6998206847285171,
     "ece_10_bins": 0.009762323730088618
   },
+  "catboost": {
+    "log_loss": 0.39866120311356895,
+    "brier_score": 0.12200322085256476,
+    "roc_auc": 0.7010869128008096,
+    "ece_10_bins": 0.013005591992786867
+  },
+  "catboost_config": {
+    "iterations": 500,
+    "depth": 5,
+    "learning_rate": 0.03,
+    "random_seed": 42,
+    "categorical_columns": [
+      "Month",
+      "OperatingSystems",
+      "Browser",
+      "Region",
+      "TrafficType",
+      "VisitorType",
+      "Weekend"
+    ]
+  },
+  "catboost_vs_logistic_log_loss_gain": {
+    "estimate": 0.00046531308522745803,
+    "paired_bootstrap_95pct_interval": [
+      -0.0026977284423620102,
+      0.003499905881214763
+    ],
+    "sampling_unit": "held-out shopping session",
+    "bootstrap_repetitions": 2000
+  },
   "calibration": "Platt sigmoid; 5-fold cross-fitting inside the training partition only; same frozen test partition",
   "evaluation_status": "exploratory",
   "scope": "公开购物会话购买预测；未验证中国家电营销素材或事前转化预测"
