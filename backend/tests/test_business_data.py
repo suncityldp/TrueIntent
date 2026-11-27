@@ -27,6 +27,8 @@ def test_business_import_inspect_save_and_read(tmp_path, monkeypatch):
     inspected = client.post("/api/business-data/inspect", files={"file": ("case.csv", data, "text/csv")}).json()
     assert inspected["valid_rows"] == 2
     assert inspected["problems"] == []
+    assert inspected["quality"]["groups_with_multiple_variants"] == 1
+    assert inspected["quality"]["assigned_rows"] == 0
     imported = client.post("/api/business-data/imports", files={"file": ("case.csv", data, "text/csv")}).json()
     assert imported["row_count"] == 2
     assert not imported["already_imported"]
@@ -36,8 +38,12 @@ def test_business_import_inspect_save_and_read(tmp_path, monkeypatch):
     assert [row["variant_id"] for row in stored] == ["A", "B"]
     assert stored[0]["marketing_copy"] == "价格表达"
     assert stored[0]["verification_status"] == "user_provided"
+    quality = client.get(f"/api/business-data/imports/{imported['sha256']}/quality").json()
+    assert quality == inspected["quality"]
+    assert quality["row_count_totals"] == {"exposure_count": 200, "click_count": 20, "unique_visitors": 40, "paid_users": 4}
     assert client.get(f"/api/business-data/imports/{imported['sha256']}/raw").content == data
     assert client.get("/api/business-data/imports/not-found/rows").status_code == 404
+    assert client.get("/api/business-data/imports/not-found/quality").status_code == 404
 
 
 def test_invalid_business_rows_are_not_partially_imported(tmp_path, monkeypatch):

@@ -61,6 +61,8 @@ $env:PYTHONPATH = 'backend'
 
 “业务数据导入”接受 UTF-8 CSV。字段和两行**虚构示例**见 [business-data-example.csv](examples/business-data-example.csv)。每行同时记录上线前可见的商品及营销素材、流量条件、结果统计窗口和原始计数；案例、方案、商品、人群、渠道、流量来源、素材版本及统计窗口的组合在一个文件内唯一。`assigned_users`、`assignment_unit` 和 `audience_id` 可留空，其余列必填。`available_at` 必须不晚于 `measurement_start`。检查页报告逐行问题；只有全文件有效才会保存到本地 SQLite，重复文件按 SHA-256 幂等处理。原始文件字节保存在同一数据库，可从 `/api/business-data/imports/{sha256}/raw` 原样取回；规范化记录在 `/api/business-data/imports/{sha256}/rows`，批次列表在 `/api/business-data/imports`。导入记录标记为用户提供，随机分配及指标真实性须按原始记录核验。
 
+检查页同时给出案例、商品、素材版本、多方案可配对组、随机分配字段覆盖和逐行计数摘要。导入后可用 `/api/business-data/imports/{sha256}/quality` 重取同一质量摘要。计数合计未按重叠统计窗口去重，不能当作总体 CTR 或 CVR。
+
 ## 验证
 
 ```powershell

@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+from collections import Counter, defaultdict
 from datetime import date
 from io import StringIO
 
@@ -52,6 +53,33 @@ class BusinessRow(BaseModel):
 REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "audience_id"}
 
 
+def quality_report(rows: list[dict]) -> dict:
+    groups = defaultdict(set)
+    for row in rows:
+        key = (
+            row["campaign_id"], row["sku_id"], row["audience_id"], row["channel"],
+            row["traffic_source"], row["measurement_start"], row["measurement_end"],
+            row["attribution_window"],
+        )
+        groups[key].add(row["variant_id"])
+    return {
+        "valid_rows": len(rows),
+        "campaign_count": len({row["campaign_id"] for row in rows}),
+        "sku_count": len({row["sku_id"] for row in rows}),
+        "material_version_count": len({row["material_version"] for row in rows}),
+        "data_sources": dict(Counter(row["data_source"] for row in rows)),
+        "measurement_start_range": [min(row["measurement_start"] for row in rows), max(row["measurement_start"] for row in rows)] if rows else None,
+        "measurement_end_range": [min(row["measurement_end"] for row in rows), max(row["measurement_end"] for row in rows)] if rows else None,
+        "assigned_rows": sum(row["assigned_users"] is not None for row in rows),
+        "assignment_units": sorted({row["assignment_unit"] for row in rows if row["assignment_unit"] is not None}),
+        "groups_with_multiple_variants": sum(len(variants) >= 2 for variants in groups.values()),
+        "groups_with_one_variant": sum(len(variants) == 1 for variants in groups.values()),
+        "row_count_totals": {column: sum(row[column] for row in rows) for column in ("exposure_count", "click_count", "unique_visitors", "paid_users")},
+        "verification_status": "user_provided",
+        "aggregation_note": "计数为逐行求和；统计窗口可能重叠，不作为去重后的总体 CTR 或 CVR。多方案组仅表示关键字段可配对，尚未核验随机分配。",
+    }
+
+
 def parse(data: bytes) -> dict:
     checksum = hashlib.sha256(data).hexdigest()
     source = StringIO(data.decode("utf-8-sig"), newline="")
@@ -85,4 +113,4 @@ def parse(data: bytes) -> dict:
         rows.append(row.model_dump(mode="json") | {"verification_status": "user_provided"})
     if not rows and not problems:
         raise ValueError("CSV 没有数据行")
-    return {"sha256": checksum, "source_rows": len(rows) + len(problems), "valid_rows": len(rows), "problems": problems, "rows": rows}
+    return {"sha256": checksum, "source_rows": len(rows) + len(problems), "valid_rows": len(rows), "problems": problems, "quality": quality_report(rows), "rows": rows}

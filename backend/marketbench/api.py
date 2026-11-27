@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import storage
 from .benchmarks import REGISTRY
-from .business_data import parse as parse_business_data
+from .business_data import parse as parse_business_data, quality_report
 from .models import ExperimentInput, Outcome
 from .runner import run, summarize
 from .ssr import score
@@ -150,6 +150,14 @@ def business_rows(checksum: str):
     if rows is None:
         raise HTTPException(status_code=404, detail="导入批次不存在")
     return rows
+
+
+@app.get("/api/business-data/imports/{checksum}/quality")
+def business_quality(checksum: str):
+    rows = storage.get_business_rows(checksum)
+    if rows is None:
+        raise HTTPException(status_code=404, detail="导入批次不存在")
+    return quality_report(rows)
 
 
 @app.get("/api/business-data/imports/{checksum}/raw")
