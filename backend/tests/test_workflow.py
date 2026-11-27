@@ -26,6 +26,17 @@ def experiment():
     })
 
 
+def test_experiment_rejects_nonfinite_price_and_budget():
+    payload = experiment().model_dump(by_alias=True)
+    payload["product"]["final_price"] = float("inf")
+    with pytest.raises(ValueError, match="finite"):
+        ExperimentInput.model_validate(payload)
+    payload["product"]["final_price"] = 2999
+    payload["personas"][0]["budget"] = float("inf")
+    with pytest.raises(ValueError, match="finite"):
+        ExperimentInput.model_validate(payload)
+
+
 def test_ssr_matches_official_formula_and_temperature():
     response = [1.0, 0.0]
     anchors = [[[0.0, 1.0], [0.5, 0.5], [1.0, 0.0], [0.8, 0.2], [-1.0, 0.0]]]

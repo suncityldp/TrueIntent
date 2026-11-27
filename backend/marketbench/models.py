@@ -9,7 +9,7 @@ class Product(BaseModel):
     title: str = Field(min_length=1)
     brand: str = ""
     description: str = Field(min_length=1)
-    final_price: float = Field(ge=0)
+    final_price: float = Field(ge=0, allow_inf_nan=False)
     benefits: str = ""
 
 
@@ -23,7 +23,7 @@ class Persona(BaseModel):
     id: str = Field(min_length=1)
     segment: str = Field(min_length=1)
     need: str = Field(min_length=1)
-    budget: float = Field(ge=0)
+    budget: float = Field(ge=0, allow_inf_nan=False)
     concern: str = ""
     weight: float = Field(gt=0, allow_inf_nan=False)
     provenance: str = "用户设定（探索性）"

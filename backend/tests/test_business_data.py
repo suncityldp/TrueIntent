@@ -73,6 +73,13 @@ def test_business_import_rejects_late_material_and_duplicate_window():
     assert parsed["problems"][0]["line"] == 3
 
 
+def test_business_import_rejects_nonfinite_price():
+    data = sample_csv().replace(b"2999", b"Infinity")
+    parsed = parse(data)
+    assert parsed["valid_rows"] == 0
+    assert len(parsed["problems"]) == 2
+
+
 def test_business_pairs_require_same_experiment_and_measurement_scope():
     rows = list(csv.DictReader(StringIO(sample_csv().decode())))
     rows[0].update(experiment_id="experiment-1", measurement_unit="曝光用户")

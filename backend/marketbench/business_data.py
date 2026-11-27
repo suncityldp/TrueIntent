@@ -25,7 +25,7 @@ class BusinessRow(BaseModel):
     product_title: str = Field(min_length=1)
     product_description: str = Field(min_length=1)
     marketing_copy: str = Field(min_length=1)
-    final_price: float = Field(ge=0)
+    final_price: float = Field(ge=0, allow_inf_nan=False)
     promotion_rules: str
     service_benefits: str
     channel: str = Field(min_length=1)
