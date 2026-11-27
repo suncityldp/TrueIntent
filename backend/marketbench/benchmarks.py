@@ -1,10 +1,10 @@
 """Single entry point and dataset registry for independent benchmark tasks."""
 
-from .baseline import evaluate as evaluate_uci
-from .creative import evaluate as evaluate_upworthy
-from .intent import evaluate as evaluate_taobao_intent
-from .persona import evaluate as evaluate_twin_persona
-from .uplift import evaluate as evaluate_hillstrom
+from .baseline import FEATURES as UCI_FEATURES, evaluate as evaluate_uci
+from .creative import REQUIRED as UPWORTHY_REQUIRED, evaluate as evaluate_upworthy
+from .intent import REQUIRED as TAOBAO_REQUIRED, evaluate as evaluate_taobao_intent
+from .persona import FILES as TWIN_FILES, evaluate as evaluate_twin_persona
+from .uplift import FEATURES as HILLSTROM_FEATURES, evaluate as evaluate_hillstrom
 
 
 REGISTRY = {
@@ -19,6 +19,9 @@ REGISTRY = {
         "label_definition": "Revenue：会话是否购买",
         "supported_tasks": ["购物会话购买预测"],
         "feature_availability": "仅使用会话入口背景字段；排除浏览过程变量与 PageValues",
+        "schema": {"format": "CSV", "required_columns": UCI_FEATURES + ["Revenue"]},
+        "split_version": "stratified-random-25pct-seed42-v1",
+        "preprocessing_version": "entry-context-features-v1",
         "report_filename": "uci-baseline.json",
         "evaluate": evaluate_uci,
     },
@@ -33,6 +36,9 @@ REGISTRY = {
         "label_definition": "clicks / impressions：方案观测点击率",
         "supported_tasks": ["同图标题效果排序"],
         "feature_availability": "训练只使用标题文字，标签与实验分组不进入模型输入",
+        "schema": {"format": "CSV", "required_columns": sorted(UPWORTHY_REQUIRED)},
+        "split_version": "article-and-exact-headline-group-25pct-seed42-v1",
+        "preprocessing_version": "safe-period-same-image-pairs-v1",
         "report_filename": "upworthy-exploratory-baseline.json",
         "evaluate": evaluate_upworthy,
     },
@@ -47,6 +53,9 @@ REGISTRY = {
         "label_definition": "conversion：邮件发送后两周内是否购买",
         "supported_tasks": ["随机实验效果估计", "营销策略价值"],
         "feature_availability": "仅使用邮件发送前的八项历史客户属性",
+        "schema": {"format": "CSV or gzip CSV", "required_columns": HILLSTROM_FEATURES + ["segment", "conversion"]},
+        "split_version": "treatment-stratified-random-25pct-seed42-v1",
+        "preprocessing_version": "pre-email-customer-features-v1",
         "report_filename": "hillstrom-uplift-baseline.json",
         "evaluate": evaluate_hillstrom,
     },
@@ -61,6 +70,9 @@ REGISTRY = {
         "label_definition": "Clicked：记录的推荐点击；Purchased：调查后当天购买或加购的合并标签",
         "supported_tasks": ["真实自报购买意向与点击的关联"],
         "feature_availability": "使用收到推荐后填写的九项量表；不是营销上线前可用特征",
+        "schema": {"format": "CSV", "required_columns": sorted(TAOBAO_REQUIRED)},
+        "split_version": "item-group-25pct-seed42-v1",
+        "preprocessing_version": "survey-nine-items-v1",
         "report_filename": "taobao-intent-baseline.json",
         "evaluate": evaluate_taobao_intent,
     },
@@ -75,6 +87,9 @@ REGISTRY = {
         "label_definition": "第四轮 MC/Matrix 选择题的真人回答",
         "supported_tasks": ["真人重测基线", "消费者画像回答预测参照"],
         "feature_availability": "只用本人早期同题回答；第四轮标签及训练人群题目众数不进入本人输入",
+        "schema": {"format": "ZIP", "required_files": list(TWIN_FILES), "participant_key": "pid"},
+        "split_version": "participant-disjoint-25pct-seed42-v1",
+        "preprocessing_version": "repeated-mc-matrix-answers-v1",
         "report_filename": "twin-persona-baseline.json",
         "evaluate": evaluate_twin_persona,
     },

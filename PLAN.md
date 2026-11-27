@@ -29,6 +29,7 @@ V0.1 可以运行探索性模拟和公开数据工程基线。没有可对应的
 ## 新增进展（2026-11-28）
 
 - CreativeBench 已接入 Upworthy 官方探索集，建立同图标题配对、风险时段排除、按文章与重复标题分组留出、随机及简单文本基线。首轮 447 组留出实验结果及完整质量计数见 `reports/upworthy-exploratory-baseline.json`。
+- 统一 Benchmark 注册表补齐每项输入 Schema、划分和预处理版本；新上传报告保存源文件大小，注册表读取校验和、文件大小及样本量。
 - 同一 Upworthy 划分增加本机 Nomic 分类向量基线，平均观测决策损失 0.1671 个百分点，与 TF-IDF 的 0.1666 接近；配对区间跨零。详见 `reports/upworthy-embedding-baseline.json`。
 - 该实验仅检验公开历史标题点击排序。需要继续完成同预算的单 LLM、消费者面板与 SSR 对照，才能回答 AI 消费者是否提供额外预测价值。
 - UpliftBench 已接入 64,000 人 Hillstrom 随机邮件实验，完成简单实验差值、固定方案与个性化 T-Learner 的独立留出策略价值比较。三项 P0 数据通过统一 Benchmark 入口管理。个性化策略未达到可判定的业务增益，结果仍为探索性。

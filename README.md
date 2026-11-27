@@ -61,6 +61,8 @@ $env:PYTHONPATH = 'backend'
 
 从 [Twin-2K-500 官方文件页](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv)下载 `wave1_3_response.csv`、`wave4_response.csv` 和 `question_catalog.json`，把这三个文件放在 ZIP 根目录后上传。PersonaBench 比较训练人群题目众数和本人早期同题回答对第四轮真人答案的预测，暂不含 LLM 画像；结果见 [PersonaBench 报告](reports/PersonaBench-首轮评测.md)。五个任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
 
+`GET /api/benchmarks` 同时列出输入 Schema、划分与预处理版本、许可和任务范围。新上传的评测文件在报告中记录字节数，注册表从已保存报告读取校验和、字节数及样本量；旧报告没有字节数时该字段为空。
+
 商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。原始调用会逐次保存到本机 `data/twin/purchase-llm-calls.jsonl`，完成后输出 `reports/twin-purchase-llm.json`。目前尚未运行该对照。
 
 ## 业务数据批量导入

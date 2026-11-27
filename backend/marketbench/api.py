@@ -101,7 +101,8 @@ def benchmark_registry():
         registry.append({key: value for key, value in entry.items() if key != "evaluate"} | {
             "access_status": "evaluated" if report else "not_evaluated",
             "file_checksum": report["sha256"] if report else None,
-            "sample_count": report.get("rows", report.get("dataset_quality", {}).get("source_rows")) if report else None,
+            "file_size": report.get("file_size") if report else None,
+            "sample_count": report.get("rows", report.get("participants", report.get("dataset_quality", {}).get("source_rows"))) if report else None,
         })
     return registry
 
@@ -116,6 +117,7 @@ async def run_benchmark(benchmark_id: str, file: UploadFile = File(...)):
         result = await run_in_threadpool(entry["evaluate"], data)
     except (ValueError, KeyError, UnicodeDecodeError, OSError, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    result["file_size"] = len(data)
     report_path = storage.DB_PATH.parent / entry["report_filename"]
     report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
