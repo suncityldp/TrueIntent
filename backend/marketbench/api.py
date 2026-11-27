@@ -82,8 +82,17 @@ def record_outcome(experiment_id: str, outcome: Outcome):
     stored["material_snapshot_id"] = experiment_id
     stored["prediction_time"] = result["created_at"]
     stored["verification_status"] = "user_provided"
-    storage.save_outcome(experiment_id, stored)
-    return stored
+    return storage.save_outcome(experiment_id, stored)
+
+
+@app.get("/api/experiments/{experiment_id}/outcomes/{variant_id}/history")
+def outcome_history(experiment_id: str, variant_id: str):
+    result = storage.get(experiment_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    if variant_id not in {variant["id"] for variant in result["input"]["variants"]}:
+        raise HTTPException(status_code=422, detail="方案不属于该实验")
+    return storage.get_outcome_history(experiment_id, variant_id)
 
 
 @app.post("/api/experiments/{experiment_id}/replay")

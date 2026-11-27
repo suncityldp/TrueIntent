@@ -44,6 +44,8 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 结果页可按方案录入真实曝光、点击、独立访客和支付用户计数，关联到保存的素材快照。系统据此展示观测 CTR 与支付 CVR。用户提供的计数与实验分组尚未独立核验，不作为因果增量证据。
 
+同一方案再次录入结果时，页面显示最新版，旧计数保留在追加式修订记录中。结果页可按方案查看历史，接口为 `GET /api/experiments/{experiment_id}/outcomes/{variant_id}/history`；每次新保存记录版本 ID 与保存时间。升级前已有的旧结果仍可读取，首次修订时会作为保存时间未知的旧版记录写入历史。
+
 ## 公开数据入口
 
 从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。报告保存到 `data/uci-baseline.json`。基线只用会话入口背景字段；标签为 Revenue。同一留出集比较历史频率、Logistic、训练分区内五折 Platt 和 CatBoost。CatBoost 的 Log Loss 略低于 Logistic，但配对区间跨过零；结果见 [UCI CatBoost 对照](reports/UCI-CatBoost-对照.md)。该任务不支持推断家电营销方案的真实 CTR、CVR 或因果增量。

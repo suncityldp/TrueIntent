@@ -1,7 +1,9 @@
 import json
 import os
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 
 DB_PATH = Path(os.environ.get("MARKETBENCH_DB", Path(__file__).resolve().parents[2] / "data" / "marketbench.sqlite3"))
@@ -12,6 +14,7 @@ def connect():
     connection = sqlite3.connect(DB_PATH)
     connection.execute("CREATE TABLE IF NOT EXISTS experiments (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS outcomes (experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (experiment_id, variant_id), FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
+    connection.execute("CREATE TABLE IF NOT EXISTS outcome_versions (sequence INTEGER PRIMARY KEY AUTOINCREMENT, experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, saved_at TEXT, payload TEXT NOT NULL, FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
     connection.execute("CREATE TABLE IF NOT EXISTS business_imports (sha256 TEXT PRIMARY KEY, imported_at TEXT NOT NULL, filename TEXT NOT NULL, row_count INTEGER NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS business_rows (import_sha256 TEXT NOT NULL, row_number INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (import_sha256, row_number), FOREIGN KEY (import_sha256) REFERENCES business_imports(sha256))")
     connection.execute("CREATE TABLE IF NOT EXISTS business_raw_files (sha256 TEXT PRIMARY KEY, content BLOB NOT NULL, FOREIGN KEY (sha256) REFERENCES business_imports(sha256))")
@@ -39,7 +42,19 @@ def list_experiments() -> list[dict]:
 
 def save_outcome(experiment_id: str, outcome: dict):
     with connect() as db:
-        db.execute("INSERT INTO outcomes VALUES (?, ?, ?) ON CONFLICT(experiment_id, variant_id) DO UPDATE SET payload=excluded.payload", (experiment_id, outcome["variant_id"], json.dumps(outcome, ensure_ascii=False)))
+        previous = db.execute("SELECT payload FROM outcomes WHERE experiment_id = ? AND variant_id = ?", (experiment_id, outcome["variant_id"])).fetchone()
+        if previous:
+            legacy = json.loads(previous[0])
+            if "outcome_version_id" not in legacy:
+                legacy["outcome_version_id"] = str(uuid4())
+                legacy["saved_at"] = None
+                legacy["history_status"] = "legacy_unversioned"
+                db.execute("INSERT INTO outcome_versions (experiment_id, variant_id, saved_at, payload) VALUES (?, ?, ?, ?)", (experiment_id, outcome["variant_id"], None, json.dumps(legacy, ensure_ascii=False)))
+        stored = {**outcome, "outcome_version_id": str(uuid4()), "saved_at": datetime.now(timezone.utc).isoformat()}
+        payload = json.dumps(stored, ensure_ascii=False)
+        db.execute("INSERT INTO outcome_versions (experiment_id, variant_id, saved_at, payload) VALUES (?, ?, ?, ?)", (experiment_id, outcome["variant_id"], stored["saved_at"], payload))
+        db.execute("INSERT INTO outcomes VALUES (?, ?, ?) ON CONFLICT(experiment_id, variant_id) DO UPDATE SET payload=excluded.payload", (experiment_id, outcome["variant_id"], payload))
+    return stored
 
 
 def get_outcomes(experiment_id: str) -> list[dict]:
@@ -48,9 +63,17 @@ def get_outcomes(experiment_id: str) -> list[dict]:
     return [json.loads(row[0]) for row in rows]
 
 
-def save_business_import(checksum: str, filename: str, rows: list[dict], raw: bytes) -> dict:
-    from datetime import datetime, timezone
+def get_outcome_history(experiment_id: str, variant_id: str) -> list[dict]:
+    with connect() as db:
+        rows = db.execute("SELECT payload FROM outcome_versions WHERE experiment_id = ? AND variant_id = ? ORDER BY sequence", (experiment_id, variant_id)).fetchall()
+        if not rows:
+            legacy = db.execute("SELECT payload FROM outcomes WHERE experiment_id = ? AND variant_id = ?", (experiment_id, variant_id)).fetchone()
+    if rows:
+        return [json.loads(row[0]) for row in rows]
+    return [{**json.loads(legacy[0]), "saved_at": None, "history_status": "legacy_unversioned"}] if legacy else []
 
+
+def save_business_import(checksum: str, filename: str, rows: list[dict], raw: bytes) -> dict:
     with connect() as db:
         existing = db.execute("SELECT imported_at, filename, row_count FROM business_imports WHERE sha256 = ?", (checksum,)).fetchone()
         if existing:

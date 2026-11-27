@@ -105,11 +105,41 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
         "measurement_end": "2026-11-07", "attribution_window": "7 天", "exposure_count": 100,
         "click_count": 10, "unique_visitors": 20, "paid_users": 2,
     }
-    assert client.post(f"/api/experiments/{result['id']}/outcomes", json=outcome).status_code == 200
+    first = client.post(f"/api/experiments/{result['id']}/outcomes", json=outcome)
+    assert first.status_code == 200
+    assert first.json()["outcome_version_id"]
     loaded = client.get(f"/api/experiments/{result['id']}").json()
     assert loaded["outcomes"][0]["material_snapshot_id"] == result["id"]
     assert loaded["outcomes"][0]["paid_users"] == 2
+    correction = client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "paid_users": 3})
+    assert correction.status_code == 200
+    history = client.get(f"/api/experiments/{result['id']}/outcomes/A/history").json()
+    assert [version["paid_users"] for version in history] == [2, 3]
+    assert history[0]["outcome_version_id"] != history[1]["outcome_version_id"]
+    assert client.get(f"/api/experiments/{result['id']}").json()["outcomes"][0]["paid_users"] == 3
     assert client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "paid_users": 21}).status_code == 422
+    assert len(client.get(f"/api/experiments/{result['id']}/outcomes/A/history").json()) == 2
+
+
+def test_legacy_outcome_is_preserved_when_corrected(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "legacy.sqlite3")
+    result = asyncio.run(run(experiment(), FakeClient()))
+    storage.save(result)
+    legacy = {
+        "variant_id": "A", "data_source": "旧系统", "measurement_start": "2026-11-01",
+        "measurement_end": "2026-11-07", "attribution_window": "7 天", "exposure_count": 100,
+        "click_count": 10, "unique_visitors": 20, "paid_users": 2,
+    }
+    with storage.connect() as db:
+        db.execute("INSERT INTO outcomes VALUES (?, ?, ?)", (result["id"], "A", json.dumps(legacy, ensure_ascii=False)))
+    client = TestClient(app)
+    path = f"/api/experiments/{result['id']}/outcomes/A/history"
+    assert client.get(path).json()[0]["history_status"] == "legacy_unversioned"
+    assert client.post(f"/api/experiments/{result['id']}/outcomes", json={**legacy, "paid_users": 3}).status_code == 200
+    history = client.get(path).json()
+    assert [version["paid_users"] for version in history] == [2, 3]
+    assert history[0]["history_status"] == "legacy_unversioned"
+    assert history[0]["saved_at"] is None
 
 
 def test_same_copy_has_same_consumer_stimulus_despite_internal_labels():
