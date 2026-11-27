@@ -71,7 +71,7 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。原始调用逐次保存到本机 `data/twin/purchase-llm-calls.jsonl`，完成后输出 `reports/twin-purchase-llm.json`。已保存 26 次调用；一次接口读取超时中断了运行，待当前 Upworthy 独立留出评测结束后从检查点续跑。
 
-前三项本机评测由 `scripts/run_frozen_llm_evaluations.ps1` 顺序执行：等待正在运行的 Upworthy 进程，使用检查点生成同批 TF-IDF、Nomic 向量和 LLM 对照报告，再续跑 Twin，最后运行 A/A。语义等价控制在其后单独运行。报告在“公开数据基线 → 本机模型研究对照”查看，也可读取 `/api/research/upworthy-llm-holdout`、`/api/research/twin-purchase-llm`、`/api/research/aa-stability` 和 `/api/research/semantic-equivalence`；尚未生成时接口返回 `not_run`。
+前三项本机评测由 `scripts/run_frozen_llm_evaluations.ps1` 顺序执行：等待正在运行的 Upworthy 进程，使用检查点生成同批 TF-IDF、Nomic 向量和 LLM 对照报告，再续跑 Twin，最后运行 A/A。`scripts/run_semantic_after_sequence.ps1` 等待 A/A 完整结束后运行语义等价控制。报告在“公开数据基线 → 本机模型研究对照”查看，也可读取 `/api/research/upworthy-llm-holdout`、`/api/research/twin-purchase-llm`、`/api/research/aa-stability` 和 `/api/research/semantic-equivalence`；尚未生成时接口返回 `not_run`。
 
 ## 业务数据批量导入
 
