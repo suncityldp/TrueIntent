@@ -1,0 +1,16 @@
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+frontend/dist/
+data/*.sqlite3
+data/*.csv
+data/*.json
+data/*.zip
+data/*.log
+data/uci/
+.npm-cache/
+.pip-cache/
+.test-tmp/
+*.tsbuildinfo
+.env

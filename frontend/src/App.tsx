@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react'
+
+type Variant = { id: string; name: string; copy: string }
+type Persona = { id: string; segment: string; need: string; budget: number; concern: string; weight: number; provenance: string }
+type Outcome = { variant_id: string; data_source: string; measurement_start: string; measurement_end: string; attribution_window: string; exposure_count: number; click_count: number; unique_visitors: number; paid_users: number; assigned_users: number | null; assignment_unit: string | null; verification_status?: string }
+type Result = {
+  id: string; created_at: string; summary: { status: string; paired_persona_count: number; total_persona_count: number; variants: { id: string; name: string; intent_distribution: number[] | null; expected_intent_score: number | null; top_two_box_probability: number | null; barriers: [string, number][]; valid_count: number }[] };
+  records: { persona_id: string; variant_id: string; status: string; response?: { natural_response: string; selected_action: string; purchase_barriers: string[]; recognized_benefits: string[] }; ssr?: { expected_intent_score: number }; error?: string }[];
+  input: { product: { title: string }; variants: Variant[] }; replayed_from?: string; outcomes: Outcome[]
+}
+type Past = { id: string; created_at: string; product: string }
+type Baseline = { evaluation_status: string; rows?: number; test_rows?: number; historical_frequency?: { log_loss: number; brier_score: number; roc_auc: number }; logistic_regression?: { log_loss: number; brier_score: number; roc_auc: number }; scope?: string }
+
+const initialPersonas: Persona[] = [
+  { id: 'p1', segment: '刚需换新', need: '旧空调故障，近期必须更换', budget: 3500, concern: '安装和拆旧是否省心', weight: 1, provenance: '用户设定（探索性）' },
+  { id: 'p2', segment: '价格敏感', need: '夏季前准备添置空调', budget: 2500, concern: '最终到手价和补贴资格', weight: 1, provenance: '用户设定（探索性）' },
+  { id: 'p3', segment: '品质升级', need: '希望换一台更省电的空调', budget: 5000, concern: '能效与售后保障', weight: 1, provenance: '用户设定（探索性）' },
+]
+const initialVariants: Variant[] = [
+  { id: 'A', name: '价格表达', copy: '补贴后到手价 2999 元，具体资格以页面规则为准。' },
+  { id: 'B', name: '服务表达', copy: '购买享免费送装及旧机拆卸服务，最终到手价 2999 元，具体资格以页面规则为准。' },
+]
+
+async function api<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(path, options)
+  const body = await response.json()
+  if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail))
+  return body as T
+}
+const fmt = (value: number | null | undefined, digits = 2) => value == null ? '—' : value.toFixed(digits)
+
+export default function App() {
+  const [tab, setTab] = useState<'experiment' | 'history' | 'baseline'>('experiment')
+  const [product, setProduct] = useState({ title: '家用变频空调', brand: '', description: '1.5 匹一级能效，适用于卧室。以下资料为示例，请按真实商品修改。', final_price: 2999, benefits: '免费送装及旧机拆卸；补贴资格以商品页面实际规则为准' })
+  const [variants, setVariants] = useState(initialVariants)
+  const [personas, setPersonas] = useState(initialPersonas)
+  const [provider, setProvider] = useState({ base_url: 'http://127.0.0.1:1234/v1', chat_model: '', embedding_model: '', api_key: '', embedding_base_url: '', embedding_api_key: '', temperature: 0.7 })
+  const [seed, setSeed] = useState(42)
+  const [result, setResult] = useState<Result | null>(null)
+  const [outcome, setOutcome] = useState<Outcome>({ variant_id: 'A', data_source: '', measurement_start: '', measurement_end: '', attribution_window: '7 天', exposure_count: 0, click_count: 0, unique_visitors: 0, paid_users: 0, assigned_users: null, assignment_unit: null })
+  const [past, setPast] = useState<Past[]>([])
+  const [baseline, setBaseline] = useState<Baseline | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api<Past[]>('/api/experiments').then(setPast).catch(() => {})
+    api<Baseline>('/api/baseline/uci').then(setBaseline).catch(() => {})
+  }, [])
+
+  function updateVariant(index: number, patch: Partial<Variant>) { setVariants(variants.map((item, i) => i === index ? { ...item, ...patch } : item)) }
+  function updatePersona(index: number, patch: Partial<Persona>) { setPersonas(personas.map((item, i) => i === index ? { ...item, ...patch } : item)) }
+
+  async function execute() {
+    setBusy(true); setError('')
+    try {
+      const response = await api<Result>('/api/experiments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, variants, personas, provider, seed, anchor_version: 'zh-v0.1' }) })
+      setResult(response)
+      setOutcome({ ...outcome, variant_id: response.input.variants[0].id })
+      setPast(await api<Past[]>('/api/experiments'))
+      document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function load(id: string, replay = false) {
+    setBusy(true); setError('')
+    try { const loaded = await api<Result>(`/api/experiments/${id}${replay ? '/replay' : ''}`, replay ? { method: 'POST' } : undefined); setResult(loaded); setOutcome({ ...outcome, variant_id: loaded.input.variants[0].id }); setTab('experiment') }
+    catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function upload(file: File) {
+    setBusy(true); setError('')
+    try { const form = new FormData(); form.append('file', file); setBaseline(await api<Baseline>('/api/baseline/uci', { method: 'POST', body: form })) }
+    catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function saveOutcome() {
+    if (!result) return
+    setBusy(true); setError('')
+    try {
+      const saved = await api<Outcome>(`/api/experiments/${result.id}/outcomes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(outcome) })
+      setResult({ ...result, outcomes: [...result.outcomes.filter(item => item.variant_id !== saved.variant_id), saved].sort((a, b) => a.variant_id.localeCompare(b.variant_id)) })
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  return <div className="shell">
+    <aside className="sidebar">
+      <div className="brand"><span className="brand-mark">M</span><div><strong>MarketBench</strong><small>营销方案实验台 · V0.1</small></div></div>
+      <nav>
+        <button className={tab === 'experiment' ? 'active' : ''} onClick={() => setTab('experiment')}>◈ <span>方案实验</span></button>
+        <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>▤ <span>历史实验</span></button>
+        <button className={tab === 'baseline' ? 'active' : ''} onClick={() => setTab('baseline')}>▥ <span>公开数据基线</span></button>
+      </nav>
+      <div className="sidebar-foot"><span className="dot" /> 探索性购买意向<br /><small>真实转化能力须经独立验证</small></div>
+    </aside>
+    <main className="content">
+      <header><div><div className="eyebrow">MARKET INTELLIGENCE / 工作台</div><h1>{tab === 'experiment' ? '比较营销表达，观察消费反应' : tab === 'history' ? '历史实验' : '公开数据基线'}</h1><p>{tab === 'experiment' ? '同一商品 · 同一消费者面板 · 各方案独立模拟' : tab === 'history' ? '读取已保存的输入、模型原始响应和计算结果。' : '用真实购物会话数据验证训练与评测管线。'}</p></div><span className="status-pill">V0.1 · EXPLORATORY</span></header>
+      {error && <div className="error">{error}</div>}
+      {tab === 'experiment' && <>
+        <section className="card"><div className="section-title"><span className="step">01</span><div><h2>商品与实际条件</h2><p>方案之间共用这些事实，营销文案只改变表达。</p></div></div>
+          <div className="grid two"><label>商品名称<input value={product.title} onChange={e => setProduct({ ...product, title: e.target.value })} /></label><label>品牌<input value={product.brand} onChange={e => setProduct({ ...product, brand: e.target.value })} placeholder="选填" /></label><label className="wide">商品描述<textarea value={product.description} onChange={e => setProduct({ ...product, description: e.target.value })} rows={2} /></label><label>实际到手价 · 元<input type="number" min="0" value={product.final_price} onChange={e => setProduct({ ...product, final_price: Number(e.target.value) })} /></label><label>真实权益与限制<input value={product.benefits} onChange={e => setProduct({ ...product, benefits: e.target.value })} /></label></div>
+        </section>
+        <section className="card"><div className="section-title"><span className="step">02</span><div><h2>营销方案</h2><p>至少两套，价格和权益事实应保持一致。</p></div></div>
+          <div className="variant-grid">{variants.map((variant, i) => <div className="variant" key={variant.id}><div className="variant-head"><span>方案 {variant.id}</span><button className="text-button" disabled={variants.length <= 2} onClick={() => setVariants(variants.filter((_, j) => j !== i))}>移除</button></div><label>方案名称<input value={variant.name} onChange={e => updateVariant(i, { name: e.target.value })} /></label><label>消费者看到的表达<textarea rows={4} value={variant.copy} onChange={e => updateVariant(i, { copy: e.target.value })} /></label></div>)}</div>
+          <button className="subtle-button" disabled={variants.length >= 8} onClick={() => setVariants([...variants, { id: `V${variants.length + 1}`, name: '新方案', copy: '' }])}>＋ 添加方案</button>
+        </section>
+        <section className="card"><div className="section-title"><span className="step">03</span><div><h2>消费者面板</h2><p>权重用于总体汇总；默认画像是示例假设。</p></div></div>
+          <div className="persona-list">{personas.map((persona, i) => <div className="persona" key={persona.id}><div className="persona-top"><strong>{persona.id}</strong><input aria-label="人群" value={persona.segment} onChange={e => updatePersona(i, { segment: e.target.value })} /><button className="text-button" disabled={personas.length <= 1} onClick={() => setPersonas(personas.filter((_, j) => j !== i))}>移除</button></div><div className="grid persona-fields"><label>购买需求<input value={persona.need} onChange={e => updatePersona(i, { need: e.target.value })} /></label><label>主要顾虑<input value={persona.concern} onChange={e => updatePersona(i, { concern: e.target.value })} /></label><label>预算 · 元<input type="number" min="0" value={persona.budget} onChange={e => updatePersona(i, { budget: Number(e.target.value) })} /></label><label>权重<input type="number" min="0.01" step="0.1" value={persona.weight} onChange={e => updatePersona(i, { weight: Number(e.target.value) })} /></label></div></div>)}</div>
+          <button className="subtle-button" disabled={personas.length >= 40} onClick={() => setPersonas([...personas, { id: `p${Math.max(0, ...personas.map(p => Number(p.id.slice(1)) || 0)) + 1}`, segment: '自定义人群', need: '', budget: 3000, concern: '', weight: 1, provenance: '用户设定（探索性）' }])}>＋ 添加消费者</button>
+        </section>
+        <section className="card"><div className="section-title"><span className="step">04</span><div><h2>模型连接</h2><p>分别指定聊天与向量模型。密钥仅用于本次请求。</p></div></div>
+          <div className="grid two"><label className="wide">聊天接口地址<input value={provider.base_url} onChange={e => setProvider({ ...provider, base_url: e.target.value })} placeholder="http://127.0.0.1:1234/v1" /></label><label>消费者聊天模型<input value={provider.chat_model} onChange={e => setProvider({ ...provider, chat_model: e.target.value })} placeholder="模型 ID" /></label><label>聊天 API Key<input type="password" value={provider.api_key} onChange={e => setProvider({ ...provider, api_key: e.target.value })} placeholder="本地服务可留空" /></label><label>Embedding 接口地址<input value={provider.embedding_base_url} onChange={e => setProvider({ ...provider, embedding_base_url: e.target.value })} placeholder="留空则使用聊天接口地址" /></label><label>Embedding 模型<input value={provider.embedding_model} onChange={e => setProvider({ ...provider, embedding_model: e.target.value })} placeholder="模型 ID" /></label><label>Embedding API Key<input type="password" value={provider.embedding_api_key} onChange={e => setProvider({ ...provider, embedding_api_key: e.target.value })} placeholder="同地址留空则复用聊天密钥" /></label><label>随机种子<input type="number" value={seed} onChange={e => setSeed(Number(e.target.value))} /></label></div>
+        </section>
+        <div className="run-bar"><div><strong>准备运行</strong><span>{personas.length} 位消费者 × {variants.length} 套方案 = {personas.length * variants.length} 次聊天调用，另有一次批量向量计算</span></div><button className="primary" disabled={busy || !provider.chat_model || !provider.embedding_model} onClick={execute}>{busy ? '运行中…' : '运行方案实验 →'}</button></div>
+        {result && <section className="results" id="results"><div className="results-heading"><div><span className="eyebrow">EXPERIMENT RESULT</span><h2>实验结果</h2><p>{result.input.product.title} · {new Date(result.created_at).toLocaleString('zh-CN')} · 完整配对 {result.summary.paired_persona_count}/{result.summary.total_persona_count} 人</p></div><button className="subtle-button" onClick={() => load(result.id, true)} disabled={busy}>重放 SSR 计算</button></div>
+          {result.replayed_from && <div className="notice">已从保存的向量与原始反应重算 SSR 和汇总。</div>}
+          <div className="notice">以下为探索性购买意向，不是点击率、支付转化率或增量成交预测。仅使用各方案均成功的消费者汇总。</div>
+          <div className="result-grid">{result.summary.variants.map(v => <div className="result-card" key={v.id}><div className="variant-head"><span>方案 {v.id}</span><span>{v.valid_count} 条有效反应</span></div><h3>{v.name}</h3><div className="big-number">{fmt(v.expected_intent_score)} <small>/ 5</small></div><div className="metric-label">加权平均购买意向</div><div className="bars">{v.intent_distribution?.map((value, i) => <div className="bar-row" key={i}><span>{i + 1} 级</span><div><i style={{ width: `${value * 100}%` }} /></div><b>{Math.round(value * 100)}%</b></div>) || '缺少完整配对样本'}</div><p className="top-two">4–5 级占比 {v.top_two_box_probability == null ? '—' : `${Math.round(v.top_two_box_probability * 100)}%`}</p><div className="barriers"><strong>常见购买障碍</strong><p>{v.barriers.length ? v.barriers.map(([text, count]) => `${text}（${count}）`).join(' · ') : '未记录'}</p></div></div>)}</div>
+          <h3 className="subheading">逐人反应</h3><div className="response-list">{result.records.map((record, i) => <article key={i}><div><b>{record.persona_id}</b><span>方案 {record.variant_id}</span><span>{record.status === 'ok' ? record.response?.selected_action : '调用失败'}</span><strong>{record.ssr ? `${fmt(record.ssr.expected_intent_score)} / 5` : '—'}</strong></div><p>{record.response?.natural_response || record.error}</p>{record.response?.purchase_barriers.length ? <small>障碍：{record.response.purchase_barriers.join(' · ')}</small> : null}</article>)}</div>
+          <div className="outcome-panel"><h3>关联真实结果</h3><p>按本次实验的素材快照和方案 ID 保存原始计数。录入后显示观测指标；用户提供的数据尚未独立核验。</p><div className="grid outcome-fields"><label>方案<select value={outcome.variant_id} onChange={e => setOutcome({ ...outcome, variant_id: e.target.value })}>{result.input.variants.map(v => <option key={v.id} value={v.id}>{v.id} · {v.name}</option>)}</select></label><label>数据来源<input value={outcome.data_source} onChange={e => setOutcome({ ...outcome, data_source: e.target.value })} placeholder="例如：活动后台导出" /></label><label>统计开始<input type="date" value={outcome.measurement_start} onChange={e => setOutcome({ ...outcome, measurement_start: e.target.value })} /></label><label>统计结束<input type="date" value={outcome.measurement_end} onChange={e => setOutcome({ ...outcome, measurement_end: e.target.value })} /></label><label>归因窗口<input value={outcome.attribution_window} onChange={e => setOutcome({ ...outcome, attribution_window: e.target.value })} /></label><label>曝光次数<input type="number" min="0" value={outcome.exposure_count} onChange={e => setOutcome({ ...outcome, exposure_count: Number(e.target.value) })} /></label><label>点击次数<input type="number" min="0" value={outcome.click_count} onChange={e => setOutcome({ ...outcome, click_count: Number(e.target.value) })} /></label><label>独立访客数<input type="number" min="0" value={outcome.unique_visitors} onChange={e => setOutcome({ ...outcome, unique_visitors: Number(e.target.value) })} /></label><label>支付用户数<input type="number" min="0" value={outcome.paid_users} onChange={e => setOutcome({ ...outcome, paid_users: Number(e.target.value) })} /></label></div><button className="subtle-button" onClick={saveOutcome} disabled={busy || !outcome.data_source || !outcome.measurement_start || !outcome.measurement_end}>保存真实结果</button>
+            {result.outcomes.length > 0 && <div className="table-wrap"><table><thead><tr><th>方案</th><th>曝光</th><th>点击</th><th>CTR</th><th>独立访客</th><th>支付用户</th><th>支付 CVR</th></tr></thead><tbody>{result.outcomes.map(row => <tr key={row.variant_id}><td>{row.variant_id}</td><td>{row.exposure_count}</td><td>{row.click_count}</td><td>{row.exposure_count ? `${fmt(row.click_count / row.exposure_count * 100)}%` : '—'}</td><td>{row.unique_visitors}</td><td>{row.paid_users}</td><td>{row.unique_visitors ? `${fmt(row.paid_users / row.unique_visitors * 100)}%` : '—'}</td></tr>)}</tbody></table></div>}
+          </div>
+          <div className="run-id">实验 ID：{result.id}</div>
+        </section>}
+      </>}
+      {tab === 'history' && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>已保存实验</h2><p>最近 50 次，结果与原始模型响应保存在本机 SQLite。</p></div></div>{past.length ? past.map(item => <div className="history-row" key={item.id}><div><strong>{item.product}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.id}</small></div><button className="subtle-button" onClick={() => load(item.id)}>查看</button></div>) : <p className="empty">还没有实验记录。</p>}</section>}
+      {tab === 'baseline' && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>UCI 购物会话购买预测</h2><p>上传官方 CSV，比较训练集历史频率与 Logistic Regression。</p></div></div><div className="notice">使用会话入口可用的字段；不使用 PageValues、页面浏览计数或时长。结果只代表该公开数据集上的初始基线。</div><label className="upload">选择 online_shoppers_intention.csv<input type="file" accept=".csv" disabled={busy} onChange={e => e.target.files?.[0] && upload(e.target.files[0])} /></label>{baseline?.rows && <><p className="baseline-meta">{baseline.rows.toLocaleString()} 行 · 留出集 {baseline.test_rows?.toLocaleString()} 行 · 探索性评测</p><div className="table-wrap"><table><thead><tr><th>方法</th><th>Log Loss ↓</th><th>Brier ↓</th><th>ROC AUC ↑</th></tr></thead><tbody>{[['训练集历史频率', baseline.historical_frequency], ['Logistic Regression', baseline.logistic_regression]].map(([name, scores]) => { const s = scores as NonNullable<Baseline['historical_frequency']>; return <tr key={name as string}><td>{name as string}</td><td>{fmt(s.log_loss, 4)}</td><td>{fmt(s.brier_score, 4)}</td><td>{fmt(s.roc_auc, 4)}</td></tr> })}</tbody></table></div><p className="muted">{baseline.scope}</p></>}</section>}
+    </main>
+  </div>
+}

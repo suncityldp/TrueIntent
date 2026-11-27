@@ -1,0 +1,157 @@
+import asyncio
+import json
+
+import numpy as np
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from marketbench import storage
+from marketbench.api import app
+from marketbench.baseline import evaluate
+from marketbench.models import ExperimentInput, SimulationResponse
+from marketbench.provider import ModelClient
+from marketbench.runner import run, summarize
+from marketbench.ssr import score
+
+
+def experiment():
+    return ExperimentInput.model_validate({
+        "product": {"title": "空调", "description": "1.5 匹", "final_price": 2999},
+        "variants": [{"id": "A", "name": "价格", "copy": "2999 元"}, {"id": "B", "name": "服务", "copy": "送装服务"}],
+        "personas": [{"id": "p1", "segment": "刚需", "need": "换空调", "budget": 3500, "weight": 2}, {"id": "p2", "segment": "观望", "need": "暂时看看", "budget": 2500, "weight": 1}],
+        "provider": {"base_url": "http://127.0.0.1:1234/v1", "chat_model": "mock-chat", "embedding_model": "mock-embed", "api_key": "secret"},
+    })
+
+
+def test_ssr_matches_official_formula_and_temperature():
+    response = [1.0, 0.0]
+    anchors = [[[0.0, 1.0], [0.5, 0.5], [1.0, 0.0], [0.8, 0.2], [-1.0, 0.0]]]
+    vectors = np.asarray(anchors[0])
+    similarity = (1 + vectors[:, 0] / np.linalg.norm(vectors, axis=1)) / 2
+    numerator = similarity - similarity.min()
+    numerator[np.argmin(similarity)] += 1e-6
+    expected = numerator / numerator.sum()
+    actual = score(response, anchors)
+    np.testing.assert_allclose(actual["intent_distribution"], expected)
+    scaled = score(response, anchors, temperature=0.5)
+    expected_scaled = expected ** 2 / (expected ** 2).sum()
+    np.testing.assert_allclose(scaled["intent_distribution"], expected_scaled)
+    with pytest.raises(ValueError, match="不能为零"):
+        score([0, 0], anchors)
+
+
+def test_pairing_excludes_incomplete_persona():
+    e = experiment()
+    records = [
+        {"persona_id": "p1", "variant_id": v, "status": "ok", "ssr": {"intent_distribution": [0, 0, 1, 0, 0]}, "response": {"purchase_barriers": []}}
+        for v in ["A", "B"]
+    ]
+    records.append({"persona_id": "p2", "variant_id": "A", "status": "failed"})
+    summary = summarize(records, e)
+    assert summary["paired_persona_count"] == 1
+    assert summary["paired_weight"] == 2
+    assert all(v["expected_intent_score"] == 3 for v in summary["variants"])
+
+
+class FakeClient:
+    async def chat(self, system, user):
+        prompt = json.loads(user)
+        good = prompt["消费者"]["id"] == "p1"
+        response = SimulationResponse(
+            natural_response="我有需要，可以考虑。" if good else "我暂时不需要。",
+            selected_action="加购" if good else "退出",
+            recognized_benefits=[], misunderstood_benefits=[], purchase_motives=[], purchase_barriers=["预算"], additional_information_needed=[],
+        )
+        return response, {"choices": [{"message": {"content": response.model_dump_json()}}]}
+
+    async def embed(self, texts):
+        assert len(texts) == 14
+        return [[1.0, (i + 1) / 20] for i in range(len(texts))]
+
+
+def test_run_save_and_replay(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "marketbench.sqlite3")
+    result = asyncio.run(run(experiment(), FakeClient()))
+    assert len(result["records"]) == 4
+    assert result["summary"]["paired_persona_count"] == 2
+    assert "api_key" not in result["input"]["provider"]
+    assert "embedding_api_key" not in result["input"]["provider"]
+    storage.save(result)
+    client = TestClient(app)
+    assert client.get(f"/api/experiments/{result['id']}").status_code == 200
+    replayed = client.post(f"/api/experiments/{result['id']}/replay").json()
+    assert replayed["summary"] == result["summary"]
+    outcome = {
+        "variant_id": "A", "data_source": "测试后台", "measurement_start": "2026-11-01",
+        "measurement_end": "2026-11-07", "attribution_window": "7 天", "exposure_count": 100,
+        "click_count": 10, "unique_visitors": 20, "paid_users": 2,
+    }
+    assert client.post(f"/api/experiments/{result['id']}/outcomes", json=outcome).status_code == 200
+    loaded = client.get(f"/api/experiments/{result['id']}").json()
+    assert loaded["outcomes"][0]["material_snapshot_id"] == result["id"]
+    assert loaded["outcomes"][0]["paid_users"] == 2
+    assert client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "paid_users": 21}).status_code == 422
+
+
+def test_uci_baseline_real_file():
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "data" / "uci" / "online_shoppers_intention.csv"
+    if not path.exists():
+        pytest.skip("UCI CSV not downloaded")
+    result = evaluate(path.read_bytes())
+    assert result["rows"] == 12330
+    assert "PageValues" in result["excluded_columns"]
+    assert result["logistic_regression"]["log_loss"] < result["historical_frequency"]["log_loss"]
+
+
+def test_openai_compatible_requests_and_result():
+    calls = []
+
+    def transport(request):
+        assert request.headers["authorization"] == "Bearer secret"
+        body = json.loads(request.content)
+        calls.append((request.url.path, body))
+        if request.url.path.endswith("/chat/completions"):
+            answer = SimulationResponse(
+                natural_response="我有需求，想了解一下。", selected_action="继续了解",
+                recognized_benefits=[], misunderstood_benefits=[], purchase_motives=["满足需求"], purchase_barriers=[], additional_information_needed=[],
+            )
+            return httpx.Response(200, json={"choices": [{"message": {"content": answer.model_dump_json()}}]})
+        return httpx.Response(200, json={"data": [{"index": i, "embedding": [1.0, (i + 1) / 20]} for i in range(len(body["input"]))]})
+
+    async def execute():
+        model = ModelClient(experiment().provider)
+        await model.client.aclose()
+        model.client = httpx.AsyncClient(transport=httpx.MockTransport(transport))
+        try:
+            return await run(experiment(), model)
+        finally:
+            await model.client.aclose()
+
+    result = asyncio.run(execute())
+    assert len(result["records"]) == 4
+    assert all(row["status"] == "ok" for row in result["records"])
+    assert len([path for path, _ in calls if path.endswith("/chat/completions")]) == 4
+    assert len([path for path, _ in calls if path.endswith("/embeddings")]) == 1
+
+
+def test_separate_embedding_endpoint_does_not_receive_chat_key():
+    config = experiment().provider.model_copy(update={"embedding_base_url": "http://127.0.0.1:9999/v1"})
+    seen = []
+
+    def transport(request):
+        seen.append((str(request.url), request.headers.get("authorization")))
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0, 0.0]}]})
+
+    async def execute():
+        model = ModelClient(config)
+        await model.client.aclose()
+        model.client = httpx.AsyncClient(transport=httpx.MockTransport(transport))
+        try:
+            await model.embed(["测试"])
+        finally:
+            await model.client.aclose()
+
+    asyncio.run(execute())
+    assert seen == [("http://127.0.0.1:9999/v1/embeddings", None)]

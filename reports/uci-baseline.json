@@ -1,0 +1,43 @@
+{
+  "dataset": "UCI Online Shoppers Purchasing Intention",
+  "source": "https://archive.ics.uci.edu/dataset/468/online",
+  "sha256": "b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9",
+  "rows": 12330,
+  "train_rows": 9247,
+  "test_rows": 3083,
+  "target": "Revenue（会话是否完成购买）",
+  "feature_columns": [
+    "Month",
+    "OperatingSystems",
+    "Browser",
+    "Region",
+    "TrafficType",
+    "VisitorType",
+    "Weekend",
+    "SpecialDay"
+  ],
+  "excluded_columns": [
+    "Administrative",
+    "Administrative_Duration",
+    "Informational",
+    "Informational_Duration",
+    "ProductRelated",
+    "ProductRelated_Duration",
+    "BounceRates",
+    "ExitRates",
+    "PageValues"
+  ],
+  "split": "stratified random, 25% test, seed 42",
+  "historical_frequency": {
+    "log_loss": 0.430808815987768,
+    "brier_score": 0.13078132849776142,
+    "roc_auc": 0.5
+  },
+  "logistic_regression": {
+    "log_loss": 0.39912651619879647,
+    "brier_score": 0.1221874760582677,
+    "roc_auc": 0.6990041526488623
+  },
+  "evaluation_status": "exploratory",
+  "scope": "公开购物会话购买预测；未验证中国家电营销素材或事前转化预测"
+}
