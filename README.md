@@ -34,6 +34,10 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。报告保存到 `data/uci-baseline.json`。基线只用会话入口背景字段；标签为 Revenue。它不支持推断家电营销方案的真实 CTR、CVR 或因果增量。
 
+从 [Upworthy 官方档案](https://upworthy.natematias.com/about-the-archive)取得探索集 `upworthy-archive-exploratory-packages-03.12.2020.csv`，也可在同页上传。程序按官方 2024 年风险更新排除可能受影响的时间段与创建日期缺失的实验，只比较同图标题；训练/测试按文章导语与重复标题隔离。首轮结果见 [CreativeBench 报告](reports/CreativeBench-首轮评测.md)。
+
+从 [scikit-uplift 的 Hillstrom 数据说明](https://www.uplift-modeling.com/en/v0.3.0/api/datasets/fetch_hillstrom.html)取得 `hillstorm_no_indices.csv.gz`，在同页上传。程序使用随机邮件实验的历史客户属性，以独立留出集评估不发邮件、训练集最优固定方案和个性化 T-Learner；结果见 [UpliftBench 报告](reports/Hillstrom-首轮评测.md)。三个任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
+
 ## 验证
 
 ```powershell

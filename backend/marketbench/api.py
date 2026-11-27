@@ -6,9 +6,10 @@ import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 
 from . import storage
-from .baseline import evaluate
+from .benchmarks import REGISTRY
 from .models import ExperimentInput, Outcome
 from .runner import run, summarize
 from .ssr import score
@@ -78,21 +79,41 @@ def replay(experiment_id: str):
     return result
 
 
-@app.post("/api/baseline/uci")
-async def uci_baseline(file: UploadFile = File(...)):
+@app.get("/api/benchmarks")
+def benchmark_registry():
+    registry = []
+    for entry in REGISTRY.values():
+        report_path = storage.DB_PATH.parent / entry["report_filename"]
+        report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else None
+        registry.append({key: value for key, value in entry.items() if key != "evaluate"} | {
+            "access_status": "evaluated" if report else "not_evaluated",
+            "file_checksum": report["sha256"] if report else None,
+            "sample_count": report.get("rows", report.get("dataset_quality", {}).get("source_rows")) if report else None,
+        })
+    return registry
+
+
+@app.post("/api/benchmarks/{benchmark_id}")
+async def run_benchmark(benchmark_id: str, file: UploadFile = File(...)):
+    entry = REGISTRY.get(benchmark_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Benchmark 不存在")
     data = await file.read()
     try:
-        result = evaluate(data)
-    except (ValueError, KeyError, UnicodeDecodeError, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
+        result = await run_in_threadpool(entry["evaluate"], data)
+    except (ValueError, KeyError, UnicodeDecodeError, OSError, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    report_path = storage.DB_PATH.parent / "uci-baseline.json"
+    report_path = storage.DB_PATH.parent / entry["report_filename"]
     report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
 
 
-@app.get("/api/baseline/uci")
-def uci_report():
-    path = storage.DB_PATH.parent / "uci-baseline.json"
+@app.get("/api/benchmarks/{benchmark_id}")
+def benchmark_report(benchmark_id: str):
+    entry = REGISTRY.get(benchmark_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Benchmark 不存在")
+    path = storage.DB_PATH.parent / entry["report_filename"]
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"evaluation_status": "not_run"}
 
 

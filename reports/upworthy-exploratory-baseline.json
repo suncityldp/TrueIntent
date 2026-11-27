@@ -1,0 +1,51 @@
+{
+  "benchmark": "CreativeBench",
+  "dataset": "Upworthy Research Archive exploratory packages",
+  "source": "https://osf.io/jd64p/",
+  "sha256": "8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce",
+  "dataset_quality": {
+    "source_rows": 22666,
+    "source_tests": 4873,
+    "rows_missing_creation_time": 896,
+    "rows_in_randomization_risk_period": 4276,
+    "excluded_tests_unsafe_or_unknown_date": 1295,
+    "eligible_tests": 3573,
+    "paired_tests_same_image": 1804,
+    "selection": "每个原始实验按同图可用标题数及图片 ID 选择一组，再按标题文本排序取前两条；素材选择不使用曝光或点击结果"
+  },
+  "split": {
+    "method": "shared article lede and exact headline groups, 25% holdout, seed 42",
+    "train_pairs": 1357,
+    "test_pairs": 447,
+    "overlapping_article_groups": 0,
+    "overlapping_test_ids": 0,
+    "overlapping_exact_headlines": 0
+  },
+  "target": "同一随机实验、同一图片下两条标题的观测点击率排序",
+  "primary_metric": "macro observed decision regret, percentage points (lower is better)",
+  "baselines": {
+    "random_expected": {
+      "observed_pair_accuracy": 0.5,
+      "macro_observed_regret_percentage_points": 0.21036189246629874,
+      "traffic_weighted_observed_regret_percentage_points": 0.20161845093509814
+    },
+    "shorter_headline": {
+      "observed_pair_accuracy": 0.44966442953020136,
+      "macro_observed_regret_percentage_points": 0.2298904564087593,
+      "traffic_weighted_observed_regret_percentage_points": 0.22231830275601844
+    },
+    "pairwise_tfidf_logistic": {
+      "observed_pair_accuracy": 0.5525727069351231,
+      "macro_observed_regret_percentage_points": 0.16664228054548105,
+      "traffic_weighted_observed_regret_percentage_points": 0.165576697747168
+    }
+  },
+  "text_vs_random_regret_improvement_95pct_bootstrap_interval_pp": [
+    0.017743799939721836,
+    0.07203031537536249
+  ],
+  "test_pairs_with_uncertain_observed_winner": 305,
+  "test_pairs_exact_ctr_tie": 0,
+  "evaluation_status": "exploratory",
+  "scope": "2013–2015 年美国媒体标题点击实验；已排除官方提示的随机分配风险时段；不推断中国电商购买效果"
+}

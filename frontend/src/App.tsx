@@ -10,6 +10,8 @@ type Result = {
 }
 type Past = { id: string; created_at: string; product: string }
 type Baseline = { evaluation_status: string; rows?: number; test_rows?: number; historical_frequency?: { log_loss: number; brier_score: number; roc_auc: number }; logistic_regression?: { log_loss: number; brier_score: number; roc_auc: number }; scope?: string }
+type CreativeBaseline = { evaluation_status: string; dataset_quality?: { source_rows: number; source_tests: number; paired_tests_same_image: number; excluded_tests_unsafe_or_unknown_date: number }; split?: { train_pairs: number; test_pairs: number; overlapping_test_ids: number; overlapping_exact_headlines: number }; baselines?: Record<string, { observed_pair_accuracy: number | null; macro_observed_regret_percentage_points: number }>; test_pairs_with_uncertain_observed_winner?: number; scope?: string }
+type UpliftBaseline = { evaluation_status: string; rows?: number; split?: { test_rows: number }; best_fixed_arm_selected_on_train?: string; test_arm_observed_rates?: Record<string, { users: number; paid_users: number; conversion_rate: number }>; policy_values?: Record<string, { doubly_robust_conversion_rate: number }>; personalized_minus_best_fixed_95pct_bootstrap_interval_percentage_points?: number[]; scope?: string }
 
 const initialPersonas: Persona[] = [
   { id: 'p1', segment: '刚需换新', need: '旧空调故障，近期必须更换', budget: 3500, concern: '安装和拆旧是否省心', weight: 1, provenance: '用户设定（探索性）' },
@@ -40,12 +42,16 @@ export default function App() {
   const [outcome, setOutcome] = useState<Outcome>({ variant_id: 'A', data_source: '', measurement_start: '', measurement_end: '', attribution_window: '7 天', exposure_count: 0, click_count: 0, unique_visitors: 0, paid_users: 0, assigned_users: null, assignment_unit: null })
   const [past, setPast] = useState<Past[]>([])
   const [baseline, setBaseline] = useState<Baseline | null>(null)
+  const [creativeBaseline, setCreativeBaseline] = useState<CreativeBaseline | null>(null)
+  const [upliftBaseline, setUpliftBaseline] = useState<UpliftBaseline | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     api<Past[]>('/api/experiments').then(setPast).catch(() => {})
-    api<Baseline>('/api/baseline/uci').then(setBaseline).catch(() => {})
+    api<Baseline>('/api/benchmarks/uci').then(setBaseline).catch(() => {})
+    api<CreativeBaseline>('/api/benchmarks/upworthy').then(setCreativeBaseline).catch(() => {})
+    api<UpliftBaseline>('/api/benchmarks/hillstrom').then(setUpliftBaseline).catch(() => {})
   }, [])
 
   function updateVariant(index: number, patch: Partial<Variant>) { setVariants(variants.map((item, i) => i === index ? { ...item, ...patch } : item)) }
@@ -70,7 +76,19 @@ export default function App() {
 
   async function upload(file: File) {
     setBusy(true); setError('')
-    try { const form = new FormData(); form.append('file', file); setBaseline(await api<Baseline>('/api/baseline/uci', { method: 'POST', body: form })) }
+    try { const form = new FormData(); form.append('file', file); setBaseline(await api<Baseline>('/api/benchmarks/uci', { method: 'POST', body: form })) }
+    catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function uploadCreative(file: File) {
+    setBusy(true); setError('')
+    try { const form = new FormData(); form.append('file', file); setCreativeBaseline(await api<CreativeBaseline>('/api/benchmarks/upworthy', { method: 'POST', body: form })) }
+    catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function uploadUplift(file: File) {
+    setBusy(true); setError('')
+    try { const form = new FormData(); form.append('file', file); setUpliftBaseline(await api<UpliftBaseline>('/api/benchmarks/hillstrom', { method: 'POST', body: form })) }
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
@@ -124,7 +142,9 @@ export default function App() {
         </section>}
       </>}
       {tab === 'history' && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>已保存实验</h2><p>最近 50 次，结果与原始模型响应保存在本机 SQLite。</p></div></div>{past.length ? past.map(item => <div className="history-row" key={item.id}><div><strong>{item.product}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.id}</small></div><button className="subtle-button" onClick={() => load(item.id)}>查看</button></div>) : <p className="empty">还没有实验记录。</p>}</section>}
-      {tab === 'baseline' && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>UCI 购物会话购买预测</h2><p>上传官方 CSV，比较训练集历史频率与 Logistic Regression。</p></div></div><div className="notice">使用会话入口可用的字段；不使用 PageValues、页面浏览计数或时长。结果只代表该公开数据集上的初始基线。</div><label className="upload">选择 online_shoppers_intention.csv<input type="file" accept=".csv" disabled={busy} onChange={e => e.target.files?.[0] && upload(e.target.files[0])} /></label>{baseline?.rows && <><p className="baseline-meta">{baseline.rows.toLocaleString()} 行 · 留出集 {baseline.test_rows?.toLocaleString()} 行 · 探索性评测</p><div className="table-wrap"><table><thead><tr><th>方法</th><th>Log Loss ↓</th><th>Brier ↓</th><th>ROC AUC ↑</th></tr></thead><tbody>{[['训练集历史频率', baseline.historical_frequency], ['Logistic Regression', baseline.logistic_regression]].map(([name, scores]) => { const s = scores as NonNullable<Baseline['historical_frequency']>; return <tr key={name as string}><td>{name as string}</td><td>{fmt(s.log_loss, 4)}</td><td>{fmt(s.brier_score, 4)}</td><td>{fmt(s.roc_auc, 4)}</td></tr> })}</tbody></table></div><p className="muted">{baseline.scope}</p></>}</section>}
+      {tab === 'baseline' && <><section className="card"><div className="section-title"><span className="step">01</span><div><h2>UCI 购物会话购买预测</h2><p>上传官方 CSV，比较训练集历史频率与 Logistic Regression。</p></div></div><div className="notice">使用会话入口可用的字段；不使用 PageValues、页面浏览计数或时长。结果只代表该公开数据集上的初始基线。</div><label className="upload">选择 online_shoppers_intention.csv<input type="file" accept=".csv" disabled={busy} onChange={e => e.target.files?.[0] && upload(e.target.files[0])} /></label>{baseline?.rows && <><p className="baseline-meta">{baseline.rows.toLocaleString()} 行 · 留出集 {baseline.test_rows?.toLocaleString()} 行 · 探索性评测</p><div className="table-wrap"><table><thead><tr><th>方法</th><th>Log Loss ↓</th><th>Brier ↓</th><th>ROC AUC ↑</th></tr></thead><tbody>{[['训练集历史频率', baseline.historical_frequency], ['Logistic Regression', baseline.logistic_regression]].map(([name, scores]) => { const s = scores as NonNullable<Baseline['historical_frequency']>; return <tr key={name as string}><td>{name as string}</td><td>{fmt(s.log_loss, 4)}</td><td>{fmt(s.brier_score, 4)}</td><td>{fmt(s.roc_auc, 4)}</td></tr> })}</tbody></table></div><p className="muted">{baseline.scope}</p></>}</section>
+        <section className="card"><div className="section-title"><span className="step">02</span><div><h2>Upworthy 标题 A/B 排序</h2><p>同图标题配对；原始实验及重复标题隔离训练与测试。</p></div></div><div className="notice">使用官方探索集。排除创建日期缺失及官方提示可能存在随机分配问题的时段；比较的是观测点击率排序，不代表中国电商购买预测。</div><label className="upload">选择 Upworthy exploratory packages CSV<input type="file" accept=".csv" disabled={busy} onChange={e => e.target.files?.[0] && uploadCreative(e.target.files[0])} /></label>{creativeBaseline?.dataset_quality && creativeBaseline.split && creativeBaseline.baselines && <><p className="baseline-meta">原始实验 {creativeBaseline.dataset_quality.source_tests.toLocaleString()} 组 · 同图配对 {creativeBaseline.dataset_quality.paired_tests_same_image.toLocaleString()} 组 · 留出 {creativeBaseline.split.test_pairs} 组</p><div className="table-wrap"><table><thead><tr><th>方法</th><th>观测胜者准确率 ↑</th><th>平均观测决策损失 · 百分点 ↓</th></tr></thead><tbody>{[['随机选择期望', creativeBaseline.baselines.random_expected], ['较短标题', creativeBaseline.baselines.shorter_headline], ['成对 TF-IDF + Logistic', creativeBaseline.baselines.pairwise_tfidf_logistic]].map(([name, value]) => { const row = value as NonNullable<CreativeBaseline['baselines']>[string]; return <tr key={name as string}><td>{name as string}</td><td>{row.observed_pair_accuracy == null ? '—' : `${fmt(row.observed_pair_accuracy * 100, 1)}%`}</td><td>{fmt(row.macro_observed_regret_percentage_points, 4)}</td></tr> })}</tbody></table></div><p className="muted">{creativeBaseline.test_pairs_with_uncertain_observed_winner} 组留出实验的观测胜负未超过约 1.96 倍标准误；结果保持探索性。{creativeBaseline.scope}</p></>}</section>
+        <section className="card"><div className="section-title"><span className="step">03</span><div><h2>Hillstrom 邮件实验增量</h2><p>随机分配的消费者；评估固定策略与个性化策略的支付表现。</p></div></div><div className="notice">只用发送邮件前的历史客户属性。使用独立留出集和双重稳健策略价值估计；业务最小有效改善阈值尚未设定。</div><label className="upload">选择 hillstorm_no_indices.csv.gz<input type="file" accept=".gz,.csv" disabled={busy} onChange={e => e.target.files?.[0] && uploadUplift(e.target.files[0])} /></label>{upliftBaseline?.rows && upliftBaseline.test_arm_observed_rates && upliftBaseline.policy_values && <><p className="baseline-meta">{upliftBaseline.rows.toLocaleString()} 位消费者 · 留出 {upliftBaseline.split?.test_rows.toLocaleString()} 位 · 训练集所选固定方案：{upliftBaseline.best_fixed_arm_selected_on_train}</p><div className="table-wrap"><table><thead><tr><th>留出组</th><th>人数</th><th>支付用户</th><th>观测支付率</th></tr></thead><tbody>{Object.entries(upliftBaseline.test_arm_observed_rates).map(([name, row]) => <tr key={name}><td>{name}</td><td>{row.users}</td><td>{row.paid_users}</td><td>{fmt(row.conversion_rate * 100, 3)}%</td></tr>)}</tbody></table></div><div className="table-wrap"><table><thead><tr><th>策略</th><th>双重稳健支付率估计</th></tr></thead><tbody>{[['不发邮件', upliftBaseline.policy_values.no_email], ['训练集最优固定方案', upliftBaseline.policy_values.best_fixed_email_or_control_from_train], ['个性化 T-Learner', upliftBaseline.policy_values.personalized_t_learner]].map(([name, value]) => <tr key={name as string}><td>{name as string}</td><td>{fmt((value as { doubly_robust_conversion_rate: number }).doubly_robust_conversion_rate * 100, 3)}%</td></tr>)}</tbody></table></div><p className="muted">个性化相对固定方案的 95% Bootstrap 区间：{upliftBaseline.personalized_minus_best_fixed_95pct_bootstrap_interval_percentage_points?.map(v => fmt(v, 3)).join(' ～ ')} 个百分点。{upliftBaseline.scope}</p></>}</section></>}
     </main>
   </div>
 }

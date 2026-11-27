@@ -9,6 +9,8 @@ data/*.json
 data/*.zip
 data/*.log
 data/uci/
+data/upworthy/
+data/hillstrom/
 .npm-cache/
 .pip-cache/
 .test-tmp/
