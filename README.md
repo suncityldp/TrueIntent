@@ -28,6 +28,8 @@ $env:PYTHONPATH = 'backend'
 
 每位消费者对每个方案独立调用一次聊天模型；执行次序由种子随机化。有效反应统一批量向量化，再对两套中文五级锚点按 SSR 公式计分。只有所有方案都成功的消费者进入配对汇总；失败项和原始响应保留供排查。实验默认存于 `data/marketbench.sqlite3`，可用 `MARKETBENCH_DB` 改到 J 盘其他位置。
 
+若有消费者未完成所有方案，结果页还显示完整配对权重占比与各人群的保留人数、权重占比，以检查缺失是否改变人群构成。历史实验可通过重放重新计算这项诊断。
+
 已用本机 LM Studio 端口 1235 实测两次聊天、一次批量向量调用、SSR、SQLite 保存与重放；运行条件和用量见 [本地模型端到端验证](reports/本地模型端到端验证.md)。端口及模型 ID 应按当前服务填写。
 
 SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-similarity-rating/blob/main/semantic_similarity_rating/compute.py)：平移后的余弦相似度减去该套五级锚点最小值，加入 `epsilon=1e-6` 后归一化；两套锚点的分布取均值。固定向量测试覆盖公式与温度缩放。中文锚点的测量有效性尚待真实中文标注验证。

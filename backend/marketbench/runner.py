@@ -19,6 +19,15 @@ def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
     valid = {(r["persona_id"], r["variant_id"]): r for r in records if r["status"] == "ok"}
     paired = [p for p in experiment.personas if all((p.id, v.id) in valid for v in experiment.variants)]
     total_weight = sum(p.weight for p in paired)
+    paired_ids = {p.id for p in paired}
+    segments = {}
+    for persona in experiment.personas:
+        row = segments.setdefault(persona.segment, {"total_count": 0, "paired_count": 0, "total_weight": 0.0, "paired_weight": 0.0})
+        row["total_count"] += 1
+        row["total_weight"] += persona.weight
+        if persona.id in paired_ids:
+            row["paired_count"] += 1
+            row["paired_weight"] += persona.weight
     variants = []
     for variant in experiment.variants:
         rows = [valid[(p.id, variant.id)] for p in paired]
@@ -37,6 +46,11 @@ def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
         "paired_persona_count": len(paired),
         "total_persona_count": len(experiment.personas),
         "paired_weight": total_weight,
+        "pairing_diagnostics": {
+            "total_weight": sum(p.weight for p in experiment.personas),
+            "paired_weight_fraction": total_weight / sum(p.weight for p in experiment.personas),
+            "by_segment": [{"segment": segment, **row, "paired_weight_fraction": row["paired_weight"] / row["total_weight"]} for segment, row in segments.items()],
+        },
         "variants": variants,
         "status": "exploratory",
         "measurement_target": "购买意向",

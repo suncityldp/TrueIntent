@@ -53,6 +53,11 @@ def test_pairing_excludes_incomplete_persona():
     summary = summarize(records, e)
     assert summary["paired_persona_count"] == 1
     assert summary["paired_weight"] == 2
+    assert summary["pairing_diagnostics"]["paired_weight_fraction"] == pytest.approx(2 / 3)
+    assert summary["pairing_diagnostics"]["by_segment"] == [
+        {"segment": "刚需", "total_count": 1, "paired_count": 1, "total_weight": 2.0, "paired_weight": 2.0, "paired_weight_fraction": 1.0},
+        {"segment": "观望", "total_count": 1, "paired_count": 0, "total_weight": 1.0, "paired_weight": 0.0, "paired_weight_fraction": 0.0},
+    ]
     assert all(v["expected_intent_score"] == 3 for v in summary["variants"])
 
 
