@@ -17,6 +17,8 @@ data/aa/
 data/models/
 data/materials/
 data/ssr-reference/
+data/protocols/
+data/preregistration-smoke/
 .npm-cache/
 .pip-cache/
 .test-tmp/

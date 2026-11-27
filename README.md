@@ -32,6 +32,16 @@ $env:PYTHONPATH = 'backend'
 
 “营销方案”区可使用已配置的聊天模型生成 1～6 条文案草稿。请求只包含当前商品事实、已有方案和所需数量，不设置固定总输出上限；返回草稿标记为模型生成、待核对。选用后保留来源，可修改文案，再与原方案一起运行配对实验。结果页按本轮完整配对消费者的 SSR 意向分数展示探索性初筛顺序。生成文案的价格、资格和服务承诺应按原始商品资料核对；初筛顺序不表示实际点击或支付胜负。接口为 `POST /api/variants/generate`，本机现场验证见 [自动变体初筛验证](reports/自动变体初筛验证.md)。
 
+正式独立评测前，用[预注册配置示例](examples/preregistration-example.json)填写任务书 5.7 节的研究假设、数据与划分版本、预测时点、主指标、最小有效改善、样本量、预算及接受规则。示例含“待填”字段且标记 `exploratory`，仅演示格式。冻结与复核命令：
+
+```powershell
+$env:PYTHONPATH = 'backend'
+.\.venv\Scripts\python.exe -m marketbench.preregistration freeze path\to\protocol.json
+.\.venv\Scripts\python.exe -m marketbench.preregistration verify data\protocols\your-experiment-id.json
+```
+
+同一实验 ID 只能由该命令首次写入；记录包含 UTC 冻结时间、协议及整条记录的 SHA-256。`formal` 协议必须事先填写最小有效改善和所需样本量。此工具冻结本地研究配置，正式研究还须核验数据版本、分区及预测时间与外部记录的对应关系。
+
 每条新模拟记录保存聊天调用耗时和服务端返回的 Token 用量；实验结果汇总尝试/成功调用次数、已报告的输入与输出 Token、聊天总耗时，以及 Embedding 的调用次数、输入条数和耗时。Token 只合计服务端实际报告的调用，不据此推算未报告用量。
 
 同文案 A/A 稳定性控制实验的冻结输入在 [A/A 协议](reports/aa-stability-protocol.json)，执行脚本为 `scripts/evaluate_aa_stability.py`。两套方案的消费者可见文案完全相同，六次运行各包含三位合成消费者的独立配对调用。A/A 与语义等价候选文案均已完成本机模型运行，结果、逐轮差值及适用范围见 [稳定性控制报告](reports/消费者模拟稳定性控制实验.md)。
