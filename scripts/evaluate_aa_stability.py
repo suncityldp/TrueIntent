@@ -109,6 +109,8 @@ def main(protocol_path=None):
     }
     Path(protocol["report_file"]).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"evaluation_status": report["evaluation_status"], "summary": report["summary"], "resource_usage": usage}, ensure_ascii=False, indent=2))
+    if incomplete_seeds:
+        raise RuntimeError(f"文案稳定性控制未取得完整配对：{incomplete_seeds}")
 
 
 if __name__ == "__main__":
