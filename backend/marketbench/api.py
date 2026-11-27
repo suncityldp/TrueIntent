@@ -149,6 +149,7 @@ def research_report(report_id: str):
         "upworthy-llm-holdout": "upworthy-llm-holdout.json",
         "twin-purchase-llm": "twin-purchase-llm.json",
         "aa-stability": "aa-stability.json",
+        "semantic-equivalence": "semantic-equivalence.json",
     }
     if report_id not in filenames:
         raise HTTPException(status_code=404, detail="研究报告不存在")

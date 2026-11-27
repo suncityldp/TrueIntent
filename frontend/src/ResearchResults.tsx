@@ -32,16 +32,18 @@ export default function ResearchResults() {
   const [upworthy, setUpworthy] = useState<UpworthyReport | null>(null)
   const [twin, setTwin] = useState<TwinReport | null>(null)
   const [aa, setAa] = useState<AaReport | null>(null)
+  const [semantic, setSemantic] = useState<AaReport | null>(null)
   const [error, setError] = useState('')
 
   async function reload() {
     try {
-      const responses = await Promise.all(['upworthy-llm-holdout', 'twin-purchase-llm', 'aa-stability'].map(id => fetch(`/api/research/${id}`)))
+      const responses = await Promise.all(['upworthy-llm-holdout', 'twin-purchase-llm', 'aa-stability', 'semantic-equivalence'].map(id => fetch(`/api/research/${id}`)))
       if (responses.some(response => !response.ok)) throw new Error('研究报告读取失败')
-      const [ranking, persona, stability] = await Promise.all(responses.map(response => response.json()))
+      const [ranking, persona, stability, equivalence] = await Promise.all(responses.map(response => response.json()))
       setUpworthy(ranking as UpworthyReport)
       setTwin(persona as TwinReport)
       setAa(stability as AaReport)
+      setSemantic(equivalence as AaReport)
       setError('')
     } catch (cause) { setError(String(cause)) }
   }
@@ -79,5 +81,7 @@ export default function ResearchResults() {
 
     <h3 className="subheading">A/A：同文案重复模拟</h3>
     {aa?.complete_paired_runs && aa.summary ? <p className="muted">状态：{aa.evaluation_status}。完整运行 {aa.complete_paired_runs} 轮；方案平均意向分数的平均绝对差 {fmt(aa.summary.mean_absolute_expected_intent_score_difference, 4)}，逐人平均绝对差 {fmt(aa.summary.mean_absolute_persona_score_difference, 4)}，行为选择一致率 {aa.summary.selected_action_agreement == null ? '—' : `${fmt(aa.summary.selected_action_agreement * 100, 1)}%`}。本项只检查模拟稳定性。</p> : <p className="muted">本机模型 A/A 报告尚未生成。</p>}
+    <h3 className="subheading">语义等价：同权益不同说法</h3>
+    {semantic?.complete_paired_runs && semantic.summary ? <p className="muted">状态：{semantic.evaluation_status}。完整运行 {semantic.complete_paired_runs} 轮；方案平均意向分数的平均绝对差 {fmt(semantic.summary.mean_absolute_expected_intent_score_difference, 4)}，逐人平均绝对差 {fmt(semantic.summary.mean_absolute_persona_score_difference, 4)}，行为选择一致率 {semantic.summary.selected_action_agreement == null ? '—' : `${fmt(semantic.summary.selected_action_agreement * 100, 1)}%`}。文案的真人感知等价性尚未验证。</p> : <p className="muted">语义等价控制报告尚未生成。</p>}
   </section>
 }
