@@ -1,0 +1,66 @@
+{
+  "protocol": "reports\\upworthy-llm-pilot-protocol.json",
+  "dataset_sha256": "8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce",
+  "holdout_pairs": 447,
+  "evaluated_pairs": 8,
+  "selected_test_ids": [
+    "544879ad3d38bb343a000015",
+    "544e4dbc7fb5bad557000013",
+    "53155f7e5187ad11e200003b",
+    "5339b51d8457c0af2c00000d",
+    "53b2039cc82347ea3900000f",
+    "5432eec30e6600eac500004d",
+    "5465181a6b1a654f1700002a",
+    "5500ed236238300024290000"
+  ],
+  "chat_model": "qwen3.8-27b-gsq-rco",
+  "temperature": 0.7,
+  "baselines": {
+    "single_no_persona": {
+      "observed_pair_accuracy": 0.75,
+      "macro_observed_regret_percentage_points": 0.02945635775228937,
+      "traffic_weighted_observed_regret_percentage_points": 0.020653441575400916
+    },
+    "repeated_no_persona": {
+      "observed_pair_accuracy": 0.875,
+      "macro_observed_regret_percentage_points": 0.008274015760404145,
+      "traffic_weighted_observed_regret_percentage_points": 0.00458170419142691
+    },
+    "synthetic_persona_panel": {
+      "observed_pair_accuracy": 0.625,
+      "macro_observed_regret_percentage_points": 0.27625122954716114,
+      "traffic_weighted_observed_regret_percentage_points": 0.2567990544806053
+    }
+  },
+  "random_expected_regret_pp": 0.20508027629750353,
+  "persona_vs_repeated_regret_gain_pp": -0.26797721378675704,
+  "paired_bootstrap_95pct_interval_pp": [
+    -0.7615669573765007,
+    0.0
+  ],
+  "calls_by_condition": {
+    "no_persona": 24,
+    "synthetic_persona": 24
+  },
+  "usage_by_condition": {
+    "no_persona": {
+      "calls": 24,
+      "prompt_tokens": 3957,
+      "completion_tokens": 5359,
+      "latency_seconds": 52.59505790006369
+    },
+    "synthetic_persona": {
+      "calls": 24,
+      "prompt_tokens": 4429,
+      "completion_tokens": 6649,
+      "latency_seconds": 64.34252180031035
+    }
+  },
+  "total_calls": 48,
+  "total_prompt_tokens": 8386,
+  "total_completion_tokens": 12008,
+  "total_latency_seconds": 116.93757970037404,
+  "calls_file": "data\\upworthy\\llm-consumer-calls.jsonl",
+  "evaluation_status": "exploratory_pilot",
+  "scope": "American media click choice, title-only comparison; neither independent single-variant consumer simulation nor purchase-intent SSR"
+}

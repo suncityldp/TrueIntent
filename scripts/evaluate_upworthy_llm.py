@@ -1,5 +1,6 @@
-"""Checkpointed equal-call pilot on the frozen Upworthy headline holdout."""
+"""Checkpointed equal-call comparison on a frozen Upworthy headline subset."""
 
+import argparse
 import hashlib
 import json
 import time
@@ -12,10 +13,7 @@ import pandas as pd
 from marketbench.creative import _metrics, prepare_pairs, split_pairs
 
 
-PROTOCOL = Path("reports/upworthy-llm-pilot-protocol.json")
 SOURCE = Path("data/upworthy/exploratory.csv")
-CALLS = Path("data/upworthy/llm-consumer-calls.jsonl")
-REPORT = Path("reports/upworthy-llm-pilot.json")
 BASE_URL = "http://127.0.0.1:1235/v1"
 PERSONAS = [
     "a 25-year-old mobile social-media reader interested in entertainment and surprising stories",
@@ -36,23 +34,30 @@ def majority(choices):
 
 
 def main():
-    protocol = json.loads(PROTOCOL.read_text(encoding="utf-8"))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--protocol", type=Path, default=Path("reports/upworthy-llm-pilot-protocol.json"))
+    args = parser.parse_args()
+    protocol = json.loads(args.protocol.read_text(encoding="utf-8"))
+    calls_path = Path(protocol.get("calls_file", "data/upworthy/llm-consumer-calls.jsonl"))
+    report_path = Path(protocol.get("report_file", "reports/upworthy-llm-pilot.json"))
+    pair_count = protocol.get("pair_count", protocol.get("pilot_pair_count"))
+    selection_offset = protocol.get("selection_offset", 0)
     data = SOURCE.read_bytes()
     if hashlib.sha256(data).hexdigest() != protocol["dataset_sha256"]:
         raise ValueError("Upworthy 数据版本与冻结协议不一致")
     pairs, _ = prepare_pairs(pd.read_csv(SOURCE))
     _, holdout = split_pairs(pairs)
-    if not 1 <= protocol["pilot_pair_count"] <= len(holdout):
+    if not (1 <= pair_count and selection_offset + pair_count <= len(holdout)):
         raise ValueError("试跑组数超出留出集")
-    selected = holdout.iloc[np.random.default_rng(42).permutation(len(holdout))[:protocol["pilot_pair_count"]]].copy()
+    selected = holdout.iloc[np.random.default_rng(42).permutation(len(holdout))[selection_offset:selection_offset + pair_count]].copy()
     existing = {}
-    if CALLS.exists():
-        for line in CALLS.read_text(encoding="utf-8").splitlines():
+    if calls_path.exists():
+        for line in calls_path.read_text(encoding="utf-8").splitlines():
             record = json.loads(line)
             if record["protocol_version"] == protocol["protocol_version"]:
                 existing[(record["test_id"], record["condition"], record["repetition"])] = record
 
-    with httpx.Client(timeout=120) as client, CALLS.open("a", encoding="utf-8") as output:
+    with httpx.Client(timeout=120) as client, calls_path.open("a", encoding="utf-8") as output:
         for row in selected.itertuples(index=False):
             for repetition in range(3):
                 order = "ab" if (int(hashlib.sha256(f"{row.test_id}:{repetition}".encode()).hexdigest(), 16) % 2 == 0) else "ba"
@@ -96,25 +101,38 @@ def main():
     rate_b = selected["clicks_b"].to_numpy() / selected["impressions_b"].to_numpy()
     regret = lambda choose: np.maximum(rate_a, rate_b) - np.where(choose, rate_a, rate_b)
     gain = 100 * (regret(decisions["repeated_no_persona"]) - regret(decisions["synthetic_persona_panel"]))
+    bootstrap_rng = np.random.default_rng(42)
+    bootstrap = [float(gain[bootstrap_rng.integers(0, len(gain), len(gain))].mean()) for _ in range(2000)]
     call_records = [existing[(row.test_id, condition, repetition)] for row in selected.itertuples(index=False) for repetition in range(3) for condition in ("no_persona", "synthetic_persona")]
+    usage_by_condition = {
+        condition: {
+            "calls": sum(record["condition"] == condition for record in call_records),
+            "prompt_tokens": sum(record["usage"]["prompt_tokens"] for record in call_records if record["condition"] == condition),
+            "completion_tokens": sum(record["usage"]["completion_tokens"] for record in call_records if record["condition"] == condition),
+            "latency_seconds": sum(record["latency_seconds"] for record in call_records if record["condition"] == condition),
+        }
+        for condition in ("no_persona", "synthetic_persona")
+    }
     report = {
-        "protocol": str(PROTOCOL), "dataset_sha256": protocol["dataset_sha256"],
-        "holdout_pairs": len(holdout), "pilot_pairs": len(selected),
+        "protocol": str(args.protocol), "dataset_sha256": protocol["dataset_sha256"],
+        "holdout_pairs": len(holdout), "evaluated_pairs": len(selected),
         "selected_test_ids": selected["test_id"].tolist(),
         "chat_model": protocol["chat_model"], "temperature": protocol["temperature"],
         "baselines": {name: _metrics(selected, np.asarray(choose)) for name, choose in decisions.items()},
         "random_expected_regret_pp": float(50 * np.abs(rate_a - rate_b).mean()),
         "persona_vs_repeated_regret_gain_pp": float(gain.mean()),
+        "paired_bootstrap_95pct_interval_pp": np.quantile(bootstrap, [0.025, 0.975]).tolist(),
         "calls_by_condition": {condition: 3 * len(selected) for condition in ("no_persona", "synthetic_persona")},
+        "usage_by_condition": usage_by_condition,
         "total_calls": len(call_records),
         "total_prompt_tokens": sum(record["usage"]["prompt_tokens"] for record in call_records),
         "total_completion_tokens": sum(record["usage"]["completion_tokens"] for record in call_records),
         "total_latency_seconds": sum(record["latency_seconds"] for record in call_records),
-        "calls_file": str(CALLS), "evaluation_status": "exploratory_pilot",
+        "calls_file": str(calls_path), "evaluation_status": protocol.get("evaluation_status", "exploratory_pilot"),
         "scope": protocol["limitations"],
     }
-    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({key: report[key] for key in ("pilot_pairs", "total_calls", "baselines", "persona_vs_repeated_regret_gain_pp", "total_prompt_tokens", "total_completion_tokens", "total_latency_seconds")}, ensure_ascii=False, indent=2))
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({key: report[key] for key in ("evaluated_pairs", "total_calls", "baselines", "persona_vs_repeated_regret_gain_pp", "usage_by_condition")}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,31 @@
+{
+  "protocol_version": "upworthy-click-choice-holdout-v1",
+  "study_type": "exploratory independent holdout after an 8-pair engineering pilot",
+  "dataset_sha256": "8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce",
+  "split": "same article/headline-group holdout as CreativeBench, seed 42",
+  "prediction_target": "observed CTR winner for a same-image Upworthy headline pair",
+  "prediction_inputs": "two headline strings; no image contents, lede, impressions or clicks",
+  "sampling_unit": "original Upworthy clickability test",
+  "pair_count": 439,
+  "selection_offset": 8,
+  "selection": "indices 8 through 446 of a NumPy default_rng(42) permutation of the frozen 447-pair holdout; excludes all pilot pairs",
+  "chat_model": "qwen3.8-27b-gsq-rco",
+  "temperature": 0.7,
+  "max_output_tokens": null,
+  "conditions": {
+    "single_no_persona": "first of 3 independent no-persona calls",
+    "repeated_no_persona": "majority of the same 3 no-persona calls",
+    "synthetic_persona_panel": "majority of 3 independent calls, each with a different preset persona"
+  },
+  "call_budget": "3 calls per pair for repeated no-persona and 3 for persona panel; single is a nested first-call baseline",
+  "primary_metric": "macro observed decision regret in percentage points, lower is better",
+  "comparison": "paired per-test regret difference: repeated no-persona minus synthetic persona panel",
+  "secondary_metrics": ["observed pair winner accuracy", "traffic-weighted observed regret", "actual input and output tokens", "latency"],
+  "analysis": "report point estimates and a 95% pair-bootstrap interval; do not claim business-valid persona effects",
+  "minimum_meaningful_effect": null,
+  "evaluation_status": "exploratory_holdout",
+  "persona_provenance": "synthetic presets, not a measured population distribution",
+  "calls_file": "data/upworthy/llm-holdout-calls.jsonl",
+  "report_file": "reports/upworthy-llm-holdout.json",
+  "limitations": "American media click choice, title-only comparison; neither independent single-variant consumer simulation nor purchase-intent SSR"
+}
