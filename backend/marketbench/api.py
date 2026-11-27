@@ -143,6 +143,19 @@ def benchmark_report(benchmark_id: str):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"evaluation_status": entry.get("access_status", "not_run")}
 
 
+@app.get("/api/research/{report_id}")
+def research_report(report_id: str):
+    filenames = {
+        "upworthy-llm-holdout": "upworthy-llm-holdout.json",
+        "twin-purchase-llm": "twin-purchase-llm.json",
+        "aa-stability": "aa-stability.json",
+    }
+    if report_id not in filenames:
+        raise HTTPException(status_code=404, detail="研究报告不存在")
+    path = Path(__file__).resolve().parents[2] / "reports" / filenames[report_id]
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"evaluation_status": "not_run"}
+
+
 @app.post("/api/business-data/inspect")
 async def inspect_business_data(file: UploadFile = File(...)):
     try:

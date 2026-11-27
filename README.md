@@ -69,6 +69,8 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。原始调用逐次保存到本机 `data/twin/purchase-llm-calls.jsonl`，完成后输出 `reports/twin-purchase-llm.json`。已保存 26 次调用；一次接口读取超时中断了运行，待当前 Upworthy 独立留出评测结束后从检查点续跑。
 
+三项本机评测由 `scripts/run_frozen_llm_evaluations.ps1` 顺序执行：等待正在运行的 Upworthy 进程，使用检查点生成同批 TF-IDF、Nomic 向量和 LLM 对照报告，再续跑 Twin，最后运行 A/A。报告在“公开数据基线 → 本机模型研究对照”查看，也可读取 `/api/research/upworthy-llm-holdout`、`/api/research/twin-purchase-llm` 和 `/api/research/aa-stability`；尚未生成时接口返回 `not_run`。
+
 ## 业务数据批量导入
 
 “业务数据导入”接受 UTF-8 CSV、XLSX、JSON 和 Parquet。字段和两行**虚构示例**见 [business-data-example.csv](examples/business-data-example.csv)；XLSX 使用首个工作表及首行表头，JSON 使用行对象数组或 `{"rows":[...]}`，Parquet 使用同名列。每行同时记录上线前可见的商品及营销素材、流量条件、结果统计窗口和原始计数；案例、实验、方案、商品、人群、渠道、流量来源、素材版本、统计窗口、归因窗口及统计单位共同界定一条记录。`assigned_users`、`assignment_unit`、`audience_id`、`experiment_id` 和 `measurement_unit` 可留空，其余列必填。多方案配对要求实验标识、归因窗口、统计单位及分配单位一致。`available_at` 必须不晚于 `measurement_start`。检查页报告逐行问题；只有全文件有效才会保存到本地 SQLite，重复文件按 SHA-256 幂等处理。原始文件字节保存在同一数据库，可从 `/api/business-data/imports/{sha256}/raw` 原样取回；规范化记录在 `/api/business-data/imports/{sha256}/rows`，批次列表在 `/api/business-data/imports`。导入记录标记为用户提供，随机分配及指标真实性须按原始记录核验。
