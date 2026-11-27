@@ -88,6 +88,11 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert result["resource_usage"]["chat_completion_tokens_reported"] == 40
     assert result["resource_usage"]["embedding_input_count"] == 14
     assert all("chat_latency_seconds" in record for record in result["records"])
+    assert result["prompt_version"] == "zh-consumer-stimulus-v2"
+    prompts = {(record["persona_id"], record["variant_id"]): json.loads(record["prompt"]) for record in result["records"]}
+    assert prompts[("p1", "A")]["当前看到的营销方案"] == "2999 元"
+    assert prompts[("p1", "B")]["当前看到的营销方案"] == "送装服务"
+    assert set(prompts[("p1", "A")]) == set(prompts[("p1", "B")])
     assert "api_key" not in result["input"]["provider"]
     assert "embedding_api_key" not in result["input"]["provider"]
     storage.save(result)
@@ -105,6 +110,14 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert loaded["outcomes"][0]["material_snapshot_id"] == result["id"]
     assert loaded["outcomes"][0]["paid_users"] == 2
     assert client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "paid_users": 21}).status_code == 422
+
+
+def test_same_copy_has_same_consumer_stimulus_despite_internal_labels():
+    configured = experiment()
+    configured.variants[1].marketing_copy = configured.variants[0].marketing_copy
+    result = asyncio.run(run(configured, FakeClient()))
+    prompts = {record["variant_id"]: record["prompt"] for record in result["records"] if record["persona_id"] == "p1"}
+    assert prompts["A"] == prompts["B"]
 
 
 def test_uci_baseline_real_file():

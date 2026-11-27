@@ -14,6 +14,7 @@ from .ssr import ALGORITHM_VERSION, ANCHOR_SETS, score
 
 
 SYSTEM = "你是独立的中国电商消费者。只根据提供的个人需求、预算、商品事实及当前看到的方案作出反应。不要假设未给出的补贴资格或额外优惠。只返回 JSON 对象，字段为 natural_response、selected_action、recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。除 selected_action 和 natural_response 外，其余字段均为字符串数组。selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。natural_response 用第一人称自然表达是否愿意购买及原因，不要直接输出 1～5 分。"
+PROMPT_VERSION = "zh-consumer-stimulus-v2"
 
 
 def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
@@ -71,7 +72,7 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None) ->
             prompt = json.dumps({
                 "消费者": persona.model_dump(exclude={"weight", "provenance"}),
                 "商品事实": experiment.product.model_dump(),
-                "当前看到的营销方案": variant.model_dump(by_alias=True),
+                "当前看到的营销方案": variant.marketing_copy,
             }, ensure_ascii=False)
             record = {"persona_id": persona.id, "variant_id": variant.id, "status": "ok", "prompt": prompt}
             started = time.perf_counter()
@@ -122,6 +123,7 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None) ->
             },
             "chat_model": experiment.provider.chat_model,
             "embedding_model": experiment.provider.embedding_model,
+            "prompt_version": PROMPT_VERSION,
             "ssr_algorithm_version": ALGORITHM_VERSION,
             "seed": experiment.seed,
         }
