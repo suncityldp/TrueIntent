@@ -10,7 +10,7 @@ import httpx
 import numpy as np
 import pandas as pd
 
-from marketbench.creative import _metrics, prepare_pairs, split_pairs
+from marketbench.creative import _metrics, fit_text_baseline, prepare_pairs, split_pairs
 
 
 SOURCE = Path("data/upworthy/exploratory.csv")
@@ -46,7 +46,7 @@ def main():
     if hashlib.sha256(data).hexdigest() != protocol["dataset_sha256"]:
         raise ValueError("Upworthy 数据版本与冻结协议不一致")
     pairs, _ = prepare_pairs(pd.read_csv(SOURCE))
-    _, holdout = split_pairs(pairs)
+    train, holdout = split_pairs(pairs)
     if not (1 <= pair_count and selection_offset + pair_count <= len(holdout)):
         raise ValueError("试跑组数超出留出集")
     selected = holdout.iloc[np.random.default_rng(42).permutation(len(holdout))[selection_offset:selection_offset + pair_count]].copy()
@@ -103,6 +103,11 @@ def main():
         decisions["repeated_no_persona"].append(majority(no_persona))
         decisions["synthetic_persona_panel"].append(majority(personas))
 
+    traditional_baselines = {
+        "shorter_headline": _metrics(selected, selected["headline_a"].str.len().to_numpy() <= selected["headline_b"].str.len().to_numpy()),
+        "pairwise_tfidf_logistic": _metrics(selected, fit_text_baseline(train)(selected)),
+    }
+
     rate_a = selected["clicks_a"].to_numpy() / selected["impressions_a"].to_numpy()
     rate_b = selected["clicks_b"].to_numpy() / selected["impressions_b"].to_numpy()
     regret = lambda choose: np.maximum(rate_a, rate_b) - np.where(choose, rate_a, rate_b)
@@ -124,7 +129,7 @@ def main():
         "holdout_pairs": len(holdout), "evaluated_pairs": len(selected),
         "selected_test_ids": selected["test_id"].tolist(),
         "chat_model": protocol["chat_model"], "temperature": protocol["temperature"],
-        "baselines": {name: _metrics(selected, np.asarray(choose)) for name, choose in decisions.items()},
+        "baselines": {**traditional_baselines, **{name: _metrics(selected, np.asarray(choose)) for name, choose in decisions.items()}},
         "random_expected_regret_pp": float(50 * np.abs(rate_a - rate_b).mean()),
         "persona_vs_repeated_regret_gain_pp": float(gain.mean()),
         "paired_bootstrap_95pct_interval_pp": np.quantile(bootstrap, [0.025, 0.975]).tolist(),

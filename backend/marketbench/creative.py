@@ -111,11 +111,7 @@ def split_pairs(pairs: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pairs.iloc[train_index], pairs.iloc[test_index]
 
 
-def evaluate(data: bytes) -> dict:
-    pairs, quality = prepare_pairs(pd.read_csv(BytesIO(data)))
-    if len(pairs) < 10:
-        raise ValueError("可比较的同图标题实验不足 10 组")
-    train, test = split_pairs(pairs)
+def fit_text_baseline(train: pd.DataFrame):
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=20000, strip_accents="unicode", lowercase=True)
     vectorizer.fit(pd.concat([train["headline_a"], train["headline_b"]]))
 
@@ -124,14 +120,22 @@ def evaluate(data: bytes) -> dict:
 
     train_delta = train["clicks_a"] / train["impressions_a"] - train["clicks_b"] / train["impressions_b"]
     non_tie_train = train_delta != 0
-    x = differences(train.loc[non_tie_train])
     labels = (train_delta.loc[non_tie_train] > 0).astype(int)
     if labels.nunique() != 2:
         raise ValueError("训练分区没有两个排序类别")
     model = LogisticRegression(fit_intercept=False, max_iter=1000)
     # Reversed pairs make the model's orientation symmetric by construction.
+    x = differences(train.loc[non_tie_train])
     model.fit(vstack([x, -x]), np.r_[labels, 1 - labels])
-    choose_text = model.predict_proba(differences(test))[:, 1] >= 0.5
+    return lambda rows: model.predict_proba(differences(rows))[:, 1] >= 0.5
+
+
+def evaluate(data: bytes) -> dict:
+    pairs, quality = prepare_pairs(pd.read_csv(BytesIO(data)))
+    if len(pairs) < 10:
+        raise ValueError("可比较的同图标题实验不足 10 组")
+    train, test = split_pairs(pairs)
+    choose_text = fit_text_baseline(train)(test)
     choose_shorter = test["headline_a"].str.len().to_numpy() <= test["headline_b"].str.len().to_numpy()
     rate_a = test["clicks_a"].to_numpy() / test["impressions_a"].to_numpy()
     rate_b = test["clicks_b"].to_numpy() / test["impressions_b"].to_numpy()
