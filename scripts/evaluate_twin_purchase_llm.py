@@ -119,9 +119,12 @@ def evaluate():
                     output.flush()
                     existing[key] = record
     results = {condition: [] for condition in protocol["conditions"]}
+    predicted_yes = {condition: 0 for condition in protocol["conditions"]}
+    observed_yes = 0
     earlier_scores = []
     for pid in protocol["participant_ids"]:
         earlier_scores.append(np.mean([earlier.at[pid, target] == later.at[pid, target] for target in targets]))
+        observed_yes += sum(later.at[pid, target] == "1" for target in targets)
         for condition in results:
             scores = []
             for target in targets:
@@ -129,6 +132,7 @@ def evaluate():
                 answer = str(json.loads(record["answer"])["answer"])
                 if answer not in ("1", "2"):
                     raise ValueError(f"无效模型答案：{pid}/{target}/{condition}: {record['answer']}")
+                predicted_yes[condition] += answer == "1"
                 scores.append(answer == later.at[pid, target])
             results[condition].append(np.mean(scores))
     no_profile = np.array(results["no_profile"])
@@ -147,6 +151,9 @@ def evaluate():
                                 "latency_seconds": sum(record["latency_seconds"] for record in records)}
     report = {"protocol_version": protocol["protocol_version"], "source_file_sha256": hashes,
               "participants": len(profile), "target_questions": len(targets), "test_answer_cells": len(profile) * len(targets),
+              "observed_yes_count": observed_yes, "observed_yes_rate": observed_yes / (len(profile) * len(targets)),
+              "predicted_yes_count": predicted_yes,
+              "predicted_yes_rate": {condition: count / (len(profile) * len(targets)) for condition, count in predicted_yes.items()},
               "participant_macro_accuracy": {condition: float(np.mean(scores)) for condition, scores in results.items()},
               "training_population_question_mode_accuracy": float(np.mean(mode_scores)),
               "own_earlier_target_answer_accuracy": float(np.mean(earlier_scores)),
