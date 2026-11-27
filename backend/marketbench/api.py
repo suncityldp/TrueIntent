@@ -108,7 +108,7 @@ def benchmark_registry():
         report_path = storage.DB_PATH.parent / entry["report_filename"]
         report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else None
         registry.append({key: value for key, value in entry.items() if key != "evaluate"} | {
-            "access_status": "evaluated" if report else "not_evaluated",
+            "access_status": "evaluated" if report else entry.get("access_status", "not_evaluated"),
             "file_checksum": report["sha256"] if report else None,
             "file_size": report.get("file_size") if report else None,
             "sample_count": report.get("rows", report.get("participants", report.get("dataset_quality", {}).get("source_rows"))) if report else None,
@@ -121,6 +121,8 @@ async def run_benchmark(benchmark_id: str, file: UploadFile = File(...)):
     entry = REGISTRY.get(benchmark_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="Benchmark 不存在")
+    if entry["evaluate"] is None:
+        raise HTTPException(status_code=422, detail="原始数据尚未取得；须先核验文件与字段并实现评测适配器")
     data = await file.read()
     try:
         result = await run_in_threadpool(entry["evaluate"], data)
@@ -138,7 +140,7 @@ def benchmark_report(benchmark_id: str):
     if entry is None:
         raise HTTPException(status_code=404, detail="Benchmark 不存在")
     path = storage.DB_PATH.parent / entry["report_filename"]
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"evaluation_status": "not_run"}
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"evaluation_status": entry.get("access_status", "not_run")}
 
 
 @app.post("/api/business-data/inspect")

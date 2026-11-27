@@ -59,9 +59,9 @@ $env:PYTHONPATH = 'backend'
 
 从 [Taobao Serendipity Dataset 官方仓库](https://github.com/greenblue96/Taobao-Serendipity-Dataset)取得 `umap2020_TSD_Wang.csv`，在同页上传。IntentBench 比较真人五级购买意向、九项问卷与记录点击的关系；`Purchased` 只有 10 个正例且合并购买和加购，不做支付预测。来源限制再分发及未经许可的商业使用；原始文件留在本机，不随本仓库分发。结果见 [IntentBench 报告](reports/IntentBench-首轮评测.md)。
 
-从 [Twin-2K-500 官方文件页](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv)下载 `wave1_3_response.csv`、`wave4_response.csv` 和 `question_catalog.json`，把这三个文件放在 ZIP 根目录后上传。PersonaBench 比较训练人群题目众数和本人早期同题回答对第四轮真人答案的预测，暂不含 LLM 画像；结果见 [PersonaBench 报告](reports/PersonaBench-首轮评测.md)。五个任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
+从 [Twin-2K-500 官方文件页](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv)下载 `wave1_3_response.csv`、`wave4_response.csv` 和 `question_catalog.json`，把这三个文件放在 ZIP 根目录后上传。PersonaBench 比较训练人群题目众数和本人早期同题回答对第四轮真人答案的预测，暂不含 LLM 画像；结果见 [PersonaBench 报告](reports/PersonaBench-首轮评测.md)。五个可运行任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
 
-CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hybrid_Bandit_Model_with_Visual_Priors_for_Creative_Ranking)要求另行下载原始图片与列表；当前官方天池旧详情入口未返回数据，暂不能建立同商品图片排序评测。核查记录见 [CreativeRanking 数据可得性核查](reports/CreativeRanking-数据可得性核查.md)。
+CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hybrid_Bandit_Model_with_Visual_Priors_for_Creative_Ranking)要求另行下载原始图片与列表；当前官方天池旧详情入口未返回数据，暂不能建立同商品图片排序评测。注册表已记录其阻塞状态，上传接口会拒绝未核验的文件。核查记录见 [CreativeRanking 数据可得性核查](reports/CreativeRanking-数据可得性核查.md)。
 
 `GET /api/benchmarks` 同时列出输入 Schema、划分与预处理版本、许可和任务范围。新上传的评测文件在报告中记录字节数，注册表从已保存报告读取校验和、字节数及样本量；旧报告没有字节数时该字段为空。
 

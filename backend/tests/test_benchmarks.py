@@ -13,6 +13,10 @@ def test_shared_benchmark_registry_and_unknown_dataset():
     assert {row["benchmark"] for row in rows} == {"ConversionBench", "CreativeBench", "UpliftBench", "IntentBench", "PersonaBench"}
     assert all(row["measurement_unit"] and row["label_definition"] for row in rows)
     assert all(row["schema"] and row["split_version"] and row["preprocessing_version"] for row in rows)
+    creative_ranking = next(row for row in rows if row["dataset_id"] == "alimama-creative-ranking")
+    assert creative_ranking["access_status"] == "blocked_source_unavailable"
+    assert client.get("/api/benchmarks/creative-ranking").json()["evaluation_status"] == "blocked_source_unavailable"
+    assert client.post("/api/benchmarks/creative-ranking", files={"file": ("sample.zip", b"unverified")}).status_code == 422
     assert client.get("/api/benchmarks/not-found").status_code == 404
 
 
