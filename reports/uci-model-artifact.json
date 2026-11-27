@@ -1,0 +1,27 @@
+{
+  "model_version": "uci-logistic-v1",
+  "training_data_sha256": "b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9",
+  "model_file_sha256": "80ba14d9cf284c5a51f0dab011ae02213be5b1f56a4f20ad1fc640bf3a859b91",
+  "model_file_size_bytes": 5642,
+  "feature_columns": [
+    "Month",
+    "OperatingSystems",
+    "Browser",
+    "Region",
+    "TrafficType",
+    "VisitorType",
+    "Weekend",
+    "SpecialDay"
+  ],
+  "split": "stratified random, 25% test, seed 42",
+  "train_rows": 9247,
+  "test_rows": 3083,
+  "test_metrics": {
+    "log_loss": 0.39912651619879647,
+    "brier_score": 0.1221874760582677,
+    "roc_auc": 0.6990041526488623,
+    "ece_10_bins": 0.008901422947476022
+  },
+  "sklearn_version": "1.9.1",
+  "evaluation_status": "exploratory"
+}

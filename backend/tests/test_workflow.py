@@ -1,5 +1,6 @@
 import asyncio
 import json
+from pathlib import Path
 
 import numpy as np
 import httpx
@@ -8,11 +9,12 @@ from fastapi.testclient import TestClient
 
 from marketbench import storage
 from marketbench.api import app
-from marketbench.baseline import evaluate
+from marketbench.baseline import evaluate, train_and_evaluate
 from marketbench.models import ExperimentInput, SimulationResponse
 from marketbench.provider import ModelClient
 from marketbench.runner import run, summarize
 from marketbench.ssr import score
+from marketbench.uci_artifact import save as save_uci_artifact
 
 
 def experiment():
@@ -95,7 +97,6 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
 
 
 def test_uci_baseline_real_file():
-    from pathlib import Path
     path = Path(__file__).resolve().parents[2] / "data" / "uci" / "online_shoppers_intention.csv"
     if not path.exists():
         pytest.skip("UCI CSV not downloaded")
@@ -105,6 +106,27 @@ def test_uci_baseline_real_file():
     assert result["logistic_regression"]["log_loss"] < result["historical_frequency"]["log_loss"]
     assert result["logistic_platt_cv5"]["log_loss"] > 0
     assert "training partition only" in result["calibration"]
+
+
+def test_uci_model_artifact_roundtrip(tmp_path):
+    import joblib
+    import pandas as pd
+
+    path = Path(__file__).resolve().parents[2] / "data" / "uci" / "online_shoppers_intention.csv"
+    if not path.exists():
+        pytest.skip("UCI CSV not downloaded")
+    saved = save_uci_artifact(path, tmp_path)
+    model_path = Path(saved["model_path"])
+    metadata = json.loads(Path(saved["metadata_path"]).read_text(encoding="utf-8"))
+    report, original = train_and_evaluate(path.read_bytes())
+    assert metadata["training_data_sha256"] == report["sha256"]
+    assert metadata["model_file_sha256"]
+    model = joblib.load(model_path)
+    sample = pd.read_csv(path).loc[:9, metadata["feature_columns"]]
+    predictions = model.predict_proba(sample)[:, 1]
+    np.testing.assert_allclose(predictions, original.predict_proba(sample)[:, 1])
+    assert len(predictions) == 10
+    assert np.isfinite(predictions).all()
 
 
 def test_openai_compatible_requests_and_result():

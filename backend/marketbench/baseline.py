@@ -18,7 +18,7 @@ FEATURES = ["Month", "OperatingSystems", "Browser", "Region", "TrafficType", "Vi
 CATEGORICAL = ["Month", "OperatingSystems", "Browser", "Region", "TrafficType", "VisitorType", "Weekend"]
 
 
-def evaluate(data: bytes) -> dict:
+def train_and_evaluate(data: bytes) -> tuple[dict, Pipeline]:
     frame = pd.read_csv(BytesIO(data))
     missing = set(FEATURES + ["Revenue"]) - set(frame.columns)
     if missing:
@@ -46,7 +46,7 @@ def evaluate(data: bytes) -> dict:
         ece = sum(np.mean(bins == index) * abs(np.mean(y_test[bins == index]) - np.mean(probabilities[bins == index])) for index in range(10) if np.any(bins == index))
         return {"log_loss": float(log_loss(y_test, probabilities)), "brier_score": float(brier_score_loss(y_test, probabilities)), "roc_auc": float(roc_auc_score(y_test, probabilities)), "ece_10_bins": float(ece)}
 
-    return {
+    report = {
         "dataset": "UCI Online Shoppers Purchasing Intention",
         "source": "https://archive.ics.uci.edu/dataset/468/online",
         "sha256": hashlib.sha256(data).hexdigest(),
@@ -64,3 +64,9 @@ def evaluate(data: bytes) -> dict:
         "evaluation_status": "exploratory",
         "scope": "公开购物会话购买预测；未验证中国家电营销素材或事前转化预测",
     }
+    return report, model
+
+
+def evaluate(data: bytes) -> dict:
+    report, _ = train_and_evaluate(data)
+    return report

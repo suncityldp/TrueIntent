@@ -13,6 +13,7 @@ data/upworthy/
 data/hillstrom/
 data/taobao/
 data/twin/
+data/models/
 .npm-cache/
 .pip-cache/
 .test-tmp/

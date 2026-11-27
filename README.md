@@ -34,6 +34,15 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。报告保存到 `data/uci-baseline.json`。基线只用会话入口背景字段；标签为 Revenue。Platt 校准使用训练分区内五折交叉拟合，在同一留出集上与未校准 Logistic 比较。首轮校准后的 Log Loss、Brier 和 10 桶 ECE 都略高，当前不应将它选为更优模型。该任务不支持推断家电营销方案的真实 CTR、CVR 或因果增量。
 
+保存当前未校准 UCI 基线模型：
+
+```powershell
+$env:PYTHONPATH = 'backend'
+.\.venv\Scripts\python.exe -m marketbench.uci_artifact data\uci\online_shoppers_intention.csv data\models
+```
+
+命令将完整预处理与 Logistic 管线及其数据哈希、特征、划分、指标和环境版本存入 J 盘的 `data/models/`。本机重载预测的一致性由测试验证；这是公开会话任务的研究模型，不是家电营销支付预测模型。
+
 从 [Upworthy 官方档案](https://upworthy.natematias.com/about-the-archive)取得探索集 `upworthy-archive-exploratory-packages-03.12.2020.csv`，也可在同页上传。程序按官方 2024 年风险更新排除可能受影响的时间段与创建日期缺失的实验，只比较同图标题；训练/测试按文章导语与重复标题隔离。首轮结果见 [CreativeBench 报告](reports/CreativeBench-首轮评测.md)。
 
 从 [scikit-uplift 的 Hillstrom 数据说明](https://www.uplift-modeling.com/en/v0.3.0/api/datasets/fetch_hillstrom.html)取得 `hillstorm_no_indices.csv.gz`，在同页上传。程序使用随机邮件实验的历史客户属性，以独立留出集评估不发邮件、训练集最优固定方案和个性化 T-Learner；结果见 [UpliftBench 报告](reports/Hillstrom-首轮评测.md)。
