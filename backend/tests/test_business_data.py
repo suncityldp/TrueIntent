@@ -1,7 +1,12 @@
 import csv
-from io import StringIO
+import json
+from datetime import datetime
+from io import BytesIO, StringIO
 
 from fastapi.testclient import TestClient
+import pyarrow as pa
+import pyarrow.parquet as pq
+from openpyxl import Workbook
 
 from marketbench import storage
 from marketbench.api import app
@@ -66,3 +71,39 @@ def test_business_import_rejects_late_material_and_duplicate_window():
     parsed = parse(duplicate.encode())
     assert parsed["valid_rows"] == 1
     assert parsed["problems"][0]["line"] == 3
+
+
+def test_business_import_accepts_json_excel_and_parquet(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "business.sqlite3")
+    client = TestClient(app)
+    records = list(csv.DictReader(StringIO(sample_csv().decode())))
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(list(records[0]))
+    for record in records:
+        sheet.append(list(record.values()))
+    headers = list(records[0])
+    for row_number in (2, 3):
+        sheet.cell(row_number, headers.index("final_price") + 1, 2999)
+        sheet.cell(row_number, headers.index("available_at") + 1, datetime(2026, 11, 1))
+        sheet.cell(row_number, headers.index("measurement_start") + 1, datetime(2026, 11, 2))
+        sheet.cell(row_number, headers.index("measurement_end") + 1, datetime(2026, 11, 8))
+    excel = BytesIO()
+    workbook.save(excel)
+    parquet = BytesIO()
+    pq.write_table(pa.Table.from_pylist(records), parquet)
+    cases = [
+        ("case.json", json.dumps({"rows": records}, ensure_ascii=False).encode()),
+        ("case.xlsx", excel.getvalue()),
+        ("case.parquet", parquet.getvalue()),
+    ]
+    for filename, data in cases:
+        inspected = client.post("/api/business-data/inspect", files={"file": (filename, data)}).json()
+        assert inspected["valid_rows"] == 2
+        assert inspected["problems"] == []
+        imported = client.post("/api/business-data/imports", files={"file": (filename, data)}).json()
+        assert imported["row_count"] == 2
+        assert client.get(f"/api/business-data/imports/{imported['sha256']}/raw").content == data
+        assert client.get(f"/api/business-data/imports/{imported['sha256']}/quality").json() == inspected["quality"]
+    assert len(client.get("/api/business-data/imports").json()) == 3
+    assert client.post("/api/business-data/inspect", files={"file": ("case.txt", sample_csv())}).status_code == 422

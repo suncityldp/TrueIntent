@@ -144,7 +144,7 @@ def benchmark_report(benchmark_id: str):
 @app.post("/api/business-data/inspect")
 async def inspect_business_data(file: UploadFile = File(...)):
     try:
-        result = parse_business_data(await file.read())
+        result = parse_business_data(await file.read(), file.filename or "")
     except (ValueError, UnicodeDecodeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {key: value for key, value in result.items() if key != "rows"}
@@ -154,12 +154,12 @@ async def inspect_business_data(file: UploadFile = File(...)):
 async def import_business_data(file: UploadFile = File(...)):
     data = await file.read()
     try:
-        result = parse_business_data(data)
+        result = parse_business_data(data, file.filename or "")
     except (ValueError, UnicodeDecodeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if result["problems"]:
         raise HTTPException(status_code=422, detail={"invalid_rows": len(result["problems"]), "problems": result["problems"][:20]})
-    return storage.save_business_import(result["sha256"], file.filename or "unnamed.csv", result["rows"], data)
+    return storage.save_business_import(result["sha256"], file.filename or "unnamed", result["rows"], data)
 
 
 @app.get("/api/business-data/imports")
@@ -188,7 +188,7 @@ def business_raw(checksum: str):
     raw = storage.get_business_raw(checksum)
     if raw is None:
         raise HTTPException(status_code=404, detail="原始文件不存在")
-    return Response(raw, media_type="text/csv; charset=utf-8")
+    return Response(raw, media_type="application/octet-stream")
 
 
 @app.post("/api/materials/images")

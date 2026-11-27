@@ -1,10 +1,18 @@
-"""Validate and normalize paired marketing material and outcome CSV rows."""
+"""Validate and normalize paired marketing material and outcome rows."""
 
 import csv
 import hashlib
+import json
 from collections import Counter, defaultdict
 from datetime import date
-from io import StringIO
+from io import BytesIO, StringIO
+from pathlib import Path
+from zipfile import BadZipFile
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
@@ -80,23 +88,58 @@ def quality_report(rows: list[dict]) -> dict:
     }
 
 
-def parse(data: bytes) -> dict:
+def read_rows(data: bytes, filename: str) -> tuple[list[str], list[tuple[int, dict]]]:
+    suffix = Path(filename).suffix.lower()
+    if suffix == ".csv":
+        reader = csv.DictReader(StringIO(data.decode("utf-8-sig"), newline=""))
+        if reader.fieldnames is None:
+            raise ValueError("CSV 为空或缺少表头")
+        return reader.fieldnames, list(enumerate(reader, start=2))
+    if suffix == ".json":
+        document = json.loads(data.decode("utf-8-sig"))
+        records = document.get("rows") if isinstance(document, dict) else document
+        if not isinstance(records, list) or not records or not all(isinstance(row, dict) for row in records):
+            raise ValueError("JSON 须为非空行对象数组，或包含 rows 数组")
+        return list(records[0]), list(enumerate(records, start=1))
+    if suffix == ".xlsx":
+        try:
+            workbook = load_workbook(BytesIO(data), read_only=True, data_only=True)
+            sheet = workbook.active
+            records = list(sheet.values)
+            workbook.close()
+        except (BadZipFile, InvalidFileException, OSError) as exc:
+            raise ValueError(f"Excel 文件无法读取：{exc}") from exc
+        if not records or not records[0]:
+            raise ValueError("Excel 首个工作表为空或缺少表头")
+        headers = list(records[0])
+        if any(not isinstance(header, str) or not header for header in headers) or len(set(headers)) != len(headers):
+            raise ValueError("Excel 表头须为非空且不重复的字段名")
+        return headers, [(number, dict(zip(headers, values))) for number, values in enumerate(records[1:], start=2) if any(value is not None for value in values)]
+    if suffix == ".parquet":
+        try:
+            table = pq.read_table(BytesIO(data))
+        except (pa.ArrowException, OSError) as exc:
+            raise ValueError(f"Parquet 文件无法读取：{exc}") from exc
+        if len(set(table.column_names)) != len(table.column_names):
+            raise ValueError("Parquet 字段名不能重复")
+        return table.column_names, list(enumerate(table.to_pylist(), start=1))
+    raise ValueError("业务数据仅支持 CSV、XLSX、JSON 和 Parquet")
+
+
+def parse(data: bytes, filename: str = "business.csv") -> dict:
     checksum = hashlib.sha256(data).hexdigest()
-    source = StringIO(data.decode("utf-8-sig"), newline="")
-    reader = csv.DictReader(source)
-    if reader.fieldnames is None:
-        raise ValueError("CSV 为空或缺少表头")
-    missing = REQUIRED_COLUMNS - set(reader.fieldnames)
+    headers, source_rows = read_rows(data, filename)
+    missing = REQUIRED_COLUMNS - set(headers)
     if missing:
         raise ValueError(f"业务数据缺少字段：{', '.join(sorted(missing))}")
     rows = []
     problems = []
     seen = set()
-    for line, raw in enumerate(reader, start=2):
+    for line, raw in source_rows:
         if None in raw:
             problems.append({"line": line, "error": "列数超过表头"})
             continue
-        values = {key: (value.strip() if value is not None else "") for key, value in raw.items()}
+        values = {key: (value.strip() if isinstance(value, str) else value if value is not None else "") for key, value in raw.items()}
         for optional in ("assigned_users", "assignment_unit"):
             if values.get(optional, "") == "":
                 values[optional] = None
@@ -112,5 +155,5 @@ def parse(data: bytes) -> dict:
         seen.add(key)
         rows.append(row.model_dump(mode="json") | {"verification_status": "user_provided"})
     if not rows and not problems:
-        raise ValueError("CSV 没有数据行")
+        raise ValueError("文件没有数据行")
     return {"sha256": checksum, "source_rows": len(rows) + len(problems), "valid_rows": len(rows), "problems": problems, "quality": quality_report(rows), "rows": rows}
