@@ -2,6 +2,7 @@
 
 from .baseline import evaluate as evaluate_uci
 from .creative import evaluate as evaluate_upworthy
+from .intent import evaluate as evaluate_taobao_intent
 from .uplift import evaluate as evaluate_hillstrom
 
 
@@ -47,5 +48,19 @@ REGISTRY = {
         "feature_availability": "仅使用邮件发送前的八项历史客户属性",
         "report_filename": "hillstrom-uplift-baseline.json",
         "evaluate": evaluate_hillstrom,
+    },
+    "taobao-intent": {
+        "dataset_id": "taobao-serendipity-survey",
+        "benchmark": "IntentBench",
+        "source_url": "https://github.com/greenblue96/Taobao-Serendipity-Dataset",
+        "download_url": "https://raw.githubusercontent.com/greenblue96/Taobao-Serendipity-Dataset/master/umap2020_TSD_Wang.csv",
+        "source_version": "umap2020_TSD_Wang.csv (master; checksum in report)",
+        "license": "研究用途；来源要求署名，限制再分发和未经许可的商业使用",
+        "measurement_unit": "独立用户收到一条商品推荐后的调查及行为",
+        "label_definition": "Clicked：记录的推荐点击；Purchased：调查后当天购买或加购的合并标签",
+        "supported_tasks": ["真实自报购买意向与点击的关联"],
+        "feature_availability": "使用收到推荐后填写的九项量表；不是营销上线前可用特征",
+        "report_filename": "taobao-intent-baseline.json",
+        "evaluate": evaluate_taobao_intent,
     },
 }

@@ -1,0 +1,100 @@
+{
+  "benchmark": "IntentBench",
+  "dataset": "Taobao Serendipity user survey",
+  "source": "https://github.com/greenblue96/Taobao-Serendipity-Dataset",
+  "sha256": "bd6ca851d0cbf2d58fe22e662c9232b835d8b1ad064487b7d787a7a0b4369400",
+  "rows": 11383,
+  "unique_users": 11383,
+  "unique_items": 9985,
+  "clicked_count": 202,
+  "purchased_or_cart_count": 10,
+  "purchased_label_definition": "原始 Purchased：调查后当天购买或加购的合并标签",
+  "intention_measure": "真实用户自报的五级 Purchase intention；并非 SSR 测量",
+  "split": {
+    "method": "item-disjoint 25% holdout, seed 42",
+    "train_rows": 8527,
+    "test_rows": 2856,
+    "train_clicked": 142,
+    "test_clicked": 60,
+    "overlapping_item_ids": 0
+  },
+  "target": "记录的推荐点击（Clicked）；仅研究调查意向与行为的关联",
+  "baselines": {
+    "historical_click_frequency": {
+      "log_loss": 0.10247330147331284,
+      "brier_score": 0.020586020021815647,
+      "roc_auc": 0.5,
+      "average_precision": 0.02100840336134454
+    },
+    "human_purchase_intention_logistic": {
+      "log_loss": 0.09896805077533993,
+      "brier_score": 0.02045558201190409,
+      "roc_auc": 0.6670600858369099,
+      "average_precision": 0.03340223941049678
+    },
+    "all_nine_survey_items_logistic": {
+      "log_loss": 0.0999334048628391,
+      "brier_score": 0.02050388487466192,
+      "roc_auc": 0.6721596328087744,
+      "average_precision": 0.03513468650852895
+    }
+  },
+  "intent_vs_frequency_log_loss_improvement_95pct_item_bootstrap_interval": [
+    2.2730662932144226e-05,
+    0.0068679965679129314
+  ],
+  "clicked_by_intent_level": [
+    {
+      "level": 1,
+      "respondents": 3908,
+      "clicked": 20,
+      "click_rate": 0.00511770726714432,
+      "wilson_95pct_interval": [
+        0.003315410447427896,
+        0.007891996314645499
+      ]
+    },
+    {
+      "level": 2,
+      "respondents": 1608,
+      "clicked": 17,
+      "click_rate": 0.010572139303482588,
+      "wilson_95pct_interval": [
+        0.006611097103449966,
+        0.016866147806968032
+      ]
+    },
+    {
+      "level": 3,
+      "respondents": 1865,
+      "clicked": 34,
+      "click_rate": 0.018230563002680965,
+      "wilson_95pct_interval": [
+        0.01307496542862496,
+        0.02536681583309353
+      ]
+    },
+    {
+      "level": 4,
+      "respondents": 2538,
+      "clicked": 82,
+      "click_rate": 0.03230890464933018,
+      "wilson_95pct_interval": [
+        0.026105472911576628,
+        0.03992602173388043
+      ]
+    },
+    {
+      "level": 5,
+      "respondents": 1464,
+      "clicked": 49,
+      "click_rate": 0.03346994535519126,
+      "wilson_95pct_interval": [
+        0.025408926996592543,
+        0.04397294636085966
+      ]
+    }
+  ],
+  "evaluation_status": "exploratory",
+  "scope": "历史淘宝推荐调查；商品刺激材料未公开；Purchased 正例过少且合并加购，不能验证 SSR 或实际支付 CVR"
+}

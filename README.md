@@ -36,7 +36,9 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 从 [Upworthy 官方档案](https://upworthy.natematias.com/about-the-archive)取得探索集 `upworthy-archive-exploratory-packages-03.12.2020.csv`，也可在同页上传。程序按官方 2024 年风险更新排除可能受影响的时间段与创建日期缺失的实验，只比较同图标题；训练/测试按文章导语与重复标题隔离。首轮结果见 [CreativeBench 报告](reports/CreativeBench-首轮评测.md)。
 
-从 [scikit-uplift 的 Hillstrom 数据说明](https://www.uplift-modeling.com/en/v0.3.0/api/datasets/fetch_hillstrom.html)取得 `hillstorm_no_indices.csv.gz`，在同页上传。程序使用随机邮件实验的历史客户属性，以独立留出集评估不发邮件、训练集最优固定方案和个性化 T-Learner；结果见 [UpliftBench 报告](reports/Hillstrom-首轮评测.md)。三个任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
+从 [scikit-uplift 的 Hillstrom 数据说明](https://www.uplift-modeling.com/en/v0.3.0/api/datasets/fetch_hillstrom.html)取得 `hillstorm_no_indices.csv.gz`，在同页上传。程序使用随机邮件实验的历史客户属性，以独立留出集评估不发邮件、训练集最优固定方案和个性化 T-Learner；结果见 [UpliftBench 报告](reports/Hillstrom-首轮评测.md)。
+
+从 [Taobao Serendipity Dataset 官方仓库](https://github.com/greenblue96/Taobao-Serendipity-Dataset)取得 `umap2020_TSD_Wang.csv`，在同页上传。IntentBench 比较真人五级购买意向、九项问卷与记录点击的关系；`Purchased` 只有 10 个正例且合并购买和加购，不做支付预测。来源限制再分发及未经许可的商业使用；原始文件留在本机，不随本仓库分发。结果见 [IntentBench 报告](reports/IntentBench-首轮评测.md)。四个任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
 
 ## 业务数据批量导入
 
