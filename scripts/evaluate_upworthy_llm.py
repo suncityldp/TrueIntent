@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
 
 from marketbench.creative import _metrics, fit_text_baseline, prepare_pairs, split_pairs
 
@@ -107,6 +108,28 @@ def main():
         "shorter_headline": _metrics(selected, selected["headline_a"].str.len().to_numpy() <= selected["headline_b"].str.len().to_numpy()),
         "pairwise_tfidf_logistic": _metrics(selected, fit_text_baseline(train)(selected)),
     }
+    embedding_report = json.loads(Path("reports/upworthy-embedding-baseline.json").read_text(encoding="utf-8"))
+    if embedding_report["dataset_sha256"] != protocol["dataset_sha256"] or embedding_report["train_pairs"] != len(train):
+        raise ValueError("标题向量基线与当前 Upworthy 数据或划分不一致")
+    with np.load(embedding_report["embedding_cache"]) as cache:
+        cached_headlines = cache["headlines"].tolist()
+        cached_vectors = cache["vectors"]
+    if set(cached_headlines) != set(pd.concat([pairs["headline_a"], pairs["headline_b"]])):
+        raise ValueError("标题向量缓存与当前 Upworthy 标题不一致")
+    by_headline = dict(zip(cached_headlines, cached_vectors))
+
+    def embedding_difference(rows):
+        return np.stack([by_headline[a] - by_headline[b] for a, b in zip(rows["headline_a"], rows["headline_b"])])
+
+    train_delta = train["clicks_a"] / train["impressions_a"] - train["clicks_b"] / train["impressions_b"]
+    non_tie = train_delta != 0
+    labels = (train_delta.loc[non_tie] > 0).astype(int)
+    x_embedding = embedding_difference(train.loc[non_tie])
+    embedding_model = LogisticRegression(fit_intercept=False, max_iter=1000)
+    embedding_model.fit(np.concatenate([x_embedding, -x_embedding]), np.r_[labels, 1 - labels])
+    traditional_baselines["pairwise_embedding_logistic"] = _metrics(
+        selected, embedding_model.predict_proba(embedding_difference(selected))[:, 1] >= 0.5
+    )
 
     rate_a = selected["clicks_a"].to_numpy() / selected["impressions_a"].to_numpy()
     rate_b = selected["clicks_b"].to_numpy() / selected["impressions_b"].to_numpy()
@@ -129,6 +152,8 @@ def main():
         "holdout_pairs": len(holdout), "evaluated_pairs": len(selected),
         "selected_test_ids": selected["test_id"].tolist(),
         "chat_model": protocol["chat_model"], "temperature": protocol["temperature"],
+        "embedding_baseline_model": embedding_report["embedding_model"],
+        "embedding_baseline_task_prefix": embedding_report["embedding_task_prefix"],
         "baselines": {**traditional_baselines, **{name: _metrics(selected, np.asarray(choose)) for name, choose in decisions.items()}},
         "random_expected_regret_pp": float(50 * np.abs(rate_a - rate_b).mean()),
         "persona_vs_repeated_regret_gain_pp": float(gain.mean()),
