@@ -89,10 +89,7 @@ def _metrics(pairs: pd.DataFrame, choose_a: np.ndarray) -> dict:
     }
 
 
-def evaluate(data: bytes) -> dict:
-    pairs, quality = prepare_pairs(pd.read_csv(BytesIO(data)))
-    if len(pairs) < 10:
-        raise ValueError("可比较的同图标题实验不足 10 组")
+def split_pairs(pairs: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     parents = list(range(len(pairs)))
 
     def find(i):
@@ -111,7 +108,14 @@ def evaluate(data: bytes) -> dict:
                 seen[key] = i
     pairs["split_group"] = [find(i) for i in range(len(pairs))]
     train_index, test_index = next(GroupShuffleSplit(test_size=0.25, random_state=42).split(pairs, groups=pairs["split_group"]))
-    train, test = pairs.iloc[train_index], pairs.iloc[test_index]
+    return pairs.iloc[train_index], pairs.iloc[test_index]
+
+
+def evaluate(data: bytes) -> dict:
+    pairs, quality = prepare_pairs(pd.read_csv(BytesIO(data)))
+    if len(pairs) < 10:
+        raise ValueError("可比较的同图标题实验不足 10 组")
+    train, test = split_pairs(pairs)
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=20000, strip_accents="unicode", lowercase=True)
     vectorizer.fit(pd.concat([train["headline_a"], train["headline_b"]]))
 

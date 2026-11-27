@@ -1,0 +1,29 @@
+{
+  "benchmark": "CreativeBench",
+  "dataset_sha256": "8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce",
+  "source_rows": 22666,
+  "train_pairs": 1357,
+  "test_pairs": 447,
+  "embedding_model": "text-embedding-nomic-embed-text-v1.5",
+  "embedding_task_prefix": "classification: ",
+  "embedding_dimension": 768,
+  "unique_headlines_embedded": 3535,
+  "embedding_cache": "data\\upworthy\\headline-classification-embeddings.npz",
+  "tfidf_logistic": {
+    "observed_pair_accuracy": 0.5525727069351231,
+    "macro_observed_regret_percentage_points": 0.16664228054548105,
+    "traffic_weighted_observed_regret_percentage_points": 0.165576697747168
+  },
+  "pairwise_embedding_logistic": {
+    "observed_pair_accuracy": 0.5592841163310962,
+    "macro_observed_regret_percentage_points": 0.16712134464202819,
+    "traffic_weighted_observed_regret_percentage_points": 0.16744900559546388
+  },
+  "embedding_vs_tfidf_regret_gain_pp": -0.0004790640965471159,
+  "paired_bootstrap_95pct_interval_pp": [
+    -0.03365584159593413,
+    0.03482019351611125
+  ],
+  "evaluation_status": "exploratory",
+  "scope": "English media headlines and observed click ranking; no Chinese commerce outcome claim"
+}

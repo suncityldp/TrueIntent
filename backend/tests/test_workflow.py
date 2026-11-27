@@ -181,3 +181,24 @@ def test_separate_embedding_endpoint_does_not_receive_chat_key():
 
     asyncio.run(execute())
     assert seen == [("http://127.0.0.1:9999/v1/embeddings", None)]
+
+
+def test_embedding_prefix_applies_to_response_and_anchor_text():
+    config = experiment().provider.model_copy(update={"embedding_prefix": "classification: "})
+    sent = []
+
+    def transport(request):
+        sent.extend(json.loads(request.content)["input"])
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0, 0.0]}, {"index": 1, "embedding": [0.0, 1.0]}]})
+
+    async def execute():
+        model = ModelClient(config)
+        await model.client.aclose()
+        model.client = httpx.AsyncClient(transport=httpx.MockTransport(transport))
+        try:
+            await model.embed(["回答", "锚点"])
+        finally:
+            await model.client.aclose()
+
+    asyncio.run(execute())
+    assert sent == ["classification: 回答", "classification: 锚点"]

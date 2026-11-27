@@ -35,6 +35,7 @@ class Provider(BaseModel):
     api_key: str = ""
     embedding_base_url: str = ""
     embedding_api_key: str = ""
+    embedding_prefix: str = ""
     temperature: float = Field(default=0.7, ge=0, le=2)
 
 

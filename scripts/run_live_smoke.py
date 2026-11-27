@@ -1,12 +1,15 @@
 """Run one local end-to-end experiment and verify the saved replay."""
 
+import argparse
 import json
 from pathlib import Path
 
 import httpx
 
 
-API = "http://127.0.0.1:8000/api"
+parser = argparse.ArgumentParser()
+parser.add_argument("--api", default="http://127.0.0.1:8000/api")
+API = parser.parse_args().api.rstrip("/")
 payload = {
     "product": {
         "title": "家用空气净化器",
@@ -24,6 +27,7 @@ payload = {
         "base_url": "http://127.0.0.1:1235/v1",
         "chat_model": "qwen3.8-27b-gsq-rco",
         "embedding_model": "text-embedding-nomic-embed-text-v1.5",
+        "embedding_prefix": "classification: ",
         "temperature": 0.7,
     },
     "seed": 42,
@@ -54,6 +58,8 @@ report = {
     "embedding_model": result["embedding_model"],
     "input": result["input"],
     "record_statuses": [row["status"] for row in result["records"]],
+    "finish_reasons": [row["raw_model_response"]["choices"][0]["finish_reason"] for row in result["records"]],
+    "token_usage": [row["raw_model_response"].get("usage") for row in result["records"]],
     "embedding_dimensions": [len(row["response_embedding"]) for row in result["records"]],
     "paired_persona_count": result["summary"]["paired_persona_count"],
     "variant_scores": {row["id"]: row["expected_intent_score"] for row in result["summary"]["variants"]},
@@ -64,4 +70,4 @@ report = {
 path = Path("data/live-smoke.json")
 path.parent.mkdir(exist_ok=True)
 path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-print(json.dumps(report, ensure_ascii=False, indent=2))
+print(json.dumps({"experiment_id": report["experiment_id"], "record_statuses": report["record_statuses"], "variant_scores": report["variant_scores"], "replay_matches_saved_summary": report["replay_matches_saved_summary"]}, ensure_ascii=True))

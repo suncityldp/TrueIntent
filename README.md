@@ -24,6 +24,8 @@ $env:PYTHONPATH = 'backend'
 
 填入兼容 OpenAI `/chat/completions` 与 `/embeddings` 的 `/v1` 地址、聊天模型 ID 和向量模型 ID。Embedding 可使用独立地址和密钥；同地址且未单独填写密钥时复用聊天密钥。密钥只在当次请求中使用，不写入实验库。默认商品、营销方案与消费者都是演示输入，应替换成真实实验材料。
 
+若向量模型要求任务前缀，在“向量任务前缀”填写准确字符串，回答与两套中文锚点会使用同一前缀。例如 [Nomic Embed Text v1.5 模型说明](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5)要求分类向量使用 `classification: `（含末尾空格）。向量模型的语言适配性及中文锚点效果需要独立验证。
+
 每位消费者对每个方案独立调用一次聊天模型；执行次序由种子随机化。有效反应统一批量向量化，再对两套中文五级锚点按 SSR 公式计分。只有所有方案都成功的消费者进入配对汇总；失败项和原始响应保留供排查。实验默认存于 `data/marketbench.sqlite3`，可用 `MARKETBENCH_DB` 改到 J 盘其他位置。
 
 已用本机 LM Studio 端口 1235 实测两次聊天、一次批量向量调用、SSR、SQLite 保存与重放；运行条件和用量见 [本地模型端到端验证](reports/本地模型端到端验证.md)。端口及模型 ID 应按当前服务填写。
@@ -47,7 +49,7 @@ $env:PYTHONPATH = 'backend'
 
 命令将完整预处理与 Logistic 管线及其数据哈希、特征、划分、指标和环境版本存入 J 盘的 `data/models/`。本机重载预测的一致性由测试验证；这是公开会话任务的研究模型，不是家电营销支付预测模型。
 
-从 [Upworthy 官方档案](https://upworthy.natematias.com/about-the-archive)取得探索集 `upworthy-archive-exploratory-packages-03.12.2020.csv`，也可在同页上传。程序按官方 2024 年风险更新排除可能受影响的时间段与创建日期缺失的实验，只比较同图标题；训练/测试按文章导语与重复标题隔离。首轮结果见 [CreativeBench 报告](reports/CreativeBench-首轮评测.md)。
+从 [Upworthy 官方档案](https://upworthy.natematias.com/about-the-archive)取得探索集 `upworthy-archive-exploratory-packages-03.12.2020.csv`，也可在同页上传。程序按官方 2024 年风险更新排除可能受影响的时间段与创建日期缺失的实验，只比较同图标题；训练/测试按文章导语与重复标题隔离。本机还用 Nomic 分类向量在同一划分上复算了成对排序基线；结果见 [CreativeBench 报告](reports/CreativeBench-首轮评测.md)。
 
 从 [scikit-uplift 的 Hillstrom 数据说明](https://www.uplift-modeling.com/en/v0.3.0/api/datasets/fetch_hillstrom.html)取得 `hillstorm_no_indices.csv.gz`，在同页上传。程序使用随机邮件实验的历史客户属性，以独立留出集评估不发邮件、训练集最优固定方案和个性化 T-Learner；结果见 [UpliftBench 报告](reports/Hillstrom-首轮评测.md)。
 

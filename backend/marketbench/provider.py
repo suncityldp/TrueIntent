@@ -47,7 +47,7 @@ class ModelClient:
     async def embed(self, texts: list[str]) -> list[list[float]]:
         key = self.config.embedding_api_key or (self.config.api_key if self.embedding_url == self.base_url else "")
         headers = {"Authorization": f"Bearer {key}"} if key else {}
-        response = await self.client.post(f"{self.embedding_url}/embeddings", json={"model": self.config.embedding_model, "input": texts}, headers=headers)
+        response = await self.client.post(f"{self.embedding_url}/embeddings", json={"model": self.config.embedding_model, "input": [self.config.embedding_prefix + text for text in texts]}, headers=headers)
         response.raise_for_status()
         rows = response.json()["data"]
         if len(rows) != len(texts):
