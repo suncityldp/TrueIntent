@@ -122,6 +122,7 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
         "variant_id": "A", "data_source": "测试后台", "measurement_start": "2026-11-01",
         "measurement_end": "2026-11-07", "attribution_window": "7 天", "exposure_count": 100,
         "click_count": 10, "unique_visitors": 20, "paid_users": 2,
+        "assigned_users": 100, "assignment_unit": "用户",
     }
     first = client.post(f"/api/experiments/{result['id']}/outcomes", json=outcome)
     assert first.status_code == 200
@@ -130,6 +131,7 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert loaded["outcomes"][0]["material_snapshot_id"] == result["id"]
     assert loaded["outcomes"][0]["prediction_lock_sha256"] == lock["snapshot_sha256"]
     assert loaded["outcomes"][0]["paid_users"] == 2
+    assert loaded["outcomes"][0]["assigned_users"] == 100
     correction = client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "paid_users": 3})
     assert correction.status_code == 200
     history = client.get(f"/api/experiments/{result['id']}/outcomes/A/history").json()
@@ -137,6 +139,7 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert history[0]["outcome_version_id"] != history[1]["outcome_version_id"]
     assert client.get(f"/api/experiments/{result['id']}").json()["outcomes"][0]["paid_users"] == 3
     assert client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "paid_users": 21}).status_code == 422
+    assert client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "assignment_unit": None}).status_code == 422
     assert len(client.get(f"/api/experiments/{result['id']}/outcomes/A/history").json()) == 2
     assert client.post(lock_path).json() == lock
 
