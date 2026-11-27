@@ -73,6 +73,35 @@ def test_business_import_rejects_late_material_and_duplicate_window():
     assert parsed["problems"][0]["line"] == 3
 
 
+def test_business_pairs_require_same_experiment_and_measurement_scope():
+    rows = list(csv.DictReader(StringIO(sample_csv().decode())))
+    rows[0].update(experiment_id="experiment-1", measurement_unit="曝光用户")
+    rows[1].update(experiment_id="experiment-2", measurement_unit="曝光用户")
+    output = StringIO()
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    separated = parse(output.getvalue().encode())
+    assert separated["valid_rows"] == 2
+    assert separated["quality"]["experiment_count"] == 2
+    assert separated["quality"]["groups_with_multiple_variants"] == 0
+
+    rows[1]["experiment_id"] = "experiment-1"
+    rows[1]["attribution_window"] = "14 天"
+    output = StringIO()
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    assert parse(output.getvalue().encode())["quality"]["groups_with_multiple_variants"] == 0
+
+    rows[1]["attribution_window"] = "7 天"
+    output = StringIO()
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    assert parse(output.getvalue().encode())["quality"]["groups_with_multiple_variants"] == 1
+
+
 def test_business_import_accepts_json_excel_and_parquet(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DB_PATH", tmp_path / "business.sqlite3")
     client = TestClient(app)

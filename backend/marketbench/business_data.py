@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 class BusinessRow(BaseModel):
     campaign_id: str = Field(min_length=1)
+    experiment_id: str = ""
     variant_id: str = Field(min_length=1)
     sku_id: str = Field(min_length=1)
     product_title: str = Field(min_length=1)
@@ -34,6 +35,7 @@ class BusinessRow(BaseModel):
     measurement_start: date
     measurement_end: date
     attribution_window: str = Field(min_length=1)
+    measurement_unit: str = ""
     exposure_count: int = Field(ge=0)
     click_count: int = Field(ge=0)
     unique_visitors: int = Field(ge=0)
@@ -58,21 +60,22 @@ class BusinessRow(BaseModel):
         return self
 
 
-REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "audience_id"}
+REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "audience_id", "experiment_id", "measurement_unit"}
 
 
 def quality_report(rows: list[dict]) -> dict:
     groups = defaultdict(set)
     for row in rows:
         key = (
-            row["campaign_id"], row["sku_id"], row["audience_id"], row["channel"],
+            row["campaign_id"], row["experiment_id"], row["sku_id"], row["audience_id"], row["channel"],
             row["traffic_source"], row["measurement_start"], row["measurement_end"],
-            row["attribution_window"],
+            row["attribution_window"], row["measurement_unit"], row["assignment_unit"],
         )
         groups[key].add(row["variant_id"])
     return {
         "valid_rows": len(rows),
         "campaign_count": len({row["campaign_id"] for row in rows}),
+        "experiment_count": len({row["experiment_id"] for row in rows if row["experiment_id"]}),
         "sku_count": len({row["sku_id"] for row in rows}),
         "material_version_count": len({row["material_version"] for row in rows}),
         "data_sources": dict(Counter(row["data_source"] for row in rows)),
@@ -80,6 +83,7 @@ def quality_report(rows: list[dict]) -> dict:
         "measurement_end_range": [min(row["measurement_end"] for row in rows), max(row["measurement_end"] for row in rows)] if rows else None,
         "assigned_rows": sum(row["assigned_users"] is not None for row in rows),
         "assignment_units": sorted({row["assignment_unit"] for row in rows if row["assignment_unit"] is not None}),
+        "measurement_units": sorted({row["measurement_unit"] for row in rows if row["measurement_unit"]}),
         "groups_with_multiple_variants": sum(len(variants) >= 2 for variants in groups.values()),
         "groups_with_one_variant": sum(len(variants) == 1 for variants in groups.values()),
         "row_count_totals": {column: sum(row[column] for row in rows) for column in ("exposure_count", "click_count", "unique_visitors", "paid_users")},
@@ -148,9 +152,9 @@ def parse(data: bytes, filename: str = "business.csv") -> dict:
         except ValidationError as exc:
             problems.append({"line": line, "error": "; ".join(error["msg"] for error in exc.errors())})
             continue
-        key = (row.campaign_id, row.variant_id, row.sku_id, row.audience_id, row.channel, row.traffic_source, row.material_version, row.measurement_start, row.measurement_end)
+        key = (row.campaign_id, row.experiment_id, row.variant_id, row.sku_id, row.audience_id, row.channel, row.traffic_source, row.material_version, row.measurement_start, row.measurement_end, row.attribution_window, row.measurement_unit, row.assignment_unit)
         if key in seen:
-            problems.append({"line": line, "error": "案例、方案、商品、人群、渠道、素材版本及统计窗口重复"})
+            problems.append({"line": line, "error": "案例、实验、方案、商品、人群、渠道、素材版本、统计窗口及口径重复"})
             continue
         seen.add(key)
         rows.append(row.model_dump(mode="json") | {"verification_status": "user_provided"})
