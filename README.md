@@ -34,6 +34,8 @@ $env:PYTHONPATH = 'backend'
 
 同文案 A/A 稳定性控制实验的冻结输入在 [A/A 协议](reports/aa-stability-protocol.json)，执行脚本为 `scripts/evaluate_aa_stability.py`。两套方案的消费者可见文案完全相同，六次运行各包含三位合成消费者的独立配对调用；脚本逐次保存原始结果，完成后报告 SSR 分数差、行动一致率和用量。当前尚未执行，需等待正在运行的 Upworthy 与 Twin 本机评测结束。
 
+语义等价控制使用同一脚本和 [语义等价协议](reports/semantic-equivalence-protocol.json)：`python scripts/evaluate_aa_stability.py --protocol reports/semantic-equivalence-protocol.json`。两句文案的价格、服务和补贴资格条件相同，语序与同义说法不同；原始调用保存在 `data/aa/semantic-equivalence-runs.jsonl`，汇总输出为 `reports/semantic-equivalence.json`。该实验检查模型对改写的稳定性，文案的真人感知等价性尚未验证。
+
 已用本机 LM Studio 端口 1235 实测两次聊天、一次批量向量调用、SSR、SQLite 保存与重放；运行条件和用量见 [本地模型端到端验证](reports/本地模型端到端验证.md)。端口及模型 ID 应按当前服务填写。
 
 SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-similarity-rating/blob/main/semantic_similarity_rating/compute.py)：平移后的余弦相似度减去该套五级锚点最小值，加入 `epsilon=1e-6` 后归一化；两套锚点的分布取均值。固定向量测试覆盖公式与温度缩放。中文锚点的测量有效性尚待真实中文标注验证。
