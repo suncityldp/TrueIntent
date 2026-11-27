@@ -69,6 +69,12 @@ $env:PYTHONPATH = 'backend'
 
 解析结果保存原图 SHA-256、原始图片字节、模型原始响应、模型 ID 和提示版本。`POST /api/materials/images` 使用 multipart 字段 `file`、`base_url`、`model`、可选 `api_key`；`GET /api/materials/images` 列出最近 50 次解析，`GET /api/materials/images/{id}` 查询结果，`GET /api/materials/images/{id}/raw` 下载原图。上传密钥只用于当次调用，不写入记录。合成海报的真实模型与页面检查见[图片解析验证](reports/商品图片解析验证.md)。
 
+## 优惠试算
+
+“优惠试算”把已核实的规则录成结构化输入，再计算到手价。支持立减、满减、比例折扣、优惠券、补贴及封顶、套购、以旧换新，以及配送、安装、拆旧等服务费。每条规则保留原文、资格和可选互斥组；按输入顺序检查门槛并作用于当前商品小计，最后加入服务费。资格未确认时不输出确定价格。试算价用于方案实验前，需同步核对商品条件和各方案文案。
+
+`POST /api/promotions/quote` 的金额以元为单位，比例 `rate=0.10` 表示减免 10%；返回金额为两位小数字符串。计算、接口和页面验证见[优惠试算验证](reports/优惠试算验证.md)。
+
 ## 验证
 
 ```powershell

@@ -1,6 +1,7 @@
 import hashlib
 import json
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -8,6 +9,7 @@ import httpx
 import pandas as pd
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
@@ -16,6 +18,7 @@ from . import materials, storage
 from .benchmarks import REGISTRY
 from .business_data import parse as parse_business_data, quality_report
 from .models import ExperimentInput, Outcome
+from .pricing import QuoteInput, quote
 from .runner import run, summarize
 from .ssr import score
 
@@ -27,6 +30,11 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": "0.1.0"}
+
+
+@app.post("/api/promotions/quote")
+def promotion_quote(request: QuoteInput):
+    return jsonable_encoder(quote(request), custom_encoder={Decimal: lambda value: format(value, ".2f")})
 
 
 @app.post("/api/experiments")

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PromotionCalculator from './PromotionCalculator'
 
 type Variant = { id: string; name: string; copy: string }
 type Persona = { id: string; segment: string; need: string; budget: number; concern: string; weight: number; provenance: string }
@@ -39,7 +40,7 @@ async function api<T>(path: string, options?: RequestInit): Promise<T> {
 const fmt = (value: number | null | undefined, digits = 2) => value == null ? '—' : value.toFixed(digits)
 
 export default function App() {
-  const [tab, setTab] = useState<'experiment' | 'history' | 'baseline' | 'business' | 'materials'>('experiment')
+  const [tab, setTab] = useState<'experiment' | 'history' | 'baseline' | 'business' | 'materials' | 'pricing'>('experiment')
   const [product, setProduct] = useState({ title: '家用变频空调', brand: '', description: '1.5 匹一级能效，适用于卧室。以下资料为示例，请按真实商品修改。', final_price: 2999, benefits: '免费送装及旧机拆卸；补贴资格以商品页面实际规则为准' })
   const [variants, setVariants] = useState(initialVariants)
   const [personas, setPersonas] = useState(initialPersonas)
@@ -180,12 +181,14 @@ export default function App() {
         <button className={tab === 'baseline' ? 'active' : ''} onClick={() => setTab('baseline')}>▥ <span>公开数据基线</span></button>
         <button className={tab === 'business' ? 'active' : ''} onClick={() => setTab('business')}>▧ <span>业务数据导入</span></button>
         <button className={tab === 'materials' ? 'active' : ''} onClick={() => setTab('materials')}>▣ <span>商品图片解析</span></button>
+        <button className={tab === 'pricing' ? 'active' : ''} onClick={() => setTab('pricing')}>¥ <span>优惠试算</span></button>
       </nav>
       <div className="sidebar-foot"><span className="dot" /> 探索性购买意向<br /><small>真实转化能力须经独立验证</small></div>
     </aside>
     <main className="content">
-      <header><div><div className="eyebrow">MARKET INTELLIGENCE / 工作台</div><h1>{tab === 'experiment' ? '比较营销表达，观察消费反应' : tab === 'history' ? '历史实验' : tab === 'business' ? '业务数据导入' : tab === 'materials' ? '解析商品图片' : '公开数据基线'}</h1><p>{tab === 'experiment' ? '同一商品 · 同一消费者面板 · 各方案独立模拟' : tab === 'history' ? '读取已保存的输入、模型原始响应和计算结果。' : tab === 'business' ? '检查营销素材、可用时间和真实结果的配对记录。' : tab === 'materials' ? '保留原图和模型逐项证据，供人工核对。' : '用公开数据检验独立预测任务。'}</p></div><span className="status-pill">EXPLORATORY</span></header>
+      <header><div><div className="eyebrow">MARKET INTELLIGENCE / 工作台</div><h1>{tab === 'experiment' ? '比较营销表达，观察消费反应' : tab === 'history' ? '历史实验' : tab === 'business' ? '业务数据导入' : tab === 'materials' ? '解析商品图片' : tab === 'pricing' ? '试算优惠到手价' : '公开数据基线'}</h1><p>{tab === 'experiment' ? '同一商品 · 同一消费者面板 · 各方案独立模拟' : tab === 'history' ? '读取已保存的输入、模型原始响应和计算结果。' : tab === 'business' ? '检查营销素材、可用时间和真实结果的配对记录。' : tab === 'materials' ? '保留原图和模型逐项证据，供人工核对。' : tab === 'pricing' ? '只依据已确认的资格和结构化规则计算。' : '用公开数据检验独立预测任务。'}</p></div><span className="status-pill">EXPLORATORY</span></header>
       {error && <div className="error">{error}</div>}
+      {tab === 'pricing' && <PromotionCalculator />}
       {tab === 'materials' && materials.length > 0 && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>最近解析</h2><p>读取本机保存的原图与模型结果。</p></div></div>{materials.map(item => <div className="history-row" key={item.id}><div><strong>{item.filename}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.model_id} · {item.sha256}</small></div><button className="subtle-button" disabled={busy} onClick={() => loadMaterial(item.id)}>查看</button></div>)}</section>}
       {tab === 'experiment' && <>
         <section className="card"><div className="section-title"><span className="step">01</span><div><h2>商品与实际条件</h2><p>方案之间共用这些事实，营销文案只改变表达。</p></div></div>
