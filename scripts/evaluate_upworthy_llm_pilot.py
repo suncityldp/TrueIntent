@@ -1,0 +1,121 @@
+"""Checkpointed equal-call pilot on the frozen Upworthy headline holdout."""
+
+import hashlib
+import json
+import time
+from pathlib import Path
+
+import httpx
+import numpy as np
+import pandas as pd
+
+from marketbench.creative import _metrics, prepare_pairs, split_pairs
+
+
+PROTOCOL = Path("reports/upworthy-llm-pilot-protocol.json")
+SOURCE = Path("data/upworthy/exploratory.csv")
+CALLS = Path("data/upworthy/llm-consumer-calls.jsonl")
+REPORT = Path("reports/upworthy-llm-pilot.json")
+BASE_URL = "http://127.0.0.1:1235/v1"
+PERSONAS = [
+    "a 25-year-old mobile social-media reader interested in entertainment and surprising stories",
+    "a 40-year-old parent interested in family, health, and practical stories",
+    "a 65-year-old reader interested in public affairs and human-interest stories",
+]
+SYSTEM = "Choose the English headline you would be more likely to click in a social-media feed. The two headlines use the same image. Base the choice only on the headline text; do not assume the article contents. Return exactly one JSON object with a single field choice whose value is A or B."
+
+
+def prompt(row, order, persona):
+    first, second = (row.headline_a, row.headline_b) if order == "ab" else (row.headline_b, row.headline_a)
+    role = f"Reader profile: {persona}\n" if persona else ""
+    return f"{role}Headline A: {first}\nHeadline B: {second}\nWhich would you click?"
+
+
+def majority(choices):
+    return sum(choice == "a" for choice in choices) >= 2
+
+
+def main():
+    protocol = json.loads(PROTOCOL.read_text(encoding="utf-8"))
+    data = SOURCE.read_bytes()
+    if hashlib.sha256(data).hexdigest() != protocol["dataset_sha256"]:
+        raise ValueError("Upworthy 数据版本与冻结协议不一致")
+    pairs, _ = prepare_pairs(pd.read_csv(SOURCE))
+    _, holdout = split_pairs(pairs)
+    if not 1 <= protocol["pilot_pair_count"] <= len(holdout):
+        raise ValueError("试跑组数超出留出集")
+    selected = holdout.iloc[np.random.default_rng(42).permutation(len(holdout))[:protocol["pilot_pair_count"]]].copy()
+    existing = {}
+    if CALLS.exists():
+        for line in CALLS.read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            if record["protocol_version"] == protocol["protocol_version"]:
+                existing[(record["test_id"], record["condition"], record["repetition"])] = record
+
+    with httpx.Client(timeout=120) as client, CALLS.open("a", encoding="utf-8") as output:
+        for row in selected.itertuples(index=False):
+            for repetition in range(3):
+                order = "ab" if (int(hashlib.sha256(f"{row.test_id}:{repetition}".encode()).hexdigest(), 16) % 2 == 0) else "ba"
+                for condition, persona in (("no_persona", None), ("synthetic_persona", PERSONAS[repetition])):
+                    key = (row.test_id, condition, repetition)
+                    if key in existing:
+                        continue
+                    user = prompt(row, order, persona)
+                    payload = {"model": protocol["chat_model"], "temperature": protocol["temperature"], "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}
+                    started = time.perf_counter()
+                    response = client.post(f"{BASE_URL}/chat/completions", json=payload)
+                    response.raise_for_status()
+                    elapsed = time.perf_counter() - started
+                    raw = response.json()
+                    answer = raw["choices"][0]["message"]["content"].strip()
+                    parsed = json.loads(answer)
+                    if parsed["choice"] not in ("A", "B"):
+                        raise ValueError(f"模型选择无效：{answer}")
+                    canonical_choice = "a" if (parsed["choice"] == "A") == (order == "ab") else "b"
+                    record = {
+                        "protocol_version": protocol["protocol_version"], "test_id": row.test_id,
+                        "condition": condition, "repetition": repetition, "order": order,
+                        "system": SYSTEM, "user": user, "answer": answer,
+                        "canonical_choice": canonical_choice,
+                        "finish_reason": raw["choices"][0].get("finish_reason"),
+                        "usage": raw.get("usage"), "latency_seconds": elapsed,
+                    }
+                    output.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    output.flush()
+                    existing[key] = record
+
+    decisions = {"single_no_persona": [], "repeated_no_persona": [], "synthetic_persona_panel": []}
+    for row in selected.itertuples(index=False):
+        no_persona = [existing[(row.test_id, "no_persona", repetition)]["canonical_choice"] for repetition in range(3)]
+        personas = [existing[(row.test_id, "synthetic_persona", repetition)]["canonical_choice"] for repetition in range(3)]
+        decisions["single_no_persona"].append(no_persona[0] == "a")
+        decisions["repeated_no_persona"].append(majority(no_persona))
+        decisions["synthetic_persona_panel"].append(majority(personas))
+
+    rate_a = selected["clicks_a"].to_numpy() / selected["impressions_a"].to_numpy()
+    rate_b = selected["clicks_b"].to_numpy() / selected["impressions_b"].to_numpy()
+    regret = lambda choose: np.maximum(rate_a, rate_b) - np.where(choose, rate_a, rate_b)
+    gain = 100 * (regret(decisions["repeated_no_persona"]) - regret(decisions["synthetic_persona_panel"]))
+    call_records = [existing[(row.test_id, condition, repetition)] for row in selected.itertuples(index=False) for repetition in range(3) for condition in ("no_persona", "synthetic_persona")]
+    report = {
+        "protocol": str(PROTOCOL), "dataset_sha256": protocol["dataset_sha256"],
+        "holdout_pairs": len(holdout), "pilot_pairs": len(selected),
+        "selected_test_ids": selected["test_id"].tolist(),
+        "chat_model": protocol["chat_model"], "temperature": protocol["temperature"],
+        "baselines": {name: _metrics(selected, np.asarray(choose)) for name, choose in decisions.items()},
+        "random_expected_regret_pp": float(50 * np.abs(rate_a - rate_b).mean()),
+        "persona_vs_repeated_regret_gain_pp": float(gain.mean()),
+        "calls_by_condition": {condition: 3 * len(selected) for condition in ("no_persona", "synthetic_persona")},
+        "total_calls": len(call_records),
+        "total_prompt_tokens": sum(record["usage"]["prompt_tokens"] for record in call_records),
+        "total_completion_tokens": sum(record["usage"]["completion_tokens"] for record in call_records),
+        "total_latency_seconds": sum(record["latency_seconds"] for record in call_records),
+        "calls_file": str(CALLS), "evaluation_status": "exploratory_pilot",
+        "scope": protocol["limitations"],
+    }
+    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({key: report[key] for key in ("pilot_pairs", "total_calls", "baselines", "persona_vs_repeated_regret_gain_pp", "total_prompt_tokens", "total_completion_tokens", "total_latency_seconds")}, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
