@@ -14,6 +14,8 @@ type TwinReport = {
   participants?: number
   target_questions?: number
   participant_macro_accuracy?: Record<string, number>
+  observed_yes_rate?: number
+  predicted_yes_rate?: Record<string, number>
   training_population_question_mode_accuracy?: number
   own_earlier_target_answer_accuracy?: number
   profile_minus_no_profile_95pct_participant_bootstrap_interval?: number[]
@@ -77,6 +79,7 @@ export default function ResearchResults() {
         <tr><td>其他早期购买题画像 LLM</td><td>{fmt(twin.participant_macro_accuracy.other_early_purchase_answers * 100, 2)}%</td></tr>
       </tbody></table></div>
       <p className="muted">画像减无画像准确率的参与者配对 95% 区间：[{twin.profile_minus_no_profile_95pct_participant_bootstrap_interval?.map(value => `${fmt(value * 100, 2)}%`).join(', ')}]。</p>
+      {twin.observed_yes_rate != null && twin.predicted_yes_rate && <p className="muted">问卷回答“愿意购买”占比：真人重测 {fmt(twin.observed_yes_rate * 100, 1)}%，无画像模型 {fmt(twin.predicted_yes_rate.no_profile * 100, 1)}%，其他早期购买题画像模型 {fmt(twin.predicted_yes_rate.other_early_purchase_answers * 100, 1)}%。这些是自报意向，不是实际成交。</p>}
     </> : <p className="muted">画像对照报告尚未生成。</p>}
 
     <h3 className="subheading">A/A：同文案重复模拟</h3>
