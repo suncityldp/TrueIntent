@@ -32,7 +32,7 @@ $env:PYTHONPATH = 'backend'
 
 每条新模拟记录保存聊天调用耗时和服务端返回的 Token 用量；实验结果汇总尝试/成功调用次数、已报告的输入与输出 Token、聊天总耗时，以及 Embedding 的调用次数、输入条数和耗时。Token 只合计服务端实际报告的调用，不据此推算未报告用量。
 
-同文案 A/A 稳定性控制实验的冻结输入在 [A/A 协议](reports/aa-stability-protocol.json)，执行脚本为 `scripts/evaluate_aa_stability.py`。两套方案的消费者可见文案完全相同，六次运行各包含三位合成消费者的独立配对调用；脚本逐次保存原始结果，完成后报告 SSR 分数差、行动一致率和用量。当前尚未执行，需等待正在运行的 Upworthy 与 Twin 本机评测结束。
+同文案 A/A 稳定性控制实验的冻结输入在 [A/A 协议](reports/aa-stability-protocol.json)，执行脚本为 `scripts/evaluate_aa_stability.py`。两套方案的消费者可见文案完全相同，六次运行各包含三位合成消费者的独立配对调用；脚本逐次保存原始结果，完成后报告 SSR 分数差、行动一致率和用量。当前等待 Twin 本机评测结束后执行。
 
 语义等价控制使用同一脚本和 [语义等价协议](reports/semantic-equivalence-protocol.json)：`python scripts/evaluate_aa_stability.py --protocol reports/semantic-equivalence-protocol.json`。两句文案的价格、服务和补贴资格条件相同，语序与同义说法不同；原始调用保存在 `data/aa/semantic-equivalence-runs.jsonl`，汇总输出为 `reports/semantic-equivalence.json`。该实验检查模型对改写的稳定性，文案的真人感知等价性尚未验证。
 
@@ -57,7 +57,7 @@ $env:PYTHONPATH = 'backend'
 
 命令将完整预处理与 Logistic 管线及其数据哈希、特征、划分、指标和环境版本存入 J 盘的 `data/models/`。本机重载预测的一致性由测试验证；这是公开会话任务的研究模型，不是家电营销支付预测模型。
 
-从 [Upworthy 官方档案](https://upworthy.natematias.com/about-the-archive)取得探索集 `upworthy-archive-exploratory-packages-03.12.2020.csv`，也可在同页上传。程序按官方 2024 年风险更新排除可能受影响的时间段与创建日期缺失的实验，只比较同图标题；训练/测试按文章导语与重复标题隔离。本机还用 Nomic 分类向量在同一划分上复算了成对排序基线；结果见 [CreativeBench 报告](reports/CreativeBench-首轮评测.md)。
+从 [Upworthy 官方档案](https://upworthy.natematias.com/about-the-archive)取得探索集 `upworthy-archive-exploratory-packages-03.12.2020.csv`，也可在同页上传。程序按官方 2024 年风险更新排除可能受影响的时间段与创建日期缺失的实验，只比较同图标题；训练/测试按文章导语与重复标题隔离。本机还用 Nomic 分类向量在同一划分上复算了成对排序基线；初始结果见 [CreativeBench 报告](reports/CreativeBench-首轮评测.md)，439 组本机 LLM 同批对照见 [独立留出报告](reports/CreativeBench-Upworthy-LLM独立留出.md)。
 
 从 [scikit-uplift 的 Hillstrom 数据说明](https://www.uplift-modeling.com/en/v0.3.0/api/datasets/fetch_hillstrom.html)取得 `hillstorm_no_indices.csv.gz`，在同页上传。程序使用随机邮件实验的历史客户属性，以独立留出集评估不发邮件、训练集最优固定方案和个性化 T-Learner；结果见 [UpliftBench 报告](reports/Hillstrom-首轮评测.md)。
 
@@ -69,9 +69,9 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 `GET /api/benchmarks` 同时列出输入 Schema、划分与预处理版本、许可和任务范围。新上传的评测文件在报告中记录字节数，注册表从已保存报告读取校验和、字节数及样本量；旧报告没有字节数时该字段为空。
 
-商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。原始调用逐次保存到本机 `data/twin/purchase-llm-calls.jsonl`，完成后输出 `reports/twin-purchase-llm.json`。已保存 26 次调用；一次接口读取超时中断了运行，待当前 Upworthy 独立留出评测结束后从检查点续跑。
+商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。原始调用逐次保存到本机 `data/twin/purchase-llm-calls.jsonl`，完成后输出 `reports/twin-purchase-llm.json`。此前接口读取超时中断，当前已在 Upworthy 留出评测结束后从检查点续跑。
 
-前三项本机评测由 `scripts/run_frozen_llm_evaluations.ps1` 顺序执行：等待正在运行的 Upworthy 进程，使用检查点生成同批 TF-IDF、Nomic 向量和 LLM 对照报告，再续跑 Twin，最后运行 A/A。`scripts/run_semantic_after_sequence.ps1` 等待 A/A 完整结束后运行语义等价控制。报告在“公开数据基线 → 本机模型研究对照”查看，也可读取 `/api/research/upworthy-llm-holdout`、`/api/research/twin-purchase-llm`、`/api/research/aa-stability` 和 `/api/research/semantic-equivalence`；尚未生成时接口返回 `not_run`。
+前三项本机评测由 `scripts/run_frozen_llm_evaluations.ps1` 顺序执行：等待 Upworthy 进程，使用检查点生成同批 TF-IDF、Nomic 向量和 LLM 对照报告，再续跑 Twin，最后运行 A/A。`scripts/run_semantic_after_sequence.ps1` 等待 A/A 完整结束后运行语义等价控制。报告在“公开数据基线 → 本机模型研究对照”查看，也可读取 `/api/research/upworthy-llm-holdout`、`/api/research/twin-purchase-llm`、`/api/research/aa-stability` 和 `/api/research/semantic-equivalence`；尚未生成时接口返回 `not_run`。
 
 ## 业务数据批量导入
 
