@@ -140,6 +140,16 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 对预测输入逐行生成并冻结 `id,probability` CSV，可选 `baseline_probability` 列。页面会从所选批次读取分离标签并上传两份原始文件；也可调用 `POST /api/evaluations/aggregate-conversion/run`（multipart 字段 `predictions`、`labels`），或运行 `python -m marketbench.aggregate_evaluation predictions.csv aggregate-labels.csv --output data\evaluations\aggregate-conversion.json`。评测要求 ID 完全一致、唯一，`0 <= paid_users <= unique_visitors` 且 `unique_visitors > 0`。输出逐访客 Log Loss、Brier、10 桶 ECE、案例宏平均误差；提供基线时计算 Log Loss 差值及以案例为单位的配对 Bootstrap 区间。报告及原始两文件保存在本地 SQLite，可经 `/api/evaluations/{id}` 读取。该工具只复算计数对应的预测指标；预测冻结时间、访客去重、窗口重叠和数据来源仍需按原始记录核验。确定性样例与口径见[业务聚合转化独立复算验证](reports/业务聚合转化独立复算验证.md)。
 
+导入批次已有足够独立样本时，可从项目根目录运行以下离线基线流程；`--output` 指向 J 盘上的新空目录：
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path backend).Path
+.venv\Scripts\python.exe -m marketbench.business_training <导入批次 SHA-256> --split sku --output data\business-models\sku-holdout-001
+.venv\Scripts\python.exe -m marketbench.aggregate_evaluation data\business-models\sku-holdout-001\logistic-predictions.csv data\business-models\sku-holdout-001\test-labels.csv --output data\business-models\sku-holdout-001\logistic-evaluation.json
+```
+
+`--split` 也可选 `experiment` 或 `time`。输出包含 `manifest.json`、`models.joblib`、四种基线预测和独立测试标签；只在训练分区拟合模型，留出数据不参与调参。现在仅以虚构样例验证流程；划分规则、特征和样例复算见[业务聚合基线训练与隔离留出验证](reports/业务聚合基线训练与隔离留出验证.md)。
+
 ## 商品图片解析
 
 “商品图片解析”接受 PNG、JPEG 和 WebP 主图、海报或页面截图，使用支持图片输入的 OpenAI-compatible 聊天模型提取商品名、规格、价格、优惠、服务及视觉层级。每一项附带模型给出的图片文字或区域描述，并标明可见文字或视觉推断；输出状态为“模型生成，待人工核验”。接口不自行计算优惠，也不把图片上的优惠声称当作已核验到手价。

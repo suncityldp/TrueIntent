@@ -1,0 +1,178 @@
+"""Train aggregate paid-user baselines with grouped, frozen holdouts."""
+
+import argparse
+import csv
+import hashlib
+import json
+from collections import defaultdict
+from datetime import datetime, timezone
+from io import StringIO
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+from catboost import CatBoostClassifier
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+from . import storage
+from .business_data import aggregate_labels_csv, prediction_row_id
+
+
+CATEGORICAL = ("channel", "traffic_source", "audience_id", "attribution_window", "measurement_unit")
+NUMERIC = ("final_price", "title_chars", "description_chars", "copy_chars", "promotion_chars", "benefits_chars", "month")
+SPLIT_SEED = 42
+
+
+def split_rows(rows: list[dict], mode: str, test_fraction: float = 0.25) -> tuple[list[dict], list[dict], list[dict], dict]:
+    if mode not in {"experiment", "sku", "time"}:
+        raise ValueError("划分方式须为 experiment、sku 或 time")
+    if not 0 < test_fraction < 1:
+        raise ValueError("测试比例须在 0 到 1 之间")
+    eligible = [row for row in rows if row["unique_visitors"] > 0]
+    groups = defaultdict(list)
+    for row in eligible:
+        key = row["sku_id"] if mode == "sku" else row["experiment_id"] or row["campaign_id"]
+        groups[key].append(row)
+    if len(groups) < 2:
+        raise ValueError("至少需要两个非零访客的独立划分组")
+    test_count = max(1, round(len(groups) * test_fraction))
+    if mode == "time":
+        ordered = sorted(groups, key=lambda key: (min(row["measurement_start"] for row in groups[key]), key))
+        cutoff = min(row["measurement_start"] for key in ordered[-test_count:] for row in groups[key])
+        test_keys = {key for key, group in groups.items() if min(row["measurement_start"] for row in group) >= cutoff}
+        train_keys = {key for key, group in groups.items() if max(row["measurement_end"] for row in group) < cutoff}
+        excluded_keys = set(groups) - test_keys - train_keys
+    else:
+        ordered = sorted(groups, key=lambda key: hashlib.sha256(f"{SPLIT_SEED}:{key}".encode()).hexdigest())
+        test_keys = set(ordered[:test_count])
+        train_keys = set(groups) - test_keys
+        excluded_keys = set()
+        cutoff = None
+    if not train_keys or not test_keys:
+        raise ValueError("划分后训练集或测试集为空；请增加独立实验、商品或时间批次")
+    key_for = (lambda row: row["sku_id"]) if mode == "sku" else (lambda row: row["experiment_id"] or row["campaign_id"])
+    train = [row for row in eligible if key_for(row) in train_keys]
+    test = [row for row in eligible if key_for(row) in test_keys]
+    excluded = [row for row in eligible if key_for(row) in excluded_keys]
+    metadata = {
+        "mode": mode, "seed": SPLIT_SEED if mode != "time" else None, "test_fraction_requested": test_fraction,
+        "train_groups": sorted(train_keys), "test_groups": sorted(test_keys), "excluded_groups": sorted(excluded_keys),
+        "time_cutoff": str(cutoff) if cutoff is not None else None,
+        "train_rows": len(train), "test_rows": len(test), "excluded_rows": len(excluded),
+        "zero_visitor_rows": len(rows) - len(eligible),
+        "train_skus": sorted({row["sku_id"] for row in train}), "test_skus": sorted({row["sku_id"] for row in test}),
+    }
+    return train, test, excluded, metadata
+
+
+def feature_frame(rows: list[dict]) -> pd.DataFrame:
+    return pd.DataFrame([{
+        "channel": row["channel"], "traffic_source": row["traffic_source"],
+        "audience_id": row["audience_id"], "attribution_window": row["attribution_window"],
+        "measurement_unit": row["measurement_unit"], "final_price": row["final_price"],
+        "title_chars": len(row["product_title"]), "description_chars": len(row["product_description"]),
+        "copy_chars": len(row["marketing_copy"]), "promotion_chars": len(row["promotion_rules"]),
+        "benefits_chars": len(row["service_benefits"]), "month": int(str(row["measurement_start"])[5:7]),
+    } for row in rows])
+
+
+def _binomial_training(frame: pd.DataFrame, rows: list[dict]) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+    paid = np.asarray([row["paid_users"] for row in rows], dtype=float)
+    visitors = np.asarray([row["unique_visitors"] for row in rows], dtype=float)
+    doubled = pd.concat([frame, frame], ignore_index=True)
+    labels = np.r_[np.ones(len(rows), dtype=int), np.zeros(len(rows), dtype=int)]
+    weights = np.r_[paid, visitors - paid]
+    used = weights > 0
+    return doubled.loc[used].reset_index(drop=True), labels[used], weights[used]
+
+
+def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_fraction: float = 0.25,
+          catboost_iterations: int = 200) -> tuple[dict, dict, bytes, dict[str, bytes]]:
+    training, test, _, split = split_rows(rows, mode, test_fraction)
+    train_frame = feature_frame(training)
+    test_frame = feature_frame(test)
+    expanded, outcomes, weights = _binomial_training(train_frame, training)
+    global_rate = (sum(row["paid_users"] for row in training) + 1) / (sum(row["unique_visitors"] for row in training) + 2)
+
+    preprocessing = ColumnTransformer([
+        ("categorical", OneHotEncoder(handle_unknown="ignore"), list(CATEGORICAL)),
+        ("numeric", StandardScaler(), list(NUMERIC)),
+    ])
+    logistic = Pipeline([("features", preprocessing), ("classifier", LogisticRegression(max_iter=1000))])
+    logistic.fit(expanded, outcomes, classifier__sample_weight=weights)
+    catboost = CatBoostClassifier(iterations=catboost_iterations, depth=5, learning_rate=0.03,
+                                 loss_function="Logloss", random_seed=SPLIT_SEED, thread_count=4,
+                                 verbose=False, allow_writing_files=False)
+    catboost.fit(expanded, outcomes, sample_weight=weights, cat_features=list(CATEGORICAL))
+
+    segment_totals = defaultdict(lambda: [0, 0])
+    for row in training:
+        totals = segment_totals[(row["channel"], row["audience_id"])]
+        totals[0] += row["paid_users"]
+        totals[1] += row["unique_visitors"]
+    segment = []
+    for row in test:
+        paid_count, visitor_count = segment_totals.get((row["channel"], row["audience_id"]), (0, 0))
+        segment.append((paid_count + 20 * global_rate) / (visitor_count + 20))
+    probabilities = {
+        "historical": np.full(len(test), global_rate),
+        "channel_audience_smoothed": np.asarray(segment),
+        "logistic": logistic.predict_proba(test_frame)[:, 1],
+        "catboost": catboost.predict_proba(test_frame)[:, 1],
+    }
+    labels, _ = aggregate_labels_csv(test)
+    prediction_files = {}
+    for name, values in probabilities.items():
+        output = StringIO(newline="")
+        writer = csv.writer(output)
+        writer.writerow(("id", "probability", "baseline_probability"))
+        for row, probability in zip(test, values):
+            writer.writerow((prediction_row_id(row), float(probability), global_rate))
+        prediction_files[name] = output.getvalue().encode("utf-8")
+    metadata = {
+        "created_at": datetime.now(timezone.utc).isoformat(), "evaluation_status": "exploratory",
+        "source_sha256": source_sha256, "split": split,
+        "train_ids": [prediction_row_id(row) for row in training],
+        "test_ids": [prediction_row_id(row) for row in test],
+        "feature_version": "business-basic-v1", "categorical_features": CATEGORICAL, "numeric_features": NUMERIC,
+        "excluded_from_features": ["paid_users", "unique_visitors", "exposure_count", "click_count", "assigned_users", "data_source", "campaign_id", "experiment_id", "sku_id", "variant_id"],
+        "historical_rate_smoothing": "Beta(1,1)", "segment_prior_strength": 20,
+        "catboost_iterations": catboost_iterations, "test_label_sha256": hashlib.sha256(labels).hexdigest(),
+        "prediction_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in prediction_files.items()},
+        "scope": "仅训练导入文件的聚合计数；预测时点、访客去重、原始实验独立性与来源真实性需另行核验",
+    }
+    return metadata, {"logistic": logistic, "catboost": catboost, "global_rate": global_rate,
+                      "segment_totals": dict(segment_totals), "feature_version": "business-basic-v1"}, labels, prediction_files
+
+
+def export(rows: list[dict], source_sha256: str, mode: str, output: Path, test_fraction: float = 0.25,
+           catboost_iterations: int = 200) -> dict:
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("输出目录必须为空，以免覆盖已冻结的模型或预测")
+    metadata, models, labels, predictions = train(rows, source_sha256, mode, test_fraction, catboost_iterations)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "test-labels.csv").write_bytes(labels)
+    for name, data in predictions.items():
+        (output / f"{name}-predictions.csv").write_bytes(data)
+    joblib.dump(models, output / "models.joblib")
+    metadata["model_sha256"] = hashlib.sha256((output / "models.joblib").read_bytes()).hexdigest()
+    (output / "manifest.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    return metadata
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="从业务导入批次训练聚合计数基线并导出冻结留出预测")
+    parser.add_argument("import_sha256")
+    parser.add_argument("--split", choices=("experiment", "sku", "time"), required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--test-fraction", type=float, default=0.25)
+    args = parser.parse_args()
+    imported_rows = storage.get_business_rows(args.import_sha256)
+    if imported_rows is None:
+        parser.error("业务导入批次不存在")
+    export(imported_rows, args.import_sha256, args.split, args.output, args.test_fraction)
+    print(args.output)
