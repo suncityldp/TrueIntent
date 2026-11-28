@@ -12,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .benchmarks import REGISTRY
 from .behavior import FILES as OPERA_FILES, REVISION as OPERA_REVISION
+from .rees46 import SOURCE_SHA256 as REES46_SHA256, SOURCE_URL as REES46_URL
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +43,9 @@ SOURCES = {
         (f"data/opera/OPeRA_filtered/{name}",
          f"https://huggingface.co/datasets/NEU-HAI/OPeRA/resolve/{OPERA_REVISION}/OPeRA_filtered/{name}", digest)
         for name, digest in OPERA_FILES.items()
+    ],
+    "rees46-electronics": [
+        ("data/rees46/electronics-events.csv.gz", REES46_URL, REES46_SHA256),
     ],
 }
 

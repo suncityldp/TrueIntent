@@ -1,0 +1,75 @@
+{
+  "benchmark": "ConversionBench",
+  "dataset_id": "rees46-electronics-events",
+  "evaluation_status": "exploratory",
+  "source_url": "https://data.rees46.com/datasets/electronics-events/electronics-events.csv.gz",
+  "sha256": "cbcbedc28c39a6b2add493bbbd9f71c061ad9d84087b85e64c442e4d47f418e7",
+  "rows": 885129,
+  "quality": {
+    "source_rows": 885129,
+    "missing_session_rows_excluded": 165,
+    "observed_start_utc": "2020-09-24T11:57:06+00:00",
+    "observed_end_utc": "2021-02-28T23:59:09+00:00",
+    "visit_count": 539812,
+    "first_view_candidates": 676640,
+    "first_view_later_purchase_events": 24250,
+    "missing_brand_first_views": 163545,
+    "missing_category_first_views": 189307
+  },
+  "split": {
+    "method": "UTC time; train before 2020-12-31, test 2021-01-01 through 24h before file end",
+    "cutoff_utc": "2021-01-01T00:00:00+00:00",
+    "boundary_buffer_hours": 24,
+    "train_rows": 408332,
+    "test_rows": 262243,
+    "train_purchase_events": 13746,
+    "test_purchase_events": 10307,
+    "train_users": 256745,
+    "test_users": 150642,
+    "user_overlap": 4012,
+    "new_test_products": 7206
+  },
+  "target": "first view of a product in a 30-minute-gap visit followed by that product purchase event in the same visit",
+  "feature_availability": "first-view category code, brand, price only; no product ID, user ID, cart, or future event",
+  "historical_frequency": {
+    "log_loss": 0.16618794469709597,
+    "brier_score": 0.03779030033517153,
+    "roc_auc": 0.5,
+    "average_precision": 0.03930324164992011,
+    "ece_10_bins": 0.005639458257974343
+  },
+  "product_context_logistic": {
+    "log_loss": 0.16002603748386568,
+    "brier_score": 0.037363281381950025,
+    "roc_auc": 0.6572426640273911,
+    "average_precision": 0.0642592120106138,
+    "ece_10_bins": 0.0037411290021262425
+  },
+  "log_loss_gain": 0.006161907213230359,
+  "gain_95pct_user_bootstrap_interval": [
+    0.005590448832980149,
+    0.006675781306865999
+  ],
+  "bootstrap_repetitions": 1000,
+  "appliance_test": {
+    "rows": 10582,
+    "purchase_events": 185,
+    "historical_frequency": {
+      "log_loss": 0.09293382635747195,
+      "brier_score": 0.017438712431422584,
+      "roc_auc": 0.5,
+      "average_precision": 0.017482517482517484,
+      "ece_10_bins": 0.01618126590942828
+    },
+    "product_context_logistic": {
+      "log_loss": 0.08180554066742571,
+      "brier_score": 0.01693775106155517,
+      "roc_auc": 0.7332962470983053,
+      "average_precision": 0.04404938752480693,
+      "ece_10_bins": 0.0005972651302093811
+    }
+  },
+  "prediction_sha256": "9fe8e66bf66dfa34601990dc6e4e3cd68f8617a20be4571b25a2fe8481ca6e71",
+  "label_sha256": "d63f97feab392b579ba976cdeed25611822e41053f7844af16a1b67c6fc525df",
+  "scope": "Observed REES46 electronics-store purchase events after product views; no full page creative, verified payment, randomized treatment, or target Chinese home-appliance validity"
+}

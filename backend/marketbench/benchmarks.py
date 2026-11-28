@@ -5,6 +5,7 @@ from .behavior import FILES as OPERA_FILES
 from .creative import REQUIRED as UPWORTHY_REQUIRED, evaluate as evaluate_upworthy
 from .intent import REQUIRED as TAOBAO_REQUIRED, evaluate as evaluate_taobao_intent
 from .persona import FILES as TWIN_FILES, evaluate as evaluate_twin_persona
+from .rees46 import REQUIRED as REES46_REQUIRED, SOURCE_SHA256 as REES46_SHA256, SOURCE_URL as REES46_URL, evaluate_upload as evaluate_rees46
 from .uplift import FEATURES as HILLSTROM_FEATURES, evaluate as evaluate_hillstrom
 
 
@@ -132,5 +133,22 @@ REGISTRY = {
         "access_status": "multi_file_local",
         "upload_message": "OPeRA 使用七个原文件本地复算；运行 python -m marketbench.behavior --output data/opera-behavior-baseline.json",
         "evaluate": None,
+    },
+    "rees46-electronics": {
+        "dataset_id": "rees46-electronics-events",
+        "benchmark": "ConversionBench",
+        "source_url": "https://data.rees46.com/",
+        "download_url": REES46_URL,
+        "source_version": f"REES46 official electronics-events.csv.gz; SHA-256 {REES46_SHA256}",
+        "license": "来源页允许免费下载，未标注具体许可",
+        "measurement_unit": "一次 30 分钟空闲切分的访问中首次浏览的商品",
+        "label_definition": "同一访问内该商品首次浏览后发生 purchase 事件；未核验支付",
+        "supported_tasks": ["商品首次浏览后的同访问购买事件预测"],
+        "feature_availability": "首次浏览时的品类、品牌和价格；不使用用户、商品 ID、加购或后续事件",
+        "schema": {"format": "gzip CSV", "required_columns": sorted(REES46_REQUIRED)},
+        "split_version": "time-2021-01-01-24h-buffer-v1",
+        "preprocessing_version": "user-session-30m-visit-first-product-view-v1",
+        "report_filename": "rees46-baseline.json",
+        "evaluate": evaluate_rees46,
     },
 }

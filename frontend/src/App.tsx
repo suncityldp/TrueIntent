@@ -36,6 +36,7 @@ type UpliftBaseline = { evaluation_status: string; rows?: number; split?: { test
 type IntentBaseline = { evaluation_status: string; rows?: number; clicked_count?: number; purchased_or_cart_count?: number; split?: { test_rows: number; test_clicked: number }; baselines?: Record<string, { log_loss: number; brier_score: number; roc_auc: number; average_precision: number }>; clicked_by_intent_level?: { level: number; respondents: number; clicked: number; click_rate: number | null }[]; intent_vs_frequency_log_loss_improvement_95pct_item_bootstrap_interval?: number[]; scope?: string }
 type PersonaBaseline = { evaluation_status: string; participants?: number; eligible_choice_columns?: number; test_answer_cells?: number; split?: { test_participants: number }; baselines?: Record<string, { participant_macro_accuracy: number; question_macro_accuracy: number; answer_micro_accuracy: number }>; own_answer_minus_mode_95pct_participant_bootstrap_interval?: number[]; scope?: string }
 type BehaviorBaseline = { evaluation_status: string; rows?: number; split?: { train_sessions: number; test_sessions: number; user_overlap: number }; test_actions?: number; historical_frequency?: { log_loss: number; top1_accuracy: number }; first_order_transition?: { log_loss: number; top1_accuracy: number }; transition_minus_frequency_log_loss_gain?: number; gain_95pct_session_bootstrap_interval?: number[]; scope?: string }
+type Rees46Baseline = { evaluation_status: string; rows?: number; quality?: { observed_start_utc: string; observed_end_utc: string; missing_session_rows_excluded: number }; split?: { train_rows: number; test_rows: number; train_purchase_events: number; test_purchase_events: number }; historical_frequency?: { log_loss: number; brier_score: number; roc_auc: number }; product_context_logistic?: { log_loss: number; brier_score: number; roc_auc: number }; log_loss_gain?: number; gain_95pct_user_bootstrap_interval?: number[]; appliance_test?: { rows: number; purchase_events: number }; scope?: string }
 type BenchmarkRunManifest = { id: string; benchmark_id: string; dataset_id: string; created_at: string; source_filename: string; source_sha256: string; split_version: string; preprocessing_version: string }
 type BusinessInspection = { sha256: string; source_rows: number; valid_rows: number; problems: { line: number; error: string }[]; quality: { campaign_count: number; sku_count: number; material_version_count: number; segment_count: number; groups_with_multiple_variants: number; groups_with_one_variant: number; assigned_rows: number; row_count_totals: { exposure_count: number; click_count: number; unique_visitors: number; paid_users: number }; optional_outcome_coverage: Record<string, number>; currency_codes: string[]; complete_optional_outcome_totals: Record<string, number | string | null>; aggregation_note: string } }
 type BusinessImport = { sha256: string; imported_at: string; filename: string; row_count: number; already_imported?: boolean }
@@ -94,6 +95,7 @@ export default function App() {
   const [intentBaseline, setIntentBaseline] = useState<IntentBaseline | null>(null)
   const [personaBaseline, setPersonaBaseline] = useState<PersonaBaseline | null>(null)
   const [behaviorBaseline, setBehaviorBaseline] = useState<BehaviorBaseline | null>(null)
+  const [rees46Baseline, setRees46Baseline] = useState<Rees46Baseline | null>(null)
   const [benchmarkRuns, setBenchmarkRuns] = useState<BenchmarkRunManifest[]>([])
   const [businessFile, setBusinessFile] = useState<File | null>(null)
   const [simulationInputFile, setSimulationInputFile] = useState<File | null>(null)
@@ -127,6 +129,7 @@ export default function App() {
     api<IntentBaseline>('/api/benchmarks/taobao-intent').then(setIntentBaseline).catch(() => {})
     api<PersonaBaseline>('/api/benchmarks/twin-persona').then(setPersonaBaseline).catch(() => {})
     api<BehaviorBaseline>('/api/benchmarks/opera-behavior').then(setBehaviorBaseline).catch(() => {})
+    api<Rees46Baseline>('/api/benchmarks/rees46-electronics').then(setRees46Baseline).catch(() => {})
     api<BenchmarkRunManifest[]>('/api/benchmark-runs').then(setBenchmarkRuns).catch(() => {})
     api<BusinessImport[]>('/api/business-data/imports').then(setBusinessImports).catch(() => {})
     api<MaterialSummary[]>('/api/materials/images').then(setMaterials).catch(() => {})
@@ -326,6 +329,12 @@ export default function App() {
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
+  async function uploadRees46(file: File) {
+    setBusy(true); setError('')
+    try { const form = new FormData(); form.append('file', file); setRees46Baseline(await api<Rees46Baseline>('/api/benchmarks/rees46-electronics', { method: 'POST', body: form })); setBenchmarkRuns(await api<BenchmarkRunManifest[]>('/api/benchmark-runs')) }
+    catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
   async function saveOutcome() {
     if (!result) return
     setBusy(true); setError('')
@@ -479,6 +488,20 @@ export default function App() {
           </tbody></table></div>
           <p className="muted">Log Loss 改善 {fmt(behaviorBaseline.transition_minus_frequency_log_loss_gain, 4)}；按会话重抽样的 95% 区间 [{behaviorBaseline.gain_95pct_session_bootstrap_interval?.map(value => fmt(value, 4)).join(', ')}]。purchase 类别含加购意向点击，不是支付成交。{behaviorBaseline.scope}</p>
         </> : <p className="muted">本机还没有 OPeRA 多文件评测报告。按数据注册表中的固定版本与哈希获取七个 Parquet 文件后，运行本地评测命令。</p>}
+      </section>}
+      {tab === 'baseline' && <section className="card">
+        <div className="section-title"><span className="step">07</span><div><h2>REES46 浏览后购买事件</h2><p>使用电子与家电事件原文件，按时间留出比较历史购买率与商品条件 Logistic。</p></div></div>
+        <div className="notice">每行是一次访问中某商品的首次浏览；目标是该访问内随后发生同商品 purchase 事件。数据没有完整页面素材或支付凭证。</div>
+        <label className="upload">选择官方 electronics-events.csv.gz<input type="file" accept=".gz" disabled={busy} onChange={e => e.target.files?.[0] && uploadRees46(e.target.files[0])} /></label>
+        {rees46Baseline?.split && rees46Baseline.historical_frequency && rees46Baseline.product_context_logistic && <>
+          <p className="baseline-meta">训练 {rees46Baseline.split.train_rows.toLocaleString()} 行、{rees46Baseline.split.train_purchase_events.toLocaleString()} 次购买事件 · 留出 {rees46Baseline.split.test_rows.toLocaleString()} 行、{rees46Baseline.split.test_purchase_events.toLocaleString()} 次购买事件</p>
+          <div className="table-wrap"><table><thead><tr><th>方法</th><th>Log Loss ↓</th><th>Brier ↓</th><th>ROC AUC ↑</th></tr></thead><tbody>
+            <tr><td>训练集历史购买率</td><td>{fmt(rees46Baseline.historical_frequency.log_loss, 4)}</td><td>{fmt(rees46Baseline.historical_frequency.brier_score, 4)}</td><td>{fmt(rees46Baseline.historical_frequency.roc_auc, 4)}</td></tr>
+            <tr><td>品类、品牌与价格 Logistic</td><td>{fmt(rees46Baseline.product_context_logistic.log_loss, 4)}</td><td>{fmt(rees46Baseline.product_context_logistic.brier_score, 4)}</td><td>{fmt(rees46Baseline.product_context_logistic.roc_auc, 4)}</td></tr>
+          </tbody></table></div>
+          <p className="muted">Log Loss 改善 {fmt(rees46Baseline.log_loss_gain, 5)}；按用户重抽样的 95% 区间 [{rees46Baseline.gain_95pct_user_bootstrap_interval?.map(value => fmt(value, 5)).join(', ')}]。家电类留出 {rees46Baseline.appliance_test?.rows.toLocaleString()} 行、{rees46Baseline.appliance_test?.purchase_events} 次购买事件。</p>
+          <p className="muted">原文件时间：{rees46Baseline.quality?.observed_start_utc.slice(0, 10)} 至 {rees46Baseline.quality?.observed_end_utc.slice(0, 10)}；缺少会话 ID 的 {rees46Baseline.quality?.missing_session_rows_excluded} 行未进入评测。{rees46Baseline.scope}</p>
+        </>}
       </section>}
       {tab === 'business' && <section className="card"><div className="section-title"><span className="step">01</span><div><h2>营销素材与结果配对导入</h2><p>一行对应一个案例、方案、人群和统计窗口。先检查，全部通过后写入本地数据库。</p></div></div><p className="muted">CSV 字段模板见 README。导入记录标记为用户提供；不会自动赋予真实实验或预测验证状态。</p><label className="upload">选择业务文件<input type="file" accept=".csv,.xlsx,.json,.parquet" disabled={busy} onChange={e => e.target.files?.[0] && inspectBusiness(e.target.files[0])} /></label>{inspection && <><div className="notice">文件 SHA-256：{inspection.sha256}<br />共 {inspection.source_rows} 行，有效 {inspection.valid_rows} 行，问题 {inspection.problems.length} 行。</div><p className="muted">{inspection.quality.campaign_count} 个案例 · {inspection.quality.sku_count} 个商品 · {inspection.quality.material_version_count} 个素材版本 · {inspection.quality.groups_with_multiple_variants} 个多方案组 · {inspection.quality.groups_with_one_variant} 个单方案组 · {inspection.quality.assigned_rows} 行含随机分配人数</p><p className="muted">逐行计数合计：曝光 {inspection.quality.row_count_totals.exposure_count}、点击 {inspection.quality.row_count_totals.click_count}、独立访客 {inspection.quality.row_count_totals.unique_visitors}、支付用户 {inspection.quality.row_count_totals.paid_users}。{inspection.quality.aggregation_note}</p></>}{inspection?.problems.map(problem => <p className="error" key={problem.line}>第 {problem.line} 行：{problem.error}</p>)}{inspection && <button className="primary" disabled={busy || inspection.problems.length > 0} onClick={saveBusiness}>保存 {inspection.valid_rows} 行</button>}<h3 className="subheading">已导入批次</h3>{businessImports.length ? businessImports.map(item => <div className="history-row" key={item.sha256}><div><strong>{item.filename}</strong><small>{item.row_count} 行 · {new Date(item.imported_at).toLocaleString('zh-CN')} · {item.sha256}</small></div></div>) : <p className="empty">还没有业务数据。</p>}</section>}
       {tab === 'business' && inspection && inspection.quality.segment_count > 0 && <section className="card"><p className="muted">已识别 {inspection.quality.segment_count} 个分群；重复行与多方案配对均按分群分别检查。</p></section>}

@@ -95,15 +95,17 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 ### 下载与校验
 
-注册表中的 UCI、Upworthy、Hillstrom、Taobao 和 Twin 五项公开任务可按冻结来源地址及 SHA-256 下载；已有文件只核验，不重复下载。先设置 `PYTHONPATH=backend`，再运行：
+注册表中的 UCI、Upworthy、Hillstrom、Taobao、Twin、OPeRA 和 REES46 七项公开任务可按冻结来源地址及 SHA-256 下载；已有文件只核验，不重复下载。先设置 `PYTHONPATH=backend`，再运行：
 
 ```powershell
 .\.venv\Scripts\python.exe -m marketbench.download uci
 .\.venv\Scripts\python.exe -m marketbench.download twin-persona
 .\.venv\Scripts\python.exe -m marketbench.download upworthy --verify-only
+.\.venv\Scripts\python.exe -m marketbench.download opera-behavior
+.\.venv\Scripts\python.exe -m marketbench.download rees46-electronics
 ```
 
-命令可选数据集 ID 为 `uci`、`upworthy`、`hillstrom`、`taobao-intent`、`twin-persona`。`--verify-only` 不访问网络，也不写清单；正常模式把来源地址、文件哈希、时间与可供 Benchmark 上传的文件路径写入 `data/download-manifests/`。UCI 自动从官方 ZIP 提取 CSV，Twin 把三份固定版本文件整理为上传 ZIP。发现已有文件或新下载文件与冻结哈希不一致时，命令报错且不覆盖现有文件。Taobao 的原始文件仅留本机研究使用；CreativeRanking 第三方镜像尚未核实为官方原版，暂不纳入此获取入口。核验记录见[公开数据获取验证](reports/公开数据获取验证.md)。
+命令可选数据集 ID 为 `uci`、`upworthy`、`hillstrom`、`taobao-intent`、`twin-persona`、`opera-behavior`、`rees46-electronics`。`--verify-only` 不访问网络，也不写清单；正常模式把来源地址、文件哈希、时间与可供 Benchmark 使用的文件路径写入 `data/download-manifests/`。UCI 自动从官方 ZIP 提取 CSV，Twin 把三份固定版本文件整理为上传 ZIP；OPeRA 核验七个 Parquet 原文件，REES46 核验官方事件压缩包。发现已有文件或新下载文件与冻结哈希不一致时，命令报错且不覆盖现有文件。Taobao 的原始文件仅留本机研究使用；CreativeRanking 第三方镜像尚未核实为官方原版，暂不纳入此获取入口。核验记录见[公开数据获取验证](reports/公开数据获取验证.md)、[OPeRA 行为基线](reports/OPeRA-下一步购物行为基线.md)和[REES46 事件基线](reports/REES46-电子家电事件转化基线.md)。
 
 从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。每次新上传会连同原始文件、报告、数据划分和预处理版本保存为独立运行；此前的 `data/uci-baseline.json` 保留为旧版固定报告。基线只用会话入口背景字段；标签为 Revenue。同一留出集比较历史频率、Logistic、训练分区内五折 Platt 和 CatBoost。CatBoost 的 Log Loss 略低于 Logistic，但配对区间跨过零；结果见 [UCI CatBoost 对照](reports/UCI-CatBoost-对照.md)。该任务不支持推断家电营销方案的真实 CTR、CVR 或因果增量。
 
@@ -122,7 +124,9 @@ $env:PYTHONPATH = 'backend'
 
 从 [Taobao Serendipity Dataset 官方仓库](https://github.com/greenblue96/Taobao-Serendipity-Dataset)取得 `umap2020_TSD_Wang.csv`，在同页上传。IntentBench 比较真人五级购买意向、九项问卷与记录点击的关系；`Purchased` 只有 10 个正例且合并购买和加购，不做支付预测。来源限制再分发及未经许可的商业使用；原始文件留在本机，不随本仓库分发。结果见 [IntentBench 报告](reports/IntentBench-首轮评测.md)。
 
-从 [Twin-2K-500 官方文件页](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv)下载 `wave1_3_response.csv`、`wave4_response.csv` 和 `question_catalog.json`，把这三个文件放在 ZIP 根目录后上传。PersonaBench 的真人重测基线见 [首轮报告](reports/PersonaBench-首轮评测.md)，同预算本机画像对照见 [Twin LLM 报告](reports/PersonaBench-Twin-LLM对照.md)。五个可运行任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、独立统计单位和适用范围。
+从 [Twin-2K-500 官方文件页](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/tree/main/question_catalog_and_human_response_csv)下载 `wave1_3_response.csv`、`wave4_response.csv` 和 `question_catalog.json`，把这三个文件放在 ZIP 根目录后上传。PersonaBench 的真人重测基线见 [首轮报告](reports/PersonaBench-首轮评测.md)，同预算本机画像对照见 [Twin LLM 报告](reports/PersonaBench-Twin-LLM对照.md)。
+
+OPeRA 使用本地七文件评测命令 `python -m marketbench.behavior --output data/opera-behavior-baseline.json`，结果见 [BehaviorBench 报告](reports/OPeRA-下一步购物行为基线.md)。REES46 的官方 `electronics-events.csv.gz` 可在“公开数据基线”上传；也可运行 `python -m marketbench.rees46 --output data/rees46-baseline.json --artifacts-dir data/rees46/evaluation`，再对分离的预测与标签运行 `marketbench.evaluation`。结果及事件日期与来源页文字不一致的核查见 [REES46 报告](reports/REES46-电子家电事件转化基线.md)。七个可获取任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、统计单位和适用范围。
 
 CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hybrid_Bandit_Model_with_Visual_Priors_for_Creative_Ranking)要求另行下载原始图片与列表；当前官方天池旧详情入口未返回数据。已核验第三方镜像的列表、图片目录和跨切分复用，冻结 30 商品、90 张无跨切分复用图片完成零样本探索评测，并按 15 个日期序号检查同一样本的 CTR 标签稳定性与曝光分配；镜像与官方原版的等同性尚未证实。上传接口仍拒绝将未核验文件作为正式评测。见[数据可得性核查](reports/CreativeRanking-数据可得性核查.md)、[图片排序探索实验](reports/CreativeRanking-图片排序探索实验.md)和[逐日标签核查](reports/CreativeRanking-逐日标签与曝光分配核查.md)。
 
