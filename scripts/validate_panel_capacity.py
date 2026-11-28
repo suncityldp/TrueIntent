@@ -1,7 +1,6 @@
 """Exercise the configured 40 × 8 panel limit without external model calls."""
 
 import asyncio
-import gc
 import json
 import tempfile
 import time
@@ -83,7 +82,6 @@ def main():
             "one_more_variant_rejected": True,
             "scope": "Deterministic fake chat and embedding calls; measures local task persistence, aggregation and SQLite size at the configured input limit, not LLM throughput or real consumer accuracy.",
         }
-        gc.collect()
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False))
 

@@ -7,7 +7,7 @@
   "paired_personas": 40,
   "failed_records": 0,
   "embedding_input_count": 330,
-  "elapsed_seconds": 4.159558900049888,
+  "elapsed_seconds": 4.215963500086218,
   "sqlite_bytes": 1462272,
   "one_more_persona_rejected": true,
   "one_more_variant_rejected": true,
