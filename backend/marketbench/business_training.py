@@ -21,6 +21,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from . import storage
 from .business_data import aggregate_labels_csv, prediction_row_id
+from .business_features import parse_feature_batch
 
 
 CATEGORICAL = ("channel", "traffic_source", "audience_id", "attribution_window", "measurement_unit")
@@ -81,6 +82,14 @@ def feature_frame(rows: list[dict]) -> pd.DataFrame:
     } for row in rows])
 
 
+def _augmented_frame(rows: list[dict], batches: list[dict]) -> pd.DataFrame:
+    frame = feature_frame(rows)
+    for batch in batches:
+        for column in batch["columns"]:
+            frame[column] = [batch["values"][prediction_row_id(row)][column] for row in rows]
+    return frame
+
+
 def _binomial_training(frame: pd.DataFrame, rows: list[dict]) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
     paid = np.asarray([row["paid_users"] for row in rows], dtype=float)
     visitors = np.asarray([row["unique_visitors"] for row in rows], dtype=float)
@@ -112,7 +121,8 @@ def _fit_calibrators(probabilities: np.ndarray, rows: list[dict]) -> tuple[Logis
 
 
 def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_fraction: float = 0.25,
-          catboost_iterations: int = 200, calibration: str = "none") -> tuple[dict, dict, bytes, dict[str, bytes]]:
+          catboost_iterations: int = 200, calibration: str = "none",
+          ai_feature_batches: dict[str, dict] | None = None) -> tuple[dict, dict, bytes, dict[str, bytes]]:
     if calibration not in {"none", "both"}:
         raise ValueError("校准方式须为 none 或 both")
     training, test, _, split = split_rows(rows, mode, test_fraction)
@@ -151,6 +161,24 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "logistic": logistic.predict_proba(test_frame)[:, 1],
         "catboost": catboost.predict_proba(test_frame)[:, 1],
     }
+    ai_feature_batches = ai_feature_batches or {}
+    ablation_models = {}
+    variants = [(family, [batch]) for family, batch in sorted(ai_feature_batches.items())]
+    if "content_embedding" in ai_feature_batches and "ssr" in ai_feature_batches:
+        variants.append(("content_embedding_ssr", [ai_feature_batches["content_embedding"], ai_feature_batches["ssr"]]))
+    for name, batches in variants:
+        numeric_columns = list(NUMERIC) + [column for batch in batches for column in batch["columns"]]
+        augmented_train = _augmented_frame(fitting, batches)
+        augmented_test = _augmented_frame(test, batches)
+        augmented, augmented_outcomes, augmented_weights = _binomial_training(augmented_train, fitting)
+        transform = ColumnTransformer([
+            ("categorical", OneHotEncoder(handle_unknown="ignore"), list(CATEGORICAL)),
+            ("numeric", StandardScaler(), numeric_columns),
+        ])
+        model = Pipeline([("features", transform), ("classifier", LogisticRegression(max_iter=1000))])
+        model.fit(augmented, augmented_outcomes, classifier__sample_weight=augmented_weights)
+        ablation_models[name] = model
+        probabilities[f"logistic_plus_{name}"] = model.predict_proba(augmented_test)[:, 1]
     calibrators = {}
     if calibration_rows:
         calibration_frame = feature_frame(calibration_rows)
@@ -183,19 +211,25 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "excluded_from_features": ["paid_users", "unique_visitors", "exposure_count", "click_count", "assigned_users", "data_source", "campaign_id", "experiment_id", "sku_id", "variant_id"],
         "historical_rate_smoothing": "Beta(1,1)", "segment_prior_strength": 20,
         "catboost_iterations": catboost_iterations, "test_label_sha256": hashlib.sha256(labels).hexdigest(),
+        "ai_feature_batches": {family: {key: batch[key] for key in ("sha256", "version", "model_id", "columns", "earliest_available_at", "latest_available_at", "availability_rule")}
+                               for family, batch in sorted(ai_feature_batches.items())},
+        "ablation_rule": "基础与 AI 增强 Logistic 使用相同拟合/测试划分、相同样本与超参数；AI 增强版当前不单独校准",
         "prediction_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in prediction_files.items()},
         "scope": "仅训练导入文件的聚合计数；预测时点、访客去重、原始实验独立性与来源真实性需另行核验",
     }
     return metadata, {"logistic": logistic, "catboost": catboost, "global_rate": global_rate,
                       "segment_totals": dict(segment_totals), "calibrators": calibrators,
+                      "ablation_logistic": ablation_models,
                       "feature_version": "business-basic-v1"}, labels, prediction_files
 
 
 def export(rows: list[dict], source_sha256: str, mode: str, output: Path, test_fraction: float = 0.25,
-           catboost_iterations: int = 200, calibration: str = "none") -> dict:
+           catboost_iterations: int = 200, calibration: str = "none",
+           ai_feature_batches: dict[str, dict] | None = None) -> dict:
     if output.exists() and any(output.iterdir()):
         raise ValueError("输出目录必须为空，以免覆盖已冻结的模型或预测")
-    metadata, models, labels, predictions = train(rows, source_sha256, mode, test_fraction, catboost_iterations, calibration)
+    metadata, models, labels, predictions = train(rows, source_sha256, mode, test_fraction, catboost_iterations,
+                                                 calibration, ai_feature_batches)
     output.mkdir(parents=True, exist_ok=True)
     (output / "test-labels.csv").write_bytes(labels)
     for name, data in predictions.items():
@@ -213,9 +247,17 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--test-fraction", type=float, default=0.25)
     parser.add_argument("--calibration", choices=("none", "both"), default="none")
+    parser.add_argument("--feature-file", type=Path, action="append", default=[])
     args = parser.parse_args()
     imported_rows = storage.get_business_rows(args.import_sha256)
     if imported_rows is None:
         parser.error("业务导入批次不存在")
-    export(imported_rows, args.import_sha256, args.split, args.output, args.test_fraction, calibration=args.calibration)
+    batches = {}
+    for path in args.feature_file:
+        batch = parse_feature_batch(path.read_bytes(), args.import_sha256, imported_rows)
+        if batch["family"] in batches:
+            parser.error(f"重复的 AI 特征族：{batch['family']}")
+        batches[batch["family"]] = batch
+    export(imported_rows, args.import_sha256, args.split, args.output, args.test_fraction,
+           calibration=args.calibration, ai_feature_batches=batches)
     print(args.output)

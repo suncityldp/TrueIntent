@@ -1,0 +1,3 @@
+id,source_sha256,feature_family,feature_version,model_id,feature_available_at,ssr_p1,ssr_p2,ssr_p3,ssr_p4,ssr_p5
+552a6601440189da6de913f9b5dd31392cd8e9bbd3e5550c82c1ac7580f59552,9f07716220955d1887e6f3606b1bdebad2c61f3be8c7a04fc58b39178228fcd3,ssr,fictional-example-v1,fictional-model,2026-10-31T09:00:00+08:00,0.1,0.15,0.3,0.3,0.15
+706218f94a25db119394c077003ea129dc50c9ba8ccb13b7df550766e273f13d,9f07716220955d1887e6f3606b1bdebad2c61f3be8c7a04fc58b39178228fcd3,ssr,fictional-example-v1,fictional-model,2026-10-31T09:00:00+08:00,0.2,0.3,0.25,0.15,0.1
