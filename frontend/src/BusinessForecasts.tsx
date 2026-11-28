@@ -5,8 +5,10 @@ type PaidRateContrast = {
   compared_pairs: number
   skipped_groups: { single_variant: number; duplicate_variant: number; unlabeled: number; invalid_control_or_treatment: number }
   macro_absolute_error_percentage_points: number | null
+  interval_method?: string
+  interval_assumption_status?: string
   interpretation: string
-  comparisons: { control_variant_id: string; treatment_variant_id: string; predicted_absolute_difference_percentage_points: number; observed_absolute_difference_percentage_points: number; predicted_minus_observed_percentage_points: number; absolute_error_percentage_points: number }[]
+  comparisons: { control_variant_id: string; treatment_variant_id: string; predicted_absolute_difference_percentage_points: number; observed_absolute_difference_percentage_points: number; observed_difference_95pct_interval_percentage_points?: [number, number]; predicted_minus_observed_percentage_points: number; absolute_error_percentage_points: number }[]
 }
 type Forecast = {
   id: string
@@ -140,7 +142,8 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
       {selectedReconciliation.report.observed_paid_rate_contrasts && <>
         <h3 className="subheading">对照方案支付率差值</h3>
         <p className="muted">明确标记的对照／处理方案 {selectedReconciliation.report.observed_paid_rate_contrasts.compared_pairs} 对；平均绝对差值误差 {selectedReconciliation.report.observed_paid_rate_contrasts.macro_absolute_error_percentage_points == null ? '—' : `${selectedReconciliation.report.observed_paid_rate_contrasts.macro_absolute_error_percentage_points.toFixed(2)} 个百分点`}。{selectedReconciliation.report.observed_paid_rate_contrasts.interpretation}</p>
-        {selectedReconciliation.report.observed_paid_rate_contrasts.comparisons.length > 0 && <div className="table-wrap"><table><thead><tr><th>对照 → 处理</th><th>预测差值</th><th>观测差值</th><th>预测减观测</th><th>绝对误差</th></tr></thead><tbody>{selectedReconciliation.report.observed_paid_rate_contrasts.comparisons.map((row, index) => <tr key={index}><td>{row.control_variant_id} → {row.treatment_variant_id}</td><td>{row.predicted_absolute_difference_percentage_points.toFixed(2)} 个百分点</td><td>{row.observed_absolute_difference_percentage_points.toFixed(2)} 个百分点</td><td>{row.predicted_minus_observed_percentage_points.toFixed(2)} 个百分点</td><td>{row.absolute_error_percentage_points.toFixed(2)} 个百分点</td></tr>)}</tbody></table></div>}
+        {selectedReconciliation.report.observed_paid_rate_contrasts.interval_method && <p className="muted">观测差值的 95% 抽样区间按独立二项计数的 Newcombe-Wilson 方法计算；访客独立性与去重尚未核验，多处理方案的逐对区间未做多重比较校正。区间跨 0 时，当前计数不足以确定差值方向。</p>}
+        {selectedReconciliation.report.observed_paid_rate_contrasts.comparisons.length > 0 && <div className="table-wrap"><table><thead><tr><th>对照 → 处理</th><th>预测差值</th><th>观测差值</th><th>观测差值 95% 区间</th><th>预测减观测</th><th>绝对误差</th></tr></thead><tbody>{selectedReconciliation.report.observed_paid_rate_contrasts.comparisons.map((row, index) => <tr key={index}><td>{row.control_variant_id} → {row.treatment_variant_id}</td><td>{row.predicted_absolute_difference_percentage_points.toFixed(2)} 个百分点</td><td>{row.observed_absolute_difference_percentage_points.toFixed(2)} 个百分点</td><td>{row.observed_difference_95pct_interval_percentage_points ? `${row.observed_difference_95pct_interval_percentage_points[0].toFixed(2)}～${row.observed_difference_95pct_interval_percentage_points[1].toFixed(2)} 个百分点` : '—'}</td><td>{row.predicted_minus_observed_percentage_points.toFixed(2)} 个百分点</td><td>{row.absolute_error_percentage_points.toFixed(2)} 个百分点</td></tr>)}</tbody></table></div>}
         {selectedReconciliation.report.observed_paid_rate_contrasts.skipped_groups.unlabeled > 0 && <p className="muted">{selectedReconciliation.report.observed_paid_rate_contrasts.skipped_groups.unlabeled} 组缺少 treatment_assignment 标记，未计算差值。</p>}
       </>}
       {selectedReconciliation.business_import ? <p className="notice">已保存到业务数据中心：{selectedReconciliation.business_import.row_count} 行 · 来源 SHA-256 {selectedReconciliation.business_import.sha256}。可用于后续版本的数据整理与训练；正式能力仍需独立验证。</p> : <button className="primary" disabled={busy} onClick={importOutcomes}>{busy ? '处理中…' : '保存回流结果到业务数据中心'}</button>}

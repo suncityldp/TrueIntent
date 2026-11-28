@@ -111,7 +111,13 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
     ranking = observed_ranking(package["predictions"], parsed["rows"])
     rescored["observed_marketing_ranking"] = ranking
     if "observed_paid_rate_contrasts" in report:
-        rescored["observed_paid_rate_contrasts"] = observed_paid_rate_contrasts(package["predictions"], parsed["rows"])
+        contrasts = observed_paid_rate_contrasts(package["predictions"], parsed["rows"])
+        if "interval_method" not in report["observed_paid_rate_contrasts"]:
+            contrasts.pop("interval_method")
+            contrasts.pop("interval_assumption_status")
+            for pair in contrasts["comparisons"]:
+                pair.pop("observed_difference_95pct_interval_percentage_points")
+        rescored["observed_paid_rate_contrasts"] = contrasts
     forecast = package["forecast"]
     if forecast.get("preregistration") is not None:
         rescored["preregistration"] = forecast["preregistration"]

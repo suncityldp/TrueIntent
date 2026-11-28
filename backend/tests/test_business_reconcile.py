@@ -117,6 +117,9 @@ def test_labeled_paid_rate_contrasts_use_explicit_control_and_report_errors():
     assert (pair["control_variant_id"], pair["treatment_variant_id"]) == ("A", "B")
     assert pair["predicted_absolute_difference_percentage_points"] == pytest.approx(-10)
     assert pair["observed_absolute_difference_percentage_points"] == pytest.approx(5)
+    assert pair["observed_difference_95pct_interval_percentage_points"] == pytest.approx(
+        [-17.348688617395613, 27.243952699840158])
+    assert report["interval_assumption_status"] == "independent_binomial_counts_unverified; pairwise_intervals_unadjusted"
     assert pair["predicted_minus_observed_percentage_points"] == pytest.approx(-15)
     assert report["macro_absolute_error_percentage_points"] == pytest.approx(15)
     assert report["treatment_traffic_weighted_absolute_error_percentage_points"] == pytest.approx(15)

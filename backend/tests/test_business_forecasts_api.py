@@ -126,6 +126,18 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     previous_report.pop("observed_paid_rate_contrasts")
     report_path.write_text(json.dumps(previous_report, ensure_ascii=False), encoding="utf-8")
     assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 200
+    previous_report = json.loads(original_report)
+    previous_contrasts = previous_report["observed_paid_rate_contrasts"]
+    previous_contrasts.pop("interval_method")
+    previous_contrasts.pop("interval_assumption_status")
+    for pair in previous_contrasts["comparisons"]:
+        pair.pop("observed_difference_95pct_interval_percentage_points")
+    report_path.write_text(json.dumps(previous_report, ensure_ascii=False), encoding="utf-8")
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 200
+    changed_interval = json.loads(original_report)
+    changed_interval["observed_paid_rate_contrasts"]["comparisons"][0]["observed_difference_95pct_interval_percentage_points"][0] = 0
+    report_path.write_text(json.dumps(changed_interval, ensure_ascii=False), encoding="utf-8")
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
     report_path.write_bytes(original_report)
     report_path.write_bytes(original_report.replace(b"exploratory_forecast_reconciliation", b"verified_forecast_reconciliation"))
     assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409

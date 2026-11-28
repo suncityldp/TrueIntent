@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -78,6 +79,26 @@ def observed_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
     }
 
 
+def observed_difference_interval_95(treatment_paid: int, treatment_total: int,
+                                    control_paid: int, control_total: int) -> list[float]:
+    z = 1.959963984540054
+
+    def wilson(paid: int, total: int) -> tuple[float, float]:
+        rate = paid / total
+        denominator = 1 + z * z / total
+        center = (rate + z * z / (2 * total)) / denominator
+        radius = z * math.sqrt(rate * (1 - rate) / total + z * z / (4 * total * total)) / denominator
+        return center - radius, center + radius
+
+    treatment_rate = treatment_paid / treatment_total
+    control_rate = control_paid / control_total
+    treatment_lower, treatment_upper = wilson(treatment_paid, treatment_total)
+    control_lower, control_upper = wilson(control_paid, control_total)
+    difference = treatment_rate - control_rate
+    return [100 * (difference - math.hypot(treatment_rate - treatment_lower, control_upper - control_rate)),
+            100 * (difference + math.hypot(treatment_upper - treatment_rate, control_rate - control_lower))]
+
+
 def observed_paid_rate_contrasts(predictions: bytes, outcome_rows: list[dict]) -> dict:
     predicted = {row["id"]: float(row["probability"])
                  for row in _read_csv(predictions, {"id", "probability"}, "冻结预测")}
@@ -125,6 +146,9 @@ def observed_paid_rate_contrasts(predictions: bytes, outcome_rows: list[dict]) -
                 "observed_treatment_paid_rate": treatment_rate,
                 "predicted_absolute_difference_percentage_points": 100 * predicted_difference,
                 "observed_absolute_difference_percentage_points": 100 * observed_difference,
+                "observed_difference_95pct_interval_percentage_points": observed_difference_interval_95(
+                    treatment["paid_users"], treatment["unique_visitors"],
+                    control["paid_users"], control["unique_visitors"]),
                 "predicted_minus_observed_percentage_points": 100 * (predicted_difference - observed_difference),
                 "absolute_error_percentage_points": 100 * abs(predicted_difference - observed_difference),
                 "predicted_relative_change": predicted_difference / control_probability if control_probability else None,
@@ -133,6 +157,8 @@ def observed_paid_rate_contrasts(predictions: bytes, outcome_rows: list[dict]) -
     return {
         "status": "descriptive_contrasts" if comparisons else "no_labeled_comparable_groups",
         "causal_status": "randomization_unverified",
+        "interval_method": "Newcombe-Wilson 95% score interval without continuity correction",
+        "interval_assumption_status": "independent_binomial_counts_unverified; pairwise_intervals_unadjusted",
         "scope_groups": len(groups), "compared_pairs": len(comparisons),
         "skipped_groups": skipped, "comparisons": comparisons,
         "macro_absolute_error_percentage_points": sum(row["absolute_error_percentage_points"] for row in comparisons) / len(comparisons) if comparisons else None,
