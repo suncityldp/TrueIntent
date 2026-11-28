@@ -1,0 +1,613 @@
+{
+  "version": "creative-ranking-vision-v1",
+  "source_manifest_sha256": "0a750143b285183496d0ed2d233b32e75bb4d30d91ef22bd1c2c09a2a9e91d49",
+  "model": "qwen3.8-27b-gsq-rco",
+  "base_url": "http://127.0.0.1:1235/v1",
+  "temperature": 0,
+  "system_prompt": "你在比较同一商品的三张电商广告图片。只根据图片本身判断用户在商品列表中更可能点击哪张。不要假设你知道实际点击数据、投放位置或价格。只返回 JSON 对象，例如 {\"ranking\":[\"B\",\"A\",\"C\"]}，按预计点击率从高到低排列，三个字母各出现一次。",
+  "user_prompt": "请按 A、B、C 三张图片的预计点击率从高到低排序。",
+  "planned_calls": 30,
+  "scope": "Third-party mirror; image-only exploratory ranking, observational clicks",
+  "items": [
+    {
+      "item_id": "620220c142e084b6b51412903cfe41c4",
+      "images": [
+        {
+          "label": "A",
+          "filename": "e9fee7dc7583703630805920bccc85d7.png",
+          "sha256": "83af0f299fdb140475b1639fec2e532f93340b53091737fdd9dfad7f1ec9d8ca"
+        },
+        {
+          "label": "B",
+          "filename": "1244efcffce5bc0ff3f5f26e3a138ce0.png",
+          "sha256": "9a150e118b01008b7153fd685f3c16e2b6b89aeb910edd514eecefc1e71ccfe0"
+        },
+        {
+          "label": "C",
+          "filename": "9f8133ea8a080f6018d2cbb8f8a37166.png",
+          "sha256": "2bf0284660d087c5d5aeb65f3518d0d406d9659b51cbc6aeab5617e7b4b7e679"
+        }
+      ]
+    },
+    {
+      "item_id": "13ecc702052dc5afc4cd5d44b0ba4a81",
+      "images": [
+        {
+          "label": "A",
+          "filename": "7ea125f0f596e9158838c25ca8fbbaba.png",
+          "sha256": "d1229888df4055f315a151796fba38c92f9e7f600cabdb0b6d5a6fd411754ae5"
+        },
+        {
+          "label": "B",
+          "filename": "e8633e389c672f2d2677fd5321a4d0ad.png",
+          "sha256": "49b077f010fb740173bca7ec2d6554f137cfed23b4d61a8e1eeaaee106abbc50"
+        },
+        {
+          "label": "C",
+          "filename": "6b3d22abac0e9d754ca519cdbd074a9b.png",
+          "sha256": "e586053319b1e21a90951871cdfdd0a72ed35dd3d48e243867469b3e92ef7840"
+        }
+      ]
+    },
+    {
+      "item_id": "f87a719aaef786c4a8502005b602404e",
+      "images": [
+        {
+          "label": "A",
+          "filename": "ca861c551b64490198651e564ac25336.png",
+          "sha256": "e7800543a767108045061a2919321a6da4f4bd33fe15c475bb32ef2187d5b793"
+        },
+        {
+          "label": "B",
+          "filename": "f84c7957d79fdcfaa71900a44b65342b.png",
+          "sha256": "e2f055a5f94891bf0866d195c9e5a621fe38425bd7ae18f63666c69722501e76"
+        },
+        {
+          "label": "C",
+          "filename": "495e215828508dd3acd068ab4e054ea5.png",
+          "sha256": "493dd17bb172d07ba84f333213858de758c416aad797c1d1e6b694cfb42607cb"
+        }
+      ]
+    },
+    {
+      "item_id": "eafa74d0b0bb7bff4d5b20ea49e16121",
+      "images": [
+        {
+          "label": "A",
+          "filename": "1565baf7b8d946856ee5482dce5e8e93.png",
+          "sha256": "bf2960cf2b59caea3687116f9aa599cc82400e8ad33fa28b4adc91fb12436b76"
+        },
+        {
+          "label": "B",
+          "filename": "f720c6b1e8670292869f646a1ff75b73.png",
+          "sha256": "d935e516acdce500d0f06445f9a242c8b1ae38b4f335302d08c9ba74cf25cca3"
+        },
+        {
+          "label": "C",
+          "filename": "d7973f5dd77d0e656c61032c0e625d04.png",
+          "sha256": "42f45dc5add0aa98aa59c1059159e4bf48efa272b5df2953b3b799172d5b7a4a"
+        }
+      ]
+    },
+    {
+      "item_id": "d6bb439bee9ed8bf04582b12ec993aa9",
+      "images": [
+        {
+          "label": "A",
+          "filename": "c41a29d7ab66fd65111460454f0ad7bb.png",
+          "sha256": "e7b80065c4b2dbe9e6a6c66f1fd22987feaf8f3397edd56e3a6406eeb14c2683"
+        },
+        {
+          "label": "B",
+          "filename": "6d36aed05b32530f51058c8477bb58b7.png",
+          "sha256": "4101cb16269432dbcfef833f601e5550e82408e456f7472ea02716ee92f41ccd"
+        },
+        {
+          "label": "C",
+          "filename": "b3566ba904365e3965e175d0a3ca5084.png",
+          "sha256": "c59285f2cb5a93b73404eeffa0f9116423978d2f19248ab3eded401a743f284a"
+        }
+      ]
+    },
+    {
+      "item_id": "e2b3cd678823a43d6ea71b0477454e5b",
+      "images": [
+        {
+          "label": "A",
+          "filename": "e0091b0d5e9132900b3451bfb1cf964b.png",
+          "sha256": "7aa14c6015c5cb181f44201222f90f2dc63f41b1603955211694e6cfc353318e"
+        },
+        {
+          "label": "B",
+          "filename": "0f309027b701d2abd10acf69fb88e535.png",
+          "sha256": "7aa14c6015c5cb181f44201222f90f2dc63f41b1603955211694e6cfc353318e"
+        },
+        {
+          "label": "C",
+          "filename": "ec359759e8dd30b37b50e9d95ea815a3.png",
+          "sha256": "9d1b9a076de62113fb68f66a2f27f71bd5f810acbf682e10622c3de7b9afef76"
+        }
+      ]
+    },
+    {
+      "item_id": "c2999fa39327b424dc396384e7ba262a",
+      "images": [
+        {
+          "label": "A",
+          "filename": "8c6e9c4710817cf467d719dd8fdda4db.png",
+          "sha256": "b09b8950dc5e415d47f1279589b5f9743b767d15d0b3ede2d1c10798ff4bbbe3"
+        },
+        {
+          "label": "B",
+          "filename": "e042c97c6c49b6a47b6c2ed174c4e482.png",
+          "sha256": "d8759c3cde61d60bdc8fecb231a1f6b6aab958b31f44905a5a2d9813ab55eb4e"
+        },
+        {
+          "label": "C",
+          "filename": "6d7e534dc6f0fc316a625a93c986355c.png",
+          "sha256": "6498a6a4d01847f5f90fb2156c6c46f78f275922bdc126037660711bf373b311"
+        }
+      ]
+    },
+    {
+      "item_id": "5ebe852b0dc5bc8eafa00127dcea72c0",
+      "images": [
+        {
+          "label": "A",
+          "filename": "e869090c981ec1d3cb269af927ac11b3.png",
+          "sha256": "b7017492c4cc96702363a688e591e0153e24684e1c681e2e76facbc71ddb5ae0"
+        },
+        {
+          "label": "B",
+          "filename": "c3bd79459735225e1d82edb5782c3f1f.png",
+          "sha256": "d3bf8f3408a764665459d0bd38036318aed5995c625eb99442894de29cfd95c5"
+        },
+        {
+          "label": "C",
+          "filename": "987b0ffdb2ee7c8ff22bf34afe3e9e55.png",
+          "sha256": "f54b89f2ee70c5ff852bca59cd443403f75625718c09a4eebfcbfbd71f0ea7d6"
+        }
+      ]
+    },
+    {
+      "item_id": "27bb9b10d8fda8f838943e24d93afbd8",
+      "images": [
+        {
+          "label": "A",
+          "filename": "30a61eafa293b07fff3d25724df1cf87.png",
+          "sha256": "f61e3681db3e82fc5fd4a5b97b266b96aeb85b6ec090cafc27db2512a94e20d5"
+        },
+        {
+          "label": "B",
+          "filename": "42ee436e3f5e9a6406b6c1e64902c103.png",
+          "sha256": "9747ab668e372e1e4dd7c145f2823ee1928ebf9ed291fdfaffce262fd1a111fd"
+        },
+        {
+          "label": "C",
+          "filename": "84d037e7e396a726c7c2cb02dd68a3a2.png",
+          "sha256": "748b5e8fd9ca3b93bf0c494849608687de65a9e9bef0918a667be5590b3f42be"
+        }
+      ]
+    },
+    {
+      "item_id": "66d33da66dd3fd857adefa9f1da7c8af",
+      "images": [
+        {
+          "label": "A",
+          "filename": "831a118d8f4af4e5635df0b500811c80.png",
+          "sha256": "14a0e8e422348e6c6f67eee5d21319f7702de76eb83c098ba4055ac445e2a0c7"
+        },
+        {
+          "label": "B",
+          "filename": "17b62a68f92ed1e5c64c0cbbf4410765.png",
+          "sha256": "15c63accfdf8c71586f4d0941a89f1b392dd2b1aaa676bdd519fc37e4d52b9d1"
+        },
+        {
+          "label": "C",
+          "filename": "c9aa33ae004a718751501d1b208b6adb.png",
+          "sha256": "22ef67dd03b25d4c19892c6490d031b74350271a23b0f23fffcf3f88aeed438b"
+        }
+      ]
+    },
+    {
+      "item_id": "155b1c34902e2fe72a3821cdb5ee3be6",
+      "images": [
+        {
+          "label": "A",
+          "filename": "5da22ea9767fc95e8c09e0db68e2b2a3.png",
+          "sha256": "df6bf5f6e1f60db61a98f32e482acf67feed9c0b784ce4ddc3e3b2c28c647249"
+        },
+        {
+          "label": "B",
+          "filename": "cfb872db394042d8953f46803c5fe2e0.png",
+          "sha256": "4ce7f16e2e40235c33ff6427ef57fa630f89715a35dba7f12915da67f2414707"
+        },
+        {
+          "label": "C",
+          "filename": "a69ca16f18b5ddb5e065e2c33dc16b87.png",
+          "sha256": "166c7f7fbe7a0afd05e8020d3491d810fc9b51aceb925f1b48b43ebedbbc4d9d"
+        }
+      ]
+    },
+    {
+      "item_id": "ac03d5a1635e715407b6c53d2efb55fa",
+      "images": [
+        {
+          "label": "A",
+          "filename": "c23631f533e235e12ac371fa383ad461.png",
+          "sha256": "5fac326980fa60a0149abdc0324021399c132260610c3da27c325ab476e95c59"
+        },
+        {
+          "label": "B",
+          "filename": "8dcb7bc7c0eb0b48d48e7ba701e389d1.png",
+          "sha256": "c4c3288a9000b9f03950c548860245a162bca93d9c0f87f777f1b9302b4ed808"
+        },
+        {
+          "label": "C",
+          "filename": "1758ba0f5e4dfc37ffc12962e4ec130a.png",
+          "sha256": "474fd8b8c59c0497bb0a10c9bc079266f59f8e7071a0ede6b830bf74b6bc1cc4"
+        }
+      ]
+    },
+    {
+      "item_id": "d140b3e9deef9dba86931fb9d0add403",
+      "images": [
+        {
+          "label": "A",
+          "filename": "aa7421280f1045e87b0bacee24d07f6f.png",
+          "sha256": "72c9170d913c0fd4d134c5bb26ad9c515fc63127f5563a117776d3f187e01d80"
+        },
+        {
+          "label": "B",
+          "filename": "dd2a7cf26a561040dbd6f62fb702df8d.png",
+          "sha256": "4200ac9e969be89df019d2be933ed7a70a01137facbec6f39e9a1350fddba99b"
+        },
+        {
+          "label": "C",
+          "filename": "97189af1b7b8c03f87a7db1d1ca2e053.png",
+          "sha256": "f096eea6624632e3f8b3b0e652caf2dcfc4e6df484d072ac38b29b1d84524ad8"
+        }
+      ]
+    },
+    {
+      "item_id": "b32671243886dd334dd20d5b1fc17961",
+      "images": [
+        {
+          "label": "A",
+          "filename": "50e17075afe139928efeae86b5ae07ae.png",
+          "sha256": "c4924814be969b594320439de98d2b954ebf837dce1be2745788062753356cee"
+        },
+        {
+          "label": "B",
+          "filename": "db02d0340586eb901d680f73b780d336.png",
+          "sha256": "ad8f9a7e97bfe9cf32021d8bc808f60efb6492f37d5912cd6d7a5d85eb28cbea"
+        },
+        {
+          "label": "C",
+          "filename": "d41477156de95ec26cffb3d3abe2f4ee.png",
+          "sha256": "28de36f3c5e7d8d758e36d14ab1b9e1628443aa45a4c9c0b42eedeebf53e7e2a"
+        }
+      ]
+    },
+    {
+      "item_id": "53ce9f13e882322dda24f46cafb67270",
+      "images": [
+        {
+          "label": "A",
+          "filename": "1bde018f4b59d123bdcafe8c28f6b6e3.png",
+          "sha256": "66f47ee4a14c4580cbeaea042b54bad1f6fd34fd8dedd514eb1b295b8662ef88"
+        },
+        {
+          "label": "B",
+          "filename": "9892994e76c7df73654b689e3449ae1f.png",
+          "sha256": "66f47ee4a14c4580cbeaea042b54bad1f6fd34fd8dedd514eb1b295b8662ef88"
+        },
+        {
+          "label": "C",
+          "filename": "0d2309d2d5dcab59d7d6b34da7daf76e.png",
+          "sha256": "a7c5072c764c595c93af3886d2ace8568857ee71018384dd77156cbfd8f9737d"
+        }
+      ]
+    },
+    {
+      "item_id": "965942361890cef1caf41f30be63c01e",
+      "images": [
+        {
+          "label": "A",
+          "filename": "5892882c4bbf36976a923b90edfdb280.png",
+          "sha256": "dfe7412f0c3ebb8bf2c55ed8d9c8cc5d5240cfa03c13c9382dc6b4ef60b74bed"
+        },
+        {
+          "label": "B",
+          "filename": "51ff80fe4a5874f7c71dcfd2ed401418.png",
+          "sha256": "3be84f20ff8003575246e0e34a851ffcc2d385fb55991a451c586e73e5f3f290"
+        },
+        {
+          "label": "C",
+          "filename": "56c99cbf074d306516bb17ff539e4592.png",
+          "sha256": "9e4eb33e8bd0995803657186ecead5d5a3128e304075da06a219d259184cf8a9"
+        }
+      ]
+    },
+    {
+      "item_id": "329f29c717724a336663f853d14564e6",
+      "images": [
+        {
+          "label": "A",
+          "filename": "be090a33f924ec210729da5cc8fe3478.png",
+          "sha256": "48b35ce1d63a30cb9ee0c79bd600c13e7458c2245d765c6a82a40070c5ac93f3"
+        },
+        {
+          "label": "B",
+          "filename": "a679c7dc875a90a169b2e7a1ff18e8ca.png",
+          "sha256": "406d4adc3992b5f3a71755a474372d8a647e642468e29e2848c070a92b695532"
+        },
+        {
+          "label": "C",
+          "filename": "c84aaa48ed85657be58e4ad6ad0d9bdb.png",
+          "sha256": "56e32ba56597efff25f31fe43b30427dfdf1b3946b6022ae5b2a4580d9a4cec9"
+        }
+      ]
+    },
+    {
+      "item_id": "d77aa290b48cee881c14c633c8152ef6",
+      "images": [
+        {
+          "label": "A",
+          "filename": "769b1b5d443ad9ca6f59e4fdb293a374.png",
+          "sha256": "3688960a5b15cc8630097315c75d564f94163c58e0b306716124a55e5017dd08"
+        },
+        {
+          "label": "B",
+          "filename": "c7ad4ae36b7cbd34bf37587d7c9e5dfe.png",
+          "sha256": "c903167e61601962fddd1e4c89ad3e08297f350c009480619446ca3a6a9e3554"
+        },
+        {
+          "label": "C",
+          "filename": "01e6d61b55870d332b5377e6971ca686.png",
+          "sha256": "da7834a6c1acc2187bdba8363657e195c02df6392424925c5a64219e804538b8"
+        }
+      ]
+    },
+    {
+      "item_id": "b976dc7c0b09eff700350a1e6abd0111",
+      "images": [
+        {
+          "label": "A",
+          "filename": "e3164c2f5046bea1fb17248ba56a4884.png",
+          "sha256": "e26821b56a0aeb14068b83d5b35b1bde8896ca6ad56b412a9f241cda6910fa00"
+        },
+        {
+          "label": "B",
+          "filename": "a4cc46d275c499d9a5e43a36a2f2d4d0.png",
+          "sha256": "5000a0a33c5f09e27780dc791b408945845913ce69c18e7875864f006604a779"
+        },
+        {
+          "label": "C",
+          "filename": "429ffcf4abd14ad46b529e58e001fd14.png",
+          "sha256": "f559c1534edf8d935045e5b6fdb40bb1dd2f907de28d7bb2b37fbc1a4728b7f6"
+        }
+      ]
+    },
+    {
+      "item_id": "fbbfac8d19e3aacd1f0cd732ddd30eae",
+      "images": [
+        {
+          "label": "A",
+          "filename": "61a336adf3b955dfc27815f6d93b01a7.png",
+          "sha256": "5dfe25ac658e677eff1866e4470051ebb49ecdc09bcbdccfb6a6057f129a3540"
+        },
+        {
+          "label": "B",
+          "filename": "f7f0dd6f4fa7211a4d29b9e2bb74db5e.png",
+          "sha256": "00435da9436e4023aadf2ac9a6ae6b2f8b519b34d454cae0777787025c64ae96"
+        },
+        {
+          "label": "C",
+          "filename": "1b862c3971966d33997cadf6dea9be49.png",
+          "sha256": "930407e3da37185ab9352f52d32587be42a7af3c9c714e8301c6e38c05f3603a"
+        }
+      ]
+    },
+    {
+      "item_id": "dbeda8b987c68f2f5fdc317ce3d332fb",
+      "images": [
+        {
+          "label": "A",
+          "filename": "35e9201df9b4bb6755b61aed1927c5af.png",
+          "sha256": "3211e68bf3695f566da6032816e53e9d47e63db91bbd1ed24e4b5b6d284d1125"
+        },
+        {
+          "label": "B",
+          "filename": "5395293a6ff6f38e2ad3e2aceb461827.png",
+          "sha256": "a712d6edc1f914caa0db91f8ae6bb7fbc468c0834c31aeb02f33dbaa057a3bfe"
+        },
+        {
+          "label": "C",
+          "filename": "79e0ef2c48779b169a5aa366c50114e9.png",
+          "sha256": "065d3757cb263fc311649a42ea781059a74c3b42952615fb46ef9171fc094c74"
+        }
+      ]
+    },
+    {
+      "item_id": "28e4a726adf6392ef9c60bfc1e7afd61",
+      "images": [
+        {
+          "label": "A",
+          "filename": "8eb2c74940534221e3329fd57eed825c.png",
+          "sha256": "9118d5f2eba7cfccb834a9ded8944fb5b34fcd3e2ac4de925561795d712e2436"
+        },
+        {
+          "label": "B",
+          "filename": "52de8ef7f6de6b3a480e763be63ced27.png",
+          "sha256": "5b6ab8e569ff10744e0315098c84355485c4466e2160eeec31f1d97c79266b0d"
+        },
+        {
+          "label": "C",
+          "filename": "2f9e359c52878a959a9deda161f2cd47.png",
+          "sha256": "3d817bfefe5c2709a3375c7c6cbb9fe3580c2bfd7e2c741a06ef22b3c257af60"
+        }
+      ]
+    },
+    {
+      "item_id": "e4a0177cf72297719e240fe1421d6482",
+      "images": [
+        {
+          "label": "A",
+          "filename": "1df3d67682406d3ff2fd52dbb5f1c9cd.png",
+          "sha256": "76efe07ff49fef1e156e0b6c057f92ae630e92d5db872af31f80c8836795f41c"
+        },
+        {
+          "label": "B",
+          "filename": "54022c91375367c22c451620921b63ef.png",
+          "sha256": "747d41ad87ae09efb55b8f264a13a40cc0351a57ebfa18f2d981716827d07fc3"
+        },
+        {
+          "label": "C",
+          "filename": "1e3bce195e0a48c8d1a7a89896abacee.png",
+          "sha256": "44a2442d93f26fd034d0369031a3a2bedadc1419dee37e7c8187b5749aecd851"
+        }
+      ]
+    },
+    {
+      "item_id": "5055f2ad928a36894be9741301c2e271",
+      "images": [
+        {
+          "label": "A",
+          "filename": "c7d7e501732cca1e8cd5eaae8b4ec3fc.png",
+          "sha256": "db0704362eeed925b0cb826f3114924a87e259ce2ff9953dea07f01df65eb730"
+        },
+        {
+          "label": "B",
+          "filename": "d274e209f128d930c07bcfa96e5b55c8.png",
+          "sha256": "cb8d8d6a8a4eba47eebe4cba5b698a84ab908534380c04652daa0482cebc65aa"
+        },
+        {
+          "label": "C",
+          "filename": "67a30309b6de86c8f8cbe78c8ad9b3ae.png",
+          "sha256": "fbcfeaf1d3fa7343f596c7bc723f1c4e17e142c14acef30c64cc71c9f90d68de"
+        }
+      ]
+    },
+    {
+      "item_id": "22be41cfb51791c3661b1e81711eb07c",
+      "images": [
+        {
+          "label": "A",
+          "filename": "5b1234c5b4310707a8e7657f6878cbcd.png",
+          "sha256": "f508b2776001f1666e9bcae07168981e996881ace0cc610c12180fb3195dc4a4"
+        },
+        {
+          "label": "B",
+          "filename": "829fb3654203441bea15416f0f36cacf.png",
+          "sha256": "ea4630e24f0f17ab9312f7ab3d8dd6a201f339db6e70318045920219ba9a99fa"
+        },
+        {
+          "label": "C",
+          "filename": "ef4e17100d434b54e1c5a592908a8ef0.png",
+          "sha256": "f508b2776001f1666e9bcae07168981e996881ace0cc610c12180fb3195dc4a4"
+        }
+      ]
+    },
+    {
+      "item_id": "1a9f5a699ac38484aa94a3ac75af00e8",
+      "images": [
+        {
+          "label": "A",
+          "filename": "1831a714b7419a6c7e743f6374ea480b.png",
+          "sha256": "88ba18db7a7c749b73d52e792baa25ab191a79cb11e5ebdd70b376974d24c1c4"
+        },
+        {
+          "label": "B",
+          "filename": "665c861281ac2b78fa6b1fe0313a98dd.png",
+          "sha256": "3a6018c44ca2ece2393cb3df2e5f0bbc28a2519f7e15ac4e46bf8721e0631081"
+        },
+        {
+          "label": "C",
+          "filename": "8e1e3d6a86a90f0014d572a9468af724.png",
+          "sha256": "0f818fe2b77491d4a384863d068309e6d471485de53feac51f26c229eab102e8"
+        }
+      ]
+    },
+    {
+      "item_id": "f70194d02a59111981bc4ee352538e70",
+      "images": [
+        {
+          "label": "A",
+          "filename": "8bf2b8dd0113d51ab04b316285cd9ce2.png",
+          "sha256": "d56741f7738eeb4649d6740c850cb8c311466a7baa8897611a4f2806f60626f7"
+        },
+        {
+          "label": "B",
+          "filename": "c719732ecc9387f8bef4e4e797f687f7.png",
+          "sha256": "b71241147045c9a48f0d8dfba92c8ec4409a42cb564e8de2f07afaa1946a07cf"
+        },
+        {
+          "label": "C",
+          "filename": "4f6b22b933e581dd47cc05177839452d.png",
+          "sha256": "ef2b803cf95051eb2e0106ad40ca14efb9258656a09077356b716c56f82b28f0"
+        }
+      ]
+    },
+    {
+      "item_id": "56c6a81b868a743540f831350e729271",
+      "images": [
+        {
+          "label": "A",
+          "filename": "4ece069429312278e8fa042fd1a51fe2.png",
+          "sha256": "c520d48677d5403c6cdf2abe2c42b1b5ec3dff3b64f0bd9efb4e17eac5dbdf52"
+        },
+        {
+          "label": "B",
+          "filename": "1146d1280f794f3e674f1c829f479a6d.png",
+          "sha256": "3fb658d1a974a0285f03d25e4af5794bf88984bd79ae4ed0553d44660cb2267e"
+        },
+        {
+          "label": "C",
+          "filename": "b4908e68b391162cd615d11d2f47e776.png",
+          "sha256": "372e00a6596ddc135166f66b723c40b6b6a281fd08359547ffe0ce6f12c88b51"
+        }
+      ]
+    },
+    {
+      "item_id": "c4c538fd13d1fab1e910596dc5f8a3f0",
+      "images": [
+        {
+          "label": "A",
+          "filename": "352627abc3890bf6c4ee58d982990a9f.png",
+          "sha256": "a10e2418145e1826ee11352f2682bcb4d582b4436804728f429456c37c932d08"
+        },
+        {
+          "label": "B",
+          "filename": "a868611690d467ab36300ad452064d3e.png",
+          "sha256": "0a7024e0b1c851a105e08e89fa49a2146ae97df617c1cab0b7f4abda7017143a"
+        },
+        {
+          "label": "C",
+          "filename": "916e1e04ee34ebe4e29e3e7fff4cb786.png",
+          "sha256": "84d2ab504c8f78c760ca6377898161549d71eb7b54e393fa25e61556f1282faa"
+        }
+      ]
+    },
+    {
+      "item_id": "e425d867329bae9e79b8b0e03939ce80",
+      "images": [
+        {
+          "label": "A",
+          "filename": "db0d9c2603d924c84dc58ed48525b5ab.png",
+          "sha256": "c8b4c03b8329f50cd9c1defe38a055f4028a6ec35983ebae52437a1bb1a2ffca"
+        },
+        {
+          "label": "B",
+          "filename": "8e6232ada2f8826bd5f8fec2dc247f95.png",
+          "sha256": "f966b61fb8bbc4aa3256b68b90b739dbca2717abe85ccead8bc6ea1c92912c2e"
+        },
+        {
+          "label": "C",
+          "filename": "dfd169bdb90697cc73fc74cd0e7aaadb.png",
+          "sha256": "7bb0a7fb4bac755efeb9a152ccdcac309ee7e5d758c3a210ec1ba308cbf12213"
+        }
+      ]
+    }
+  ]
+}

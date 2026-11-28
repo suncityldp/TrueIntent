@@ -8,20 +8,28 @@
     "train": {
       "rows": 9718149,
       "missing_image_rows": 0,
+      "unique_images": 724397,
       "unique_missing_images": 0,
       "missing_examples": []
     },
     "val": {
       "rows": 3163215,
       "missing_image_rows": 0,
+      "unique_images": 243757,
       "unique_missing_images": 0,
       "missing_examples": []
     },
     "test": {
       "rows": 3180146,
       "missing_image_rows": 0,
+      "unique_images": 245884,
       "unique_missing_images": 0,
       "missing_examples": []
     }
+  },
+  "image_overlap": {
+    "train_val": 3753,
+    "train_test": 4075,
+    "val_test": 1255
   }
 }

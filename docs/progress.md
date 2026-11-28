@@ -13,7 +13,7 @@ V0.1 工程补齐与 V0.2 公开任务评测；V1.0 目标业务模型及商业�
 | 范围 | 实际交付 | 证据 |
 | --- | --- | --- |
 | V0.1 主流程 | 中文工作台、商品与多方案输入、方案独立实际价格和权益快照、可配置本机聊天和向量调用、独立消费者反应、SSR、配对汇总、SQLite 保存与重放；逐条持久化任务、取消、重启后恢复、已保存失败项重跑 | `reports/本地模型端到端验证.md`、`reports/方案独立实际条件验证.md`、`reports/长任务恢复验证.md`、`reports/失败项定向重跑验证.md`；本机 `/api/health` |
-| 公开任务 | UCI 会话转化、Upworthy 标题点击、Hillstrom 随机邮件、淘宝调查、Twin 真人重测的独立任务与基线 | `reports/` 中各首轮报告及源数据哈希；`GET /api/benchmarks` |
+| 公开任务 | UCI 会话转化、Upworthy 标题点击、Hillstrom 随机邮件、淘宝调查、Twin 真人重测的独立任务与基线；CreativeRanking 第三方镜像 30 商品图片排序探索 | `reports/` 中各首轮报告及源数据哈希；`GET /api/benchmarks`、`GET /api/research/creative-ranking-vision` |
 | AI 对照与控制 | Upworthy 和 Twin 等预算模型对照；A/A 和语义等价候选六轮控制；UCI 训练标签置乱 20 种子；Twin 已保存画像预测按题目置乱；商品价格变化和错误补贴声称六轮控制；三画像 A/A 回复的组成与生成波动拆分 | `reports/CreativeBench-Upworthy-LLM独立留出.md`、`reports/PersonaBench-Twin-LLM对照.md`、`reports/Twin-画像预测置乱负对照.md`、`reports/消费者模拟稳定性控制实验.md`、`reports/消费者抽样与生成波动拆分.md`、`reports/商品价格变化控制实验.md`、`reports/错误补贴权益控制实验.md`、`reports/UCI-标签置乱控制.md` |
 | 素材与业务入口 | 图片解析、优惠试算、人群边际重加权、业务 CSV/XLSX/JSON/Parquet 检查与导入、预测快照锁定、结果修订历史 | 对应 `reports/` 验证文档；`backend/tests/` |
 | 探索性优化 | AI 文案草稿选用与来源记录、同面板 SSR 意向初筛 | `reports/自动变体初筛验证.md`；该能力尚非经验证的自动营销优化 |
@@ -39,7 +39,7 @@ V0.1 工程补齐与 V0.2 公开任务评测；V1.0 目标业务模型及商业�
 
 - 本机当前有 3 条演示实验，真实业务导入 0 批次、真实结果 0 条。目标业务模型、SSR 成交增量、实际支付校准、随机实验增量和前瞻性商业验收需要可配对的真实商品刺激、流量、支付、成本、随机分组及时间记录。字段与交接方式见 `reports/交付验收与数据交接.md`。
 - 中文 SSR 测量验证需要同刺激真人自然语言回答与五级意向标签。
-- CreativeRanking 第三方镜像列表已取得并核对哈希；约 1,606 万行列表的三组商品互不重叠，图片名全部命中 120 万张图片的 ZIP 目录，抽样一张可读。镜像与官方原版等同性、足量图片内容及图片排序评测仍待完成；见 `reports/CreativeRanking-数据可得性核查.md`。
+- CreativeRanking 第三方镜像列表已取得并核对哈希；约 1,606 万行列表的三组商品互不重叠，图片名全部命中 120 万张图片的 ZIP 目录。训练与测试复用 4,075 张图片；排除复用后冻结 30 个商品、90 张图片做零样本视觉排序，最高观察 CTR 图片命中 11/30，计数后验期望 33.9%，未显示清楚增益。镜像与官方原版等同性及大规模正式评测仍待完成；见 `reports/CreativeRanking-图片排序探索实验.md`。
 
 ## 最近核验
 

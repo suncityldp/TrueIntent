@@ -1,0 +1,642 @@
+{
+  "version": "creative-ranking-test-sample-v1",
+  "source_archive_sha256": "eb27800b21e01f6be5976bd00d45caffaa459a582c2f53e3413f993d8935efba",
+  "split": "mirror test; product-disjoint from train and val",
+  "selection": "SHA-256 order of fixed salt plus item ID; greedily keep items with unique selected images; no click-count filtering or sorting",
+  "min_exposures_per_selected_image": 1000,
+  "images_per_item": 3,
+  "eligible_items": 1066,
+  "sample_items": 30,
+  "items": [
+    {
+      "item_id": "620220c142e084b6b51412903cfe41c4",
+      "selection_hash": "00f823dda4f0c7ea1a5b2ed8e8d63582b77f3c6bb6254683b967d4b0c2b618a5",
+      "images": [
+        {
+          "filename": "e9fee7dc7583703630805920bccc85d7.png",
+          "exposures": 2143,
+          "clicks": 74
+        },
+        {
+          "filename": "9f8133ea8a080f6018d2cbb8f8a37166.png",
+          "exposures": 2127,
+          "clicks": 83
+        },
+        {
+          "filename": "1244efcffce5bc0ff3f5f26e3a138ce0.png",
+          "exposures": 2104,
+          "clicks": 59
+        }
+      ]
+    },
+    {
+      "item_id": "13ecc702052dc5afc4cd5d44b0ba4a81",
+      "selection_hash": "011327ace97d79c7e7fd30e5778be517816e4b3cbbf9c53d839f4cfc2cc380cb",
+      "images": [
+        {
+          "filename": "6b3d22abac0e9d754ca519cdbd074a9b.png",
+          "exposures": 1185,
+          "clicks": 26
+        },
+        {
+          "filename": "e8633e389c672f2d2677fd5321a4d0ad.png",
+          "exposures": 1172,
+          "clicks": 13
+        },
+        {
+          "filename": "7ea125f0f596e9158838c25ca8fbbaba.png",
+          "exposures": 1158,
+          "clicks": 22
+        }
+      ]
+    },
+    {
+      "item_id": "f87a719aaef786c4a8502005b602404e",
+      "selection_hash": "017967586ca015735bad26dc53f680f2d8feb1af652372bcb1eb828be506fd0e",
+      "images": [
+        {
+          "filename": "ca861c551b64490198651e564ac25336.png",
+          "exposures": 1749,
+          "clicks": 24
+        },
+        {
+          "filename": "f84c7957d79fdcfaa71900a44b65342b.png",
+          "exposures": 1705,
+          "clicks": 59
+        },
+        {
+          "filename": "495e215828508dd3acd068ab4e054ea5.png",
+          "exposures": 1696,
+          "clicks": 46
+        }
+      ]
+    },
+    {
+      "item_id": "eafa74d0b0bb7bff4d5b20ea49e16121",
+      "selection_hash": "018503ccb2865ed3f275a6ca5ce3b9c016cb8e7e1fc8859d35b0d831a5a5c5d6",
+      "images": [
+        {
+          "filename": "1565baf7b8d946856ee5482dce5e8e93.png",
+          "exposures": 1203,
+          "clicks": 23
+        },
+        {
+          "filename": "d7973f5dd77d0e656c61032c0e625d04.png",
+          "exposures": 1045,
+          "clicks": 46
+        },
+        {
+          "filename": "f720c6b1e8670292869f646a1ff75b73.png",
+          "exposures": 1038,
+          "clicks": 23
+        }
+      ]
+    },
+    {
+      "item_id": "d6bb439bee9ed8bf04582b12ec993aa9",
+      "selection_hash": "01a4bd9bc0b03a7cffdbae8c350f19b02419d4ac0e1033c54e79a4e76e019f97",
+      "images": [
+        {
+          "filename": "6d36aed05b32530f51058c8477bb58b7.png",
+          "exposures": 1798,
+          "clicks": 33
+        },
+        {
+          "filename": "c41a29d7ab66fd65111460454f0ad7bb.png",
+          "exposures": 1386,
+          "clicks": 77
+        },
+        {
+          "filename": "b3566ba904365e3965e175d0a3ca5084.png",
+          "exposures": 1361,
+          "clicks": 35
+        }
+      ]
+    },
+    {
+      "item_id": "e2b3cd678823a43d6ea71b0477454e5b",
+      "selection_hash": "01fc940513a0b85c750682615cd9635d30080d9d957cfef55e52f29e7ccdc260",
+      "images": [
+        {
+          "filename": "0f309027b701d2abd10acf69fb88e535.png",
+          "exposures": 2888,
+          "clicks": 108
+        },
+        {
+          "filename": "e0091b0d5e9132900b3451bfb1cf964b.png",
+          "exposures": 2885,
+          "clicks": 113
+        },
+        {
+          "filename": "ec359759e8dd30b37b50e9d95ea815a3.png",
+          "exposures": 1463,
+          "clicks": 66
+        }
+      ]
+    },
+    {
+      "item_id": "c2999fa39327b424dc396384e7ba262a",
+      "selection_hash": "02044a049b03c41e0ab9487c598d08dbf7d8592fdb0b54c7f9748aedeb521355",
+      "images": [
+        {
+          "filename": "6d7e534dc6f0fc316a625a93c986355c.png",
+          "exposures": 1741,
+          "clicks": 62
+        },
+        {
+          "filename": "8c6e9c4710817cf467d719dd8fdda4db.png",
+          "exposures": 1708,
+          "clicks": 43
+        },
+        {
+          "filename": "e042c97c6c49b6a47b6c2ed174c4e482.png",
+          "exposures": 1705,
+          "clicks": 46
+        }
+      ]
+    },
+    {
+      "item_id": "5ebe852b0dc5bc8eafa00127dcea72c0",
+      "selection_hash": "021f3c9dac40bf774be7af7255d7ac432fa1de0f5a8949f32ed7f0110c620f05",
+      "images": [
+        {
+          "filename": "987b0ffdb2ee7c8ff22bf34afe3e9e55.png",
+          "exposures": 4183,
+          "clicks": 63
+        },
+        {
+          "filename": "e869090c981ec1d3cb269af927ac11b3.png",
+          "exposures": 4173,
+          "clicks": 52
+        },
+        {
+          "filename": "c3bd79459735225e1d82edb5782c3f1f.png",
+          "exposures": 4046,
+          "clicks": 42
+        }
+      ]
+    },
+    {
+      "item_id": "27bb9b10d8fda8f838943e24d93afbd8",
+      "selection_hash": "023b347ddc343640047e3bc5cc3ca8656b5c72fad9b26774dc576fbd4778dcbe",
+      "images": [
+        {
+          "filename": "42ee436e3f5e9a6406b6c1e64902c103.png",
+          "exposures": 1066,
+          "clicks": 29
+        },
+        {
+          "filename": "84d037e7e396a726c7c2cb02dd68a3a2.png",
+          "exposures": 1057,
+          "clicks": 25
+        },
+        {
+          "filename": "30a61eafa293b07fff3d25724df1cf87.png",
+          "exposures": 1043,
+          "clicks": 26
+        }
+      ]
+    },
+    {
+      "item_id": "66d33da66dd3fd857adefa9f1da7c8af",
+      "selection_hash": "026665dd0dad5b10f4a2a0e416cef0879df7735335c564e3e5560895c6ae2ddc",
+      "images": [
+        {
+          "filename": "17b62a68f92ed1e5c64c0cbbf4410765.png",
+          "exposures": 3038,
+          "clicks": 59
+        },
+        {
+          "filename": "831a118d8f4af4e5635df0b500811c80.png",
+          "exposures": 2900,
+          "clicks": 154
+        },
+        {
+          "filename": "c9aa33ae004a718751501d1b208b6adb.png",
+          "exposures": 2879,
+          "clicks": 91
+        }
+      ]
+    },
+    {
+      "item_id": "155b1c34902e2fe72a3821cdb5ee3be6",
+      "selection_hash": "026924686803f73dab58c8e909e5dd6f5b3c00ccfe622734b2381d794e0a77ec",
+      "images": [
+        {
+          "filename": "5da22ea9767fc95e8c09e0db68e2b2a3.png",
+          "exposures": 1231,
+          "clicks": 49
+        },
+        {
+          "filename": "a69ca16f18b5ddb5e065e2c33dc16b87.png",
+          "exposures": 1159,
+          "clicks": 62
+        },
+        {
+          "filename": "cfb872db394042d8953f46803c5fe2e0.png",
+          "exposures": 1157,
+          "clicks": 40
+        }
+      ]
+    },
+    {
+      "item_id": "ac03d5a1635e715407b6c53d2efb55fa",
+      "selection_hash": "0289daadfc45ce3b4fab474f45eba174105c338cd6e68cd827495bf28770cf3f",
+      "images": [
+        {
+          "filename": "1758ba0f5e4dfc37ffc12962e4ec130a.png",
+          "exposures": 1734,
+          "clicks": 32
+        },
+        {
+          "filename": "8dcb7bc7c0eb0b48d48e7ba701e389d1.png",
+          "exposures": 1648,
+          "clicks": 45
+        },
+        {
+          "filename": "c23631f533e235e12ac371fa383ad461.png",
+          "exposures": 1558,
+          "clicks": 38
+        }
+      ]
+    },
+    {
+      "item_id": "d140b3e9deef9dba86931fb9d0add403",
+      "selection_hash": "034411ac813f8d081a638c139cad2a4f8c895573adf3c49ad8ff2063ec50d00d",
+      "images": [
+        {
+          "filename": "aa7421280f1045e87b0bacee24d07f6f.png",
+          "exposures": 2037,
+          "clicks": 142
+        },
+        {
+          "filename": "dd2a7cf26a561040dbd6f62fb702df8d.png",
+          "exposures": 1618,
+          "clicks": 77
+        },
+        {
+          "filename": "97189af1b7b8c03f87a7db1d1ca2e053.png",
+          "exposures": 1606,
+          "clicks": 51
+        }
+      ]
+    },
+    {
+      "item_id": "b32671243886dd334dd20d5b1fc17961",
+      "selection_hash": "03a9010051715799c8b496f5422d6399b3595e18cf8d61c147ab95a1c484d28f",
+      "images": [
+        {
+          "filename": "db02d0340586eb901d680f73b780d336.png",
+          "exposures": 1766,
+          "clicks": 43
+        },
+        {
+          "filename": "50e17075afe139928efeae86b5ae07ae.png",
+          "exposures": 1435,
+          "clicks": 28
+        },
+        {
+          "filename": "d41477156de95ec26cffb3d3abe2f4ee.png",
+          "exposures": 1401,
+          "clicks": 30
+        }
+      ]
+    },
+    {
+      "item_id": "53ce9f13e882322dda24f46cafb67270",
+      "selection_hash": "03b29717107924dc8fd6d77876ae98cb6b3612de5b4102c88136cf6b4cf2beec",
+      "images": [
+        {
+          "filename": "9892994e76c7df73654b689e3449ae1f.png",
+          "exposures": 1103,
+          "clicks": 23
+        },
+        {
+          "filename": "1bde018f4b59d123bdcafe8c28f6b6e3.png",
+          "exposures": 1059,
+          "clicks": 26
+        },
+        {
+          "filename": "0d2309d2d5dcab59d7d6b34da7daf76e.png",
+          "exposures": 1025,
+          "clicks": 10
+        }
+      ]
+    },
+    {
+      "item_id": "965942361890cef1caf41f30be63c01e",
+      "selection_hash": "0428351423398d1bdc1f367fff02885cdc3c7eb0e09be505029837a40df3207b",
+      "images": [
+        {
+          "filename": "5892882c4bbf36976a923b90edfdb280.png",
+          "exposures": 1657,
+          "clicks": 58
+        },
+        {
+          "filename": "51ff80fe4a5874f7c71dcfd2ed401418.png",
+          "exposures": 1609,
+          "clicks": 35
+        },
+        {
+          "filename": "56c99cbf074d306516bb17ff539e4592.png",
+          "exposures": 1579,
+          "clicks": 49
+        }
+      ]
+    },
+    {
+      "item_id": "329f29c717724a336663f853d14564e6",
+      "selection_hash": "04a3bfa8af078fe54415646591b92af3294ce01f648928c95e9016d904b43299",
+      "images": [
+        {
+          "filename": "be090a33f924ec210729da5cc8fe3478.png",
+          "exposures": 2383,
+          "clicks": 46
+        },
+        {
+          "filename": "a679c7dc875a90a169b2e7a1ff18e8ca.png",
+          "exposures": 2346,
+          "clicks": 27
+        },
+        {
+          "filename": "c84aaa48ed85657be58e4ad6ad0d9bdb.png",
+          "exposures": 2300,
+          "clicks": 22
+        }
+      ]
+    },
+    {
+      "item_id": "d77aa290b48cee881c14c633c8152ef6",
+      "selection_hash": "04f1b29a4bd5df461b2d108054caa002ebc51f8f357d36ec4a6dfe8410e595b6",
+      "images": [
+        {
+          "filename": "c7ad4ae36b7cbd34bf37587d7c9e5dfe.png",
+          "exposures": 2576,
+          "clicks": 32
+        },
+        {
+          "filename": "769b1b5d443ad9ca6f59e4fdb293a374.png",
+          "exposures": 2527,
+          "clicks": 38
+        },
+        {
+          "filename": "01e6d61b55870d332b5377e6971ca686.png",
+          "exposures": 2183,
+          "clicks": 30
+        }
+      ]
+    },
+    {
+      "item_id": "b976dc7c0b09eff700350a1e6abd0111",
+      "selection_hash": "0502e19a370d6cd4ae424565fc3a5a324266390d8daefe7932d855c765d52350",
+      "images": [
+        {
+          "filename": "e3164c2f5046bea1fb17248ba56a4884.png",
+          "exposures": 1079,
+          "clicks": 22
+        },
+        {
+          "filename": "a4cc46d275c499d9a5e43a36a2f2d4d0.png",
+          "exposures": 1066,
+          "clicks": 75
+        },
+        {
+          "filename": "429ffcf4abd14ad46b529e58e001fd14.png",
+          "exposures": 1042,
+          "clicks": 44
+        }
+      ]
+    },
+    {
+      "item_id": "fbbfac8d19e3aacd1f0cd732ddd30eae",
+      "selection_hash": "05c52376777add5f249de6afb33651cb98d358327968418108ef0ce6704081b3",
+      "images": [
+        {
+          "filename": "f7f0dd6f4fa7211a4d29b9e2bb74db5e.png",
+          "exposures": 2500,
+          "clicks": 80
+        },
+        {
+          "filename": "61a336adf3b955dfc27815f6d93b01a7.png",
+          "exposures": 2467,
+          "clicks": 88
+        },
+        {
+          "filename": "1b862c3971966d33997cadf6dea9be49.png",
+          "exposures": 2436,
+          "clicks": 93
+        }
+      ]
+    },
+    {
+      "item_id": "dbeda8b987c68f2f5fdc317ce3d332fb",
+      "selection_hash": "05d4b5ef4454083858d6051083e515d25e10e699d8dc14df14f9a08302e515c3",
+      "images": [
+        {
+          "filename": "35e9201df9b4bb6755b61aed1927c5af.png",
+          "exposures": 2494,
+          "clicks": 35
+        },
+        {
+          "filename": "79e0ef2c48779b169a5aa366c50114e9.png",
+          "exposures": 1865,
+          "clicks": 26
+        },
+        {
+          "filename": "5395293a6ff6f38e2ad3e2aceb461827.png",
+          "exposures": 1864,
+          "clicks": 22
+        }
+      ]
+    },
+    {
+      "item_id": "28e4a726adf6392ef9c60bfc1e7afd61",
+      "selection_hash": "06d8566468070e8df7af204baacbef672cc4b5e1c6142c223be1c232d4143e4f",
+      "images": [
+        {
+          "filename": "8eb2c74940534221e3329fd57eed825c.png",
+          "exposures": 2016,
+          "clicks": 40
+        },
+        {
+          "filename": "2f9e359c52878a959a9deda161f2cd47.png",
+          "exposures": 1481,
+          "clicks": 46
+        },
+        {
+          "filename": "52de8ef7f6de6b3a480e763be63ced27.png",
+          "exposures": 1464,
+          "clicks": 59
+        }
+      ]
+    },
+    {
+      "item_id": "e4a0177cf72297719e240fe1421d6482",
+      "selection_hash": "075bbd45a16a3e444f4cf9d0741984af93f6ef6c418878d9e79dfeec97d727b7",
+      "images": [
+        {
+          "filename": "1e3bce195e0a48c8d1a7a89896abacee.png",
+          "exposures": 2063,
+          "clicks": 59
+        },
+        {
+          "filename": "54022c91375367c22c451620921b63ef.png",
+          "exposures": 2027,
+          "clicks": 58
+        },
+        {
+          "filename": "1df3d67682406d3ff2fd52dbb5f1c9cd.png",
+          "exposures": 2026,
+          "clicks": 54
+        }
+      ]
+    },
+    {
+      "item_id": "5055f2ad928a36894be9741301c2e271",
+      "selection_hash": "07b55d6288570418e9e2c7417f9be53e30d7d2250e57ef67af60208b7e92d74f",
+      "images": [
+        {
+          "filename": "d274e209f128d930c07bcfa96e5b55c8.png",
+          "exposures": 1318,
+          "clicks": 27
+        },
+        {
+          "filename": "c7d7e501732cca1e8cd5eaae8b4ec3fc.png",
+          "exposures": 1315,
+          "clicks": 22
+        },
+        {
+          "filename": "67a30309b6de86c8f8cbe78c8ad9b3ae.png",
+          "exposures": 1310,
+          "clicks": 32
+        }
+      ]
+    },
+    {
+      "item_id": "22be41cfb51791c3661b1e81711eb07c",
+      "selection_hash": "0831ca39dad1df1501702fbb6bd6c6a400358cdab93df1aa160b441d142400fc",
+      "images": [
+        {
+          "filename": "829fb3654203441bea15416f0f36cacf.png",
+          "exposures": 1649,
+          "clicks": 64
+        },
+        {
+          "filename": "5b1234c5b4310707a8e7657f6878cbcd.png",
+          "exposures": 1216,
+          "clicks": 58
+        },
+        {
+          "filename": "ef4e17100d434b54e1c5a592908a8ef0.png",
+          "exposures": 1192,
+          "clicks": 63
+        }
+      ]
+    },
+    {
+      "item_id": "1a9f5a699ac38484aa94a3ac75af00e8",
+      "selection_hash": "0833a2e68da5c12081563c32b3f1c69e2b19f40e0f5db3c157a4d2fec3dd33ef",
+      "images": [
+        {
+          "filename": "665c861281ac2b78fa6b1fe0313a98dd.png",
+          "exposures": 1864,
+          "clicks": 35
+        },
+        {
+          "filename": "8e1e3d6a86a90f0014d572a9468af724.png",
+          "exposures": 1850,
+          "clicks": 124
+        },
+        {
+          "filename": "1831a714b7419a6c7e743f6374ea480b.png",
+          "exposures": 1826,
+          "clicks": 25
+        }
+      ]
+    },
+    {
+      "item_id": "f70194d02a59111981bc4ee352538e70",
+      "selection_hash": "08cb8395f81ad0a54dad757cf76c31c22d09562102f0b6db9093a424e92a2624",
+      "images": [
+        {
+          "filename": "4f6b22b933e581dd47cc05177839452d.png",
+          "exposures": 1176,
+          "clicks": 2
+        },
+        {
+          "filename": "c719732ecc9387f8bef4e4e797f687f7.png",
+          "exposures": 1019,
+          "clicks": 7
+        },
+        {
+          "filename": "8bf2b8dd0113d51ab04b316285cd9ce2.png",
+          "exposures": 1006,
+          "clicks": 13
+        }
+      ]
+    },
+    {
+      "item_id": "56c6a81b868a743540f831350e729271",
+      "selection_hash": "08fab863ec1320174078de1b656fda2fe12339dc208581614cb4a71306a52467",
+      "images": [
+        {
+          "filename": "4ece069429312278e8fa042fd1a51fe2.png",
+          "exposures": 1481,
+          "clicks": 5
+        },
+        {
+          "filename": "1146d1280f794f3e674f1c829f479a6d.png",
+          "exposures": 1475,
+          "clicks": 10
+        },
+        {
+          "filename": "b4908e68b391162cd615d11d2f47e776.png",
+          "exposures": 1431,
+          "clicks": 5
+        }
+      ]
+    },
+    {
+      "item_id": "c4c538fd13d1fab1e910596dc5f8a3f0",
+      "selection_hash": "09295a3b030898d7ad224e2b55806f44f0fb7e5b92338d1cf1ae8c92dfaf993c",
+      "images": [
+        {
+          "filename": "a868611690d467ab36300ad452064d3e.png",
+          "exposures": 2015,
+          "clicks": 106
+        },
+        {
+          "filename": "916e1e04ee34ebe4e29e3e7fff4cb786.png",
+          "exposures": 1959,
+          "clicks": 75
+        },
+        {
+          "filename": "352627abc3890bf6c4ee58d982990a9f.png",
+          "exposures": 1724,
+          "clicks": 69
+        }
+      ]
+    },
+    {
+      "item_id": "e425d867329bae9e79b8b0e03939ce80",
+      "selection_hash": "09470658fd77401b9be9cdb311292348f7fdd399f7f1e3c79e0915baad99874a",
+      "images": [
+        {
+          "filename": "8e6232ada2f8826bd5f8fec2dc247f95.png",
+          "exposures": 2042,
+          "clicks": 34
+        },
+        {
+          "filename": "dfd169bdb90697cc73fc74cd0e7aaadb.png",
+          "exposures": 2040,
+          "clicks": 63
+        },
+        {
+          "filename": "db0d9c2603d924c84dc58ed48525b5ab.png",
+          "exposures": 2022,
+          "clicks": 56
+        }
+      ]
+    }
+  ]
+}
