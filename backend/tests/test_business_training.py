@@ -9,12 +9,15 @@ from io import StringIO
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pytest
+from sklearn.isotonic import IsotonicRegression
+from sklearn.linear_model import LogisticRegression
 
 from marketbench.aggregate_evaluation import evaluate
 from marketbench import storage
-from marketbench.business_data import parse
-from marketbench.business_training import _binomial_training, export, feature_frame, split_rows
+from marketbench.business_data import parse, prediction_row_id
+from marketbench.business_training import _binomial_training, _fit_calibrators, _logit, export, feature_frame, split_rows, train
 from test_business_data import sample_csv
 
 
@@ -84,6 +87,55 @@ def test_binomial_training_uses_success_and_failure_counts_as_weights():
     assert sum(weights[labels == 0]) == sum(row["unique_visitors"] - row["paid_users"] for row in rows)
 
 
+@pytest.mark.parametrize("mode", ["experiment", "sku", "time"])
+def test_calibration_is_grouped_inside_training_and_scored_on_untouched_test(mode):
+    manifest, models, labels, predictions = train(synthetic_rows(), "synthetic-sha", mode,
+                                                   catboost_iterations=10, calibration="both")
+    assert manifest["calibration"]["method"] == "both"
+    assert set(manifest["fit_ids"]).isdisjoint(manifest["calibration_ids"])
+    assert set(manifest["fit_ids"]).isdisjoint(manifest["test_ids"])
+    assert set(manifest["calibration_ids"]).isdisjoint(manifest["test_ids"])
+    assert set(manifest["fit_ids"]) | set(manifest["calibration_ids"]) <= set(manifest["train_ids"])
+    if mode == "time":
+        by_id = {prediction_row_id(row): row for row in synthetic_rows()}
+        outer_cutoff = manifest["split"]["time_cutoff"]
+        calibration_cutoff = manifest["calibration"]["split"]["time_cutoff"]
+        assert calibration_cutoff < outer_cutoff
+        assert all(by_id[row_id]["measurement_end"] < calibration_cutoff for row_id in manifest["fit_ids"])
+        assert all(by_id[row_id]["measurement_start"] >= calibration_cutoff for row_id in manifest["calibration_ids"])
+        assert all(by_id[row_id]["measurement_start"] >= outer_cutoff for row_id in manifest["test_ids"])
+    assert models["calibrators"]["logistic"].keys() == {"platt", "isotonic"}
+    for name in ("logistic_platt", "logistic_isotonic", "catboost_platt", "catboost_isotonic"):
+        report = evaluate(predictions[name], labels)
+        assert report["rows"] == len(manifest["test_ids"])
+        assert 0 <= report["metrics"]["predicted_paid_rate"] <= 1
+
+
+def test_calibration_reports_one_class_partition():
+    rows = synthetic_rows()
+    training, _, _, _ = split_rows(rows, "experiment")
+    _, calibration_rows, _, _ = split_rows(training, "experiment")
+    calibration_groups = {row["experiment_id"] for row in calibration_rows}
+    for row in rows:
+        if row["experiment_id"] in calibration_groups:
+            row["paid_users"] = 0
+    with pytest.raises(ValueError, match="校准分区须同时包含支付与未支付访客"):
+        train(rows, "synthetic-sha", "experiment", catboost_iterations=10, calibration="both")
+
+
+def test_weighted_calibration_matches_expanded_visitor_labels():
+    probabilities = np.asarray([0.1, 0.3])
+    rows = [{"paid_users": 1, "unique_visitors": 10}, {"paid_users": 3, "unique_visitors": 10}]
+    platt, isotonic = _fit_calibrators(probabilities, rows)
+    expanded_labels = np.asarray([1] + [0] * 9 + [1] * 3 + [0] * 7)
+    expanded_probabilities = np.repeat(probabilities, 10)
+    reference_platt = LogisticRegression(max_iter=1000).fit(_logit(expanded_probabilities), expanded_labels)
+    reference_isotonic = IsotonicRegression(out_of_bounds="clip").fit(expanded_probabilities, expanded_labels)
+    assert platt.predict_proba(_logit(probabilities))[:, 1] == pytest.approx(
+        reference_platt.predict_proba(_logit(probabilities))[:, 1], abs=1e-5)
+    assert isotonic.predict(probabilities) == pytest.approx(reference_isotonic.predict(probabilities), abs=1e-12)
+
+
 def test_time_split_excludes_groups_crossing_cutoff():
     rows = synthetic_rows()
     rows[10]["measurement_end"] = "2026-05-01"
@@ -103,9 +155,11 @@ def test_training_cli_loads_imported_batch_and_writes_manifest(tmp_path, monkeyp
     output = tmp_path / "sku-model"
     environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1]), "MARKETBENCH_DB": str(database)}
     subprocess.run([sys.executable, "-m", "marketbench.business_training", checksum,
-                    "--split", "sku", "--output", str(output)], env=environment, check=True,
+                    "--split", "sku", "--calibration", "both", "--output", str(output)], env=environment, check=True,
                    capture_output=True, text=True, timeout=30)
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["source_sha256"] == checksum
     assert manifest["split"]["mode"] == "sku"
-    assert (output / "models.joblib").exists()
+    assert manifest["calibration"]["method"] == "both"
+    saved = joblib.load(output / "models.joblib")
+    assert saved["calibrators"]["logistic"].keys() == {"platt", "isotonic"}

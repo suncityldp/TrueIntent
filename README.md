@@ -150,6 +150,8 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 `--split` 也可选 `experiment` 或 `time`。输出包含 `manifest.json`、`models.joblib`、四种基线预测和独立测试标签；只在训练分区拟合模型，留出数据不参与调参。现在仅以虚构样例验证流程；划分规则、特征和样例复算见[业务聚合基线训练与隔离留出验证](reports/业务聚合基线训练与隔离留出验证.md)。
 
+需要比较概率校准时，追加 `--calibration both`。流程会从训练侧按同一分组方式再划出校准集，用成功／失败计数拟合 Platt，并用访客权重拟合 Isotonic；另导出 `logistic_platt`、`logistic_isotonic`、`catboost_platt`、`catboost_isotonic` 四份测试预测。清单分别记录拟合集、校准集和测试集 ID。校准分区须同时有支付与未支付访客；正式选择方法只能依据开发或校准数据，不能依据冻结测试结果回选。
+
 ## 商品图片解析
 
 “商品图片解析”接受 PNG、JPEG 和 WebP 主图、海报或页面截图，使用支持图片输入的 OpenAI-compatible 聊天模型提取商品名、规格、价格、优惠、服务及视觉层级。每一项附带模型给出的图片文字或区域描述，并标明可见文字或视觉推断；输出状态为“模型生成，待人工核验”。接口不自行计算优惠，也不把图片上的优惠声称当作已核验到手价。

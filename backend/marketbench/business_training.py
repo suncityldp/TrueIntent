@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier
 from sklearn.compose import ColumnTransformer
+from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -90,13 +91,39 @@ def _binomial_training(frame: pd.DataFrame, rows: list[dict]) -> tuple[pd.DataFr
     return doubled.loc[used].reset_index(drop=True), labels[used], weights[used]
 
 
+def _logit(probabilities: np.ndarray) -> np.ndarray:
+    clipped = np.clip(probabilities, 1e-6, 1 - 1e-6)
+    return np.log(clipped / (1 - clipped)).reshape(-1, 1)
+
+
+def _fit_calibrators(probabilities: np.ndarray, rows: list[dict]) -> tuple[LogisticRegression, IsotonicRegression]:
+    paid = np.asarray([row["paid_users"] for row in rows], dtype=float)
+    visitors = np.asarray([row["unique_visitors"] for row in rows], dtype=float)
+    if paid.sum() == 0 or paid.sum() == visitors.sum():
+        raise ValueError("校准分区须同时包含支付与未支付访客")
+    logits = _logit(probabilities)
+    platt = LogisticRegression(max_iter=1000)
+    platt.fit(np.vstack([logits, logits]),
+              np.r_[np.ones(len(rows), dtype=int), np.zeros(len(rows), dtype=int)],
+              sample_weight=np.r_[paid, visitors - paid])
+    isotonic = IsotonicRegression(out_of_bounds="clip")
+    isotonic.fit(probabilities, paid / visitors, sample_weight=visitors)
+    return platt, isotonic
+
+
 def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_fraction: float = 0.25,
-          catboost_iterations: int = 200) -> tuple[dict, dict, bytes, dict[str, bytes]]:
+          catboost_iterations: int = 200, calibration: str = "none") -> tuple[dict, dict, bytes, dict[str, bytes]]:
+    if calibration not in {"none", "both"}:
+        raise ValueError("校准方式须为 none 或 both")
     training, test, _, split = split_rows(rows, mode, test_fraction)
-    train_frame = feature_frame(training)
+    if calibration == "both":
+        fitting, calibration_rows, _, calibration_split = split_rows(training, mode, test_fraction)
+    else:
+        fitting, calibration_rows, calibration_split = training, [], None
+    train_frame = feature_frame(fitting)
     test_frame = feature_frame(test)
-    expanded, outcomes, weights = _binomial_training(train_frame, training)
-    global_rate = (sum(row["paid_users"] for row in training) + 1) / (sum(row["unique_visitors"] for row in training) + 2)
+    expanded, outcomes, weights = _binomial_training(train_frame, fitting)
+    global_rate = (sum(row["paid_users"] for row in fitting) + 1) / (sum(row["unique_visitors"] for row in fitting) + 2)
 
     preprocessing = ColumnTransformer([
         ("categorical", OneHotEncoder(handle_unknown="ignore"), list(CATEGORICAL)),
@@ -110,7 +137,7 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
     catboost.fit(expanded, outcomes, sample_weight=weights, cat_features=list(CATEGORICAL))
 
     segment_totals = defaultdict(lambda: [0, 0])
-    for row in training:
+    for row in fitting:
         totals = segment_totals[(row["channel"], row["audience_id"])]
         totals[0] += row["paid_users"]
         totals[1] += row["unique_visitors"]
@@ -124,6 +151,15 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "logistic": logistic.predict_proba(test_frame)[:, 1],
         "catboost": catboost.predict_proba(test_frame)[:, 1],
     }
+    calibrators = {}
+    if calibration_rows:
+        calibration_frame = feature_frame(calibration_rows)
+        for name, model in (("logistic", logistic), ("catboost", catboost)):
+            calibration_probabilities = model.predict_proba(calibration_frame)[:, 1]
+            platt, isotonic = _fit_calibrators(calibration_probabilities, calibration_rows)
+            calibrators[name] = {"platt": platt, "isotonic": isotonic}
+            probabilities[f"{name}_platt"] = platt.predict_proba(_logit(probabilities[name]))[:, 1]
+            probabilities[f"{name}_isotonic"] = isotonic.predict(probabilities[name])
     labels, _ = aggregate_labels_csv(test)
     prediction_files = {}
     for name, values in probabilities.items():
@@ -137,6 +173,11 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "created_at": datetime.now(timezone.utc).isoformat(), "evaluation_status": "exploratory",
         "source_sha256": source_sha256, "split": split,
         "train_ids": [prediction_row_id(row) for row in training],
+        "fit_ids": [prediction_row_id(row) for row in fitting],
+        "calibration_ids": [prediction_row_id(row) for row in calibration_rows],
+        "calibration": {"method": calibration, "split": calibration_split,
+                        "versions": {"platt": "logit-binomial-v1", "isotonic": "aggregate-weighted-v1"} if calibration_rows else {},
+                        "data_rule": "独立训练侧分组校准；测试标签不参与拟合或模型选择"},
         "test_ids": [prediction_row_id(row) for row in test],
         "feature_version": "business-basic-v1", "categorical_features": CATEGORICAL, "numeric_features": NUMERIC,
         "excluded_from_features": ["paid_users", "unique_visitors", "exposure_count", "click_count", "assigned_users", "data_source", "campaign_id", "experiment_id", "sku_id", "variant_id"],
@@ -146,14 +187,15 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "scope": "仅训练导入文件的聚合计数；预测时点、访客去重、原始实验独立性与来源真实性需另行核验",
     }
     return metadata, {"logistic": logistic, "catboost": catboost, "global_rate": global_rate,
-                      "segment_totals": dict(segment_totals), "feature_version": "business-basic-v1"}, labels, prediction_files
+                      "segment_totals": dict(segment_totals), "calibrators": calibrators,
+                      "feature_version": "business-basic-v1"}, labels, prediction_files
 
 
 def export(rows: list[dict], source_sha256: str, mode: str, output: Path, test_fraction: float = 0.25,
-           catboost_iterations: int = 200) -> dict:
+           catboost_iterations: int = 200, calibration: str = "none") -> dict:
     if output.exists() and any(output.iterdir()):
         raise ValueError("输出目录必须为空，以免覆盖已冻结的模型或预测")
-    metadata, models, labels, predictions = train(rows, source_sha256, mode, test_fraction, catboost_iterations)
+    metadata, models, labels, predictions = train(rows, source_sha256, mode, test_fraction, catboost_iterations, calibration)
     output.mkdir(parents=True, exist_ok=True)
     (output / "test-labels.csv").write_bytes(labels)
     for name, data in predictions.items():
@@ -170,9 +212,10 @@ if __name__ == "__main__":
     parser.add_argument("--split", choices=("experiment", "sku", "time"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--test-fraction", type=float, default=0.25)
+    parser.add_argument("--calibration", choices=("none", "both"), default="none")
     args = parser.parse_args()
     imported_rows = storage.get_business_rows(args.import_sha256)
     if imported_rows is None:
         parser.error("业务导入批次不存在")
-    export(imported_rows, args.import_sha256, args.split, args.output, args.test_fraction)
+    export(imported_rows, args.import_sha256, args.split, args.output, args.test_fraction, calibration=args.calibration)
     print(args.output)
