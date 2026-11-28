@@ -65,7 +65,7 @@ def analyze(data: pd.DataFrame) -> dict:
         "arms": arms,
         "effects_vs_no_email": effects,
         "interval_method": "unadjusted difference in means; independent-arm normal 95% interval",
-        "scope": "US apparel email treatment by merchandise category; no email creative, item price, coupon terms, event timestamps, or per-exposure click logs",
+        "scope": "Apparel retailer email treatment by merchandise category; no email creative, item price, coupon terms, event timestamps, or per-exposure click logs",
     }
 
 

@@ -88,7 +88,7 @@
     }
   },
   "interval_method": "unadjusted difference in means; independent-arm normal 95% interval",
-  "scope": "US apparel email treatment by merchandise category; no email creative, item price, coupon terms, event timestamps, or per-exposure click logs",
+  "scope": "Apparel retailer email treatment by merchandise category; no email creative, item price, coupon terms, event timestamps, or per-exposure click logs",
   "source_url": "http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv",
   "source_sha256": "0e5893329d8b93cefecc571777672028290ab69865718020c78c7284f291aece"
 }
