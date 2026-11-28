@@ -1,0 +1,64 @@
+{
+  "protocol_sha256": "768b97a9dfd782e40144ef410dbfc781f362b600e182754203020a3424432cf7",
+  "original_protocol_sha256": "13713209aa3e9ecf5e4897938c6782ddfcaa0b0fd7b39c1cd9ca36b72ccdd83a",
+  "original_calls_sha256": "55c3c0c7396ce2e83a96ff96a13bff08093c853a4c5bb4725a18e9f5c51463fb",
+  "calls_file_sha256": "e34b37dbc250090df2b87741df574f21a2ecf99adcd9a2acb3cb40ff6537b7c6",
+  "source_file_sha256": {
+    "wave1_3_response.csv": "fc227b1682e2654fd4b2a8152294b68118c0e3be4d83f4a9af5f3e96df56d3f0",
+    "wave4_response.csv": "09ec1a88bdd48fec95963da3102df0ca467378bf729cbc1c0b869b0f1e4fb942",
+    "question_catalog.json": "e72e305f0c7c83bb990e97de4c0cf2c718ead18cc197239b7feeb354c9ac1bef"
+  },
+  "participants": 24,
+  "questions_per_participant": 6,
+  "test_answer_cells": 144,
+  "donor_map": {
+    "944": "1491",
+    "1491": "585",
+    "585": "533",
+    "533": "1367",
+    "1367": "240",
+    "240": "1334",
+    "1334": "2003",
+    "2003": "1597",
+    "1597": "1490",
+    "1490": "1484",
+    "1484": "267",
+    "267": "1352",
+    "1352": "655",
+    "655": "1139",
+    "1139": "298",
+    "298": "553",
+    "553": "1433",
+    "1433": "1231",
+    "1231": "399",
+    "399": "234",
+    "234": "369",
+    "369": "1380",
+    "1380": "1212",
+    "1212": "944"
+  },
+  "participant_macro_accuracy": {
+    "no_profile": 0.375,
+    "own_profile": 0.4305555555555555,
+    "swapped_profile": 0.40972222222222215
+  },
+  "predicted_yes_rate": {
+    "no_profile": 0.8541666666666666,
+    "own_profile": 0.5208333333333334,
+    "swapped_profile": 0.5138888888888888
+  },
+  "swapped_minus_own_accuracy": -0.02083333333333334,
+  "swapped_minus_own_95pct_participant_bootstrap_interval": [
+    -0.13194444444444445,
+    0.09027777777777778
+  ],
+  "resources": {
+    "attempted_calls": 144,
+    "successful_cells": 144,
+    "prompt_tokens_reported": 133272,
+    "completion_tokens_reported": 548771,
+    "latency_seconds": 5714.577858299599
+  },
+  "evaluation_status": "exploratory_prompt_profile_shuffle",
+  "scope": "US grocery purchase survey retest; prompt-level other-person profile swap, not Chinese appliance purchase or paid conversion"
+}

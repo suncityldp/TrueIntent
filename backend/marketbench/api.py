@@ -321,6 +321,7 @@ def research_report(report_id: str):
     filenames = {
         "upworthy-llm-holdout": "upworthy-llm-holdout.json",
         "twin-purchase-llm": "twin-purchase-llm.json",
+        "twin-profile-shuffle": "twin-profile-shuffle.json",
         "aa-stability": "aa-stability.json",
         "semantic-equivalence": "semantic-equivalence.json",
         "creative-ranking-vision": "creative-ranking-vision-v1.json",
