@@ -5,7 +5,7 @@
 | 任务 | 已完成的对照 | 当前判断与证据 |
 | --- | --- | --- |
 | UCI 购物会话 | 历史频率、Logistic、训练集内 Platt、CatBoost；冻结预测与标签独立复算 | 公开会话 `Revenue` 预测基线；CatBoost 相对 Logistic 的留出 Log Loss 差异区间跨零。独立复算与原 Logistic 报告四项指标完全一致。见 [UCI CatBoost 对照](../reports/UCI-CatBoost-对照.md)、[独立复算](../reports/独立转化评测复算.md)和 [模型产物](../reports/uci-model-artifact.json) |
-| Upworthy 标题点击 | 同图配对的简单文案、TF-IDF、Nomic、无画像与合成画像 LLM | 439 组独立留出中，三人合成画像没有显示相对等预算无画像的决策损失增益。见 [独立留出报告](../reports/CreativeBench-Upworthy-LLM独立留出.md) |
+| Upworthy 标题点击 | 同图配对的简单文案、TF-IDF、Nomic、无画像与合成画像 LLM；冻结选择与原始计数独立复算 | 439 组 LLM 独立留出中，三人合成画像没有显示相对等预算无画像的决策损失增益。另有 447 组 TF-IDF 基线留出，其独立复算主要指标与原报告完全一致。见 [LLM 独立留出](../reports/CreativeBench-Upworthy-LLM独立留出.md)及 [排序复算](../reports/独立营销排序评测复算.md) |
 | Hillstrom 随机邮件 | 不发邮件、固定策略、个性化 T-Learner | 邮件实验的策略价值探索；个性化相对固定方案的区间跨零。见 [UpliftBench 报告](../reports/Hillstrom-首轮评测.md) |
 | 淘宝调查 | 真人自报意向与问卷对点击的关联 | `Purchased` 合并加购且正例极少，未建立支付预测模型。见 [IntentBench 报告](../reports/IntentBench-首轮评测.md) |
 | Twin 商品购买问卷 | 真人重测、题目众数、无画像与早期其他购买题画像 LLM | 画像相对无画像的参与者配对准确率区间跨零；均为问卷自报，不是交易。见 [Twin LLM 对照](../reports/PersonaBench-Twin-LLM对照.md) |

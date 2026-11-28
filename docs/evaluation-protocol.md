@@ -8,4 +8,4 @@
 
 当前已运行的控制：A/A、语义等价候选、Upworthy 与 Twin 的等调用预算对照，以及 UCI 会话基线的训练标签置乱。随机种子对模拟的部分观察包含在 A/A 和语义等价的六轮运行中，种子仅控制调用次序，未覆盖画像抽样的稳定性。权益变化、画像置乱、错误权益等控制尚未完整执行；其中与真实消费者或成交效果一致性的判断需要外部数据。具体结果见 [实验结果索引](experiment-results.md)。
 
-当前 `GET /api/benchmarks` 提供公开任务的数据 Schema、来源、划分与预处理版本；各研究脚本保存冻结协议、原始调用检查点及报告。二分类真实转化的“冻结预测文件 + 真实标签”独立复算入口已实现为 `POST /api/evaluations/run`、`GET /api/evaluations/{id}` 及 `python -m marketbench.evaluation`。UCI 留出预测的四项指标与原模型报告完全一致，见 [复算记录](../reports/独立转化评测复算.md)。当前只覆盖二分类会话转化；营销排序、意向分布、增量预测等任务仍需各自独立复算协议。
+当前 `GET /api/benchmarks` 提供公开任务的数据 Schema、来源、划分与预处理版本；各研究脚本保存冻结协议、原始调用检查点及报告。二分类转化的“冻结预测文件 + 真实标签”独立复算入口为 `POST /api/evaluations/run` 及 `python -m marketbench.evaluation`；营销 A/B 排序的独立复算入口为 `POST /api/evaluations/ranking/run` 及 `python -m marketbench.ranking_evaluation`。两者的报告都可从 `GET /api/evaluations/{id}` 读取。UCI 四项留出指标与 Upworthy 排序主要指标分别与原报告完全一致，见 [转化复算](../reports/独立转化评测复算.md)及 [排序复算](../reports/独立营销排序评测复算.md)。意向分布、增量预测等任务仍需各自独立复算协议。

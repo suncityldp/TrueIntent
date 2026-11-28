@@ -83,6 +83,8 @@ def evaluate(predictions: bytes, labels: bytes) -> dict:
         "id": str(uuid4()),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "task": "binary_conversion",
+        "primary_metric": "log_loss",
+        "sampling_unit": "CSV row id",
         "evaluation_status": "exploratory",
         "status_reason": "仅复算独立输入的预测与标签；数据来源、预测冻结时点和预注册条件仍需外部核验",
         "prediction_sha256": hashlib.sha256(predictions).hexdigest(),

@@ -43,6 +43,8 @@ $env:PYTHONPATH = 'backend'
 
 用已保存 UCI 模型导出留出预测与分离标签的可复现命令和指标见 [独立复算报告](reports/独立转化评测复算.md)。该评测器只复算指标，不调用或训练预测模型；输入文件的外部冻结时间和业务来源仍须独立核验。
 
+营销 A/B 排序使用预测文件 `id,choice`（`A` 或 `B`）及独立计数文件 `id,impressions_a,clicks_a,impressions_b,clicks_b`。可用 `python -m marketbench.ranking_evaluation choices.csv counts.csv --output data\evaluations\ranking.json` 复算，或向 `POST /api/evaluations/ranking/run` 上传同名 multipart 字段。Upworthy 447 组留出的来源哈希、导出命令及与原报告逐项对照见 [排序复算报告](reports/独立营销排序评测复算.md)。
+
 若有消费者未完成所有方案，结果页还显示完整配对权重占比与各人群的保留人数、权重占比，以检查缺失是否改变人群构成。历史实验可通过重放重新计算这项诊断。
 
 “营销方案”区可使用已配置的聊天模型生成 1～6 条文案草稿。请求只包含当前商品事实、已有方案和所需数量，不设置固定总输出上限；返回草稿标记为模型生成、待核对。选用后保留来源，可修改文案，再与原方案一起运行配对实验。结果页按本轮完整配对消费者的 SSR 意向分数展示探索性初筛顺序。生成文案的价格、资格和服务承诺应按原始商品资料核对；初筛顺序不表示实际点击或支付胜负。接口为 `POST /api/variants/generate`，本机现场验证见 [自动变体初筛验证](reports/自动变体初筛验证.md)。

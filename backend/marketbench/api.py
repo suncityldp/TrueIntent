@@ -22,6 +22,7 @@ from .business_data import parse as parse_business_data, quality_report
 from .evaluation import evaluate as evaluate_predictions
 from .models import ExperimentInput, Outcome, Provider
 from .pricing import QuoteInput, quote
+from .ranking_evaluation import evaluate as evaluate_ranking
 from .runner import RetryInputError, retry_failed, run, summarize
 from .ssr import score
 from .variant_generation import GenerationRequest, generate
@@ -59,6 +60,18 @@ def get_evaluation(evaluation_id: str):
     report = storage.get_evaluation(evaluation_id)
     if report is None:
         raise HTTPException(status_code=404, detail="评测不存在")
+    return report
+
+
+@app.post("/api/evaluations/ranking/run")
+async def run_ranking_evaluation(predictions: UploadFile = File(...), labels: UploadFile = File(...)):
+    prediction_data = await predictions.read()
+    label_data = await labels.read()
+    try:
+        report = await run_in_threadpool(evaluate_ranking, prediction_data, label_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    storage.save_evaluation(report, prediction_data, label_data)
     return report
 
 
