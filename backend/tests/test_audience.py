@@ -1,8 +1,12 @@
+import asyncio
+
 from fastapi.testclient import TestClient
 import pytest
 
+from marketbench import runs, storage
 from marketbench.api import app
 from marketbench.models import ExperimentInput
+from test_retry import SelectiveClient
 
 
 def panel():
@@ -47,3 +51,49 @@ def test_ipf_rejects_unsupported_and_incompatible_margins():
     response = client.post("/api/audiences/calibrate", json=request)
     assert response.status_code == 422
     assert "不相容" in response.json()["detail"]
+
+
+def test_weighted_panel_sampling_reproduces_and_records_source(tmp_path, monkeypatch):
+    client = TestClient(app)
+    request = {"personas": panel(), "count": 12, "seed": 17}
+    first = client.post("/api/audiences/sample", json=request)
+    assert first.status_code == 200
+    sampled = first.json()
+    assert client.post("/api/audiences/sample", json=request).json() == sampled
+    assert client.post("/api/audiences/sample", json={**request, "seed": 18}).json()["metadata"]["selected_indices"] != sampled["metadata"]["selected_indices"]
+    assert len(sampled["personas"]) == 12
+    assert len({persona["id"] for persona in sampled["personas"]}) == 12
+    assert all(persona["weight"] == 1 / 12 for persona in sampled["personas"])
+    assert sampled["metadata"]["source_personas"][0]["id"] == "p1"
+    assert sampled["metadata"]["algorithm_version"] == "weighted-bootstrap-v1"
+
+    experiment = {
+        "product": {"title": "空调", "description": "演示", "final_price": 3000},
+        "variants": [{"id": "a", "name": "A", "copy": "A"}, {"id": "b", "name": "B", "copy": "B"}],
+        "personas": sampled["personas"], "audience_sampling": sampled["metadata"],
+        "provider": {"base_url": "http://localhost:1234/v1", "chat_model": "test", "embedding_model": "test"},
+    }
+    configured = ExperimentInput.model_validate(experiment)
+    assert configured.audience_sampling.seed == 17
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "sampled.sqlite3")
+    monkeypatch.setattr(runs, "launch", lambda *args, **kwargs: None)
+    created = runs.create(configured)
+    assert created["audience_version"] == "weighted-bootstrap-v1"
+    saved = storage.get_run(created["id"])
+    assert saved["input"]["audience_sampling"]["source_panel_sha256"] == sampled["metadata"]["source_panel_sha256"]
+    assert saved["input"]["audience_sampling"]["selected_indices"] == sampled["metadata"]["selected_indices"]
+    fake_model = SelectiveClient()
+    asyncio.run(runs.execute(created["id"], configured.provider, fake_model, claimed=True))
+    finished = storage.get_run(created["id"])
+    assert finished["status"] == "completed"
+    assert finished["completed"] == 24
+    assert storage.get(created["id"])["summary"]["paired_persona_count"] == 12
+    assert len(fake_model.called) == 24
+    experiment["personas"][0]["budget"] = 1
+    with pytest.raises(ValueError, match="抽样结果不一致"):
+        ExperimentInput.model_validate(experiment)
+
+
+def test_weighted_panel_sampling_rejects_duplicate_source_ids():
+    duplicate = [panel()[0], panel()[0]]
+    assert TestClient(app).post("/api/audiences/sample", json={"personas": duplicate, "count": 2, "seed": 1}).status_code == 422

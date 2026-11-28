@@ -48,6 +48,15 @@ class AudienceCalibration(BaseModel):
     verification_status: Literal["user_provided_unverified"] = "user_provided_unverified"
 
 
+class AudienceSampling(BaseModel):
+    algorithm_version: Literal["weighted-bootstrap-v1"]
+    seed: int
+    source_personas: list[Persona] = Field(min_length=1, max_length=40)
+    source_calibration: AudienceCalibration | None = None
+    source_panel_sha256: str
+    selected_indices: list[int] = Field(min_length=1, max_length=40)
+
+
 class Provider(BaseModel):
     base_url: str = Field(min_length=1)
     chat_model: str = Field(min_length=1)
@@ -70,6 +79,7 @@ class ExperimentInput(BaseModel):
     seed: int = 42
     anchor_version: Literal["zh-v0.1"] = "zh-v0.1"
     audience_calibration: AudienceCalibration | None = None
+    audience_sampling: AudienceSampling | None = None
 
     @model_validator(mode="after")
     def unique_ids(self):
@@ -94,6 +104,17 @@ class ExperimentInput(BaseModel):
                     actual = sum(persona.weight for persona in self.personas if (persona.segment if field == "segment" else persona.attributes.get(field)) == category) / total_weight
                     if abs(actual - target) > 1e-6:
                         raise ValueError(f"{field} 的当前面板权重与所附边际校准记录不一致")
+        if self.audience_sampling is not None:
+            from .sampling import draw_panel, panel_sha256
+
+            sampling = self.audience_sampling
+            if self.audience_calibration is not None:
+                raise ValueError("抽样面板不能同时声明原面板的精确边际校准")
+            if sampling.source_panel_sha256 != panel_sha256(sampling.source_personas):
+                raise ValueError("抽样来源面板与保存的哈希不一致")
+            selected, indices = draw_panel(sampling.source_personas, len(sampling.selected_indices), sampling.seed)
+            if indices != sampling.selected_indices or selected != self.personas:
+                raise ValueError("当前消费者面板与保存的抽样来源、种子或抽样结果不一致")
         return self
 
 

@@ -25,6 +25,7 @@ from .models import ExperimentInput, Outcome, Provider
 from .pricing import QuoteInput, quote
 from .ranking_evaluation import evaluate as evaluate_ranking
 from .runner import CACHE_KEY_VERSION, RetryInputError, input_snapshot_sha256, response_cache_key, retry_failed, run, summarize
+from .sampling import SamplingRequest, sample
 from .ssr import score
 from .uplift_evaluation import evaluate as evaluate_uplift
 from .variant_generation import GenerationRequest, generate
@@ -154,6 +155,11 @@ def calibrate_audiences(request: CalibrationRequest):
         return calibrate(request)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/audiences/sample")
+def sample_audiences(request: SamplingRequest):
+    return sample(request)
 
 
 @app.post("/api/promotions/quote")

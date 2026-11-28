@@ -11,6 +11,8 @@ type ProviderConfig = { base_url: string; chat_model: string; embedding_model: s
 type Persona = { id: string; segment: string; need: string; budget: number; concern: string; weight: number; provenance: string; attributes?: Record<string, string> }
 type AudienceCalibration = { source: string; population_scope: string; margins: Record<string, Record<string, number>>; algorithm_version: string; iterations: number; max_abs_margin_error: number; effective_sample_size: number; verification_status: string }
 type CalibrationResult = { personas: Persona[]; metadata: AudienceCalibration; achieved_margins: Record<string, Record<string, number>> }
+type AudienceSampling = { algorithm_version: 'weighted-bootstrap-v1'; seed: number; source_personas: Persona[]; source_calibration: AudienceCalibration | null; source_panel_sha256: string; selected_indices: number[] }
+type SamplingResult = { personas: Persona[]; metadata: AudienceSampling }
 type Outcome = { variant_id: string; data_source: string; measurement_start: string; measurement_end: string; attribution_window: string; exposure_count: number; click_count: number; unique_visitors: number; paid_users: number; assigned_users: number | null; assignment_unit: string | null; verification_status?: string; outcome_version_id?: string }
 type PredictionLock = { locked_at: string; snapshot_sha256: string; matches_current_snapshot: boolean }
 type Result = {
@@ -21,7 +23,7 @@ type Result = {
   input: { product: { title: string; final_price: number; benefits: string }; variants: Variant[]; provider: ProviderConfig }; replayed_from?: string; retry_count?: number; last_retry_at?: string; outcomes: Outcome[]; prediction_lock?: PredictionLock | null
 }
 type Past = { id: string; created_at: string; product: string }
-type RunState = { id: string; status: 'queued' | 'running' | 'interrupted' | 'failed' | 'cancelled' | 'completed'; total: number; completed: number; error: string | null; input: { product: Product; variants: Variant[]; personas: Persona[]; provider: ProviderConfig; seed: number; audience_calibration: AudienceCalibration | null }; cancel_requested: boolean }
+type RunState = { id: string; status: 'queued' | 'running' | 'interrupted' | 'failed' | 'cancelled' | 'completed'; total: number; completed: number; error: string | null; input: { product: Product; variants: Variant[]; personas: Persona[]; provider: ProviderConfig; seed: number; audience_calibration: AudienceCalibration | null; audience_sampling?: AudienceSampling | null }; cancel_requested: boolean }
 type RunSummary = Pick<RunState, 'id' | 'status' | 'completed' | 'total' | 'error'> & { created_at: string; product: string }
 type BaselineScores = { log_loss: number; brier_score: number; roc_auc: number; ece_10_bins?: number }
 type Baseline = { evaluation_status: string; rows?: number; test_rows?: number; historical_frequency?: BaselineScores; logistic_regression?: BaselineScores; logistic_platt_cv5?: BaselineScores; catboost?: BaselineScores; catboost_vs_logistic_log_loss_gain?: { estimate: number; paired_bootstrap_95pct_interval: number[] }; scope?: string }
@@ -67,8 +69,11 @@ export default function App() {
   const [drafts, setDrafts] = useState<{ productSnapshot: string; result: GenerationResult } | null>(null)
   const [personas, setPersonas] = useState(initialPersonas)
   const [audienceCalibration, setAudienceCalibration] = useState<AudienceCalibration | null>(null)
+  const [audienceSampling, setAudienceSampling] = useState<AudienceSampling | null>(null)
   const [calibrationJson, setCalibrationJson] = useState('')
   const [calibrationResult, setCalibrationResult] = useState<CalibrationResult | null>(null)
+  const [sampleCount, setSampleCount] = useState(3)
+  const [samplingResult, setSamplingResult] = useState<SamplingResult | null>(null)
   const [provider, setProvider] = useState<ProviderConfig>({ base_url: 'http://127.0.0.1:1234/v1', chat_model: '', embedding_model: '', api_key: '', embedding_base_url: '', embedding_api_key: '', embedding_prefix: '', temperature: 0.7, max_concurrency: 1, request_timeout_seconds: 120, call_budget: null })
   const [seed, setSeed] = useState(42)
   const [result, setResult] = useState<Result | null>(null)
@@ -99,6 +104,8 @@ export default function App() {
     setPersonas(run.input.personas)
     setSeed(run.input.seed)
     setAudienceCalibration(run.input.audience_calibration)
+    setAudienceSampling(run.input.audience_sampling ?? null)
+    setSamplingResult(null)
     setProvider(current => ({ ...current, ...run.input.provider, api_key: '', embedding_api_key: '' }))
   }
 
@@ -162,7 +169,7 @@ export default function App() {
     setVariants([...variants, { id: nextVariantId(variants), ...drafts.result.variants[index], provenance: 'AI 草稿（已选用）' }])
     setDrafts({ ...drafts, result: { ...drafts.result, variants: drafts.result.variants.filter((_, i) => i !== index) } })
   }
-  function editPanel(next: Persona[]) { setPersonas(audienceCalibration ? next.map(persona => ({ ...persona, provenance: '用户调整（探索性）' })) : next); setAudienceCalibration(null); setCalibrationResult(null) }
+  function editPanel(next: Persona[]) { setPersonas(audienceCalibration || audienceSampling ? next.map(persona => ({ ...persona, provenance: '用户调整（探索性）' })) : next); setAudienceCalibration(null); setAudienceSampling(null); setCalibrationResult(null); setSamplingResult(null) }
   function updatePersona(index: number, patch: Partial<Persona>) { editPanel(personas.map((item, i) => i === index ? { ...item, ...patch } : item)) }
 
   async function calibrateAudience() {
@@ -180,13 +187,31 @@ export default function App() {
     if (!calibrationResult) return
     setPersonas(calibrationResult.personas)
     setAudienceCalibration(calibrationResult.metadata)
+    setAudienceSampling(null)
+    setSamplingResult(null)
+    setTab('experiment')
+  }
+
+  async function sampleAudience() {
+    setBusy(true); setError(''); setSamplingResult(null)
+    try {
+      setSamplingResult(await api<SamplingResult>('/api/audiences/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ personas, count: sampleCount, seed, audience_calibration: audienceCalibration }) }))
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  function applySampling() {
+    if (!samplingResult) return
+    setPersonas(samplingResult.personas)
+    setAudienceSampling(samplingResult.metadata)
+    setAudienceCalibration(null)
+    setSamplingResult(null)
     setTab('experiment')
   }
 
   async function execute() {
     setBusy(true); setError('')
     try {
-      const started = await api<RunState>('/api/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, variants, personas, provider, seed, anchor_version: 'zh-v0.1', audience_calibration: audienceCalibration }) })
+      const started = await api<RunState>('/api/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, variants, personas, provider, seed, anchor_version: 'zh-v0.1', audience_calibration: audienceCalibration, audience_sampling: audienceSampling }) })
       localStorage.setItem('marketbench-active-run', started.id)
       setActiveRun(started)
       setResult(null)
@@ -334,7 +359,7 @@ export default function App() {
         <button className={tab === 'business' ? 'active' : ''} onClick={() => setTab('business')}>▧ <span>业务数据导入</span></button>
         <button className={tab === 'materials' ? 'active' : ''} onClick={() => setTab('materials')}>▣ <span>商品图片解析</span></button>
         <button className={tab === 'pricing' ? 'active' : ''} onClick={() => setTab('pricing')}>¥ <span>优惠试算</span></button>
-        <button className={tab === 'audience' ? 'active' : ''} onClick={() => setTab('audience')}>◉ <span>人群权重</span></button>
+        <button className={tab === 'audience' ? 'active' : ''} onClick={() => setTab('audience')}>◉ <span>人群权重与抽样</span></button>
       </nav>
       <div className="sidebar-foot"><span className="dot" /> 探索性购买意向<br /><small>真实转化能力须经独立验证</small></div>
     </aside>
@@ -343,6 +368,12 @@ export default function App() {
       {error && <div className="error">{error}</div>}
       {tab === 'pricing' && <PromotionCalculator />}
       {tab === 'audience' && <section className="card"><div className="section-title"><span className="step">01</span><div><h2>目标人群边际校准</h2><p>输入来源、适用人群和每个分类字段的目标比例。算法在当前面板的属性组合上调整权重。</p></div></div><div className="notice">目标类别必须与当前面板完全一致；缺少属性或无法同时匹配的边际会被拒绝。来源与权重将随实验保存，输入的分布仍须核验。</div><label>边际配置 JSON<textarea rows={11} value={calibrationJson} onChange={e => { setCalibrationJson(e.target.value); setCalibrationResult(null) }} placeholder={'{"source":"调查名称与版本","population_scope":"目标人群及渠道","margins":{"segment":{"刚需换新":0.4,"价格敏感":0.4,"品质升级":0.2}},"attributes_by_persona":{}}'} /></label><div className="run-bar"><div><strong>校准当前 {personas.length} 位消费者</strong><span>多维边际使用迭代比例拟合；只在应用后改变方案实验权重。</span></div><button className="primary" disabled={busy || !calibrationJson.trim()} onClick={calibrateAudience}>{busy ? '计算中…' : '计算权重 →'}</button></div>{calibrationResult && <div className="results"><h3>校准预览</h3><p>来源：{calibrationResult.metadata.source} · 范围：{calibrationResult.metadata.population_scope}</p><p>最大边际误差 {fmt(calibrationResult.metadata.max_abs_margin_error, 8)} · 有效样本量 {fmt(calibrationResult.metadata.effective_sample_size, 2)}/{calibrationResult.personas.length} · 迭代 {calibrationResult.metadata.iterations} 次</p><div className="table-wrap"><table><thead><tr><th>消费者</th><th>人群</th><th>新权重</th><th>分类属性</th></tr></thead><tbody>{calibrationResult.personas.map(persona => <tr key={persona.id}><td>{persona.id}</td><td>{persona.segment}</td><td>{fmt(persona.weight, 4)}</td><td>{JSON.stringify(persona.attributes ?? {})}</td></tr>)}</tbody></table></div><button className="primary" onClick={applyCalibration}>应用到方案实验</button></div>}</section>}
+      {tab === 'audience' && <section className="card">
+        <div className="section-title"><span className="step">02</span><div><h2>消费者面板抽样</h2><p>按当前面板权重有放回抽样；相同来源、人数和种子得到相同面板。</p></div></div>
+        <div className="grid two"><label>抽样人数（1～40）<input type="number" min="1" max="40" value={sampleCount} onChange={e => { setSampleCount(Number(e.target.value)); setSamplingResult(null) }} /></label><p className="muted">当前抽样种子 {seed}，可在方案实验的模型连接区修改。</p></div>
+        <button className="subtle-button" disabled={busy || sampleCount < 1 || sampleCount > 40} onClick={sampleAudience}>{busy ? '抽样中…' : '预览抽样结果'}</button>
+        {samplingResult && <div className="results"><p>来源面板 SHA-256：{samplingResult.metadata.source_panel_sha256}</p><div className="table-wrap"><table><thead><tr><th>抽样位置</th><th>来源消费者</th><th>人群</th><th>权重</th></tr></thead><tbody>{samplingResult.personas.map((persona, index) => <tr key={persona.id}><td>{persona.id}</td><td>{samplingResult.metadata.source_personas[samplingResult.metadata.selected_indices[index]].id}</td><td>{persona.segment}</td><td>{fmt(persona.weight, 4)}</td></tr>)}</tbody></table></div><button className="primary" onClick={applySampling}>应用到方案实验</button></div>}
+      </section>}
       {tab === 'materials' && materials.length > 0 && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>最近解析</h2><p>读取本机保存的原图与模型结果。</p></div></div>{materials.map(item => <div className="history-row" key={item.id}><div><strong>{item.filename}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.model_id} · {item.sha256}</small></div><button className="subtle-button" disabled={busy} onClick={() => loadMaterial(item.id)}>查看</button></div>)}</section>}
       {tab === 'experiment' && <>
         <section className="card"><div className="section-title"><span className="step">01</span><div><h2>商品与默认实际条件</h2><p>商品规格由所有方案共用；到手价和权益可在单个方案中另行设置。</p></div></div>
@@ -356,10 +387,11 @@ export default function App() {
         <section className="card"><div className="section-title"><span className="step">03</span><div><h2>消费者面板</h2><p>权重用于总体汇总；默认画像是示例假设。</p></div></div>
           <div className="persona-list">{personas.map((persona, i) => <div className="persona" key={persona.id}><div className="persona-top"><strong>{persona.id}</strong><input aria-label="人群" value={persona.segment} onChange={e => updatePersona(i, { segment: e.target.value })} /><button className="text-button" disabled={personas.length <= 1} onClick={() => editPanel(personas.filter((_, j) => j !== i))}>移除</button></div><div className="grid persona-fields"><label>购买需求<input value={persona.need} onChange={e => updatePersona(i, { need: e.target.value })} /></label><label>主要顾虑<input value={persona.concern} onChange={e => updatePersona(i, { concern: e.target.value })} /></label><label>预算 · 元<input type="number" min="0" value={persona.budget} onChange={e => updatePersona(i, { budget: Number(e.target.value) })} /></label><label>权重<input type="number" min="0" step="any" value={persona.weight} onChange={e => updatePersona(i, { weight: Number(e.target.value) })} /></label></div>{persona.attributes && Object.keys(persona.attributes).length > 0 && <p className="muted">分类属性：{JSON.stringify(persona.attributes)}</p>}</div>)}</div>
           {audienceCalibration && <p className="muted">权重来源：{audienceCalibration.source} · 适用范围：{audienceCalibration.population_scope} · 有效样本量 {fmt(audienceCalibration.effective_sample_size, 2)}</p>}
+          {audienceSampling && <p className="muted">加权有放回抽样：种子 {audienceSampling.seed} · 来源 {audienceSampling.source_personas.length} 人 · 抽出 {audienceSampling.selected_indices.length} 人；原始面板及抽样序号随实验保存。</p>}
           <button className="subtle-button" disabled={personas.length >= 40} onClick={() => editPanel([...personas, { id: `p${Math.max(0, ...personas.map(p => Number(p.id.slice(1)) || 0)) + 1}`, segment: '自定义人群', need: '', budget: 3000, concern: '', weight: 1, provenance: '用户设定（探索性）' }])}>＋ 添加消费者</button>
         </section>
         <section className="card"><div className="section-title"><span className="step">04</span><div><h2>模型连接</h2><p>分别指定聊天与向量模型。密钥仅用于本次请求。</p></div></div>
-          <div className="grid two"><label className="wide">聊天接口地址<input value={provider.base_url} onChange={e => setProvider({ ...provider, base_url: e.target.value })} placeholder="http://127.0.0.1:1234/v1" /></label><label>消费者聊天模型<input value={provider.chat_model} onChange={e => setProvider({ ...provider, chat_model: e.target.value })} placeholder="模型 ID" /></label><label>聊天 API Key<input type="password" value={provider.api_key} onChange={e => setProvider({ ...provider, api_key: e.target.value })} placeholder="本地服务可留空" /></label><label>Embedding 接口地址<input value={provider.embedding_base_url} onChange={e => setProvider({ ...provider, embedding_base_url: e.target.value })} placeholder="留空则使用聊天接口地址" /></label><label>Embedding 模型<input value={provider.embedding_model} onChange={e => setProvider({ ...provider, embedding_model: e.target.value })} placeholder="模型 ID" /></label><label>Embedding API Key<input type="password" value={provider.embedding_api_key} onChange={e => setProvider({ ...provider, embedding_api_key: e.target.value })} placeholder="同地址留空则复用聊天密钥" /></label><label>向量任务前缀<input value={provider.embedding_prefix} onChange={e => setProvider({ ...provider, embedding_prefix: e.target.value })} placeholder="例如 classification: （含末尾空格）" /></label><label>随机种子<input type="number" value={seed} onChange={e => setSeed(Number(e.target.value))} /></label></div>
+          <div className="grid two"><label className="wide">聊天接口地址<input value={provider.base_url} onChange={e => setProvider({ ...provider, base_url: e.target.value })} placeholder="http://127.0.0.1:1234/v1" /></label><label>消费者聊天模型<input value={provider.chat_model} onChange={e => setProvider({ ...provider, chat_model: e.target.value })} placeholder="模型 ID" /></label><label>聊天 API Key<input type="password" value={provider.api_key} onChange={e => setProvider({ ...provider, api_key: e.target.value })} placeholder="本地服务可留空" /></label><label>Embedding 接口地址<input value={provider.embedding_base_url} onChange={e => setProvider({ ...provider, embedding_base_url: e.target.value })} placeholder="留空则使用聊天接口地址" /></label><label>Embedding 模型<input value={provider.embedding_model} onChange={e => setProvider({ ...provider, embedding_model: e.target.value })} placeholder="模型 ID" /></label><label>Embedding API Key<input type="password" value={provider.embedding_api_key} onChange={e => setProvider({ ...provider, embedding_api_key: e.target.value })} placeholder="同地址留空则复用聊天密钥" /></label><label>向量任务前缀<input value={provider.embedding_prefix} onChange={e => setProvider({ ...provider, embedding_prefix: e.target.value })} placeholder="例如 classification: （含末尾空格）" /></label><label>随机种子<input type="number" value={seed} onChange={e => { setSeed(Number(e.target.value)); setSamplingResult(null) }} /></label></div>
           <div className="grid three"><label>并发聊天调用<input type="number" min="1" max="8" value={provider.max_concurrency} onChange={e => setProvider({ ...provider, max_concurrency: Number(e.target.value) })} /></label><label>请求超时 · 秒<input type="number" min="1" max="600" value={provider.request_timeout_seconds} onChange={e => setProvider({ ...provider, request_timeout_seconds: Number(e.target.value) })} /></label><label>聊天调用预算 · 次<input type="number" min="1" value={provider.call_budget ?? ''} placeholder={`预计 ${personas.length * variants.length} 次`} onChange={e => setProvider({ ...provider, call_budget: e.target.value === '' ? null : Number(e.target.value) })} /></label></div>
           <p className="muted">本次预计 {personas.length * variants.length} 次聊天调用；有效回复另需一次向量批量调用。预算低于预计次数时不创建任务。</p>
         </section>

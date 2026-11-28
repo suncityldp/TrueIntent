@@ -70,7 +70,7 @@ def create(experiment: ExperimentInput) -> dict:
         "data_split_version": None,
         "persona_ids": [persona.id for persona in experiment.personas],
         "persona_weights": [persona.weight for persona in experiment.personas],
-        "audience_version": experiment.audience_calibration.algorithm_version if experiment.audience_calibration else "manual-panel-v1",
+        "audience_version": experiment.audience_sampling.algorithm_version if experiment.audience_sampling else experiment.audience_calibration.algorithm_version if experiment.audience_calibration else "manual-panel-v1",
         "prompt_version": PROMPT_VERSION,
         "llm_model": experiment.provider.chat_model,
         "llm_parameters": {"temperature": experiment.provider.temperature},
