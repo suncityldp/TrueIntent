@@ -23,6 +23,7 @@ from .business_data import aggregate_labels_csv, parse as parse_business_data, p
 from .evaluation import evaluate as evaluate_predictions
 from .intent_evaluation import evaluate as evaluate_intent
 from .models import ExperimentInput, Outcome, Provider
+from .outcome_analysis import analyze as analyze_outcomes
 from .pricing import QuoteInput, quote
 from .ranking_evaluation import evaluate as evaluate_ranking
 from .runner import CACHE_KEY_VERSION, RetryInputError, input_snapshot_sha256, response_cache_key, retry_failed, run, summarize
@@ -275,6 +276,14 @@ def outcome_history(experiment_id: str, variant_id: str):
     if variant_id not in {variant["id"] for variant in result["input"]["variants"]}:
         raise HTTPException(status_code=422, detail="方案不属于该实验")
     return storage.get_outcome_history(experiment_id, variant_id)
+
+
+@app.get("/api/experiments/{experiment_id}/outcome-analysis")
+def outcome_analysis(experiment_id: str):
+    result = storage.get(experiment_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    return analyze_outcomes(result, storage.get_outcomes(experiment_id), storage.get_prediction_lock(experiment_id))
 
 
 @app.post("/api/experiments/{experiment_id}/replay")
