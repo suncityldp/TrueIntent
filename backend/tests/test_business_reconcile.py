@@ -121,6 +121,32 @@ def test_assigned_outcome_contrasts_use_assignment_denominators():
     assert observed_assigned_outcome_contrasts(rows)["skipped_groups_or_pairs"]["missing_or_zero_assignment_pairs"] == 1
 
 
+def test_contribution_profit_requires_complete_same_currency_costs():
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-assigned-cost-outcome-example.csv"
+    parsed = parse_business_data(example.read_bytes())
+    assert parsed["problems"] == []
+    assert parsed["quality"]["optional_outcome_coverage"]["total_cost"] == 2
+    assert parsed["quality"]["complete_optional_outcome_totals"]["total_cost"] == "10000.00"
+    rows = parsed["rows"]
+    funnel = observed_funnel_metrics(rows)["rows"]
+    assert funnel[0]["observed_contribution_profit"] == "1998.00"
+    assert funnel[0]["observed_contribution_profit_per_assigned_user"] == "49.95"
+    assert funnel[1]["observed_contribution_profit"] == "3196.75"
+    pair = observed_assigned_outcome_contrasts(rows)["comparisons"][0]
+    assert pair["observed_contribution_profit_per_assigned_user_difference"] == "13.985"
+
+    rows[1]["currency_code"] = "USD"
+    assert observed_assigned_outcome_contrasts(rows)["comparisons"][0]["observed_contribution_profit_per_assigned_user_difference"] is None
+    rows[1]["currency_code"] = "CNY"
+    rows[1]["total_cost"] = None
+    assert observed_assigned_outcome_contrasts(rows)["comparisons"][0]["observed_contribution_profit_per_assigned_user_difference"] is None
+
+    invalid = example.read_text(encoding="utf-8").replace(",control,4000.00", ",control,-1")
+    assert parse_business_data(invalid.encode(), "invalid.csv")["problems"]
+    no_currency = example.read_text(encoding="utf-8").replace(",CNY,虚构示例,40,control,4000.00", ",,虚构示例,40,control,4000.00")
+    assert parse_business_data(no_currency.encode(), "invalid.csv")["problems"]
+
+
 def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tmp_path):
     model_dir = tmp_path / "model"
     export(synthetic_rows(), "synthetic-sha", "experiment", model_dir, catboost_iterations=10,

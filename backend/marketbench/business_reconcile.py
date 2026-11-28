@@ -205,8 +205,12 @@ def observed_assigned_outcome_contrasts(outcome_rows: list[dict]) -> dict:
             treatment_gmv = Decimal(treatment["gmv"]) if treatment.get("gmv") is not None else None
             control_refunds = Decimal(control["refund_amount"]) if control.get("refund_amount") is not None else None
             treatment_refunds = Decimal(treatment["refund_amount"]) if treatment.get("refund_amount") is not None else None
+            control_cost = Decimal(control["total_cost"]) if control.get("total_cost") is not None else None
+            treatment_cost = Decimal(treatment["total_cost"]) if treatment.get("total_cost") is not None else None
             same_currency = control.get("currency_code") == treatment.get("currency_code")
             comparable_gmv = same_currency and control_gmv is not None and treatment_gmv is not None
+            comparable_profit = (comparable_gmv and control_refunds is not None and treatment_refunds is not None
+                                 and control_cost is not None and treatment_cost is not None)
             comparisons.append({
                 "experiment_id": key[0], "sku_id": key[1], "audience_id": key[2],
                 "channel": key[3], "traffic_source": key[4],
@@ -234,6 +238,11 @@ def observed_assigned_outcome_contrasts(outcome_rows: list[dict]) -> dict:
                     (treatment_gmv - treatment_refunds) / treatment_assigned
                     - (control_gmv - control_refunds) / control_assigned)
                 if comparable_gmv and control_refunds is not None and treatment_refunds is not None else None,
+                **({"observed_contribution_profit_per_assigned_user_difference": str(
+                    (treatment_gmv - treatment_refunds - treatment_cost) / treatment_assigned
+                    - (control_gmv - control_refunds - control_cost) / control_assigned)
+                    if comparable_profit else None}
+                   if control_cost is not None or treatment_cost is not None else {}),
             })
     return {
         "status": "descriptive_assigned_contrasts" if comparisons else "no_assigned_comparable_groups",
@@ -254,6 +263,8 @@ def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
         assigned = row["assigned_users"]
         gmv = Decimal(row["gmv"]) if row.get("gmv") is not None else None
         refunds = Decimal(row["refund_amount"]) if row.get("refund_amount") is not None else None
+        cost = Decimal(row["total_cost"]) if row.get("total_cost") is not None else None
+        profit = gmv - refunds - cost if gmv is not None and refunds is not None and cost is not None else None
         orders = row.get("paid_order_count")
         rows.append({
             "id": prediction_row_id(row), "campaign_id": row["campaign_id"],
@@ -273,6 +284,10 @@ def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
             "observed_gmv_minus_refunds": str(gmv - refunds) if gmv is not None and refunds is not None else None,
             "observed_gmv_per_paid_order": str(gmv / orders) if gmv is not None and orders else None,
             "observed_gmv_per_assigned_user": str(gmv / assigned) if gmv is not None and assigned else None,
+            **({"observed_total_cost": str(cost),
+                "observed_contribution_profit": str(profit) if profit is not None else None,
+                "observed_contribution_profit_per_assigned_user": str(profit / assigned) if profit is not None and assigned else None}
+               if cost is not None else {}),
         })
     return {
         "status": "descriptive_user_provided_counts",

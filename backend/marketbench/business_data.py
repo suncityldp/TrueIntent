@@ -61,6 +61,7 @@ class BusinessRow(BusinessPredictionInput):
     paid_order_count: int | None = Field(default=None, ge=0)
     gmv: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     refund_amount: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
+    total_cost: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     currency_code: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     data_source: str = Field(min_length=1)
     assigned_users: int | None = Field(default=None, ge=0)
@@ -76,8 +77,8 @@ class BusinessRow(BusinessPredictionInput):
             raise ValueError("加购用户数超过独立访客数")
         if self.paid_order_count is not None and self.paid_order_count < self.paid_users:
             raise ValueError("支付订单数少于支付用户数")
-        if (self.gmv is not None or self.refund_amount is not None) and self.currency_code is None:
-            raise ValueError("GMV 或退款额须填写大写三字母币种代码")
+        if (self.gmv is not None or self.refund_amount is not None or self.total_cost is not None) and self.currency_code is None:
+            raise ValueError("GMV、退款额或总成本须填写大写三字母币种代码")
         if (self.assigned_users is None) != (self.assignment_unit is None):
             raise ValueError("随机分配人数与分配单位须同时填写")
         if self.assigned_users is not None and self.paid_users > self.assigned_users:
@@ -85,7 +86,7 @@ class BusinessRow(BusinessPredictionInput):
         return self
 
 
-OPTIONAL_OUTCOME_FIELDS = ("unique_exposed_users", "add_to_cart_users", "paid_order_count", "gmv", "refund_amount")
+OPTIONAL_OUTCOME_FIELDS = ("unique_exposed_users", "add_to_cart_users", "paid_order_count", "gmv", "refund_amount", "total_cost")
 REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "segment_id", "experiment_id", "measurement_unit", "currency_code", *OPTIONAL_OUTCOME_FIELDS}
 LEGACY_PREDICTION_FIELDS = (
     "campaign_id", "experiment_id", "variant_id", "sku_id", "product_title", "product_description",
@@ -133,7 +134,7 @@ def aggregate_labels_csv(rows: list[dict]) -> tuple[bytes, int]:
 def quality_report(rows: list[dict]) -> dict:
     groups = defaultdict(set)
     currency_codes = sorted({row["currency_code"] for row in rows
-                             if row.get("gmv") is not None or row.get("refund_amount") is not None})
+                             if any(row.get(field) is not None for field in ("gmv", "refund_amount", "total_cost"))})
     for row in rows:
         key = (
             row["campaign_id"], row["experiment_id"], row["sku_id"], row["audience_id"], row.get("segment_id", ""), row["channel"],
@@ -161,10 +162,10 @@ def quality_report(rows: list[dict]) -> dict:
         "optional_outcome_coverage": {field: sum(row.get(field) is not None for row in rows) for field in OPTIONAL_OUTCOME_FIELDS},
         "currency_codes": currency_codes,
         "complete_optional_outcome_totals": {
-            field: (str(sum(Decimal(row[field]) for row in rows)) if field in ("gmv", "refund_amount")
+            field: (str(sum(Decimal(row[field]) for row in rows)) if field in ("gmv", "refund_amount", "total_cost")
                     else sum(row[field] for row in rows))
             if rows and all(row.get(field) is not None for row in rows)
-            and (field not in ("gmv", "refund_amount") or len(currency_codes) == 1) else None
+            and (field not in ("gmv", "refund_amount", "total_cost") or len(currency_codes) == 1) else None
             for field in OPTIONAL_OUTCOME_FIELDS
         },
         "verification_status": "user_provided",

@@ -193,6 +193,21 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert client.get(f"/api/business-data/imports/{imported_outcomes.json()['sha256']}/raw").content == outcomes
     assert client.get(f"/api/business-reconciliations/{item['id']}").json()["business_import"]["row_count"] == 2
 
+    cost_outcomes = (Path(__file__).resolve().parents[2] / "examples" /
+                     "business-assigned-cost-outcome-example.csv").read_bytes()
+    with_cost = client.post(f"/api/business-forecasts/{forecast_id}/reconciliations",
+                            files={"file": ("cost-outcomes.csv", cost_outcomes)})
+    assert with_cost.status_code == 200, with_cost.text
+    cost_item = with_cost.json()
+    assert cost_item["report"]["observed_funnel_metrics"]["rows"][1]["observed_contribution_profit"] == "3196.75"
+    assert cost_item["report"]["observed_assigned_outcome_contrasts"]["comparisons"][0]["observed_contribution_profit_per_assigned_user_difference"] == "13.985"
+    assert client.get(f"/api/business-reconciliations/{cost_item['id']}").json() == cost_item
+    cost_report_path = tmp_path / "business-reconciliations" / cost_item["id"] / "evaluation.json"
+    original_cost_report = cost_report_path.read_bytes()
+    cost_report_path.write_bytes(original_cost_report.replace(b"13.985", b"00.000", 1))
+    assert client.get(f"/api/business-reconciliations/{cost_item['id']}").status_code == 409
+    cost_report_path.write_bytes(original_cost_report)
+
     protocol_copy = tmp_path / "business-reconciliations" / item["id"] / "preregistration.json"
     protocol_copy.write_bytes(frozen_protocol + b"changed")
     assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409

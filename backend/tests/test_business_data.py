@@ -130,12 +130,12 @@ def test_business_import_preserves_extended_outcomes_and_reports_coverage(tmp_pa
     assert inspected["problems"] == []
     assert inspected["quality"]["optional_outcome_coverage"] == {
         "unique_exposed_users": 2, "add_to_cart_users": 2, "paid_order_count": 2,
-        "gmv": 2, "refund_amount": 2,
+        "gmv": 2, "refund_amount": 2, "total_cost": 0,
     }
     assert inspected["quality"]["currency_codes"] == ["CNY"]
     assert inspected["quality"]["complete_optional_outcome_totals"] == {
         "unique_exposed_users": 150, "add_to_cart_users": 9, "paid_order_count": 5,
-        "gmv": "14995.50", "refund_amount": "100.25",
+        "gmv": "14995.50", "refund_amount": "100.25", "total_cost": None,
     }
     imported = client.post("/api/business-data/imports", files={"file": ("extended.csv", data)}).json()
     stored = client.get(f"/api/business-data/imports/{imported['sha256']}/rows").json()
