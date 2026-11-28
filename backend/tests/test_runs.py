@@ -38,6 +38,9 @@ def test_run_offer_snapshot_tracks_effective_variant_facts(tmp_path, monkeypatch
     original = experiment()
     first = runs.create(original)
     assert first["offer_snapshot_version"] == "effective-offers-v1"
+    assert first["product_snapshot_version"] == "product-input-v1"
+    assert first["input_snapshot_sha256"]
+    assert first["cost"]["amount"] is None
     expected = {variant.id: {"final_price": original.product.final_price, "benefits": original.product.benefits} for variant in original.variants}
     canonical = json.dumps(expected, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     assert first["offer_snapshot_sha256"] == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -49,6 +52,7 @@ def test_run_offer_snapshot_tracks_effective_variant_facts(tmp_path, monkeypatch
     second = runs.create(changed)
     assert second["product_snapshot_sha256"] == first["product_snapshot_sha256"]
     assert second["offer_snapshot_sha256"] != first["offer_snapshot_sha256"]
+    assert second["input_snapshot_sha256"] != first["input_snapshot_sha256"]
     assert storage.get_run(second["id"])["offer_snapshot_sha256"] == second["offer_snapshot_sha256"]
 
 
@@ -99,6 +103,8 @@ def test_running_records_survive_interruption_and_resume_without_recalling_succe
         assert finished["status"] == "completed"
         assert finished["completed"] == 4
         result = storage.get(created["id"])
+        assert finished["input_snapshot_sha256"] == result["input_snapshot_sha256"]
+        assert finished["cost"] == result["cost"]
         assert result["summary"]["paired_persona_count"] == 2
         assert result["resource_usage"]["chat_calls_attempted"] == 4
         assert result["records"][0]["raw_model_response"] == partial["records"][0]["raw_model_response"]
@@ -182,6 +188,8 @@ def test_embedding_failure_preserves_chat_records_and_resume_skips_chat(tmp_path
         await runs.execute(created["id"], configured.provider, BrokenEmbeddingClient(), claimed=True)
         failed = storage.get_run(created["id"])
         assert failed["status"] == "failed"
+        assert failed["finished_at"] is not None
+        assert failed["failure_summary"]["run_error"] == "向量服务暂不可用"
         assert failed["completed"] == 4
         assert len(failed["records"]) == 4
         assert storage.get(created["id"]) is None
@@ -190,6 +198,7 @@ def test_embedding_failure_preserves_chat_records_and_resume_skips_chat(tmp_path
         await runs.execute(created["id"], configured.provider, resumed, claimed=True)
         assert resumed.called == []
         assert storage.get_run(created["id"])["status"] == "completed"
+        assert storage.get_run(created["id"])["failure_summary"] == {"failed_chat_records": 0}
         assert storage.get(created["id"])["summary"]["paired_persona_count"] == 2
 
     asyncio.run(exercise())
@@ -207,6 +216,7 @@ def test_failed_chat_record_is_saved_and_final_pairing_excludes_it(tmp_path, mon
         assert snapshot["status"] == "completed"
         assert snapshot["completed"] == 4
         assert sum(record["status"] == "failed" for record in snapshot["records"]) == 1
+        assert snapshot["failure_summary"] == {"failed_chat_records": 1}
         result = storage.get(created["id"])
         assert result["summary"]["paired_persona_count"] == 1
         assert result["resource_usage"]["chat_calls_succeeded"] == 3

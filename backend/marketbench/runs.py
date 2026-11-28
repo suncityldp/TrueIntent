@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from . import storage
 from .models import ExperimentInput, Provider
-from .runner import PROMPT_VERSION, run
+from .runner import PROMPT_VERSION, input_snapshot_sha256, run
 from .ssr import ALGORITHM_VERSION
 
 
@@ -61,6 +61,8 @@ def create(experiment: ExperimentInput) -> dict:
         "cancel_requested": False,
         "error": None,
         "input": public_input,
+        "input_snapshot_sha256": input_snapshot_sha256(public_input),
+        "product_snapshot_version": "product-input-v1",
         "product_snapshot_sha256": hashlib.sha256(product_snapshot.encode("utf-8")).hexdigest(),
         "offer_snapshot_version": "effective-offers-v1",
         "offer_snapshot_sha256": hashlib.sha256(offer_snapshot.encode("utf-8")).hexdigest(),
@@ -81,6 +83,8 @@ def create(experiment: ExperimentInput) -> dict:
         "code_commit": CODE_COMMIT,
         "code_dirty_at_start": CODE_DIRTY,
         "evaluation_status": "exploratory",
+        "cost": {"amount": None, "currency": None, "status": "provider_cost_not_reported"},
+        "failure_summary": {"failed_chat_records": 0},
     }
     storage.create_run(snapshot)
     claimed = storage.claim_run(run_id)
@@ -98,6 +102,8 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
     snapshot = storage.get_run(run_id)
     if snapshot is None:
         raise ValueError("运行任务不存在")
+    if "input_snapshot_sha256" in snapshot and snapshot["input_snapshot_sha256"] != input_snapshot_sha256(snapshot["input"]):
+        raise ValueError("已保存任务输入与版本哈希不一致")
     saved_provider = Provider.model_validate(snapshot["input"]["provider"])
     if saved_provider.model_dump(exclude={"api_key", "embedding_api_key"}) != provider.model_dump(exclude={"api_key", "embedding_api_key"}):
         raise ValueError("恢复任务须使用原实验的模型、接口及采样参数")
@@ -112,8 +118,11 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
             key = (record["persona_id"], record["variant_id"])
             if any((saved["persona_id"], saved["variant_id"]) == key for saved in payload["records"]):
                 raise ValueError("消费者响应已经保存")
+            payload.setdefault("failure_summary", {"failed_chat_records": sum(saved["status"] == "failed" for saved in payload["records"])})
             payload["records"].append(record)
             payload["completed"] += 1
+            if record["status"] == "failed":
+                payload["failure_summary"]["failed_chat_records"] += 1
         storage.update_run(run_id, append)
 
     async def cancel_check():
@@ -121,7 +130,7 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
             raise RunCancelled
 
     try:
-        result = await run(experiment, client, previous_records=snapshot["records"], progress=progress, cancel_check=cancel_check)
+        result = await run(experiment, client, previous_records=snapshot["records"], progress=progress, cancel_check=cancel_check, public_input=snapshot["input"])
         result["id"] = run_id
         result["created_at"] = snapshot["created_at"]
         storage.complete_run(run_id, result)
@@ -131,7 +140,10 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
         if storage.get_run(run_id)["cancel_requested"]:
             storage.update_run(run_id, lambda payload: payload.update(status="cancelled", finished_at=datetime.now(timezone.utc).isoformat(), error=None))
         else:
-            storage.update_run(run_id, lambda payload: payload.update(status="failed", error=str(exc)))
+            storage.update_run(run_id, lambda payload: payload.update(
+                status="failed", finished_at=datetime.now(timezone.utc).isoformat(), error=str(exc),
+                failure_summary={**payload.get("failure_summary", {"failed_chat_records": 0}), "run_error": str(exc)}
+            ))
             logger.exception("MarketBench run %s failed", run_id)
 
 

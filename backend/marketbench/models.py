@@ -58,7 +58,7 @@ class Provider(BaseModel):
     embedding_prefix: str = ""
     temperature: float = Field(default=0.7, ge=0, le=2)
     max_concurrency: int = Field(default=1, ge=1, le=8)
-    request_timeout_seconds: float = Field(default=120, ge=1, le=600)
+    request_timeout_seconds: float = Field(default=120.0, ge=1, le=600)
     call_budget: int | None = Field(default=None, ge=1)
 
 

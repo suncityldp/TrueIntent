@@ -97,8 +97,11 @@ def claim_run(run_id: str) -> dict:
             raise ValueError("已有运行中的消费者实验；请等待或取消后再恢复")
         run["status"] = "running"
         run["started_at"] = run["started_at"] or datetime.now(timezone.utc).isoformat()
+        run["finished_at"] = None
         run["cancel_requested"] = False
         run["error"] = None
+        if "failure_summary" in run:
+            run["failure_summary"].pop("run_error", None)
         db.execute("UPDATE runs SET payload = ? WHERE id = ?", (json.dumps(run, ensure_ascii=False), run_id))
         return run
 
@@ -131,6 +134,7 @@ def complete_run(run_id: str, result: dict):
         run["finished_at"] = datetime.now(timezone.utc).isoformat()
         run["error"] = None
         run["resource_usage"] = result["resource_usage"]
+        run["cost"] = result["cost"]
         run["failure_summary"] = {"failed_chat_records": sum(record["status"] == "failed" for record in result["records"])}
         db.execute("UPDATE runs SET payload = ? WHERE id = ?", (json.dumps(run, ensure_ascii=False), run_id))
         return run

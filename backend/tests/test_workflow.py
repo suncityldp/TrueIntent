@@ -135,6 +135,10 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert result["resource_usage"]["chat_prompt_tokens_reported"] == 80
     assert result["resource_usage"]["chat_completion_tokens_reported"] == 40
     assert result["resource_usage"]["embedding_input_count"] == 14
+    assert len({record["model_response_cache_key"] for record in result["records"]}) == 4
+    assert all(record["response_origin"] == "new_model_call" for record in result["records"])
+    assert result["input_snapshot_sha256"]
+    assert result["cost"] == {"amount": None, "currency": None, "status": "provider_cost_not_reported"}
     assert all("chat_latency_seconds" in record for record in result["records"])
     assert result["prompt_version"] == "zh-consumer-stimulus-v2"
     prompts = {(record["persona_id"], record["variant_id"]): json.loads(record["prompt"]) for record in result["records"]}
@@ -155,6 +159,7 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     replayed = client.post(f"/api/experiments/{result['id']}/replay").json()
     assert replayed["summary"] == result["summary"]
     assert replayed["prediction_lock"] == lock
+    assert replayed["replay_execution"] == {"new_chat_calls": 0, "new_embedding_calls": 0, "verified_cache_keys": 4, "historical_unkeyed_records": 0}
     outcome = {
         "variant_id": "A", "data_source": "测试后台", "measurement_start": "2026-11-01",
         "measurement_end": "2026-11-07", "attribution_window": "7 天", "exposure_count": 100,
@@ -166,6 +171,7 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert first.json()["outcome_version_id"]
     loaded = client.get(f"/api/experiments/{result['id']}").json()
     assert loaded["outcomes"][0]["material_snapshot_id"] == result["id"]
+
     assert loaded["outcomes"][0]["prediction_lock_sha256"] == lock["snapshot_sha256"]
     assert loaded["outcomes"][0]["paid_users"] == 2
     assert loaded["outcomes"][0]["assigned_users"] == 100
@@ -179,6 +185,26 @@ def test_run_save_and_replay(tmp_path, monkeypatch):
     assert client.post(f"/api/experiments/{result['id']}/outcomes", json={**outcome, "assignment_unit": None}).status_code == 422
     assert len(client.get(f"/api/experiments/{result['id']}/outcomes/A/history").json()) == 2
     assert client.post(lock_path).json() == lock
+
+
+def test_replay_checks_response_key_and_accepts_older_unkeyed_records(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "replay-key.sqlite3")
+    changed = asyncio.run(run(experiment(), FakeClient()))
+    changed["records"][0]["prompt"] += " changed"
+    storage.save(changed)
+    response = TestClient(app).post(f"/api/experiments/{changed['id']}/replay")
+    assert response.status_code == 409
+    assert "缓存键不匹配" in response.text
+
+    legacy = asyncio.run(run(experiment(), FakeClient()))
+    del legacy["input_snapshot_sha256"]
+    for record in legacy["records"]:
+        del record["model_response_cache_key"]
+        del record["model_response_cache_key_version"]
+    storage.save(legacy)
+    replayed = TestClient(app).post(f"/api/experiments/{legacy['id']}/replay")
+    assert replayed.status_code == 200
+    assert replayed.json()["replay_execution"]["historical_unkeyed_records"] == 4
 
 
 def test_prediction_cannot_be_locked_after_outcome(tmp_path, monkeypatch):

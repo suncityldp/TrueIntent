@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import random
 import time
@@ -17,6 +18,29 @@ from .ssr import ALGORITHM_VERSION, ANCHOR_SETS, score
 
 SYSTEM = "你是独立的中国电商消费者。只根据提供的个人需求、预算、商品事实及当前看到的方案作出反应。不要假设未给出的补贴资格或额外优惠。只返回 JSON 对象，字段为 natural_response、selected_action、recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。除 selected_action 和 natural_response 外，其余字段均为字符串数组。selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。natural_response 用第一人称自然表达是否愿意购买及原因，不要直接输出 1～5 分。"
 PROMPT_VERSION = "zh-consumer-stimulus-v2"
+CACHE_KEY_VERSION = "consumer-model-request-v1"
+
+
+def input_snapshot_sha256(public_input: dict) -> str:
+    encoded = json.dumps(public_input, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def response_cache_key(input_sha256: str, provider: Provider, persona_id: str, variant_id: str, prompt: str) -> str:
+    basis = {
+        "version": CACHE_KEY_VERSION,
+        "input_snapshot_sha256": input_sha256,
+        "persona_id": persona_id,
+        "variant_id": variant_id,
+        "base_url": provider.base_url.rstrip("/"),
+        "model": provider.chat_model,
+        "temperature": provider.temperature,
+        "prompt_version": PROMPT_VERSION,
+        "system": SYSTEM,
+        "user": prompt,
+    }
+    encoded = json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 class RetryInputError(ValueError):
@@ -65,14 +89,19 @@ def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
     }
 
 
-async def run(experiment: ExperimentInput, client: ModelClient | None = None, *, previous_records: list[dict] | None = None, progress=None, cancel_check=None) -> dict:
-    owned = client is None
-    if owned:
-        client = ModelClient(experiment.provider)
+async def run(experiment: ExperimentInput, client: ModelClient | None = None, *, previous_records: list[dict] | None = None, progress=None, cancel_check=None, public_input: dict | None = None) -> dict:
     run_id = str(uuid4())
+    if public_input is None:
+        public_input = experiment.model_dump(exclude={"provider": {"api_key", "embedding_api_key"}}, by_alias=True)
+    input_hash = input_snapshot_sha256(public_input)
     sequence = [(persona, variant) for persona in experiment.personas for variant in experiment.variants]
     random.Random(experiment.seed).shuffle(sequence)
     records = list(previous_records or [])
+    for record in records:
+        if "model_response_cache_key" in record:
+            expected = response_cache_key(input_hash, experiment.provider, record["persona_id"], record["variant_id"], record["prompt"])
+            if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
+                raise ValueError("已保存消费者响应的模型请求缓存键与本次输入不一致")
     completed = {(record["persona_id"], record["variant_id"]) for record in records}
 
     async def simulate_one(persona, variant):
@@ -84,7 +113,10 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
             "商品事实": product_facts,
             "当前看到的营销方案": variant.marketing_copy,
         }, ensure_ascii=False)
-        record = {"persona_id": persona.id, "variant_id": variant.id, "status": "ok", "prompt": prompt}
+        record = {"persona_id": persona.id, "variant_id": variant.id, "status": "ok", "prompt": prompt,
+                  "model_response_cache_key_version": CACHE_KEY_VERSION,
+                  "model_response_cache_key": response_cache_key(input_hash, experiment.provider, persona.id, variant.id, prompt),
+                  "response_origin": "new_model_call"}
         started = time.perf_counter()
         try:
             response, raw = await client.chat(SYSTEM, prompt)
@@ -98,6 +130,9 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
         return record
 
     pending = [(persona, variant) for persona, variant in sequence if (persona.id, variant.id) not in completed]
+    owned = client is None
+    if owned:
+        client = ModelClient(experiment.provider)
     try:
         for start in range(0, len(pending), experiment.provider.max_concurrency):
             if cancel_check is not None:
@@ -139,7 +174,8 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
         return {
             "id": run_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "input": experiment.model_dump(exclude={"provider": {"api_key", "embedding_api_key"}}, by_alias=True),
+            "input": public_input,
+            "input_snapshot_sha256": input_hash,
             "records": records,
             "anchor_vectors": anchor_vectors,
             "summary": summarize(records, experiment),
@@ -154,6 +190,8 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
                 "embedding_input_count": embedding_input_count,
                 "embedding_latency_seconds": embedding_latency_seconds,
             },
+            "cost": {"amount": None, "currency": None, "status": "provider_cost_not_reported"},
+            "resumed_saved_response_count": len(previous_records or []),
             "chat_model": experiment.provider.chat_model,
             "embedding_model": experiment.provider.embedding_model,
             "prompt_version": PROMPT_VERSION,
@@ -176,6 +214,7 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
     attempted = original.get("resource_usage", {}).get("chat_calls_attempted", len(original["records"]))
     if provider.call_budget is not None and attempted + len(failed) > provider.call_budget:
         raise RetryInputError(f"重跑后预计 {attempted + len(failed)} 次聊天调用超过预算 {provider.call_budget} 次")
+    input_hash = original.get("input_snapshot_sha256") or input_snapshot_sha256(original["input"])
 
     result = deepcopy(original)
     owned = client is None
@@ -190,7 +229,12 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
             previous = {key: value for key, value in record.items() if key != "attempts"}
             attempts = record.get("attempts", []) + [previous]
             current = {key: record[key] for key in ("persona_id", "variant_id", "prompt")}
-            current.update(status="ok", attempts=attempts)
+            cache_key = response_cache_key(input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"])
+            if "model_response_cache_key" in record:
+                if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != cache_key:
+                    raise RetryInputError("失败响应的模型请求缓存键与原实验输入不一致")
+            current.update(status="ok", attempts=attempts, model_response_cache_key_version=CACHE_KEY_VERSION,
+                           model_response_cache_key=cache_key, response_origin="new_model_call")
             started = time.perf_counter()
             try:
                 response, raw = await client.chat(SYSTEM, record["prompt"])
@@ -236,6 +280,8 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
             usage["embedding_input_count"] += embedding_inputs
             usage["embedding_latency_seconds"] += embedding_latency
         result["retry_count"] = result.get("retry_count", 0) + 1
+        result["input_snapshot_sha256"] = input_hash
+        result.setdefault("cost", {"amount": None, "currency": None, "status": "provider_cost_not_reported"})
         result["last_retry_at"] = datetime.now(timezone.utc).isoformat()
         return result
     finally:
