@@ -13,7 +13,7 @@ from marketbench.aggregate_evaluation import evaluate
 from marketbench.business_data import BusinessRow, parse as parse_business_data, prediction_row_id
 from marketbench.business_features import parse_feature_batch
 from marketbench.business_predict import parse_inputs, predict
-from marketbench.business_reconcile import observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile
+from marketbench.business_reconcile import observed_assigned_outcome_contrasts, observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile
 from marketbench.business_training import export
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
@@ -92,6 +92,33 @@ def test_extended_funnel_metrics_keep_denominators_and_money_separate():
     rows[0]["assigned_users"] = 40
     assert observed_funnel_metrics(rows)["rows"][0]["observed_paid_per_assigned_user"] == pytest.approx(0.05)
     assert observed_funnel_metrics(rows)["rows"][0]["observed_gmv_per_assigned_user"] == "149.95"
+
+
+def test_assigned_outcome_contrasts_use_assignment_denominators():
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-assigned-outcome-example.csv"
+    parsed = parse_business_data(example.read_bytes())
+    assert parsed["valid_rows"] == 2 and parsed["problems"] == []
+    rows = parsed["rows"]
+    report = observed_assigned_outcome_contrasts(rows)
+    assert report["compared_pairs"] == 1
+    assert report["causal_status"] == "randomization_unverified"
+    pair = report["comparisons"][0]
+    assert (pair["control_assigned_users"], pair["treatment_assigned_users"]) == (40, 50)
+    assert pair["observed_paid_per_assigned_user_difference_percentage_points"] == pytest.approx(1)
+    lower, upper = pair["observed_paid_per_assigned_user_difference_95pct_interval_percentage_points"]
+    assert lower < 0 < upper
+    assert pair["observed_paid_orders_per_assigned_user_difference"] == pytest.approx(0.01)
+    assert pair["observed_gmv_per_assigned_user_difference"] == "35.99"
+    assert pair["observed_gmv_minus_refunds_per_assigned_user_difference"] == "33.985"
+    assert pair["currency_code"] == "CNY"
+
+    rows[1]["currency_code"] = "USD"
+    assert observed_assigned_outcome_contrasts(rows)["comparisons"][0]["observed_gmv_per_assigned_user_difference"] is None
+    rows[1]["currency_code"] = "CNY"
+    rows[1]["paid_order_count"] = None
+    assert observed_assigned_outcome_contrasts(rows)["comparisons"][0]["observed_paid_orders_per_assigned_user_difference"] is None
+    rows[1]["assigned_users"] = None
+    assert observed_assigned_outcome_contrasts(rows)["skipped_groups_or_pairs"]["missing_or_zero_assignment_pairs"] == 1
 
 
 def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tmp_path):

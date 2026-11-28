@@ -11,7 +11,7 @@ from . import business_models, storage
 from .aggregate_evaluation import evaluate
 from .business_data import aggregate_labels_csv, parse as parse_business_data
 from .business_predict import predict
-from .business_reconcile import observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile_bytes, verify_forecast_package
+from .business_reconcile import observed_assigned_outcome_contrasts, observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile_bytes, verify_forecast_package
 
 
 def forecast_root() -> Path:
@@ -120,6 +120,8 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
         rescored["observed_paid_rate_contrasts"] = contrasts
     if "observed_funnel_metrics" in report:
         rescored["observed_funnel_metrics"] = observed_funnel_metrics(parsed["rows"])
+    if "observed_assigned_outcome_contrasts" in report:
+        rescored["observed_assigned_outcome_contrasts"] = observed_assigned_outcome_contrasts(parsed["rows"])
     forecast = package["forecast"]
     if forecast.get("preregistration") is not None:
         rescored["preregistration"] = forecast["preregistration"]

@@ -140,6 +140,8 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 扩展结果列按原值保存到规范化记录；填写 `gmv` 或 `refund_amount` 时须同时填写三字母 `currency_code`（例如 `CNY`）。检查页显示各列有值行数，仅在全行有值时合计；多币种批次不合并金额。扩展结果列不进入事前预测输入或当前支付率模型特征。预测结果回流时，报告另按行复算 CTR、加购率、支付率、GMV／支付订单、GMV／分配用户及 GMV 减退款额；这些是用户提供计数的描述性指标，尚未形成收益预测或商业验收指标。
 
+明确标记对照／处理方案且两组都有分配人数时，回流报告另以分配用户为分母复算支付率、订单及金额差值，见[分配口径虚构样例](examples/business-assigned-outcome-example.csv)和[验证口径](reports/分配用户口径对照结果验证.md)。这组计算与独立访客条件支付率预测分开呈现；只有原始随机分组及结果记录得到核验后才能用于因果判断。
+
 导入后可在同页按批次下载 `/api/business-data/imports/{sha256}/prediction-inputs.csv`（事前商品、营销素材及投放条件）与 `/api/business-data/imports/{sha256}/aggregate-labels.csv`（独立支付计数）。两份文件使用相同的稳定 `id`，由事前字段生成；结果计数变动不会改变 ID，素材、分群或统计窗口变动会改变 ID。空 `segment_id` 沿用旧版稳定 ID 和预测文件格式的读取规则；非空分群使用新版 ID，预测与结果必须填写同一分群。`unique_visitors=0` 的行同时从两份文件排除，响应头 `X-Skipped-Zero-Visitor-Rows` 给出数量。导出前应按数据提供方的权限管理原始业务信息。
 
 对预测输入逐行生成并冻结 `id,probability` CSV，可选 `baseline_probability` 及成对的 `lower_probability,upper_probability` 列。页面会从所选批次读取分离标签并上传两份原始文件；也可调用 `POST /api/evaluations/aggregate-conversion/run`（multipart 字段 `predictions`、`labels`），或运行 `python -m marketbench.aggregate_evaluation predictions.csv aggregate-labels.csv --output data\evaluations\aggregate-conversion.json`。评测要求 ID 完全一致、唯一，`0 <= paid_users <= unique_visitors` 且 `unique_visitors > 0`。输出逐访客 Log Loss、Brier、10 桶 ECE、案例宏平均误差；提供基线时计算 Log Loss 差值及以案例为单位的配对 Bootstrap 区间；提供区间时另复算聚合行观测支付率覆盖率和平均宽度。报告及原始两文件保存在本地 SQLite，可经 `/api/evaluations/{id}` 读取。该工具只复算计数对应的预测指标；预测冻结时间、访客去重、窗口重叠和数据来源仍需按原始记录核验。确定性样例与口径见[业务聚合转化独立复算验证](reports/业务聚合转化独立复算验证.md)。

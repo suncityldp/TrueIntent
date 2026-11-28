@@ -172,6 +172,80 @@ def observed_paid_rate_contrasts(predictions: bytes, outcome_rows: list[dict]) -
     }
 
 
+def observed_assigned_outcome_contrasts(outcome_rows: list[dict]) -> dict:
+    groups = comparison_groups(outcome_rows)
+    comparisons = []
+    skipped = {"single_variant": 0, "duplicate_variant": 0, "unlabeled": 0,
+               "invalid_control_or_treatment": 0, "missing_or_zero_assignment_pairs": 0}
+    for key, rows in groups.items():
+        if len(rows) < 2:
+            skipped["single_variant"] += 1
+            continue
+        if len({row["variant_id"] for row in rows}) != len(rows):
+            skipped["duplicate_variant"] += 1
+            continue
+        if any(row["treatment_assignment"] is None for row in rows):
+            skipped["unlabeled"] += 1
+            continue
+        controls = [row for row in rows if row["treatment_assignment"] == "control"]
+        treatments = [row for row in rows if row["treatment_assignment"] == "treatment"]
+        if len(controls) != 1 or not treatments:
+            skipped["invalid_control_or_treatment"] += 1
+            continue
+        control = controls[0]
+        for treatment in treatments:
+            control_assigned = control["assigned_users"]
+            treatment_assigned = treatment["assigned_users"]
+            if not control_assigned or not treatment_assigned:
+                skipped["missing_or_zero_assignment_pairs"] += 1
+                continue
+            control_orders = control.get("paid_order_count")
+            treatment_orders = treatment.get("paid_order_count")
+            control_gmv = Decimal(control["gmv"]) if control.get("gmv") is not None else None
+            treatment_gmv = Decimal(treatment["gmv"]) if treatment.get("gmv") is not None else None
+            control_refunds = Decimal(control["refund_amount"]) if control.get("refund_amount") is not None else None
+            treatment_refunds = Decimal(treatment["refund_amount"]) if treatment.get("refund_amount") is not None else None
+            same_currency = control.get("currency_code") == treatment.get("currency_code")
+            comparable_gmv = same_currency and control_gmv is not None and treatment_gmv is not None
+            comparisons.append({
+                "experiment_id": key[0], "sku_id": key[1], "audience_id": key[2],
+                "channel": key[3], "traffic_source": key[4],
+                "measurement_start": key[5], "measurement_end": key[6],
+                "attribution_window": key[7], "measurement_unit": key[8],
+                "assignment_unit": key[9], "data_source": key[10],
+                **({"segment_id": key[11]} if key[11] else {}),
+                "control_variant_id": control["variant_id"],
+                "treatment_variant_id": treatment["variant_id"],
+                "control_assigned_users": control_assigned,
+                "treatment_assigned_users": treatment_assigned,
+                "control_paid_users": control["paid_users"],
+                "treatment_paid_users": treatment["paid_users"],
+                "observed_paid_per_assigned_user_difference_percentage_points": 100 * (
+                    treatment["paid_users"] / treatment_assigned - control["paid_users"] / control_assigned),
+                "observed_paid_per_assigned_user_difference_95pct_interval_percentage_points": observed_difference_interval_95(
+                    treatment["paid_users"], treatment_assigned, control["paid_users"], control_assigned),
+                "observed_paid_orders_per_assigned_user_difference": (
+                    treatment_orders / treatment_assigned - control_orders / control_assigned
+                    if control_orders is not None and treatment_orders is not None else None),
+                "currency_code": control["currency_code"] if comparable_gmv else None,
+                "observed_gmv_per_assigned_user_difference": str(
+                    treatment_gmv / treatment_assigned - control_gmv / control_assigned) if comparable_gmv else None,
+                "observed_gmv_minus_refunds_per_assigned_user_difference": str(
+                    (treatment_gmv - treatment_refunds) / treatment_assigned
+                    - (control_gmv - control_refunds) / control_assigned)
+                if comparable_gmv and control_refunds is not None and treatment_refunds is not None else None,
+            })
+    return {
+        "status": "descriptive_assigned_contrasts" if comparisons else "no_assigned_comparable_groups",
+        "causal_status": "randomization_unverified",
+        "scope_groups": len(groups), "compared_pairs": len(comparisons),
+        "skipped_groups_or_pairs": skipped, "comparisons": comparisons,
+        "interval_method": "Newcombe-Wilson 95% score interval without continuity correction",
+        "interval_assumption_status": "independent_binomial_assignment_counts_unverified; pairwise_intervals_unadjusted",
+        "interpretation": "仅按同口径用户提供的分配人数、支付、订单和金额计数比较对照／处理方案；当前冻结模型预测的是访客条件支付率，不与分配口径差值比较；原始随机分组、去重和成本未核验，差值不作为因果 Lift 或利润",
+    }
+
+
 def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
     rows = []
     for row in outcome_rows:
@@ -280,6 +354,7 @@ def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: s
     report = evaluate(predictions, labels)
     report["observed_marketing_ranking"] = observed_ranking(predictions, parsed["rows"])
     report["observed_paid_rate_contrasts"] = observed_paid_rate_contrasts(predictions, parsed["rows"])
+    report["observed_assigned_outcome_contrasts"] = observed_assigned_outcome_contrasts(parsed["rows"])
     report["observed_funnel_metrics"] = observed_funnel_metrics(parsed["rows"])
     if forecast.get("preregistration") is not None:
         report["preregistration"] = forecast["preregistration"]
