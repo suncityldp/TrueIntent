@@ -3,13 +3,16 @@ import csv
 import hashlib
 from io import StringIO
 from pathlib import Path
+from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 
 from marketbench import storage
 from marketbench.api import app
+from marketbench.business_assembly import assemble, verify
 from marketbench.business_data import parse as parse_business_data, prediction_inputs_csv
-from marketbench.business_features import parse_prospective_feature_batch
+from marketbench.business_features import parse_feature_batch, parse_prospective_feature_batch
 from marketbench.business_predict import parse_inputs
 from marketbench.models import ExperimentInput
 from marketbench.runner import run
@@ -111,3 +114,45 @@ def test_saved_simulation_feature_reaches_enhanced_forecast_and_outcome_reconcil
     assert reconciliation.status_code == 200, reconciliation.text
     assert reconciliation.json()["report"]["rows"] == 2
     assert reconciliation.json()["report"]["forecast_id"] == forecast.json()["forecast"]["forecast_id"]
+
+    reconciliation_ids = [UUID(reconciliation.json()["id"])]
+    for index in range(2, 9):
+        next_outcomes = outcomes.replace(b"prospective-demo-001", f"prospective-demo-{index:03d}".encode())
+        next_proposals = prediction_inputs_csv(parse_business_data(next_outcomes)["rows"])
+        next_result = asyncio.run(run(_matching_experiment(), FakeClient()))
+        storage.save(next_result)
+        next_features = client.post(f"/api/experiments/{next_result['id']}/ssr-features",
+                                    files={"file": ("proposals.csv", next_proposals)})
+        assert next_features.status_code == 200, next_features.text
+        next_forecast = client.post("/api/business-forecasts",
+                                    data={"model_id": trained.json()["id"], "model_name": "logistic_plus_ssr"},
+                                    files=[("file", ("proposals.csv", next_proposals)),
+                                           ("feature_files", ("simulated-ssr.csv", next_features.content))])
+        assert next_forecast.status_code == 200, next_forecast.text
+        next_reconciliation = client.post(f"/api/business-forecasts/{next_forecast.json()['id']}/reconciliations",
+                                          files={"file": ("outcomes.csv", next_outcomes)})
+        assert next_reconciliation.status_code == 200, next_reconciliation.text
+        reconciliation_ids.append(UUID(next_reconciliation.json()["id"]))
+
+    assembled_path = tmp_path / "assembled"
+    manifest = assemble(reconciliation_ids, assembled_path)
+    assert verify(assembled_path) == manifest
+    assert manifest["rows"] == 16
+    assert len(manifest["sources"]) == 8
+    assembled_data = (assembled_path / "business-data.json").read_bytes()
+    assembled_features = (assembled_path / "features-ssr.csv").read_bytes()
+    parsed = parse_business_data(assembled_data, "business-data.json")
+    assert not parsed["problems"]
+    assert len(parse_feature_batch(assembled_features, manifest["business_data_sha256"], parsed["rows"])["simulation_run_ids"]) == 8
+    imported_assembly = client.post("/api/business-data/imports", files={"file": ("business-data.json", assembled_data)})
+    assert imported_assembly.status_code == 200, imported_assembly.text
+    retrained = client.post("/api/business-models/train",
+                            data={"import_sha256": imported_assembly.json()["sha256"], "split": "experiment"},
+                            files={"feature_files": ("features-ssr.csv", assembled_features)})
+    assert retrained.status_code == 200, retrained.text
+    assert len(retrained.json()["manifest"]["ai_feature_batches"]["ssr"]["simulation_run_ids"]) == 8
+    with pytest.raises(ValueError, match="不同"):
+        assemble([reconciliation_ids[0], reconciliation_ids[0]], tmp_path / "duplicate")
+    (assembled_path / "features-ssr.csv").write_bytes(assembled_features + b"changed")
+    with pytest.raises(ValueError, match="不一致"):
+        verify(assembled_path)

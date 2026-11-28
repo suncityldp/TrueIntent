@@ -195,6 +195,15 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 若回流包包含上线前冻结的 AI 特征，下一版模型训练可选择该回流包并上传其中的 `features-<族>.csv` 原文件。业务模型中心将 `reconciliation_id` 与训练请求一起提交，校验结果批次哈希、逐行稳定 ID、特征生成时间和原文件字节；特征中的 `source_sha256` 保持原预测输入哈希，训练清单另存结果批次哈希、回流包 ID 和预测清单哈希。由此可追溯特征在结果出现前已固定。直接提交不同来源或改动后的特征会被拒绝。该流程仍需独立验证真实来源和模型增量，详见[回流特征再训练验证](reports/回流特征再训练验证.md)。
 
+多次已冻结的 SSR 预测及结果回流可组装为一个训练批次，命令中的 ID 从“预测与回流”历史页获取：
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path backend).Path
+.venv\Scripts\python.exe -m marketbench.business_assembly <回流包 ID 1> <回流包 ID 2> --output data\business-assemblies\batch-001
+```
+
+命令重读每个回流包及冻结 SSR 特征，要求特征版本、模型和列一致，检查合并后的业务行与稳定 ID 不重复。新目录保存可在“业务数据导入”页上传的 `business-data.json`、随后在“业务模型中心”上传的 `features-ssr.csv`，以及列出各回流包和原文件 SHA-256 的 `manifest.json`。特征文件的来源哈希会重算为合并业务文件的哈希；原始特征文件仍留在各回流包内。使用前可调用 `marketbench.business_assembly.verify(Path('data/business-assemblies/batch-001'))` 对来源及输出重新核验。隔离八次虚构实验、16 行组装与再训练结果见[多次冻结回流联合样本组装验证](reports/多次冻结回流联合样本组装验证.md)。
+
 ## 商品图片解析
 
 “商品图片解析”接受 PNG、JPEG 和 WebP 主图、海报或页面截图，使用支持图片输入的 OpenAI-compatible 聊天模型提取商品名、规格、价格、优惠、服务及视觉层级。每一项附带模型给出的图片文字或区域描述，并标明可见文字或视觉推断；输出状态为“模型生成，待人工核验”。接口不自行计算优惠，也不把图片上的优惠声称当作已核验到手价。
