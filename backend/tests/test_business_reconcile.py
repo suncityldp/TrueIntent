@@ -57,6 +57,25 @@ def test_observed_ranking_reports_only_comparable_variant_groups():
     assert observed_ranking(tied.encode(), rows)["skipped_groups"]["predicted_tie"] == 1
 
 
+def test_segmented_outcomes_are_compared_within_each_segment():
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
+    rows = [row | {"segment_id": segment, "paid_users": 2 + index, "unique_visitors": 20,
+                   "data_source": "fictional-followup", "treatment_assignment": "control" if index == 0 else "treatment"}
+            for segment in ("urgent", "value") for index, row in enumerate(parse_inputs(example.read_bytes()))]
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(("id", "probability"))
+    for index, row in enumerate(rows):
+        writer.writerow((prediction_row_id(row), 0.2 if index % 2 == 0 else 0.1))
+    predictions = output.getvalue().encode()
+    ranking = observed_ranking(predictions, rows)
+    contrasts = observed_paid_rate_contrasts(predictions, rows)
+    assert ranking["compared_groups"] == 2
+    assert {comparison["segment_id"] for comparison in ranking["comparisons"]} == {"urgent", "value"}
+    assert contrasts["compared_pairs"] == 2
+    assert {comparison["segment_id"] for comparison in contrasts["comparisons"]} == {"urgent", "value"}
+
+
 def test_extended_funnel_metrics_keep_denominators_and_money_separate():
     example = Path(__file__).resolve().parents[2] / "examples" / "business-outcome-extended-example.csv"
     rows = parse_business_data(example.read_bytes())["rows"]

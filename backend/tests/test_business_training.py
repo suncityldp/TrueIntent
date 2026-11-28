@@ -73,7 +73,7 @@ def test_business_training_exports_frozen_predictions_and_separate_labels(tmp_pa
         assert set(prediction_rows[0]) == {"id", "probability", "baseline_probability"}
         assert {row["id"] for row in prediction_rows} == set(manifest["test_ids"])
     saved = joblib.load(output / "models.joblib")
-    assert saved["feature_version"] == "business-basic-v1"
+    assert saved["feature_version"] == "business-basic-v2"
     assert saved["logistic"].predict_proba(feature_frame(rows[:1])).shape == (1, 2)
     with pytest.raises(ValueError, match="输出目录必须为空"):
         export(rows, "synthetic-sha", "experiment", output, catboost_iterations=10)

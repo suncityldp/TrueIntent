@@ -13,7 +13,7 @@ import joblib
 import numpy as np
 from pydantic import ValidationError
 
-from .business_data import BusinessPredictionInput, PREDICTION_FIELDS, prediction_row_id
+from .business_data import BusinessPredictionInput, LEGACY_PREDICTION_FIELDS, PREDICTION_FIELDS, prediction_row_id
 from .business_features import parse_prospective_feature_batch
 from .business_training import _augmented_frame, _logit, feature_frame
 from .preregistration import verify_data as verify_preregistration_data
@@ -30,7 +30,7 @@ def parse_inputs(data: bytes) -> list[dict]:
         raise ValueError("事前预测输入须为 UTF-8 CSV") from exc
     reader = csv.DictReader(StringIO(source, newline=""))
     headers = reader.fieldnames
-    if headers is None or len(headers) != len(set(headers)) or set(headers) not in (set(PREDICTION_FIELDS), {"id"} | set(PREDICTION_FIELDS)):
+    if headers is None or len(headers) != len(set(headers)) or set(headers) - {"id"} not in (set(LEGACY_PREDICTION_FIELDS), set(PREDICTION_FIELDS)):
         raise ValueError("事前预测输入只允许稳定 id 和事前字段；不能包含结果计数")
     records = list(reader)
     if not records or any(None in record or any(value is None for value in record.values()) for record in records):
@@ -38,7 +38,7 @@ def parse_inputs(data: bytes) -> list[dict]:
     rows = []
     seen = set()
     for record in records:
-        values = {field: record[field] for field in PREDICTION_FIELDS}
+        values = {field: record[field] for field in PREDICTION_FIELDS if field in record}
         if values["assignment_unit"] == "":
             values["assignment_unit"] = None
         try:
@@ -129,7 +129,10 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
             for row in rows
         ])
     else:
-        values = models[base].predict_proba(feature_frame(rows))[:, 1]
+        frame = feature_frame(rows)
+        if models["feature_version"] == "business-basic-v1":
+            frame = frame.drop(columns="segment_id")
+        values = models[base].predict_proba(frame)[:, 1]
     if calibration == "platt":
         values = models["calibrators"][base]["platt"].predict_proba(_logit(values))[:, 1]
     elif calibration == "isotonic":

@@ -8,12 +8,14 @@ from io import StringIO
 from pathlib import Path
 from datetime import datetime, timezone
 
+import joblib
 import pytest
+from catboost import CatBoostClassifier
 
 from marketbench.business_data import prediction_inputs_csv
 from marketbench.business_predict import parse_inputs, predict
 from marketbench.business_features import parse_feature_batch, parse_prospective_feature_batch
-from marketbench.business_training import export, split_rows
+from marketbench.business_training import CATEGORICAL, _binomial_training, export, feature_frame, split_rows
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
 
@@ -106,6 +108,34 @@ def test_future_example_without_outcomes_can_be_scored(tmp_path, monkeypatch):
         writer.writerows(dated_rows)
         dated_forecast = predict(dated_csv.getvalue().encode(), model_dir, "logistic", tmp_path / expected_status)
         assert dated_forecast["evaluation_status"] == expected_status
+
+
+def test_legacy_catboost_model_accepts_old_prediction_csv(tmp_path):
+    rows = synthetic_rows()
+    model_dir = tmp_path / "model"
+    export(rows, "synthetic-sha", "experiment", model_dir, catboost_iterations=10)
+    training, _, _, _ = split_rows(rows, "experiment")
+    frame = feature_frame(training).drop(columns="segment_id")
+    expanded, outcomes, weights = _binomial_training(frame, training)
+    old_catboost = CatBoostClassifier(iterations=10, depth=5, learning_rate=0.03,
+                                      loss_function="Logloss", random_seed=42, thread_count=4,
+                                      verbose=False, allow_writing_files=False)
+    old_catboost.fit(expanded, outcomes, sample_weight=weights,
+                     cat_features=[name for name in CATEGORICAL if name != "segment_id"])
+    models_path = model_dir / "models.joblib"
+    models = joblib.load(models_path)
+    models["catboost"] = old_catboost
+    models["feature_version"] = "business-basic-v1"
+    joblib.dump(models, models_path)
+    manifest_path = model_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["feature_version"] = "business-basic-v1"
+    manifest["model_sha256"] = hashlib.sha256(models_path.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    legacy_csv = (Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv").read_bytes()
+    forecast = predict(legacy_csv, model_dir, "catboost", tmp_path / "forecast")
+    assert forecast["feature_version"] == "business-basic-v1"
+    assert forecast["input_rows"] == 2
 
 
 def test_saved_ai_enhanced_model_predicts_same_frozen_rows_from_new_feature_files(tmp_path):

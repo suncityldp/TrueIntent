@@ -40,6 +40,7 @@ class BusinessPredictionInput(BaseModel):
     measurement_unit: str = ""
     assignment_unit: str | None = None
     audience_id: str = ""
+    segment_id: str = ""
 
     @model_validator(mode="after")
     def check_timing(self):
@@ -85,17 +86,21 @@ class BusinessRow(BusinessPredictionInput):
 
 
 OPTIONAL_OUTCOME_FIELDS = ("unique_exposed_users", "add_to_cart_users", "paid_order_count", "gmv", "refund_amount")
-REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "experiment_id", "measurement_unit", "currency_code", *OPTIONAL_OUTCOME_FIELDS}
-PREDICTION_FIELDS = (
+REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "segment_id", "experiment_id", "measurement_unit", "currency_code", *OPTIONAL_OUTCOME_FIELDS}
+LEGACY_PREDICTION_FIELDS = (
     "campaign_id", "experiment_id", "variant_id", "sku_id", "product_title", "product_description",
     "marketing_copy", "final_price", "promotion_rules", "service_benefits", "channel", "traffic_source",
     "material_version", "available_at", "measurement_start", "measurement_end", "attribution_window",
     "measurement_unit", "assignment_unit", "audience_id",
 )
+PREDICTION_FIELDS = LEGACY_PREDICTION_FIELDS + ("segment_id",)
 
 
 def prediction_row_id(row: dict) -> str:
-    basis = {"version": "business-stimulus-v1", **{field: row[field] for field in PREDICTION_FIELDS}}
+    segment_id = row.get("segment_id", "")
+    fields = PREDICTION_FIELDS if segment_id else LEGACY_PREDICTION_FIELDS
+    basis = {"version": "business-stimulus-v2" if segment_id else "business-stimulus-v1",
+             **{field: row[field] for field in fields}}
     canonical = json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -107,7 +112,7 @@ def prediction_inputs_csv(rows: list[dict]) -> bytes:
     for row in rows:
         if row["unique_visitors"] == 0:
             continue
-        writer.writerow({"id": prediction_row_id(row), **{field: row[field] if row[field] is not None else "" for field in PREDICTION_FIELDS}})
+        writer.writerow({"id": prediction_row_id(row), **{field: row.get(field, "") if row.get(field) is not None else "" for field in PREDICTION_FIELDS}})
     return output.getvalue().encode("utf-8")
 
 
@@ -131,7 +136,7 @@ def quality_report(rows: list[dict]) -> dict:
                              if row.get("gmv") is not None or row.get("refund_amount") is not None})
     for row in rows:
         key = (
-            row["campaign_id"], row["experiment_id"], row["sku_id"], row["audience_id"], row["channel"],
+            row["campaign_id"], row["experiment_id"], row["sku_id"], row["audience_id"], row.get("segment_id", ""), row["channel"],
             row["traffic_source"], row["measurement_start"], row["measurement_end"],
             row["attribution_window"], row["measurement_unit"], row["assignment_unit"],
         )
@@ -142,6 +147,7 @@ def quality_report(rows: list[dict]) -> dict:
         "experiment_count": len({row["experiment_id"] for row in rows if row["experiment_id"]}),
         "sku_count": len({row["sku_id"] for row in rows}),
         "material_version_count": len({row["material_version"] for row in rows}),
+        "segment_count": len({row.get("segment_id", "") for row in rows if row.get("segment_id", "")}),
         "data_sources": dict(Counter(row["data_source"] for row in rows)),
         "measurement_start_range": [min(row["measurement_start"] for row in rows), max(row["measurement_start"] for row in rows)] if rows else None,
         "measurement_end_range": [min(row["measurement_end"] for row in rows), max(row["measurement_end"] for row in rows)] if rows else None,
@@ -226,7 +232,7 @@ def parse(data: bytes, filename: str = "business.csv") -> dict:
         except ValidationError as exc:
             problems.append({"line": line, "error": "; ".join(error["msg"] for error in exc.errors())})
             continue
-        key = (row.campaign_id, row.experiment_id, row.variant_id, row.sku_id, row.audience_id, row.channel, row.traffic_source, row.material_version, row.measurement_start, row.measurement_end, row.attribution_window, row.measurement_unit, row.assignment_unit)
+        key = (row.campaign_id, row.experiment_id, row.variant_id, row.sku_id, row.audience_id, row.segment_id, row.channel, row.traffic_source, row.material_version, row.measurement_start, row.measurement_end, row.attribution_window, row.measurement_unit, row.assignment_unit)
         if key in seen:
             problems.append({"line": line, "error": "案例、实验、方案、商品、人群、渠道、素材版本、统计窗口及口径重复"})
             continue

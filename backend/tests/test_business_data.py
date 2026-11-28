@@ -11,7 +11,7 @@ from openpyxl import Workbook
 
 from marketbench import storage
 from marketbench.api import app
-from marketbench.business_data import aggregate_labels_csv, parse, prediction_inputs_csv, prediction_row_id
+from marketbench.business_data import aggregate_labels_csv, parse, prediction_inputs_csv, prediction_row_id, quality_report
 from marketbench.business_predict import parse_inputs
 
 
@@ -237,6 +237,37 @@ def test_business_pairs_require_same_experiment_and_measurement_scope():
     writer.writeheader()
     writer.writerows(rows)
     assert parse(output.getvalue().encode())["quality"]["groups_with_multiple_variants"] == 1
+
+
+def test_segment_id_separates_rows_and_preserves_legacy_prediction_ids():
+    segmented_example = Path(__file__).resolve().parents[2] / "examples" / "business-segmented-outcome-example.csv"
+    example = parse(segmented_example.read_bytes())
+    assert example["valid_rows"] == 4
+    assert example["problems"] == []
+    assert example["quality"]["groups_with_multiple_variants"] == 2
+    original = parse(sample_csv())["rows"]
+    rows = [row | {"segment_id": segment} for segment in ("急需换新", "价格敏感") for row in original]
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    parsed = parse(output.getvalue().encode())
+    assert parsed["valid_rows"] == 4
+    assert parsed["problems"] == []
+    assert parsed["quality"]["segment_count"] == 2
+    assert parsed["quality"]["groups_with_multiple_variants"] == 2
+    ids = [prediction_row_id(row) for row in parsed["rows"]]
+    assert len(set(ids)) == 4
+    assert [prediction_row_id(row) for row in original] != ids[:2]
+    inputs = prediction_inputs_csv(parsed["rows"])
+    assert [prediction_row_id(row) for row in parse_inputs(inputs)] == ids
+
+    legacy = [row.copy() for row in original]
+    for row in legacy:
+        row.pop("segment_id")
+    assert [prediction_row_id(row) for row in legacy] == [prediction_row_id(row) for row in original]
+    assert quality_report(legacy)["groups_with_multiple_variants"] == 1
+    assert len(parse_inputs(prediction_inputs_csv(legacy))) == 2
 
 
 def test_business_import_accepts_json_excel_and_parquet(tmp_path, monkeypatch):

@@ -23,7 +23,7 @@ def comparison_groups(outcome_rows: list[dict]) -> dict:
         key = (row["experiment_id"] or row["campaign_id"], row["sku_id"], row["audience_id"],
                row["channel"], row["traffic_source"], row["measurement_start"],
                row["measurement_end"], row["attribution_window"], row["measurement_unit"],
-               row["assignment_unit"], row["data_source"])
+               row["assignment_unit"], row["data_source"], row.get("segment_id", ""))
         groups[key].append(row)
     return groups
 
@@ -56,6 +56,7 @@ def observed_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
             "measurement_start": key[5], "measurement_end": key[6],
             "attribution_window": key[7], "measurement_unit": key[8],
             "assignment_unit": key[9], "data_source": key[10],
+            **({"segment_id": key[11]} if key[11] else {}),
             "variants": len(rows), "selected_variant_id": chosen,
             "observed_unique_visitors": sum(row["unique_visitors"] for row in rows),
             "observed_winner_variant_ids": winners,
@@ -135,6 +136,7 @@ def observed_paid_rate_contrasts(predictions: bytes, outcome_rows: list[dict]) -
                 "measurement_start": key[5], "measurement_end": key[6],
                 "attribution_window": key[7], "measurement_unit": key[8],
                 "assignment_unit": key[9], "data_source": key[10],
+                **({"segment_id": key[11]} if key[11] else {}),
                 "control_variant_id": control["variant_id"],
                 "treatment_variant_id": treatment["variant_id"],
                 "control_unique_visitors": control["unique_visitors"],
@@ -183,6 +185,7 @@ def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
             "id": prediction_row_id(row), "campaign_id": row["campaign_id"],
             "experiment_id": row["experiment_id"], "variant_id": row["variant_id"],
             "sku_id": row["sku_id"], "audience_id": row["audience_id"],
+            **({"segment_id": row["segment_id"]} if row.get("segment_id") else {}),
             "measurement_start": row["measurement_start"], "measurement_end": row["measurement_end"],
             "attribution_window": row["attribution_window"], "measurement_unit": row["measurement_unit"],
             "assignment_unit": row["assignment_unit"], "data_source": row["data_source"],

@@ -25,7 +25,7 @@ from .business_data import aggregate_labels_csv, prediction_row_id
 from .business_features import parse_feature_batch
 
 
-CATEGORICAL = ("channel", "traffic_source", "audience_id", "attribution_window", "measurement_unit")
+CATEGORICAL = ("channel", "traffic_source", "audience_id", "segment_id", "attribution_window", "measurement_unit")
 NUMERIC = ("final_price", "title_chars", "description_chars", "copy_chars", "promotion_chars", "benefits_chars", "month")
 SPLIT_SEED = 42
 
@@ -75,7 +75,8 @@ def split_rows(rows: list[dict], mode: str, test_fraction: float = 0.25) -> tupl
 def feature_frame(rows: list[dict]) -> pd.DataFrame:
     return pd.DataFrame([{
         "channel": row["channel"], "traffic_source": row["traffic_source"],
-        "audience_id": row["audience_id"], "attribution_window": row["attribution_window"],
+        "audience_id": row["audience_id"], "segment_id": row.get("segment_id", ""),
+        "attribution_window": row["attribution_window"],
         "measurement_unit": row["measurement_unit"], "final_price": row["final_price"],
         "title_chars": len(row["product_title"]), "description_chars": len(row["product_description"]),
         "copy_chars": len(row["marketing_copy"]), "promotion_chars": len(row["promotion_rules"]),
@@ -265,7 +266,7 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
                         "versions": {"platt": "logit-binomial-v1", "isotonic": "aggregate-weighted-v1"} if calibration_rows else {},
                         "data_rule": "独立训练侧分组校准；测试标签不参与拟合或模型选择"},
         "test_ids": [prediction_row_id(row) for row in test],
-        "feature_version": "business-basic-v1", "categorical_features": CATEGORICAL, "numeric_features": NUMERIC,
+        "feature_version": "business-basic-v2", "categorical_features": CATEGORICAL, "numeric_features": NUMERIC,
         "excluded_from_features": ["paid_users", "unique_visitors", "exposure_count", "unique_exposed_users", "click_count", "add_to_cart_users", "paid_order_count", "gmv", "refund_amount", "currency_code", "assigned_users", "treatment_assignment", "data_source", "campaign_id", "experiment_id", "sku_id", "variant_id"],
         "historical_rate_smoothing": "Beta(1,1)", "segment_prior_strength": 20,
         "catboost_iterations": catboost_iterations, "test_label_sha256": hashlib.sha256(labels).hexdigest(),
@@ -279,7 +280,7 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
                       "segment_totals": dict(segment_totals), "calibrators": calibrators,
                       "prediction_interval": {"alpha": prediction_interval_alpha, "radius_by_model": interval_radii} if interval_rows else None,
                       "ablation_logistic": ablation_models,
-                      "feature_version": "business-basic-v1"}, labels, prediction_files
+                      "feature_version": "business-basic-v2"}, labels, prediction_files
 
 
 def export(rows: list[dict], source_sha256: str, mode: str, output: Path, test_fraction: float = 0.25,
