@@ -3,3 +3,4 @@
 select{width:100%;border:1px solid #dce7df;background:#fcfefc;border-radius:7px;padding:10px 11px;color:#223b2e;font-size:12px}.outcome-panel{background:#fff;border:1px solid #e2e9e1;border-radius:12px;padding:23px;margin-top:26px}.outcome-panel h3{margin:0 0 6px;font-size:15px}.outcome-panel>p{font-size:11px;color:#798d7c;line-height:1.6;margin:0 0 17px}.outcome-fields{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:15px}.outcome-panel .table-wrap{margin-top:18px}@media(max-width:750px){.outcome-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:500px){.outcome-fields{grid-template-columns:1fr}}
 .business-exports{display:flex;flex-wrap:wrap;gap:16px;margin:16px 0}.business-exports a{color:#3d7547;font-size:12px;font-weight:700}
 .offer-toggle{flex-direction:row;align-items:center;gap:9px}.offer-toggle input{width:auto;padding:0;margin:0;flex:none}
+.content{min-width:0}.results h3,.results p{overflow-wrap:anywhere}

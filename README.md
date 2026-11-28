@@ -142,7 +142,9 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 对预测输入逐行生成并冻结 `id,probability` CSV，可选 `baseline_probability` 及成对的 `lower_probability,upper_probability` 列。页面会从所选批次读取分离标签并上传两份原始文件；也可调用 `POST /api/evaluations/aggregate-conversion/run`（multipart 字段 `predictions`、`labels`），或运行 `python -m marketbench.aggregate_evaluation predictions.csv aggregate-labels.csv --output data\evaluations\aggregate-conversion.json`。评测要求 ID 完全一致、唯一，`0 <= paid_users <= unique_visitors` 且 `unique_visitors > 0`。输出逐访客 Log Loss、Brier、10 桶 ECE、案例宏平均误差；提供基线时计算 Log Loss 差值及以案例为单位的配对 Bootstrap 区间；提供区间时另复算聚合行观测支付率覆盖率和平均宽度。报告及原始两文件保存在本地 SQLite，可经 `/api/evaluations/{id}` 读取。该工具只复算计数对应的预测指标；预测冻结时间、访客去重、窗口重叠和数据来源仍需按原始记录核验。确定性样例与口径见[业务聚合转化独立复算验证](reports/业务聚合转化独立复算验证.md)。
 
-导入批次已有足够独立样本时，可从项目根目录运行以下离线基线流程；`--output` 指向 J 盘上的新空目录：
+导入批次已有足够独立样本时，可在“业务模型中心”选原始实验、新 SKU 或时间留出，按需启用 Platt/Isotonic 校准、聚合支付率区间或上传 AI 特征 CSV，再点击“训练并评测”。服务将模型、所用 AI 特征原文件及分离测试文件保存在数据库同目录下的 `business-models/<模型 ID>`，页面列出各候选模型的留出 Log Loss、Brier、ECE、案例误差和可选区间覆盖率；这些指标由独立复算器对冻结文件计算。可下载训练清单、模型、特征、预测和标签。对应 API 为 `POST /api/business-models/train`、`GET /api/business-models`、`GET /api/business-models/{模型 ID}` 及文件下载接口。仅从真实数据导入批次训练并经独立验证后，才能判断目标业务预测能力；当前样例测试保持 `exploratory`。页面和 API 的隔离验证见[业务模型中心验证](reports/业务模型中心验证.md)。
+
+也可从项目根目录运行以下离线基线流程；`--output` 指向 J 盘上的新空目录：
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path backend).Path

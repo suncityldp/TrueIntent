@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pandas as pd
@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import materials, runs, storage
+from . import business_models, materials, runs, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -438,6 +438,47 @@ def business_raw(checksum: str):
     if raw is None:
         raise HTTPException(status_code=404, detail="原始文件不存在")
     return Response(raw, media_type="application/octet-stream")
+
+
+@app.post("/api/business-models/train")
+async def train_business_model(import_sha256: str = Form(...), split: str = Form(...),
+                               calibration: str = Form("none"),
+                               prediction_interval_alpha: float | None = Form(None),
+                               feature_files: list[UploadFile] | None = File(None)):
+    features = [await file.read() for file in feature_files or []]
+    try:
+        return await run_in_threadpool(business_models.train_import, import_sha256, split,
+                                       calibration, prediction_interval_alpha, features)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/business-models")
+def list_business_models():
+    return business_models.list_models()
+
+
+@app.get("/api/business-models/{model_id}")
+def get_business_model(model_id: UUID):
+    try:
+        summary = business_models.get_model(model_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if summary is None:
+        raise HTTPException(status_code=404, detail="业务模型不存在")
+    return summary
+
+
+@app.get("/api/business-models/{model_id}/files/{filename}")
+def get_business_model_file(model_id: UUID, filename: str):
+    summary = get_business_model(model_id)
+    manifest = summary["manifest"]
+    allowed = {"manifest.json", "models.joblib", "test-labels.csv"}
+    allowed.update(f"{name}-predictions.csv" for name in manifest["prediction_sha256"])
+    allowed.update(f"features-{family}.csv" for family in manifest["ai_feature_batches"])
+    if filename not in allowed:
+        raise HTTPException(status_code=404, detail="模型文件不存在")
+    return FileResponse(business_models.model_root() / str(model_id) / filename, filename=filename)
 
 
 @app.post("/api/materials/images")
