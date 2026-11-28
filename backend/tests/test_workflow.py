@@ -37,6 +37,31 @@ def test_experiment_rejects_nonfinite_price_and_budget():
         ExperimentInput.model_validate(payload)
 
 
+def test_variant_offer_changes_only_its_product_facts_and_survives_replay(tmp_path, monkeypatch):
+    payload = experiment().model_dump(by_alias=True)
+    payload["product"]["benefits"] = "免费送装"
+    payload["variants"][1]["offer"] = {"final_price": 2599, "benefits": "免费送装及拆旧"}
+    configured = ExperimentInput.model_validate(payload)
+    result = asyncio.run(run(configured, FakeClient()))
+    prompts = {record["variant_id"]: json.loads(record["prompt"]) for record in result["records"] if record["persona_id"] == "p1"}
+    assert prompts["A"]["商品事实"]["final_price"] == 2999
+    assert prompts["A"]["商品事实"]["benefits"] == "免费送装"
+    assert prompts["B"]["商品事实"]["final_price"] == 2599
+    assert prompts["B"]["商品事实"]["benefits"] == "免费送装及拆旧"
+    assert result["input"]["variants"][1]["offer"] == payload["variants"][1]["offer"]
+    assert result["summary"]["paired_persona_count"] == 2
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "offers.sqlite3")
+    storage.save(result)
+    stored = storage.get(result["id"])
+    replayed = asyncio.run(run(ExperimentInput.model_validate(stored["input"]), FakeClient()))
+    replayed_prompts = {record["variant_id"]: json.loads(record["prompt"]) for record in replayed["records"] if record["persona_id"] == "p1"}
+    assert replayed_prompts == prompts
+    assert replayed["summary"] == result["summary"]
+    payload["variants"][1]["offer"]["final_price"] = float("inf")
+    with pytest.raises(ValueError, match="finite"):
+        ExperimentInput.model_validate(payload)
+
+
 def test_ssr_matches_official_formula_and_temperature():
     response = [1.0, 0.0]
     anchors = [[[0.0, 1.0], [0.5, 0.5], [1.0, 0.0], [0.8, 0.2], [-1.0, 0.0]]]

@@ -13,11 +13,17 @@ class Product(BaseModel):
     benefits: str = ""
 
 
+class OfferFacts(BaseModel):
+    final_price: float = Field(ge=0, allow_inf_nan=False)
+    benefits: str
+
+
 class Variant(BaseModel):
     id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     marketing_copy: str = Field(alias="copy", min_length=1)
     provenance: Literal["用户输入", "AI 草稿（已选用）"] = "用户输入"
+    offer: OfferFacts | None = None
 
 
 class Persona(BaseModel):

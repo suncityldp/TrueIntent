@@ -79,9 +79,12 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
                 await cancel_check()
             if (persona.id, variant.id) in completed:
                 continue
+            product_facts = experiment.product.model_dump()
+            if variant.offer is not None:
+                product_facts.update(variant.offer.model_dump())
             prompt = json.dumps({
                 "消费者": persona.model_dump(exclude={"weight", "provenance"}),
-                "商品事实": experiment.product.model_dump(),
+                "商品事实": product_facts,
                 "当前看到的营销方案": variant.marketing_copy,
             }, ensure_ascii=False)
             record = {"persona_id": persona.id, "variant_id": variant.id, "status": "ok", "prompt": prompt}
