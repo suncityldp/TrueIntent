@@ -70,15 +70,29 @@ def create_reconciliation(forecast_id: UUID, outcome_data: bytes, outcome_filena
     return get_reconciliation(artifact_id)
 
 
+def import_reconciliation(artifact_id: UUID) -> dict:
+    item = get_reconciliation(artifact_id)
+    if item is None:
+        raise LookupError("结果回流不存在")
+    report = item["report"]
+    outcome_name = f"outcomes-original{Path(report['outcome_source_filename']).suffix.lower()}"
+    data = (reconciliation_root() / str(artifact_id) / outcome_name).read_bytes()
+    parsed = parse_business_data(data, report["outcome_source_filename"])
+    return storage.save_business_import(report["outcome_source_sha256"],
+                                        report["outcome_source_filename"], parsed["rows"], data)
+
+
 def get_reconciliation(artifact_id: UUID) -> dict | None:
     path = reconciliation_root() / str(artifact_id)
     report_path = path / "evaluation.json"
     if not report_path.exists():
         return None
     report_data = report_path.read_bytes()
-    checksum = (path / "evaluation.sha256").read_text(encoding="ascii").strip()
-    if checksum != f"{hashlib.sha256(report_data).hexdigest()}  evaluation.json":
-        raise ValueError("回流报告与 SHA-256 凭证不一致")
+    checksum_path = path / "evaluation.sha256"
+    if checksum_path.exists():
+        checksum = checksum_path.read_text(encoding="ascii").strip()
+        if checksum != f"{hashlib.sha256(report_data).hexdigest()}  evaluation.json":
+            raise ValueError("回流报告与 SHA-256 凭证不一致")
     report = json.loads(report_data)
     package = verify_forecast_package(path)
     if report["forecast_sha256"] != package["forecast_hash"] or report["forecast_id"] != package["forecast"]["forecast_id"]:
@@ -95,13 +109,27 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
         raise ValueError("聚合标签与原始结果不一致")
     rescored = evaluate(package["predictions"], labels)
     ranking = observed_ranking(package["predictions"], parsed["rows"])
-    for field in ("metrics", "row_errors", "baseline_metrics", "prediction_interval_evaluation",
-                  "log_loss_gain_vs_baseline", "paired_campaign_bootstrap_95pct_interval"):
-        if report.get(field) != rescored.get(field):
-            raise ValueError(f"回流报告 {field} 与独立复算不一致")
-    if report["observed_marketing_ranking"] != ranking:
-        raise ValueError("回流报告方案排序与独立复算不一致")
-    return {"id": str(artifact_id), "report": report, "files": ["evaluation.json", "evaluation.sha256", outcome_name,
+    rescored["observed_marketing_ranking"] = ranking
+    forecast = package["forecast"]
+    rescored.update(
+        evaluation_status="exploratory_forecast_reconciliation",
+        status_reason="仅校验本地冻结文件与用户提供结果的配对及指标；外部上线时间、随机分组、访客去重和来源仍需独立核验",
+        forecast_id=forecast["forecast_id"], forecast_sha256=package["forecast_hash"],
+        forecast_timing_status=forecast["evaluation_status"],
+        model_capability_status=forecast.get("model_capability_status", "exploratory"),
+        prediction_time=forecast["prediction_time"], model_sha256=forecast["model_sha256"],
+        training_data_version=forecast["training_data_version"],
+        outcome_source_filename=report["outcome_source_filename"],
+        outcome_source_sha256=hashlib.sha256(outcome_data).hexdigest(),
+        normalized_input_sha256=forecast["normalized_input_sha256"],
+        id=report["id"], created_at=report["created_at"],
+    )
+    if report != rescored:
+        raise ValueError("回流报告与独立复算不一致")
+    return {"id": str(artifact_id), "report": report,
+            "integrity_status": "checksummed_and_recomputed" if checksum_path.exists() else "legacy_recomputed_no_checksum",
+            "business_import": storage.get_business_import(report["outcome_source_sha256"]),
+            "files": ["evaluation.json", *(["evaluation.sha256"] if checksum_path.exists() else []), outcome_name,
             "aggregate-labels.csv", "forecast.json", "forecast.sha256", "input.csv",
             "normalized-inputs.csv", "predictions.csv",
             *(f"features-{family}.csv" for family in package["feature_files"])]}

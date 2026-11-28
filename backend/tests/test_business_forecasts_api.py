@@ -27,7 +27,8 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     columns = {"ssr_p1": 0.1, "ssr_p2": 0.2, "ssr_p3": 0.4, "ssr_p4": 0.2, "ssr_p5": 0.1}
     training_features = feature_csv(rows, "ssr", columns, source=imported.json()["sha256"])
     trained = client.post("/api/business-models/train",
-                          data={"import_sha256": imported.json()["sha256"], "split": "experiment"},
+                          data={"import_sha256": imported.json()["sha256"], "split": "experiment",
+                                "prediction_interval_alpha": "0.25"},
                           files={"feature_files": ("ssr.csv", training_features)})
     assert trained.status_code == 200, trained.text
     model_id = trained.json()["id"]
@@ -71,21 +72,46 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert report["forecast_sha256"] == forecast["forecast_sha256"]
     assert report["outcome_source_sha256"] == hashlib.sha256(outcomes).hexdigest()
     assert report["rows"] == 2
+    assert report["prediction_interval_evaluation"]["row_coverage"] >= 0
     assert report["observed_marketing_ranking"]["compared_groups"] == 1
+    assert item["business_import"] is None
     assert client.get("/api/business-reconciliations").json()[0]["id"] == item["id"]
     assert client.get(f"/api/business-reconciliations/{item['id']}").json() == item
     assert client.get(f"/api/business-reconciliations/{item['id']}/files/outcomes-original.csv").content == outcomes
     assert b"evaluation.json" in client.get(f"/api/business-reconciliations/{item['id']}/files/evaluation.sha256").content
     assert client.get(f"/api/business-reconciliations/{item['id']}/files/no.csv").status_code == 404
+    assert client.post(f"/api/business-reconciliations/{uuid4()}/import").status_code == 404
+
+    report_path = tmp_path / "business-reconciliations" / item["id"] / "evaluation.json"
+    checksum_path = report_path.with_suffix(".sha256")
+    original_checksum = checksum_path.read_bytes()
+    checksum_path.unlink()
+    legacy = client.get(f"/api/business-reconciliations/{item['id']}")
+    assert legacy.status_code == 200
+    assert legacy.json()["integrity_status"] == "legacy_recomputed_no_checksum"
+    assert "evaluation.sha256" not in legacy.json()["files"]
+    original_report = report_path.read_bytes()
+    report_path.write_bytes(original_report.replace(b"exploratory_forecast_reconciliation", b"verified_forecast_reconciliation"))
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
+    report_path.write_bytes(original_report)
+    checksum_path.write_bytes(original_checksum)
+
+    imported_outcomes = client.post(f"/api/business-reconciliations/{item['id']}/import")
+    assert imported_outcomes.status_code == 200, imported_outcomes.text
+    assert imported_outcomes.json()["sha256"] == hashlib.sha256(outcomes).hexdigest()
+    assert imported_outcomes.json()["row_count"] == 2
+    assert imported_outcomes.json()["already_imported"] is False
+    assert client.post(f"/api/business-reconciliations/{item['id']}/import").json()["already_imported"] is True
+    assert client.get(f"/api/business-data/imports/{imported_outcomes.json()['sha256']}/raw").content == outcomes
+    assert client.get(f"/api/business-reconciliations/{item['id']}").json()["business_import"]["row_count"] == 2
 
     prediction_path = tmp_path / "business-forecasts" / forecast_id / "predictions.csv"
     prediction_path.write_bytes(prediction_path.read_bytes() + b"changed")
     assert client.get(f"/api/business-forecasts/{forecast_id}").status_code == 409
 
-    report_path = tmp_path / "business-reconciliations" / item["id"] / "evaluation.json"
-    original_report = report_path.read_bytes()
     report_path.write_bytes(original_report + b"changed")
     assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
+    assert client.post(f"/api/business-reconciliations/{item['id']}/import").status_code == 409
     report_path.write_bytes(original_report)
     outcome_path = tmp_path / "business-reconciliations" / item["id"] / "outcomes-original.csv"
     outcome_path.write_bytes(outcomes + b"changed")

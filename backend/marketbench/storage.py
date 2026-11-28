@@ -257,6 +257,12 @@ def list_business_imports() -> list[dict]:
     return [{"sha256": row[0], "imported_at": row[1], "filename": row[2], "row_count": row[3]} for row in records]
 
 
+def get_business_import(checksum: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT imported_at, filename, row_count FROM business_imports WHERE sha256 = ?", (checksum,)).fetchone()
+    return {"sha256": checksum, "imported_at": row[0], "filename": row[1], "row_count": row[2]} if row else None
+
+
 def get_business_rows(checksum: str) -> list[dict] | None:
     with connect() as db:
         exists = db.execute("SELECT 1 FROM business_imports WHERE sha256 = ?", (checksum,)).fetchone()

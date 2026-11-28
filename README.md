@@ -179,6 +179,8 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 工作台的“预测与回流”页提供同一链路：选择“业务模型中心”保存的模型和预测方法，上传事前方案 CSV 与增强模型所需的 AI 特征 CSV，生成预测包并查看前 20 行概率；后续上传对应业务结果，查看独立复算指标与同口径方案排序。预测与回流历史可刷新重读，原始输入、特征、预测、哈希清单、原始结果、聚合标签和报告均可下载。页面的事前字段模板由 `/api/business-forecasts/example-input.csv` 提供。API 分别为 `POST/GET /api/business-forecasts`、`GET /api/business-forecasts/{id}`、`POST /api/business-forecasts/{id}/reconciliations`、`GET /api/business-reconciliations` 与 `GET /api/business-reconciliations/{id}`；文件位于对应的 `/files/{filename}`。上传字段：预测为 `model_id`、`model_name`、`file`、可重复的 `feature_files`；回流为 `file`。本机数据目录由 `MARKETBENCH_DB` 的父目录决定，预测包与回流包分别在 `business-forecasts/`、`business-reconciliations/`。隔离虚构样例的 API、浏览器操作与历史重读见[预测与回流工作台验证](reports/预测与回流工作台验证.md)。
 
+回流报告核验后可点击“保存回流结果到业务数据中心”，把同一原始文件作为新批次登记；按源文件 SHA-256 去重，之后可从业务模型中心选择该批次训练新模型版本。`POST /api/business-reconciliations/{id}/import` 执行这一操作，`GET /api/business-reconciliations/{id}` 返回导入状态。旧版回流包若没有 `evaluation.sha256`，系统仍对预测、原始结果、聚合标签及报告的可计算字段独立复算，并明确标记为旧包；新包同时核对报告哈希。两类凭证不混同。
+
 ## 商品图片解析
 
 “商品图片解析”接受 PNG、JPEG 和 WebP 主图、海报或页面截图，使用支持图片输入的 OpenAI-compatible 聊天模型提取商品名、规格、价格、优惠、服务及视觉层级。每一项附带模型给出的图片文字或区域描述，并标明可见文字或视觉推断；输出状态为“模型生成，待人工核验”。接口不自行计算优惠，也不把图片上的优惠声称当作已核验到手价。

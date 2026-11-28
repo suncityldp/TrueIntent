@@ -562,6 +562,16 @@ def get_business_reconciliation(reconciliation_id: UUID):
     return result
 
 
+@app.post("/api/business-reconciliations/{reconciliation_id}/import")
+async def import_business_reconciliation(reconciliation_id: UUID):
+    try:
+        return await run_in_threadpool(business_forecasts.import_reconciliation, reconciliation_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
 @app.get("/api/business-reconciliations/{reconciliation_id}/files/{filename}")
 def get_business_reconciliation_file(reconciliation_id: UUID, filename: str):
     item = get_business_reconciliation(reconciliation_id)
