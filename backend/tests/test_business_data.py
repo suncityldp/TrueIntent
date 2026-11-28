@@ -10,7 +10,7 @@ from openpyxl import Workbook
 
 from marketbench import storage
 from marketbench.api import app
-from marketbench.business_data import parse
+from marketbench.business_data import aggregate_labels_csv, parse, prediction_inputs_csv
 
 
 def sample_csv(paid=2):
@@ -47,8 +47,18 @@ def test_business_import_inspect_save_and_read(tmp_path, monkeypatch):
     assert quality == inspected["quality"]
     assert quality["row_count_totals"] == {"exposure_count": 200, "click_count": 20, "unique_visitors": 40, "paid_users": 4}
     assert client.get(f"/api/business-data/imports/{imported['sha256']}/raw").content == data
+    features_response = client.get(f"/api/business-data/imports/{imported['sha256']}/prediction-inputs.csv")
+    labels_response = client.get(f"/api/business-data/imports/{imported['sha256']}/aggregate-labels.csv")
+    features = list(csv.DictReader(StringIO(features_response.text)))
+    labels = list(csv.DictReader(StringIO(labels_response.text)))
+    assert {row["id"] for row in features} == {row["id"] for row in labels}
+    assert {"paid_users", "unique_visitors", "click_count", "exposure_count"}.isdisjoint(features[0])
+    assert labels_response.headers["x-source-sha256"] == imported["sha256"]
+    assert labels_response.headers["x-skipped-zero-visitor-rows"] == "0"
+    assert [row["paid_users"] for row in labels] == ["2", "2"]
     assert client.get("/api/business-data/imports/not-found/rows").status_code == 404
     assert client.get("/api/business-data/imports/not-found/quality").status_code == 404
+    assert client.get("/api/business-data/imports/not-found/prediction-inputs.csv").status_code == 404
 
 
 def test_invalid_business_rows_are_not_partially_imported(tmp_path, monkeypatch):
@@ -78,6 +88,17 @@ def test_business_import_rejects_nonfinite_price():
     parsed = parse(data)
     assert parsed["valid_rows"] == 0
     assert len(parsed["problems"]) == 2
+
+
+def test_business_prediction_exports_skip_rows_without_denominator():
+    rows = parse(sample_csv(paid=0))["rows"]
+    rows[0]["unique_visitors"] = 0
+    inputs = list(csv.DictReader(StringIO(prediction_inputs_csv(rows).decode())))
+    label_bytes, skipped = aggregate_labels_csv(rows)
+    labels = list(csv.DictReader(StringIO(label_bytes.decode())))
+    assert skipped == 1
+    assert len(inputs) == len(labels) == 1
+    assert inputs[0]["id"] == labels[0]["id"]
 
 
 def test_business_pairs_require_same_experiment_and_measurement_scope():

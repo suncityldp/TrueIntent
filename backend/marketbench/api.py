@@ -17,8 +17,9 @@ from starlette.concurrency import run_in_threadpool
 
 from . import materials, runs, storage
 from .audience import CalibrationRequest, calibrate
+from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
-from .business_data import parse as parse_business_data, quality_report
+from .business_data import aggregate_labels_csv, parse as parse_business_data, prediction_inputs_csv, quality_report
 from .evaluation import evaluate as evaluate_predictions
 from .intent_evaluation import evaluate as evaluate_intent
 from .models import ExperimentInput, Outcome, Provider
@@ -96,6 +97,18 @@ async def run_uplift_evaluation(predictions: UploadFile = File(...), labels: Upl
     label_data = await labels.read()
     try:
         report = await run_in_threadpool(evaluate_uplift, prediction_data, label_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    storage.save_evaluation(report, prediction_data, label_data)
+    return report
+
+
+@app.post("/api/evaluations/aggregate-conversion/run")
+async def run_aggregate_conversion_evaluation(predictions: UploadFile = File(...), labels: UploadFile = File(...)):
+    prediction_data = await predictions.read()
+    label_data = await labels.read()
+    try:
+        report = await run_in_threadpool(evaluate_aggregate_conversion, prediction_data, label_data)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     storage.save_evaluation(report, prediction_data, label_data)
@@ -391,6 +404,23 @@ def business_quality(checksum: str):
     if rows is None:
         raise HTTPException(status_code=404, detail="导入批次不存在")
     return quality_report(rows)
+
+
+@app.get("/api/business-data/imports/{checksum}/prediction-inputs.csv")
+def business_prediction_inputs(checksum: str):
+    rows = storage.get_business_rows(checksum)
+    if rows is None:
+        raise HTTPException(status_code=404, detail="业务导入批次不存在")
+    return Response(prediction_inputs_csv(rows), media_type="text/csv; charset=utf-8", headers={"X-Source-SHA256": checksum, "X-Skipped-Zero-Visitor-Rows": str(sum(row["unique_visitors"] == 0 for row in rows))})
+
+
+@app.get("/api/business-data/imports/{checksum}/aggregate-labels.csv")
+def business_aggregate_labels(checksum: str):
+    rows = storage.get_business_rows(checksum)
+    if rows is None:
+        raise HTTPException(status_code=404, detail="业务导入批次不存在")
+    content, skipped = aggregate_labels_csv(rows)
+    return Response(content, media_type="text/csv; charset=utf-8", headers={"X-Source-SHA256": checksum, "X-Skipped-Zero-Visitor-Rows": str(skipped)})
 
 
 @app.get("/api/business-data/imports/{checksum}/raw")

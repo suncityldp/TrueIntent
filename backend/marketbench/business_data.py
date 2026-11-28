@@ -61,6 +61,42 @@ class BusinessRow(BaseModel):
 
 
 REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "audience_id", "experiment_id", "measurement_unit"}
+PREDICTION_FIELDS = (
+    "campaign_id", "experiment_id", "variant_id", "sku_id", "product_title", "product_description",
+    "marketing_copy", "final_price", "promotion_rules", "service_benefits", "channel", "traffic_source",
+    "material_version", "available_at", "measurement_start", "measurement_end", "attribution_window",
+    "measurement_unit", "assignment_unit", "audience_id",
+)
+
+
+def prediction_row_id(row: dict) -> str:
+    basis = {"version": "business-stimulus-v1", **{field: row[field] for field in PREDICTION_FIELDS}}
+    canonical = json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def prediction_inputs_csv(rows: list[dict]) -> bytes:
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=("id",) + PREDICTION_FIELDS)
+    writer.writeheader()
+    for row in rows:
+        if row["unique_visitors"] == 0:
+            continue
+        writer.writerow({"id": prediction_row_id(row), **{field: row[field] if row[field] is not None else "" for field in PREDICTION_FIELDS}})
+    return output.getvalue().encode("utf-8")
+
+
+def aggregate_labels_csv(rows: list[dict]) -> tuple[bytes, int]:
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=("id", "campaign_id", "sku_id", "measurement_start", "paid_users", "unique_visitors"))
+    writer.writeheader()
+    skipped = 0
+    for row in rows:
+        if row["unique_visitors"] == 0:
+            skipped += 1
+            continue
+        writer.writerow({field: row[field] for field in ("campaign_id", "sku_id", "measurement_start", "paid_users", "unique_visitors")} | {"id": prediction_row_id(row)})
+    return output.getvalue().encode("utf-8"), skipped
 
 
 def quality_report(rows: list[dict]) -> dict:

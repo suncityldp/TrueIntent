@@ -136,6 +136,10 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 检查页同时给出案例、商品、素材版本、多方案可配对组、随机分配字段覆盖和逐行计数摘要。导入后可用 `/api/business-data/imports/{sha256}/quality` 重取同一质量摘要。计数合计未按重叠统计窗口去重，不能当作总体 CTR 或 CVR。
 
+导入后可在同页按批次下载 `/api/business-data/imports/{sha256}/prediction-inputs.csv`（事前商品、营销素材及投放条件）与 `/api/business-data/imports/{sha256}/aggregate-labels.csv`（独立支付计数）。两份文件使用相同的稳定 `id`，由事前字段生成；结果计数变动不会改变 ID，素材或统计窗口变动会改变 ID。`unique_visitors=0` 的行同时从两份文件排除，响应头 `X-Skipped-Zero-Visitor-Rows` 给出数量。导出前应按数据提供方的权限管理原始业务信息。
+
+对预测输入逐行生成并冻结 `id,probability` CSV，可选 `baseline_probability` 列。页面会从所选批次读取分离标签并上传两份原始文件；也可调用 `POST /api/evaluations/aggregate-conversion/run`（multipart 字段 `predictions`、`labels`），或运行 `python -m marketbench.aggregate_evaluation predictions.csv aggregate-labels.csv --output data\evaluations\aggregate-conversion.json`。评测要求 ID 完全一致、唯一，`0 <= paid_users <= unique_visitors` 且 `unique_visitors > 0`。输出逐访客 Log Loss、Brier、10 桶 ECE、案例宏平均误差；提供基线时计算 Log Loss 差值及以案例为单位的配对 Bootstrap 区间。报告及原始两文件保存在本地 SQLite，可经 `/api/evaluations/{id}` 读取。该工具只复算计数对应的预测指标；预测冻结时间、访客去重、窗口重叠和数据来源仍需按原始记录核验。确定性样例与口径见[业务聚合转化独立复算验证](reports/业务聚合转化独立复算验证.md)。
+
 ## 商品图片解析
 
 “商品图片解析”接受 PNG、JPEG 和 WebP 主图、海报或页面截图，使用支持图片输入的 OpenAI-compatible 聊天模型提取商品名、规格、价格、优惠、服务及视觉层级。每一项附带模型给出的图片文字或区域描述，并标明可见文字或视觉推断；输出状态为“模型生成，待人工核验”。接口不自行计算优惠，也不把图片上的优惠声称当作已核验到手价。
