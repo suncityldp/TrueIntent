@@ -37,6 +37,7 @@ type IntentBaseline = { evaluation_status: string; rows?: number; clicked_count?
 type PersonaBaseline = { evaluation_status: string; participants?: number; eligible_choice_columns?: number; test_answer_cells?: number; split?: { test_participants: number }; baselines?: Record<string, { participant_macro_accuracy: number; question_macro_accuracy: number; answer_micro_accuracy: number }>; own_answer_minus_mode_95pct_participant_bootstrap_interval?: number[]; scope?: string }
 type BehaviorBaseline = { evaluation_status: string; rows?: number; split?: { train_sessions: number; test_sessions: number; user_overlap: number }; test_actions?: number; historical_frequency?: { log_loss: number; top1_accuracy: number }; first_order_transition?: { log_loss: number; top1_accuracy: number }; transition_minus_frequency_log_loss_gain?: number; gain_95pct_session_bootstrap_interval?: number[]; scope?: string }
 type Rees46Baseline = { evaluation_status: string; rows?: number; quality?: { observed_start_utc: string; observed_end_utc: string; missing_session_rows_excluded: number }; split?: { train_rows: number; test_rows: number; train_purchase_events: number; test_purchase_events: number }; historical_frequency?: { log_loss: number; brier_score: number; roc_auc: number }; product_context_logistic?: { log_loss: number; brier_score: number; roc_auc: number }; log_loss_gain?: number; gain_95pct_user_bootstrap_interval?: number[]; appliance_test?: { rows: number; purchase_events: number }; scope?: string }
+type Rees46NewSku = { evaluation_status: string; new_sku?: { rows: number; purchase_events: number; distinct_skus: number; log_loss_gain: number; gain_95pct_user_bootstrap_interval: number[]; historical_frequency: { log_loss: number; ece_10_bins: number }; product_context_logistic: { log_loss: number; ece_10_bins: number } } }
 type BenchmarkRunManifest = { id: string; benchmark_id: string; dataset_id: string; created_at: string; source_filename: string; source_sha256: string; split_version: string; preprocessing_version: string }
 type BusinessInspection = { sha256: string; source_rows: number; valid_rows: number; problems: { line: number; error: string }[]; quality: { campaign_count: number; sku_count: number; material_version_count: number; segment_count: number; groups_with_multiple_variants: number; groups_with_one_variant: number; assigned_rows: number; row_count_totals: { exposure_count: number; click_count: number; unique_visitors: number; paid_users: number }; optional_outcome_coverage: Record<string, number>; currency_codes: string[]; complete_optional_outcome_totals: Record<string, number | string | null>; aggregation_note: string } }
 type BusinessImport = { sha256: string; imported_at: string; filename: string; row_count: number; already_imported?: boolean }
@@ -96,6 +97,7 @@ export default function App() {
   const [personaBaseline, setPersonaBaseline] = useState<PersonaBaseline | null>(null)
   const [behaviorBaseline, setBehaviorBaseline] = useState<BehaviorBaseline | null>(null)
   const [rees46Baseline, setRees46Baseline] = useState<Rees46Baseline | null>(null)
+  const [rees46NewSku, setRees46NewSku] = useState<Rees46NewSku | null>(null)
   const [benchmarkRuns, setBenchmarkRuns] = useState<BenchmarkRunManifest[]>([])
   const [businessFile, setBusinessFile] = useState<File | null>(null)
   const [simulationInputFile, setSimulationInputFile] = useState<File | null>(null)
@@ -130,6 +132,7 @@ export default function App() {
     api<PersonaBaseline>('/api/benchmarks/twin-persona').then(setPersonaBaseline).catch(() => {})
     api<BehaviorBaseline>('/api/benchmarks/opera-behavior').then(setBehaviorBaseline).catch(() => {})
     api<Rees46Baseline>('/api/benchmarks/rees46-electronics').then(setRees46Baseline).catch(() => {})
+    api<Rees46NewSku>('/api/research/rees46-new-sku').then(setRees46NewSku).catch(() => {})
     api<BenchmarkRunManifest[]>('/api/benchmark-runs').then(setBenchmarkRuns).catch(() => {})
     api<BusinessImport[]>('/api/business-data/imports').then(setBusinessImports).catch(() => {})
     api<MaterialSummary[]>('/api/materials/images').then(setMaterials).catch(() => {})
@@ -500,6 +503,7 @@ export default function App() {
             <tr><td>品类、品牌与价格 Logistic</td><td>{fmt(rees46Baseline.product_context_logistic.log_loss, 4)}</td><td>{fmt(rees46Baseline.product_context_logistic.brier_score, 4)}</td><td>{fmt(rees46Baseline.product_context_logistic.roc_auc, 4)}</td></tr>
           </tbody></table></div>
           <p className="muted">Log Loss 改善 {fmt(rees46Baseline.log_loss_gain, 5)}；按用户重抽样的 95% 区间 [{rees46Baseline.gain_95pct_user_bootstrap_interval?.map(value => fmt(value, 5)).join(', ')}]。家电类留出 {rees46Baseline.appliance_test?.rows.toLocaleString()} 行、{rees46Baseline.appliance_test?.purchase_events} 次购买事件。</p>
+          {rees46NewSku?.new_sku && <p className="muted">未见 SKU 事后诊断：{rees46NewSku.new_sku.distinct_skus.toLocaleString()} 款、{rees46NewSku.new_sku.rows.toLocaleString()} 次首次浏览、{rees46NewSku.new_sku.purchase_events} 次购买事件；Log Loss {fmt(rees46NewSku.new_sku.historical_frequency.log_loss, 5)} → {fmt(rees46NewSku.new_sku.product_context_logistic.log_loss, 5)}，改善区间 [{rees46NewSku.new_sku.gain_95pct_user_bootstrap_interval.map(value => fmt(value, 5)).join(', ')}]。该分群的 10 桶 ECE 未改善。</p>}
           <p className="muted">原文件时间：{rees46Baseline.quality?.observed_start_utc.slice(0, 10)} 至 {rees46Baseline.quality?.observed_end_utc.slice(0, 10)}；缺少会话 ID 的 {rees46Baseline.quality?.missing_session_rows_excluded} 行未进入评测。{rees46Baseline.scope}</p>
         </>}
       </section>}

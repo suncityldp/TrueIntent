@@ -434,6 +434,7 @@ def research_report(report_id: str):
         "aa-stability": "aa-stability.json",
         "semantic-equivalence": "semantic-equivalence.json",
         "creative-ranking-vision": "creative-ranking-vision-v1.json",
+        "rees46-new-sku": "rees46-new-sku.json",
     }
     if report_id not in filenames:
         raise HTTPException(status_code=404, detail="研究报告不存在")

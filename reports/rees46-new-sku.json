@@ -1,0 +1,55 @@
+{
+  "dataset_id": "rees46-electronics-events",
+  "evaluation_status": "post_hoc_exploratory",
+  "definition": "test first-view product ID absent from every source event before 2021-01-01 UTC",
+  "source_sha256": "cbcbedc28c39a6b2add493bbbd9f71c061ad9d84087b85e64c442e4d47f418e7",
+  "prediction_sha256": "9fe8e66bf66dfa34601990dc6e4e3cd68f8617a20be4571b25a2fe8481ca6e71",
+  "label_sha256": "d63f97feab392b579ba976cdeed25611822e41053f7844af16a1b67c6fc525df",
+  "test_rows": 262243,
+  "new_sku": {
+    "rows": 10742,
+    "purchase_events": 248,
+    "distinct_skus": 7180,
+    "historical_frequency": {
+      "log_loss": 0.11174840118388187,
+      "brier_score": 0.02266581067695868,
+      "roc_auc": 0.5,
+      "average_precision": 0.023086948426736177,
+      "ece_10_bins": 0.01057683496520953
+    },
+    "product_context_logistic": {
+      "log_loss": 0.109470157237872,
+      "brier_score": 0.02264623181300296,
+      "roc_auc": 0.6306489653073646,
+      "average_precision": 0.03727947465600238,
+      "ece_10_bins": 0.010602299570485555
+    },
+    "log_loss_gain": 0.0022782439460098344,
+    "gain_95pct_user_bootstrap_interval": [
+      0.0004237348556367055,
+      0.0042628637251370515
+    ],
+    "bootstrap_repetitions": 2000
+  },
+  "previously_seen_sku": {
+    "rows": 251501,
+    "purchase_events": 10059,
+    "distinct_skus": 26508,
+    "historical_frequency": {
+      "log_loss": 0.1685131425150727,
+      "brier_score": 0.03843629087957701,
+      "roc_auc": 0.5,
+      "average_precision": 0.03999586482757524,
+      "ece_10_bins": 0.006332081435629529
+    },
+    "product_context_logistic": {
+      "log_loss": 0.16218535798598083,
+      "brier_score": 0.037991869524619956,
+      "roc_auc": 0.6572258066618438,
+      "average_precision": 0.06527712819918509,
+      "ece_10_bins": 0.0043156043352505224
+    },
+    "log_loss_gain": 0.006327784529091873
+  },
+  "scope": "New product IDs in the REES46 event log; no product ID enters the model. Not a new Chinese home-appliance business validation."
+}

@@ -128,6 +128,8 @@ $env:PYTHONPATH = 'backend'
 
 OPeRA 使用本地七文件评测命令 `python -m marketbench.behavior --output data/opera-behavior-baseline.json`，结果见 [BehaviorBench 报告](reports/OPeRA-下一步购物行为基线.md)。REES46 的官方 `electronics-events.csv.gz` 可在“公开数据基线”上传；也可运行 `python -m marketbench.rees46 --output data/rees46-baseline.json --artifacts-dir data/rees46/evaluation`，再对分离的预测与标签运行 `marketbench.evaluation`。结果及事件日期与来源页文字不一致的核查见 [REES46 报告](reports/REES46-电子家电事件转化基线.md)。七个可获取任务由 `/api/benchmarks` 注册，报告保留来源、SHA-256、统计单位和适用范围。
 
+REES46 的未见 SKU 事后诊断使用已冻结的预测与标签，命令为 `python -m marketbench.rees46_diagnostics --source data/rees46/electronics-events.csv.gz --predictions data/rees46/evaluation/predictions.csv --labels data/rees46/evaluation/labels.csv --baseline-report data/rees46-baseline.json --output data/rees46-new-sku.json`。诊断结果在同一 [REES46 报告](reports/REES46-电子家电事件转化基线.md)中说明。
+
 CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hybrid_Bandit_Model_with_Visual_Priors_for_Creative_Ranking)要求另行下载原始图片与列表；当前官方天池旧详情入口未返回数据。已核验第三方镜像的列表、图片目录和跨切分复用，冻结 30 商品、90 张无跨切分复用图片完成零样本探索评测，并按 15 个日期序号检查同一样本的 CTR 标签稳定性与曝光分配；镜像与官方原版的等同性尚未证实。上传接口仍拒绝将未核验文件作为正式评测。见[数据可得性核查](reports/CreativeRanking-数据可得性核查.md)、[图片排序探索实验](reports/CreativeRanking-图片排序探索实验.md)和[逐日标签核查](reports/CreativeRanking-逐日标签与曝光分配核查.md)。
 
 `GET /api/benchmarks` 同时列出输入 Schema、划分与预处理版本、许可和任务范围。新上传的评测文件在报告中记录字节数和独立运行 ID；`GET /api/benchmark-runs` 列出运行历史，`GET /api/benchmark-runs/{id}` 核验清单、原文件和报告哈希，`/files/{filename}` 下载原文件及评测产物。`GET /api/benchmarks/{dataset}` 显示最新运行；启用独立运行前的固定报告仍可从 `GET /api/benchmarks/{dataset}/legacy` 读取。旧报告缺少原始字节数时注册表该字段为空。验证见[公开 Benchmark 原文件与历史留存](reports/公开Benchmark原文件与历史留存验证.md)。

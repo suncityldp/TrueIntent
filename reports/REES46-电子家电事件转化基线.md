@@ -27,6 +27,21 @@ Log Loss 改善为 **0.00616**；按测试用户重抽样 1,000 次的 95% 区�
 
 后端全套 171 项测试与前端生产构建通过。隔离浏览器核对“公开数据基线”页显示 262,243 个留出样本、0.1662 / 0.1600 的 Log Loss 及原文件、报告、清单、哈希下载链接；“业务数据导入”页仍显示“还没有业务数据”。公开评测没有写入目标业务批次。
 
+## 未见 SKU 事后诊断
+
+从同一批冻结预测和标签中，筛出 **2021-01-01 UTC 前在原始事件文件任何事件中均未出现**的商品 ID。该口径比“训练案例中没出现”更严格；原模型没有输入商品 ID，也没有根据此分群重新训练或选参。来源、预测和标签在诊断前逐一核对 SHA-256，测试行 ID 与标签再次完整配对。
+
+未见 SKU 子集有 **7,180 款商品、10,742 次首次浏览、248 次后续购买事件**。历史频率与商品条件模型的 Log Loss 分别为 **0.11175 / 0.10947**，改善 **0.00228**；按用户重抽样的 95% 区间为 **[0.00042, 0.00426]**。已出现 SKU 的对应改善为 0.00633。未见 SKU 子集的 10 桶 ECE 为历史频率 0.01058、商品条件模型 0.01060，校准未见改善。完整数值见[诊断 JSON](./rees46-new-sku.json)。这是看过整体留出结果后的分群分析，只说明此公开日志中品类、品牌与价格对未见商品仍有有限预测信号；不充当独立预注册的新商品验收。
+
+诊断重复运行的 JSON 哈希一致；改动冻结预测或标签任一文件均被拒绝。新增 API 的针对性测试 4 项与前端生产构建通过，8780 服务报告接口返回 10,742 行，隔离浏览器核对了工作台的未见 SKU 行数、Log Loss 和区间。
+
+复算命令：
+
+```powershell
+$env:PYTHONPATH='backend'
+.\.venv\Scripts\python.exe -m marketbench.rees46_diagnostics --source data\rees46\electronics-events.csv.gz --predictions data\rees46\evaluation\predictions.csv --labels data\rees46\evaluation\labels.csv --baseline-report data\rees46-baseline.json --output data\rees46-new-sku.json
+```
+
 ## 复现与适用范围
 
 在项目根目录执行：

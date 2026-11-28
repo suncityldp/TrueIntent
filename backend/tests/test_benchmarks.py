@@ -23,6 +23,7 @@ def test_shared_benchmark_registry_and_unknown_dataset():
     assert client.get("/api/benchmarks/creative-ranking").json()["evaluation_status"] == "mirror_exploratory_evaluated"
     assert client.get("/api/research/creative-ranking-vision").json()["sample_items"] == 30
     assert client.get("/api/research/twin-profile-shuffle").json()["test_answer_cells"] == 144
+    assert client.get("/api/research/rees46-new-sku").json()["new_sku"]["rows"] == 10742
     assert client.post("/api/benchmarks/creative-ranking", files={"file": ("sample.zip", b"unverified")}).status_code == 422
     assert client.post("/api/benchmarks/opera-behavior", files={"file": ("sample.zip", b"unverified")}).status_code == 422
     assert client.post("/api/benchmarks/rees46-electronics", files={"file": ("sample.gz", b"unverified")}).status_code == 422
