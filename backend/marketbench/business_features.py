@@ -10,6 +10,7 @@ from .evaluation import _read_csv
 
 
 METADATA = {"id", "source_sha256", "feature_family", "feature_version", "model_id", "feature_available_at"}
+OPTIONAL_METADATA = {"simulation_run_id"}
 FAMILY_COLUMNS = {
     "llm": ("llm_score",),
     "direct": ("direct_intent_score",),
@@ -40,12 +41,16 @@ def _parse_feature_batch(data: bytes, source_sha256: str, expected: dict[str, di
         columns = FAMILY_COLUMNS[family]
     else:
         raise ValueError("feature_family 须为 content_embedding、llm、direct 或 ssr")
-    if set(rows[0]) != METADATA | set(columns):
+    optional_metadata = set(rows[0]) & OPTIONAL_METADATA
+    if set(rows[0]) != METADATA | optional_metadata | set(columns):
         raise ValueError("AI 特征文件只允许所选特征族的数值列与来源元数据列")
     version = rows[0]["feature_version"]
     model_id = rows[0]["model_id"]
     if not version.strip() or not model_id.strip():
         raise ValueError("feature_version 与 model_id 不能为空")
+    simulation_run_ids = sorted({row["simulation_run_id"] for row in rows}) if optional_metadata else []
+    if optional_metadata and any(not row["simulation_run_id"].strip() for row in rows):
+        raise ValueError("AI 特征文件的模拟运行 ID 不能为空")
     received = {row["id"] for row in rows}
     if received != set(expected):
         raise ValueError(f"AI 特征与业务预测输入 id 不一致：缺少 {len(set(expected) - received)} 条，多出 {len(received - set(expected))} 条")
@@ -83,6 +88,8 @@ def _parse_feature_batch(data: bytes, source_sha256: str, expected: dict[str, di
         values[row["id"]] = numeric
     return {
         "family": family, "version": version, "model_id": model_id,
+        **({"simulation_run_ids": simulation_run_ids} if simulation_run_ids else {}),
+        **({"simulation_run_id": simulation_run_ids[0]} if len(simulation_run_ids) == 1 else {}),
         "sha256": hashlib.sha256(data).hexdigest(), "source_sha256": source_sha256,
         "columns": columns, "values": values,
         "earliest_available_at": min(available_times), "latest_available_at": max(available_times),

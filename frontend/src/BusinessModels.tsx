@@ -5,7 +5,7 @@ type ModelListItem = { id: string; created_at: string; source_sha256: string; sp
 type ReconciliationListItem = { id: string; created_at: string; outcome_source_sha256: string }
 type ModelSummary = {
   id: string
-  manifest: { created_at: string; source_sha256: string; split: { mode: string; train_rows: number; test_rows: number }; evaluation_status: string; model_sha256: string; scope: string; calibration: { method: string }; prediction_interval: { alpha: number; nominal_coverage: number } | null; ai_feature_batches: Record<string, { sha256: string; source_sha256?: string; frozen_reconciliation_id?: string; forecast_sha256?: string }> }
+  manifest: { created_at: string; source_sha256: string; split: { mode: string; train_rows: number; test_rows: number }; evaluation_status: string; model_sha256: string; scope: string; calibration: { method: string }; prediction_interval: { alpha: number; nominal_coverage: number } | null; ai_feature_batches: Record<string, { sha256: string; source_sha256?: string; simulation_run_ids?: string[]; simulation_run_id?: string; frozen_reconciliation_id?: string; forecast_sha256?: string }> }
   holdout_evaluations: Record<string, { metrics: { log_loss_per_visitor: number; brier_score_per_visitor: number; ece_10_bins: number; campaign_macro_absolute_rate_error: number }; prediction_interval_evaluation: { row_coverage: number; mean_width: number } | null }>
 }
 

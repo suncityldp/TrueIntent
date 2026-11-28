@@ -168,6 +168,8 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 对尚无结果计数的新方案，可将事前字段填入[两方案示例 CSV](examples/business-prediction-input-example.csv)，用已训练的业务模型离线生成预测：
 
+已有消费者模拟实验时，可在实验结果页上传同一份事前方案 CSV，下载与各方案配对的 SSR 五级特征文件，再到“业务预测”页与该 CSV 一起上传。商品标题、描述、方案文案、实际到手价及权益须与模拟输入逐项一致，每个方案一行；权益按“优惠规则；服务权益”组合。特征文件带模拟实验 ID、来源哈希和生成时间，可在业务模型训练及预测清单中追溯。统计开始日须晚于特征生成日期；使用增强模型还须匹配训练时的特征版本与模型 ID。工程验证见[模拟 SSR 特征与事前预测输入关联验证](reports/模拟SSR特征与事前预测输入关联验证.md)。
+
 ```powershell
 $env:PYTHONPATH = (Resolve-Path backend).Path
 .venv\Scripts\python.exe -m marketbench.business_predict examples\business-prediction-input-example.csv --model-dir data\business-models\sku-holdout-001 --model logistic --output data\forecasts\proposal-001

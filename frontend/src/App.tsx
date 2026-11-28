@@ -94,6 +94,7 @@ export default function App() {
   const [personaBaseline, setPersonaBaseline] = useState<PersonaBaseline | null>(null)
   const [benchmarkRuns, setBenchmarkRuns] = useState<BenchmarkRunManifest[]>([])
   const [businessFile, setBusinessFile] = useState<File | null>(null)
+  const [simulationInputFile, setSimulationInputFile] = useState<File | null>(null)
   const [inspection, setInspection] = useState<BusinessInspection | null>(null)
   const [businessImports, setBusinessImports] = useState<BusinessImport[]>([])
   const [vision, setVision] = useState({ base_url: 'http://127.0.0.1:1234/v1', model: '', api_key: '' })
@@ -278,6 +279,20 @@ export default function App() {
     } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
+  async function downloadSsrFeatures() {
+    if (!result || !simulationInputFile) return
+    setBusy(true); setError('')
+    try {
+      const form = new FormData(); form.append('file', simulationInputFile)
+      const response = await fetch(`/api/experiments/${result.id}/ssr-features`, { method: 'POST', body: form })
+      if (!response.ok) { const body = await response.json(); throw new Error(body.detail) }
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url; link.download = `ssr-features-${result.id}.csv`; link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
   async function upload(file: File) {
     setBusy(true); setError('')
     try { const form = new FormData(); form.append('file', file); setBaseline(await api<Baseline>('/api/benchmarks/uci', { method: 'POST', body: form })); setBenchmarkRuns(await api<BenchmarkRunManifest[]>('/api/benchmark-runs')) }
@@ -440,6 +455,7 @@ export default function App() {
             <OutcomeHistory key={result.id + ':' + outcome.variant_id} experimentId={result.id} variantId={outcome.variant_id} latestVersionId={result.outcomes.find(row => row.variant_id === outcome.variant_id)?.outcome_version_id} />
             {result.outcomes.length > 0 && <OutcomeAnalysis key={result.id} experimentId={result.id} versions={result.outcomes} />}
           </div>
+          <div className="notice"><strong>导出本次模拟的事前 SSR 特征</strong><p>上传与本次模拟完全一致的新方案输入 CSV：同一商品，每方案一行，商品标题、描述、文案、到手价和权益须对应。权益按“优惠规则；服务权益”组合；统计开始日期须晚于特征生成日期。导出文件带实验 ID，可用于业务模型的特征导入或事前预测。SSR 表示模拟意向，成交效果仍需真实结果验证。</p><label className="upload">{simulationInputFile?.name ?? '选择新方案输入 CSV'}<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event => setSimulationInputFile(event.target.files?.[0] ?? null)} /></label><button className="subtle-button" disabled={busy || !simulationInputFile} onClick={downloadSsrFeatures}>下载 SSR 特征 CSV</button></div>
           <div className="run-id">实验 ID：{result.id}</div>
         </section>}
       </>}

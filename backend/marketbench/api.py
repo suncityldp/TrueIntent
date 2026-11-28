@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import benchmark_runs, business_forecasts, business_models, materials, runs, storage
+from . import benchmark_runs, business_forecasts, business_models, materials, runs, simulation_features, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -313,6 +313,18 @@ def replay(experiment_id: str):
     result["outcomes"] = storage.get_outcomes(experiment_id)
     result["prediction_lock"] = storage.get_prediction_lock(experiment_id)
     return result
+
+
+@app.post("/api/experiments/{experiment_id}/ssr-features")
+async def export_experiment_ssr_features(experiment_id: str, file: UploadFile = File(...)):
+    result = await run_in_threadpool(replay, experiment_id)
+    input_data = await file.read()
+    try:
+        data = await run_in_threadpool(simulation_features.export_ssr, result, input_data)
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return Response(data, media_type="text/csv", headers={
+        "Content-Disposition": f'attachment; filename="ssr-features-{experiment_id}.csv"'})
 
 
 @app.get("/api/benchmarks")

@@ -187,7 +187,7 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         "training_data_version": manifest["source_sha256"],
         "training_manifest_sha256": hashlib.sha256(manifest_data).hexdigest(),
         "model_sha256": model_sha256, "prediction_sha256": hashlib.sha256(prediction_data).hexdigest(),
-        "ai_feature_batches": {family: {key: batch[key] for key in ("sha256", "source_sha256", "version", "model_id", "columns", "earliest_available_at", "latest_available_at")}
+        "ai_feature_batches": {family: {key: batch[key] for key in ("sha256", "source_sha256", "version", "model_id", "columns", "earliest_available_at", "latest_available_at", "simulation_run_ids", "simulation_run_id") if key in batch}
                                for family, batch in sorted(feature_batches.items())},
         "prediction_interval": {"method": manifest["prediction_interval"]["method"],
                                 "alpha": interval["alpha"], "radius": radius} if interval else None,
