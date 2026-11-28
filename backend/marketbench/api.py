@@ -20,6 +20,7 @@ from .audience import CalibrationRequest, calibrate
 from .benchmarks import REGISTRY
 from .business_data import parse as parse_business_data, quality_report
 from .evaluation import evaluate as evaluate_predictions
+from .intent_evaluation import evaluate as evaluate_intent
 from .models import ExperimentInput, Outcome, Provider
 from .pricing import QuoteInput, quote
 from .ranking_evaluation import evaluate as evaluate_ranking
@@ -69,6 +70,18 @@ async def run_ranking_evaluation(predictions: UploadFile = File(...), labels: Up
     label_data = await labels.read()
     try:
         report = await run_in_threadpool(evaluate_ranking, prediction_data, label_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    storage.save_evaluation(report, prediction_data, label_data)
+    return report
+
+
+@app.post("/api/evaluations/intent/run")
+async def run_intent_evaluation(predictions: UploadFile = File(...), labels: UploadFile = File(...)):
+    prediction_data = await predictions.read()
+    label_data = await labels.read()
+    try:
+        report = await run_in_threadpool(evaluate_intent, prediction_data, label_data)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     storage.save_evaluation(report, prediction_data, label_data)
