@@ -11,6 +11,7 @@ from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .benchmarks import REGISTRY
+from .behavior import FILES as OPERA_FILES, REVISION as OPERA_REVISION
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +37,11 @@ SOURCES = {
             ("wave4_response.csv", "09ec1a88bdd48fec95963da3102df0ca467378bf729cbc1c0b869b0f1e4fb942"),
             ("question_catalog.json", "e72e305f0c7c83bb990e97de4c0cf2c718ead18cc197239b7feeb354c9ac1bef"),
         )
+    ],
+    "opera-behavior": [
+        (f"data/opera/OPeRA_filtered/{name}",
+         f"https://huggingface.co/datasets/NEU-HAI/OPeRA/resolve/{OPERA_REVISION}/OPeRA_filtered/{name}", digest)
+        for name, digest in OPERA_FILES.items()
     ],
 }
 
@@ -138,14 +144,19 @@ def fetch(dataset: str, root: Path = ROOT, verify_only: bool = False) -> dict:
     if dataset not in SOURCES:
         raise ValueError(f"{dataset} 没有已核验的直接获取方案")
     files = [verified_file(root / relative, digest, url, verify_only) for relative, url, digest in SOURCES[dataset]]
-    input_path = prepare_uci(root, verify_only) if dataset == "uci" else prepare_twin(root, verify_only) if dataset == "twin-persona" else root / SOURCES[dataset][0][0]
+    input_path = prepare_uci(root, verify_only) if dataset == "uci" else prepare_twin(root, verify_only) if dataset == "twin-persona" else root / "data/opera/OPeRA_filtered" if dataset == "opera-behavior" else root / SOURCES[dataset][0][0]
+    input_hash = (
+        hashlib.sha256(json.dumps({name: {"sha256": digest, "bytes": (input_path / name).stat().st_size}
+                                   for name, digest in OPERA_FILES.items()}, sort_keys=True).encode()).hexdigest()
+        if dataset == "opera-behavior" else sha256_file(input_path)
+    )
     result = {
         "dataset_id": REGISTRY[dataset]["dataset_id"],
         "source_version": REGISTRY[dataset]["source_version"],
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
         "files": files,
         "benchmark_input": str(input_path),
-        "benchmark_input_sha256": sha256_file(input_path),
+        "benchmark_input_sha256": input_hash,
         "status": "verified_existing" if all(item["status"] == "verified_existing" for item in files) else "downloaded_verified",
     }
     if not verify_only:

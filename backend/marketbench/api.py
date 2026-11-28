@@ -353,7 +353,7 @@ async def run_benchmark(benchmark_id: str, file: UploadFile = File(...)):
     if entry is None:
         raise HTTPException(status_code=404, detail="Benchmark 不存在")
     if entry["evaluate"] is None:
-        raise HTTPException(status_code=422, detail="原始数据尚未取得；须先核验文件与字段并实现评测适配器")
+        raise HTTPException(status_code=422, detail=entry.get("upload_message", "原始数据尚未取得；须先核验文件与字段并实现评测适配器"))
     data = await file.read()
     try:
         result = await run_in_threadpool(entry["evaluate"], data)

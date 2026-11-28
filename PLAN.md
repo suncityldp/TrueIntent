@@ -32,6 +32,7 @@ V0.1 可以运行探索性模拟和公开数据工程基线。没有可对应的
 
 ## 新增进展（2026-11-28）
 
+- BehaviorBench 已接入 OPeRA 官方筛选版的七文件固定版本与 SHA-256 下载核验、会话留出下一动作统计基线和本地报告；页面可查看历史频率与一阶转移对照。测试集 90 会话、992 动作，Log Loss 分别为 2.5246 和 1.7569；训练与测试有 12 位共同用户，只按会话留出解释。详见 `reports/OPeRA-下一步购物行为基线.md`。
 - CreativeBench 已接入 Upworthy 官方探索集，建立同图标题配对、风险时段排除、按文章与重复标题分组留出、随机及简单文本基线。首轮 447 组留出实验结果及完整质量计数见 `reports/upworthy-exploratory-baseline.json`。
 - 统一 Benchmark 注册表补齐每项输入 Schema、划分和预处理版本；新上传报告保存源文件大小，注册表读取校验和、文件大小及样本量。
 - 同一 Upworthy 划分增加本机 Nomic 分类向量基线，平均观测决策损失 0.1671 个百分点，与 TF-IDF 的 0.1666 接近；配对区间跨零。详见 `reports/upworthy-embedding-baseline.json`。

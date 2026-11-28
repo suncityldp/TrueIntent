@@ -12,7 +12,7 @@ from marketbench.benchmarks import REGISTRY
 def test_shared_benchmark_registry_and_unknown_dataset():
     client = TestClient(app)
     rows = client.get("/api/benchmarks").json()
-    assert {row["benchmark"] for row in rows} == {"ConversionBench", "CreativeBench", "UpliftBench", "IntentBench", "PersonaBench"}
+    assert {row["benchmark"] for row in rows} == {"ConversionBench", "CreativeBench", "UpliftBench", "IntentBench", "PersonaBench", "BehaviorBench"}
     assert all(row["measurement_unit"] and row["label_definition"] for row in rows)
     assert all(row["schema"] and row["split_version"] and row["preprocessing_version"] for row in rows)
     creative_ranking = next(row for row in rows if row["dataset_id"] == "alimama-creative-ranking")
@@ -21,6 +21,7 @@ def test_shared_benchmark_registry_and_unknown_dataset():
     assert client.get("/api/research/creative-ranking-vision").json()["sample_items"] == 30
     assert client.get("/api/research/twin-profile-shuffle").json()["test_answer_cells"] == 144
     assert client.post("/api/benchmarks/creative-ranking", files={"file": ("sample.zip", b"unverified")}).status_code == 422
+    assert client.post("/api/benchmarks/opera-behavior", files={"file": ("sample.zip", b"unverified")}).status_code == 422
     assert client.get("/api/benchmarks/not-found").status_code == 404
 
 

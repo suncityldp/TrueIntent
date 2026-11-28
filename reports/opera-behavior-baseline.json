@@ -1,0 +1,104 @@
+{
+  "dataset_id": "opera-filtered",
+  "benchmark": "BehaviorBench",
+  "evaluation_status": "exploratory",
+  "source_url": "https://huggingface.co/datasets/NEU-HAI/OPeRA",
+  "source_revision": "6f26a2c5cc69084f1714e39db9776e61791344d6",
+  "license": "CC BY 4.0",
+  "files": {
+    "action/test-00000-of-00001.parquet": {
+      "sha256": "3ee80ccfb8d1b37fb8688090ff287c90e2aaeade55d2f03b073279d6865a6159",
+      "bytes": 25915423
+    },
+    "action/train-00000-of-00002.parquet": {
+      "sha256": "53cde6a1876c76de6a7cd77eaab59f2dc9da21491a92268a991bc4d9ab72e4e9",
+      "bytes": 61671489
+    },
+    "action/train-00001-of-00002.parquet": {
+      "sha256": "7a284138af6d3c9f76f4c0debc1891a0627cea3fc367d01ea2a1ebcaae2ac515",
+      "bytes": 66261925
+    },
+    "session/test/test.parquet": {
+      "sha256": "5b9f831b7a6fbcd44943907cc8bcfe98b5301bfc5bf14d47f26974df39206207",
+      "bytes": 7274
+    },
+    "session/train/train.parquet": {
+      "sha256": "4cc0ee00cd0153e8767b5d0061abf1163290d6e0a90bb203eaf474a6361793e1",
+      "bytes": 19804
+    },
+    "user/test/test.parquet": {
+      "sha256": "da898c66441d8fa36e7a433984be5ad300e1a788e79b7a9040f58a412fb446d0",
+      "bytes": 94954
+    },
+    "user/train/train.parquet": {
+      "sha256": "34d1d73f80248e8fea59a7cfe6041da80311f9fd502700548eed7bdbd1fee0f6",
+      "bytes": 328919
+    }
+  },
+  "sha256": "8d46bbd3565d830a5d2ee6a2b9340a1b0c9b5aeb2efe73a3f938cc02ab61da10",
+  "rows": 5856,
+  "split": {
+    "method": "published train/test session split",
+    "train_sessions": 437,
+    "test_sessions": 90,
+    "train_users": 49,
+    "test_users": 15,
+    "user_overlap": 12,
+    "unique_users": 52
+  },
+  "feature_availability": "previous action category only; no current page, product, persona, or target action",
+  "target_definition": "next filtered action category; purchase denotes intent click including add-to-cart, not confirmed payment",
+  "scope": "English Amazon shopping interaction logs; no Chinese home-appliance sales or marketing-lift claim",
+  "train_actions": 4864,
+  "test_actions": 992,
+  "classes": [
+    "cart_page_select",
+    "cart_side_bar",
+    "filter",
+    "input",
+    "nav_bar",
+    "other",
+    "page_related",
+    "product_link",
+    "product_option",
+    "purchase",
+    "quantity",
+    "review",
+    "search",
+    "suggested_term",
+    "terminate"
+  ],
+  "test_label_counts": {
+    "cart_page_select": 14,
+    "cart_side_bar": 36,
+    "filter": 30,
+    "input": 107,
+    "nav_bar": 47,
+    "other": 43,
+    "page_related": 18,
+    "product_link": 117,
+    "product_option": 109,
+    "purchase": 50,
+    "quantity": 49,
+    "review": 188,
+    "search": 111,
+    "suggested_term": 33,
+    "terminate": 40
+  },
+  "primary_metric": "next_action_log_loss",
+  "historical_frequency": {
+    "log_loss": 2.524586275383288,
+    "top1_accuracy": 0.18951612903225806
+  },
+  "first_order_transition": {
+    "log_loss": 1.7568681542581697,
+    "top1_accuracy": 0.45161290322580644
+  },
+  "transition_minus_frequency_log_loss_gain": 0.7677181211251184,
+  "gain_95pct_session_bootstrap_interval": [
+    0.6671398286401704,
+    0.875254083628862
+  ],
+  "bootstrap_repetitions": 2000,
+  "smoothing": "add-one over the train action classes"
+}

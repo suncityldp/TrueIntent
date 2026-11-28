@@ -1,6 +1,7 @@
 """Single entry point and dataset registry for independent benchmark tasks."""
 
 from .baseline import FEATURES as UCI_FEATURES, evaluate as evaluate_uci
+from .behavior import FILES as OPERA_FILES
 from .creative import REQUIRED as UPWORTHY_REQUIRED, evaluate as evaluate_upworthy
 from .intent import REQUIRED as TAOBAO_REQUIRED, evaluate as evaluate_taobao_intent
 from .persona import FILES as TWIN_FILES, evaluate as evaluate_twin_persona
@@ -110,6 +111,26 @@ REGISTRY = {
         "report_filename": "creative-ranking-baseline.json",
         "exploratory_report_url": "/api/research/creative-ranking-vision",
         "access_status": "mirror_exploratory_evaluated",
+        "evaluate": None,
+    },
+    "opera-behavior": {
+        "dataset_id": "opera-filtered",
+        "benchmark": "BehaviorBench",
+        "source_url": "https://huggingface.co/datasets/NEU-HAI/OPeRA",
+        "download_url": "https://huggingface.co/datasets/NEU-HAI/OPeRA/tree/main/OPeRA_filtered",
+        "source_version": "6f26a2c5cc69084f1714e39db9776e61791344d6; seven pinned Parquet SHA-256 values in behavior.py",
+        "license": "CC BY 4.0",
+        "usage_note": "官方数据卡注明研究用途；当前仅作公开 BehaviorBench 探索评测",
+        "measurement_unit": "匿名购物会话内的动作",
+        "label_definition": "下一步筛选动作类型；purchase 包括加购意向点击，不代表已支付",
+        "supported_tasks": ["下一步购物动作类别预测"],
+        "feature_availability": "只用当前时点之前的动作类别；页面、商品、画像与当前标签均未输入基线",
+        "schema": {"format": "seven Parquet files", "required_files": sorted(OPERA_FILES)},
+        "split_version": "published-session-train-test-v1",
+        "preprocessing_version": "filtered-next-action-category-v1",
+        "report_filename": "opera-behavior-baseline.json",
+        "access_status": "multi_file_local",
+        "upload_message": "OPeRA 使用七个原文件本地复算；运行 python -m marketbench.behavior --output data/opera-behavior-baseline.json",
         "evaluate": None,
     },
 }
