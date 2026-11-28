@@ -3,12 +3,14 @@
 import csv
 import hashlib
 import json
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from uuid import UUID, uuid4
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from . import business_models, storage
 from .aggregate_evaluation import evaluate
+from .assignment_audit import audit_assignment_counts
 from .business_data import aggregate_labels_csv, parse as parse_business_data
 from .business_predict import predict
 from .business_reconcile import observed_assigned_outcome_contrasts, observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile_bytes, verify_forecast_package
@@ -82,6 +84,24 @@ def import_reconciliation(artifact_id: UUID) -> dict:
                                         report["outcome_source_filename"], parsed["rows"], data)
 
 
+def attach_assignment_audit(artifact_id: UUID, assignment_data: bytes) -> dict:
+    item = get_reconciliation(artifact_id)
+    if item is None:
+        raise LookupError("结果回流不存在")
+    path = reconciliation_root() / str(artifact_id)
+    report = item["report"]
+    outcome_name = f"outcomes-original{Path(report['outcome_source_filename']).suffix.lower()}"
+    parsed = parse_business_data((path / outcome_name).read_bytes(), report["outcome_source_filename"])
+    audit = audit_assignment_counts(assignment_data, parsed["rows"], report["outcome_source_sha256"])
+    archive = BytesIO()
+    with ZipFile(archive, "w", ZIP_DEFLATED) as zipped:
+        zipped.writestr("assignment-log-original.csv", assignment_data)
+        zipped.writestr("assignment-audit.json", json.dumps(audit, ensure_ascii=False, indent=2).encode("utf-8"))
+    with (path / "assignment-audit.zip").open("xb") as target:
+        target.write(archive.getvalue())
+    return get_reconciliation(artifact_id)
+
+
 def get_reconciliation(artifact_id: UUID) -> dict | None:
     path = reconciliation_root() / str(artifact_id)
     report_path = path / "evaluation.json"
@@ -140,12 +160,28 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
     )
     if report != rescored:
         raise ValueError("回流报告与独立复算不一致")
+    audit_path = path / "assignment-audit.zip"
+    assignment_audit = None
+    if audit_path.exists():
+        try:
+            with ZipFile(audit_path) as zipped:
+                if sorted(zipped.namelist()) != ["assignment-audit.json", "assignment-log-original.csv"]:
+                    raise ValueError("分配核验包文件不完整")
+                assignment_data = zipped.read("assignment-log-original.csv")
+                saved_audit = json.loads(zipped.read("assignment-audit.json"))
+        except (BadZipFile, KeyError, json.JSONDecodeError) as exc:
+            raise ValueError("分配核验包损坏") from exc
+        assignment_audit = audit_assignment_counts(assignment_data, parsed["rows"], report["outcome_source_sha256"])
+        if saved_audit != assignment_audit:
+            raise ValueError("分配核验报告与原始日志独立复算不一致")
     return {"id": str(artifact_id), "report": report,
             "integrity_status": "checksummed_and_recomputed" if checksum_path.exists() else "legacy_recomputed_no_checksum",
+            "assignment_audit": assignment_audit,
             "business_import": storage.get_business_import(report["outcome_source_sha256"]),
             "files": ["evaluation.json", *(["evaluation.sha256"] if checksum_path.exists() else []), outcome_name,
             "aggregate-labels.csv", "forecast.json", "forecast.sha256", "input.csv",
             "normalized-inputs.csv", "predictions.csv",
+            *(["assignment-audit.zip"] if audit_path.exists() else []),
             *(["preregistration.json"] if package["preregistration_data"] is not None else []),
             *(f"features-{family}.csv" for family in package["feature_files"])]}
 

@@ -580,6 +580,20 @@ async def import_business_reconciliation(reconciliation_id: UUID):
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
+@app.post("/api/business-reconciliations/{reconciliation_id}/assignment-audit")
+async def attach_business_assignment_audit(reconciliation_id: UUID, file: UploadFile = File(...)):
+    assignment_data = await file.read()
+    try:
+        return await run_in_threadpool(business_forecasts.attach_assignment_audit, reconciliation_id,
+                                       assignment_data)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except FileExistsError as exc:
+        raise HTTPException(status_code=409, detail="分配核验包已存在") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @app.get("/api/business-reconciliations/{reconciliation_id}/files/{filename}")
 def get_business_reconciliation_file(reconciliation_id: UUID, filename: str):
     item = get_business_reconciliation(reconciliation_id)

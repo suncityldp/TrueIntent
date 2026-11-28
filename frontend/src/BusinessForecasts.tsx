@@ -17,6 +17,7 @@ type AssignedOutcomeContrast = {
   comparisons: { segment_id?: string; control_variant_id: string; treatment_variant_id: string; control_assigned_users: number; treatment_assigned_users: number; observed_paid_per_assigned_user_difference_percentage_points: number; observed_paid_per_assigned_user_difference_95pct_interval_percentage_points: [number, number]; observed_paid_orders_per_assigned_user_difference: number | null; currency_code: string | null; observed_gmv_per_assigned_user_difference: string | null; observed_gmv_minus_refunds_per_assigned_user_difference: string | null }[]
 }
 type FunnelRow = { id: string; variant_id: string; segment_id?: string; currency_code: string | null; observed_ctr: number | null; observed_add_to_cart_rate: number | null; observed_paid_cvr: number | null; observed_paid_per_assigned_user: number | null; observed_gmv: string | null; observed_refund_amount: string | null; observed_gmv_minus_refunds: string | null; observed_gmv_per_paid_order: string | null; observed_gmv_per_assigned_user: string | null }
+type AssignmentAudit = { status: 'inconsistent' | 'counts_match_source_unverified'; causal_status: string; assignment_source_sha256: string; source_rows: number; matched_unique_units: number; interpretation: string; groups: { variant_id: string; segment_id: string; logged_assigned_users: number; reported_assigned_users: number; count_matches: boolean }[]; issues: { kind: string; line?: number }[] }
 type Forecast = {
   id: string
   forecast_sha256: string
@@ -27,6 +28,7 @@ type Reconciliation = {
   id: string
   files: string[]
   integrity_status: 'checksummed_and_recomputed' | 'legacy_recomputed_no_checksum'
+  assignment_audit: AssignmentAudit | null
   business_import: { sha256: string; imported_at: string; filename: string; row_count: number } | null
   report: { forecast_id: string; created_at: string; rows: number; unique_visitors: number; paid_users: number; forecast_timing_status: string; outcome_source_filename: string; outcome_source_sha256: string; metrics: { log_loss_per_visitor: number; brier_score_per_visitor: number; ece_10_bins: number; campaign_macro_absolute_rate_error: number }; prediction_interval_evaluation?: { row_coverage: number; mean_width: number }; observed_marketing_ranking: { status: string; compared_groups: number; top_choice_agreement: number | null; macro_observed_decision_regret_percentage_points: number | null; interpretation: string }; observed_paid_rate_contrasts?: PaidRateContrast; observed_assigned_outcome_contrasts?: AssignedOutcomeContrast; observed_funnel_metrics?: { rows: FunnelRow[]; interpretation: string } }
 }
@@ -50,6 +52,7 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
   const [featureFiles, setFeatureFiles] = useState<File[]>([])
   const [preregistrationFile, setPreregistrationFile] = useState<File | null>(null)
   const [outcomeFile, setOutcomeFile] = useState<File | null>(null)
+  const [assignmentFile, setAssignmentFile] = useState<File | null>(null)
   const [forecasts, setForecasts] = useState<ForecastListItem[]>([])
   const [reconciliations, setReconciliations] = useState<ReconciliationListItem[]>([])
   const [selectedForecast, setSelectedForecast] = useState<Forecast | null>(null)
@@ -118,6 +121,17 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
     finally { setBusy(false) }
   }
 
+  async function attachAssignmentAudit() {
+    if (!selectedReconciliation || !assignmentFile) return
+    setBusy(true); setError('')
+    try {
+      const form = new FormData(); form.append('file', assignmentFile)
+      setSelectedReconciliation(await readJson<Reconciliation>(await fetch(`/api/business-reconciliations/${selectedReconciliation.id}/assignment-audit`, { method: 'POST', body: form })))
+      setAssignmentFile(null)
+    } catch (cause) { setError(String(cause)) }
+    finally { setBusy(false) }
+  }
+
   return <>
     <section className="card">
       <div className="section-title"><span className="step">04</span><div><h2>冻结新方案预测</h2><p>选择已训练模型，上传只有事前字段的方案 CSV。保存时间、输入、模型和概率文件的哈希。</p></div></div>
@@ -164,6 +178,16 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
         <p className="muted">{selectedReconciliation.report.observed_funnel_metrics.interpretation}</p>
         <div className="table-wrap"><table><thead><tr><th>分群 · 方案</th><th>CTR</th><th>加购率</th><th>支付 CVR</th><th>支付/分配用户</th><th>GMV</th><th>退款额</th><th>GMV−退款额</th><th>GMV/支付订单</th><th>GMV/分配用户</th></tr></thead><tbody>{selectedReconciliation.report.observed_funnel_metrics.rows.slice(0, 20).map(row => <tr key={row.id}><td>{row.segment_id ? `${row.segment_id} · ` : ''}{row.variant_id}</td><td>{row.observed_ctr == null ? '—' : percent(row.observed_ctr)}</td><td>{row.observed_add_to_cart_rate == null ? '—' : percent(row.observed_add_to_cart_rate)}</td><td>{row.observed_paid_cvr == null ? '—' : percent(row.observed_paid_cvr)}</td><td>{row.observed_paid_per_assigned_user == null ? '—' : percent(row.observed_paid_per_assigned_user)}</td><td>{money(row.observed_gmv, row.currency_code)}</td><td>{money(row.observed_refund_amount, row.currency_code)}</td><td>{money(row.observed_gmv_minus_refunds, row.currency_code)}</td><td>{money(row.observed_gmv_per_paid_order, row.currency_code)}</td><td>{money(row.observed_gmv_per_assigned_user, row.currency_code)}</td></tr>)}</tbody></table></div>
         {selectedReconciliation.report.observed_funnel_metrics.rows.length > 20 && <p className="muted">仅预览前 20 行，全部逐方案指标见 evaluation.json。</p>}
+      </>}
+      <h3 className="subheading">原始分配日志核验</h3>
+      {selectedReconciliation.assignment_audit ? <>
+        <p className="muted">{selectedReconciliation.assignment_audit.status === 'counts_match_source_unverified' ? '日志计数与结果汇总一致' : '分配记录存在不一致'} · 原始记录 {selectedReconciliation.assignment_audit.source_rows} 行 · 匹配的唯一单位 {selectedReconciliation.assignment_audit.matched_unique_units} 个 · 问题 {selectedReconciliation.assignment_audit.issues.length} 项。{selectedReconciliation.assignment_audit.interpretation}</p>
+        <p className="muted">原始分配日志 SHA-256：{selectedReconciliation.assignment_audit.assignment_source_sha256}</p>
+        <div className="table-wrap"><table><thead><tr><th>分群 · 方案</th><th>日志唯一单位</th><th>结果分配人数</th><th>一致</th></tr></thead><tbody>{selectedReconciliation.assignment_audit.groups.map((group, index) => <tr key={index}><td>{group.segment_id ? `${group.segment_id} · ` : ''}{group.variant_id}</td><td>{group.logged_assigned_users}</td><td>{group.reported_assigned_users}</td><td>{group.count_matches ? '是' : '否'}</td></tr>)}</tbody></table></div>
+        {selectedReconciliation.assignment_audit.issues.length > 0 && <p className="muted">问题记录：{selectedReconciliation.assignment_audit.issues.map(issue => `${issue.kind}${issue.line ? `（第 ${issue.line} 行）` : ''}`).join('；')}。完整口径见下载包中的 assignment-audit.json。</p>}
+      </> : <><p className="muted">上传 UTF-8 CSV，字段为 campaign_id、experiment_id、sku_id、variant_id、assignment_unit、unit_id、assigned_at；audience_id、segment_id 可选。unit_id 须为同一实验内稳定的脱敏单位 ID，assigned_at 须带时区。每个结果分组限单一统计窗口。</p>
+        <label className="upload">{assignmentFile?.name ?? '选择原始分配日志 CSV'}<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event => setAssignmentFile(event.target.files?.[0] ?? null)} /></label>
+        <button className="primary" disabled={busy || !assignmentFile} onClick={attachAssignmentAudit}>{busy ? '处理中…' : '核验分配日志并附入回流包'}</button>
       </>}
       {selectedReconciliation.business_import ? <p className="notice">已保存到业务数据中心：{selectedReconciliation.business_import.row_count} 行 · 来源 SHA-256 {selectedReconciliation.business_import.sha256}。可用于后续版本的数据整理与训练；正式能力仍需独立验证。</p> : <button className="primary" disabled={busy} onClick={importOutcomes}>{busy ? '处理中…' : '保存回流结果到业务数据中心'}</button>}
       <div className="business-exports">{selectedReconciliation.files.map(filename => <a key={filename} href={`/api/business-reconciliations/${selectedReconciliation.id}/files/${filename}`} download>{filename}</a>)}</div>

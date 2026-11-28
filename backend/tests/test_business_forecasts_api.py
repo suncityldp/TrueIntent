@@ -2,9 +2,10 @@ import csv
 import hashlib
 import json
 from datetime import date, timedelta
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from uuid import uuid4
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi.testclient import TestClient
 
@@ -15,6 +16,7 @@ from marketbench.business_predict import parse_inputs
 from marketbench.preregistration import digest as protocol_digest, freeze as freeze_preregistration
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
+from test_assignment_audit import assignment_log
 
 
 def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monkeypatch):
@@ -112,6 +114,32 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert b"evaluation.json" in client.get(f"/api/business-reconciliations/{item['id']}/files/evaluation.sha256").content
     assert client.get(f"/api/business-reconciliations/{item['id']}/files/no.csv").status_code == 404
     assert client.post(f"/api/business-reconciliations/{uuid4()}/import").status_code == 404
+
+    audit_url = f"/api/business-reconciliations/{item['id']}/assignment-audit"
+    assert client.post(f"/api/business-reconciliations/{uuid4()}/assignment-audit",
+                       files={"file": ("assignment.csv", b"empty")}).status_code == 404
+    assignment_data = assignment_log(parse_business_data(outcomes)["rows"])
+    invalid_audit = client.post(audit_url, files={"file": ("assignment.csv", b"invalid")})
+    assert invalid_audit.status_code == 422
+    attached = client.post(audit_url, files={"file": ("assignment.csv", assignment_data)})
+    assert attached.status_code == 200, attached.text
+    assert attached.json()["assignment_audit"]["status"] == "counts_match_source_unverified"
+    assert attached.json()["assignment_audit"]["outcome_source_sha256"] == report["outcome_source_sha256"]
+    assert "assignment-audit.zip" in attached.json()["files"]
+    assert client.get(f"/api/business-reconciliations/{item['id']}").json() == attached.json()
+    assert client.get(f"/api/business-reconciliations/{item['id']}/files/assignment-audit.zip").status_code == 200
+    assert client.post(audit_url, files={"file": ("assignment.csv", assignment_data)}).status_code == 409
+    audit_path = tmp_path / "business-reconciliations" / item["id"] / "assignment-audit.zip"
+    original_audit_package = audit_path.read_bytes()
+    with ZipFile(BytesIO(original_audit_package)) as zipped:
+        saved_report = zipped.read("assignment-audit.json")
+    changed = BytesIO()
+    with ZipFile(changed, "w", ZIP_DEFLATED) as zipped:
+        zipped.writestr("assignment-log-original.csv", assignment_data.replace(b"A-0", b"A-tampered", 1))
+        zipped.writestr("assignment-audit.json", saved_report)
+    audit_path.write_bytes(changed.getvalue())
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
+    audit_path.write_bytes(original_audit_package)
 
     report_path = tmp_path / "business-reconciliations" / item["id"] / "evaluation.json"
     checksum_path = report_path.with_suffix(".sha256")
