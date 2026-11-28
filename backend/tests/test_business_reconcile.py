@@ -1,0 +1,84 @@
+import csv
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from io import StringIO
+from pathlib import Path
+
+import pytest
+
+from marketbench.aggregate_evaluation import evaluate
+from marketbench.business_data import BusinessRow
+from marketbench.business_predict import parse_inputs, predict
+from marketbench.business_reconcile import reconcile
+from marketbench.business_training import export
+from test_business_training import synthetic_rows
+
+
+def fictional_outcomes(input_data: bytes) -> bytes:
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=list(BusinessRow.model_fields))
+    writer.writeheader()
+    for index, row in enumerate(parse_inputs(input_data)):
+        writer.writerow(row | {"exposure_count": 100, "click_count": 10 + index,
+                               "unique_visitors": 20, "paid_users": 2 + index,
+                               "data_source": "fictional-followup", "assigned_users": None})
+    return output.getvalue().encode("utf-8")
+
+
+def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tmp_path):
+    model_dir = tmp_path / "model"
+    export(synthetic_rows(), "synthetic-sha", "experiment", model_dir, catboost_iterations=10,
+           prediction_interval_alpha=0.25)
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
+    input_data = example.read_bytes()
+    forecast_dir = tmp_path / "forecast"
+    forecast = predict(input_data, model_dir, "logistic", forecast_dir)
+    outcome_file = tmp_path / "business-outcomes.csv"
+    outcomes = fictional_outcomes(input_data)
+    outcome_file.write_bytes(outcomes)
+    output = tmp_path / "reconciled"
+    report = reconcile(forecast_dir, outcome_file, output)
+    assert report["forecast_id"] == forecast["forecast_id"]
+    assert report["rows"] == 2
+    assert report["outcome_source_sha256"] == hashlib.sha256(outcomes).hexdigest()
+    assert report["prediction_sha256"] == forecast["prediction_sha256"]
+    assert report["prediction_interval_evaluation"]["rows_covered"] <= 2
+    assert (output / "outcomes-original.csv").read_bytes() == outcomes
+    assert (output / "predictions.csv").read_bytes() == (forecast_dir / "predictions.csv").read_bytes()
+    assert evaluate((output / "predictions.csv").read_bytes(),
+                    (output / "aggregate-labels.csv").read_bytes())["metrics"] == report["metrics"]
+    assert json.loads((output / "evaluation.json").read_text(encoding="utf-8"))["forecast_sha256"] == report["forecast_sha256"]
+    with pytest.raises(ValueError, match="必须为空"):
+        reconcile(forecast_dir, outcome_file, output)
+
+    cli_output = tmp_path / "cli-output"
+    environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+    run = subprocess.run([sys.executable, "-m", "marketbench.business_reconcile", str(forecast_dir),
+                          str(outcome_file), "--output", str(cli_output)], env=environment,
+                         capture_output=True, text=True, check=True, timeout=30)
+    assert json.loads(run.stdout)["forecast_id"] == forecast["forecast_id"]
+    assert (cli_output / "aggregate-labels.csv").exists()
+
+
+def test_reconciliation_rejects_changed_forecast_or_unmatched_outcomes(tmp_path):
+    model_dir = tmp_path / "model"
+    export(synthetic_rows(), "synthetic-sha", "experiment", model_dir, catboost_iterations=10)
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
+    input_data = example.read_bytes()
+    forecast_dir = tmp_path / "forecast"
+    predict(input_data, model_dir, "logistic", forecast_dir)
+    outcome_file = tmp_path / "business-outcomes.csv"
+    original = fictional_outcomes(input_data)
+    outcome_file.write_bytes(original)
+    forecast_predictions = forecast_dir / "predictions.csv"
+    forecast_predictions.write_bytes(forecast_predictions.read_bytes() + b"changed")
+    with pytest.raises(ValueError, match="冻结预测与预测清单 SHA-256 不一致"):
+        reconcile(forecast_dir, outcome_file, tmp_path / "bad-forecast")
+
+    forecast_predictions.write_bytes(forecast_predictions.read_bytes()[:-7])
+    outcome_file.write_bytes(original.replace(b"proposal-v1", b"proposal-v2", 1))
+    with pytest.raises(ValueError, match="id 不一致"):
+        reconcile(forecast_dir, outcome_file, tmp_path / "bad-outcome")

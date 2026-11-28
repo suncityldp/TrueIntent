@@ -165,6 +165,14 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 输入可带已导出的稳定 `id`，也可不带；工具验证事前字段，拒绝结果计数，生成 `normalized-inputs.csv` 的稳定 ID。新空输出目录保存原始输入、规范化输入、`predictions.csv`、预测时间与模型／输入哈希清单 `forecast.json`，以及可供外部登记的 `forecast.sha256`。若训练模型包含概率校准或支付率区间，可用相应模型名生成；模型名须事先选定，不能用正式测试结果回选。当前输出状态为 `exploratory_local_lock`，本地时间与哈希仍须结合独立上线记录核验，目标业务模型尚待真实数据验证。完整契约见[事前业务推理与预测冻结验证](reports/事前业务推理与预测冻结验证.md)。
 
+取得同批方案的实际计数后，将含结果列的业务 CSV／XLSX／JSON／Parquet 交给回流命令：
+
+```powershell
+.venv\Scripts\python.exe -m marketbench.business_reconcile data\forecasts\proposal-001 data\incoming\proposal-001-outcomes.csv --output data\evaluations\proposal-001
+```
+
+命令先核对冻结包各文件哈希，再按稳定 ID 要求预测与结果完整一一配对，独立复算点概率与可选区间指标。新空目录保留预测包、原始结果文件、生成的聚合标签及 `evaluation.json`，可从其中两份 CSV 再次独立复算。此流程只检查本地文件一致性和用户提供的结果，正式前瞻性与因果验收还需外部时间、原始分组和流量记录；详见[冻结预测与结果回流验证](reports/冻结预测与结果回流验证.md)。
+
 同划分比较 AI 特征时，添加一个或多个 `--feature-file <CSV>`。每份文件包含 `id,source_sha256,feature_family,feature_version,model_id,feature_available_at`，以及所选特征族的数值列：`content_embedding_000` 等、`llm_score`、`direct_intent_score` 或 `ssr_p1`～`ssr_p5`。示例格式见[虚构 SSR 文件](examples/business-ai-ssr-example.csv)；其两行不足以训练留出模型。特征须覆盖所选导入批次全部非零访客行，且声明的生成日期早于统计开始日期。流程在基础 Logistic 之外导出 `logistic_plus_<特征族>-predictions.csv`；同时提供内容向量与 SSR 时还导出两族组合。所有对照使用同一划分和训练权重，来源文件哈希及版本写入清单。文件内时间和来源仍需用原始调用日志核验；具体规则见[业务 AI 特征同划分对照入口验证](reports/业务AI特征同划分对照入口验证.md)。
 
 ## 商品图片解析

@@ -1,0 +1,74 @@
+"""Reconcile a frozen local forecast with later aggregate business outcomes."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from .aggregate_evaluation import evaluate
+from .business_data import aggregate_labels_csv, parse as parse_business_data, prediction_row_id
+from .business_predict import parse_inputs
+
+
+def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
+    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise ValueError("结果回流输出目录必须为空，以免覆盖原始评测")
+    forecast_data = (forecast_dir / "forecast.json").read_bytes()
+    forecast_hash = hashlib.sha256(forecast_data).hexdigest()
+    checksum_record = (forecast_dir / "forecast.sha256").read_text(encoding="ascii").strip()
+    if checksum_record != f"{forecast_hash}  forecast.json":
+        raise ValueError("预测清单与 SHA-256 凭证不一致")
+    forecast = json.loads(forecast_data)
+    input_data = (forecast_dir / "input.csv").read_bytes()
+    normalized_data = (forecast_dir / "normalized-inputs.csv").read_bytes()
+    predictions = (forecast_dir / "predictions.csv").read_bytes()
+    for name, data, key in (("原始输入", input_data, "input_sha256"),
+                            ("规范化输入", normalized_data, "normalized_input_sha256"),
+                            ("冻结预测", predictions, "prediction_sha256")):
+        if hashlib.sha256(data).hexdigest() != forecast[key]:
+            raise ValueError(f"{name}与预测清单 SHA-256 不一致")
+    input_ids = [prediction_row_id(row) for row in parse_inputs(input_data)]
+    normalized_ids = [prediction_row_id(row) for row in parse_inputs(normalized_data)]
+    if input_ids != normalized_ids or input_ids != forecast["input_ids"]:
+        raise ValueError("原始输入、规范化输入与预测清单的稳定 ID 不一致")
+
+    outcome_data = outcome_file.read_bytes()
+    parsed = parse_business_data(outcome_data, outcome_file.name)
+    if parsed["problems"]:
+        raise ValueError(f"业务结果存在 {len(parsed['problems'])} 条无效行：{parsed['problems'][0]['error']}")
+    labels, skipped = aggregate_labels_csv(parsed["rows"])
+    if skipped:
+        raise ValueError("业务结果存在零访客行，无法与全部冻结预测逐行配对")
+    report = evaluate(predictions, labels)
+    report.update(
+        evaluation_status="exploratory_forecast_reconciliation",
+        status_reason="仅校验本地冻结文件与用户提供结果的配对及指标；外部上线时间、随机分组、访客去重和来源仍需独立核验",
+        forecast_id=forecast["forecast_id"], forecast_sha256=forecast_hash,
+        prediction_time=forecast["prediction_time"],
+        model_sha256=forecast["model_sha256"],
+        training_data_version=forecast["training_data_version"],
+        outcome_source_filename=outcome_file.name,
+        outcome_source_sha256=hashlib.sha256(outcome_data).hexdigest(),
+        normalized_input_sha256=forecast["normalized_input_sha256"],
+    )
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "forecast.json").write_bytes(forecast_data)
+    (output / "forecast.sha256").write_text(checksum_record + "\n", encoding="ascii")
+    (output / "input.csv").write_bytes(input_data)
+    (output / "normalized-inputs.csv").write_bytes(normalized_data)
+    (output / "predictions.csv").write_bytes(predictions)
+    (output / f"outcomes-original{outcome_file.suffix.lower()}").write_bytes(outcome_data)
+    (output / "aggregate-labels.csv").write_bytes(labels)
+    (output / "evaluation.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="核验冻结预测包并与后来的聚合业务结果独立复算")
+    parser.add_argument("forecast_dir", type=Path)
+    parser.add_argument("outcome_file", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    result = reconcile(args.forecast_dir, args.outcome_file, args.output)
+    print(json.dumps({"forecast_id": result["forecast_id"], "evaluation_id": result["id"],
+                      "outcome_source_sha256": result["outcome_source_sha256"]}, ensure_ascii=False))

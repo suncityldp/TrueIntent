@@ -19,6 +19,7 @@ data/controls/
 data/models/
 data/business-models/
 data/forecasts/
+data/incoming/
 data/materials/
 data/ssr-reference/
 data/protocols/
