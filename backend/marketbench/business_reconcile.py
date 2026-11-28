@@ -6,6 +6,7 @@ import json
 import math
 from collections import defaultdict
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 
 from .aggregate_evaluation import evaluate
@@ -169,6 +170,40 @@ def observed_paid_rate_contrasts(predictions: bytes, outcome_rows: list[dict]) -
     }
 
 
+def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
+    rows = []
+    for row in outcome_rows:
+        visitors = row["unique_visitors"]
+        exposures = row["exposure_count"]
+        assigned = row["assigned_users"]
+        gmv = Decimal(row["gmv"]) if row.get("gmv") is not None else None
+        refunds = Decimal(row["refund_amount"]) if row.get("refund_amount") is not None else None
+        orders = row.get("paid_order_count")
+        rows.append({
+            "id": prediction_row_id(row), "campaign_id": row["campaign_id"],
+            "experiment_id": row["experiment_id"], "variant_id": row["variant_id"],
+            "sku_id": row["sku_id"], "audience_id": row["audience_id"],
+            "measurement_start": row["measurement_start"], "measurement_end": row["measurement_end"],
+            "attribution_window": row["attribution_window"], "measurement_unit": row["measurement_unit"],
+            "assignment_unit": row["assignment_unit"], "data_source": row["data_source"],
+            "currency_code": row.get("currency_code"),
+            "observed_ctr": row["click_count"] / exposures if exposures else None,
+            "observed_add_to_cart_rate": row["add_to_cart_users"] / visitors if row.get("add_to_cart_users") is not None and visitors else None,
+            "observed_paid_cvr": row["paid_users"] / visitors if visitors else None,
+            "observed_paid_per_assigned_user": row["paid_users"] / assigned if assigned else None,
+            "observed_gmv": str(gmv) if gmv is not None else None,
+            "observed_refund_amount": str(refunds) if refunds is not None else None,
+            "observed_gmv_minus_refunds": str(gmv - refunds) if gmv is not None and refunds is not None else None,
+            "observed_gmv_per_paid_order": str(gmv / orders) if gmv is not None and orders else None,
+            "observed_gmv_per_assigned_user": str(gmv / assigned) if gmv is not None and assigned else None,
+        })
+    return {
+        "status": "descriptive_user_provided_counts",
+        "rows": rows,
+        "interpretation": "CTR 按点击次数/曝光次数，加购率与支付 CVR 按独立访客数，分配支付率和每分配用户 GMV 按分配人数；GMV 减退款额仅为已提供金额之差，未扣营销成本；统计窗口、访客去重及随机分组仍待原始记录核验",
+    }
+
+
 def verify_forecast_package(forecast_dir: Path) -> dict:
     forecast_data = (forecast_dir / "forecast.json").read_bytes()
     forecast_hash = hashlib.sha256(forecast_data).hexdigest()
@@ -242,6 +277,7 @@ def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: s
     report = evaluate(predictions, labels)
     report["observed_marketing_ranking"] = observed_ranking(predictions, parsed["rows"])
     report["observed_paid_rate_contrasts"] = observed_paid_rate_contrasts(predictions, parsed["rows"])
+    report["observed_funnel_metrics"] = observed_funnel_metrics(parsed["rows"])
     if forecast.get("preregistration") is not None:
         report["preregistration"] = forecast["preregistration"]
     report.update(

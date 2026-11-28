@@ -138,7 +138,7 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 检查页同时给出案例、商品、素材版本、多方案可配对组、随机分配字段覆盖和逐行计数摘要。导入后可用 `/api/business-data/imports/{sha256}/quality` 重取同一质量摘要。计数合计未按重叠统计窗口去重，不能当作总体 CTR 或 CVR。
 
-扩展结果列按原值保存到规范化记录；填写 `gmv` 或 `refund_amount` 时须同时填写三字母 `currency_code`（例如 `CNY`）。检查页显示各列有值行数，仅在全行有值时合计；多币种批次不合并金额。扩展结果列不进入事前预测输入或当前支付率模型特征，GMV 与退款额目前用于数据交接和质量检查，尚未形成收益预测或商业验收指标。
+扩展结果列按原值保存到规范化记录；填写 `gmv` 或 `refund_amount` 时须同时填写三字母 `currency_code`（例如 `CNY`）。检查页显示各列有值行数，仅在全行有值时合计；多币种批次不合并金额。扩展结果列不进入事前预测输入或当前支付率模型特征。预测结果回流时，报告另按行复算 CTR、加购率、支付率、GMV／支付订单、GMV／分配用户及 GMV 减退款额；这些是用户提供计数的描述性指标，尚未形成收益预测或商业验收指标。
 
 导入后可在同页按批次下载 `/api/business-data/imports/{sha256}/prediction-inputs.csv`（事前商品、营销素材及投放条件）与 `/api/business-data/imports/{sha256}/aggregate-labels.csv`（独立支付计数）。两份文件使用相同的稳定 `id`，由事前字段生成；结果计数变动不会改变 ID，素材或统计窗口变动会改变 ID。`unique_visitors=0` 的行同时从两份文件排除，响应头 `X-Skipped-Zero-Visitor-Rows` 给出数量。导出前应按数据提供方的权限管理原始业务信息。
 

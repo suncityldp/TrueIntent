@@ -14,7 +14,6 @@ from marketbench.business_data import BusinessRow, prediction_inputs_csv
 from marketbench.business_predict import parse_inputs
 from marketbench.preregistration import digest as protocol_digest, freeze as freeze_preregistration
 from test_business_features import feature_csv
-from test_business_reconcile import fictional_outcomes
 from test_business_training import synthetic_rows
 
 
@@ -89,7 +88,7 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert enhanced.json()["forecast"]["ai_feature_batches"]["ssr"]["sha256"] == hashlib.sha256(prospective_features).hexdigest()
     assert client.get(f"/api/business-forecasts/{enhanced_id}/files/features-ssr.csv").content == prospective_features
 
-    outcomes = fictional_outcomes(input_data, labeled=True)
+    outcomes = (Path(__file__).resolve().parents[2] / "examples" / "business-outcome-extended-example.csv").read_bytes()
     reconciled = client.post(f"/api/business-forecasts/{forecast_id}/reconciliations",
                              files={"file": ("outcomes.csv", outcomes)})
     assert reconciled.status_code == 200, reconciled.text
@@ -104,6 +103,7 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert report["observed_marketing_ranking"]["compared_groups"] == 1
     assert report["observed_paid_rate_contrasts"]["compared_pairs"] == 1
     assert report["observed_paid_rate_contrasts"]["comparisons"][0]["control_variant_id"] == "A"
+    assert report["observed_funnel_metrics"]["rows"][1]["observed_gmv_minus_refunds"] == "9196.75"
     assert item["business_import"] is None
     assert client.get("/api/business-reconciliations").json()[0]["id"] == item["id"]
     assert client.get(f"/api/business-reconciliations/{item['id']}").json() == item
@@ -124,16 +124,22 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     original_report = report_path.read_bytes()
     previous_report = json.loads(original_report)
     previous_report.pop("observed_paid_rate_contrasts")
+    previous_report.pop("observed_funnel_metrics")
     report_path.write_text(json.dumps(previous_report, ensure_ascii=False), encoding="utf-8")
     assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 200
     previous_report = json.loads(original_report)
     previous_contrasts = previous_report["observed_paid_rate_contrasts"]
+    previous_report.pop("observed_funnel_metrics")
     previous_contrasts.pop("interval_method")
     previous_contrasts.pop("interval_assumption_status")
     for pair in previous_contrasts["comparisons"]:
         pair.pop("observed_difference_95pct_interval_percentage_points")
     report_path.write_text(json.dumps(previous_report, ensure_ascii=False), encoding="utf-8")
     assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 200
+    changed_funnel = json.loads(original_report)
+    changed_funnel["observed_funnel_metrics"]["rows"][1]["observed_gmv_minus_refunds"] = "0"
+    report_path.write_text(json.dumps(changed_funnel, ensure_ascii=False), encoding="utf-8")
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
     changed_interval = json.loads(original_report)
     changed_interval["observed_paid_rate_contrasts"]["comparisons"][0]["observed_difference_95pct_interval_percentage_points"][0] = 0
     report_path.write_text(json.dumps(changed_interval, ensure_ascii=False), encoding="utf-8")

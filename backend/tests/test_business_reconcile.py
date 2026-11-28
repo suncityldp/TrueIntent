@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 
 from marketbench.aggregate_evaluation import evaluate
-from marketbench.business_data import BusinessRow, prediction_row_id
+from marketbench.business_data import BusinessRow, parse as parse_business_data, prediction_row_id
 from marketbench.business_features import parse_feature_batch
 from marketbench.business_predict import parse_inputs, predict
-from marketbench.business_reconcile import observed_paid_rate_contrasts, observed_ranking, reconcile
+from marketbench.business_reconcile import observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile
 from marketbench.business_training import export
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
@@ -55,6 +55,24 @@ def test_observed_ranking_reports_only_comparable_variant_groups():
     rows[1]["measurement_end"] = "2026-12-11"
     tied = output.getvalue().replace(",0.2\r\n", ",0.1\r\n")
     assert observed_ranking(tied.encode(), rows)["skipped_groups"]["predicted_tie"] == 1
+
+
+def test_extended_funnel_metrics_keep_denominators_and_money_separate():
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-outcome-extended-example.csv"
+    rows = parse_business_data(example.read_bytes())["rows"]
+    report = observed_funnel_metrics(rows)
+    control, treatment = report["rows"]
+    assert control["observed_ctr"] == pytest.approx(0.1)
+    assert control["observed_add_to_cart_rate"] == pytest.approx(0.25)
+    assert control["observed_paid_cvr"] == pytest.approx(0.1)
+    assert control["observed_gmv_per_paid_order"] == "2999.00"
+    assert treatment["observed_gmv_minus_refunds"] == "9196.75"
+    assert treatment["observed_gmv_per_paid_order"] == "3099.00"
+    assert treatment["currency_code"] == "CNY"
+    assert treatment["observed_gmv_per_assigned_user"] is None
+    rows[0]["assigned_users"] = 40
+    assert observed_funnel_metrics(rows)["rows"][0]["observed_paid_per_assigned_user"] == pytest.approx(0.05)
+    assert observed_funnel_metrics(rows)["rows"][0]["observed_gmv_per_assigned_user"] == "149.95"
 
 
 def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tmp_path):
