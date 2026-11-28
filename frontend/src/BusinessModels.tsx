@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 
 type ImportBatch = { sha256: string; filename: string; row_count: number }
 type ModelListItem = { id: string; created_at: string; source_sha256: string; split: { mode: string; train_rows: number; test_rows: number }; evaluation_status: string; models: string[] }
+type ReconciliationListItem = { id: string; created_at: string; outcome_source_sha256: string }
 type ModelSummary = {
   id: string
-  manifest: { created_at: string; source_sha256: string; split: { mode: string; train_rows: number; test_rows: number }; evaluation_status: string; model_sha256: string; scope: string; calibration: { method: string }; prediction_interval: { alpha: number; nominal_coverage: number } | null; ai_feature_batches: Record<string, { sha256: string }> }
+  manifest: { created_at: string; source_sha256: string; split: { mode: string; train_rows: number; test_rows: number }; evaluation_status: string; model_sha256: string; scope: string; calibration: { method: string }; prediction_interval: { alpha: number; nominal_coverage: number } | null; ai_feature_batches: Record<string, { sha256: string; source_sha256?: string; frozen_reconciliation_id?: string; forecast_sha256?: string }> }
   holdout_evaluations: Record<string, { metrics: { log_loss_per_visitor: number; brier_score_per_visitor: number; ece_10_bins: number; campaign_macro_absolute_rate_error: number }; prediction_interval_evaluation: { row_coverage: number; mean_width: number } | null }>
 }
 
@@ -20,17 +21,22 @@ export default function BusinessModels({ imports }: { imports: ImportBatch[] }) 
   const [calibration, setCalibration] = useState('none')
   const [intervalAlpha, setIntervalAlpha] = useState('')
   const [featureFiles, setFeatureFiles] = useState<File[]>([])
+  const [reconciliations, setReconciliations] = useState<ReconciliationListItem[]>([])
+  const [selectedReconciliationId, setSelectedReconciliationId] = useState('')
   const [models, setModels] = useState<ModelListItem[]>([])
   const [selectedModel, setSelectedModel] = useState<ModelSummary | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const importSha = imports.some(item => item.sha256 === selectedImport) ? selectedImport : (imports[0]?.sha256 ?? '')
+  const matchingReconciliations = reconciliations.filter(item => item.outcome_source_sha256 === importSha)
+  const reconciliationId = matchingReconciliations.some(item => item.id === selectedReconciliationId) ? selectedReconciliationId : ''
 
   useEffect(() => {
     fetch('/api/business-models').then(response => {
       if (response.status === 404) throw new Error('当前后端尚未加载业务模型中心接口，请按 README 重新启动服务。')
       return readJson<ModelListItem[]>(response)
     }).then(setModels).catch(cause => setError(String(cause)))
+    fetch('/api/business-reconciliations').then(readJson<ReconciliationListItem[]>).then(setReconciliations).catch(cause => setError(String(cause)))
   }, [])
 
   async function selectModel(id: string) {
@@ -49,6 +55,7 @@ export default function BusinessModels({ imports }: { imports: ImportBatch[] }) 
       form.append('split', split)
       form.append('calibration', calibration)
       if (intervalAlpha) form.append('prediction_interval_alpha', intervalAlpha)
+      if (reconciliationId) form.append('reconciliation_id', reconciliationId)
       for (const file of featureFiles) form.append('feature_files', file)
       const summary = await readJson<ModelSummary>(await fetch('/api/business-models/train', { method: 'POST', body: form }))
       setSelectedModel(summary)
@@ -68,13 +75,14 @@ export default function BusinessModels({ imports }: { imports: ImportBatch[] }) 
         <label>概率校准<select value={calibration} disabled={busy} onChange={event => setCalibration(event.target.value)}><option value="none">不校准</option><option value="both">Platt 与 Isotonic</option></select></label>
         <label>区间 alpha（可选）<input type="number" min="0.01" max="0.99" step="0.01" value={intervalAlpha} disabled={busy} onChange={event => setIntervalAlpha(event.target.value)} placeholder="例如 0.1" /></label>
         <label className="upload">{featureFiles.length ? `AI 特征文件 ${featureFiles.length} 份` : '选择 AI 特征 CSV（可选）'}<input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={event => setFeatureFiles(Array.from(event.target.files ?? []))} /></label>
+        {matchingReconciliations.length > 0 && <label>冻结特征来源<select value={reconciliationId} disabled={busy} onChange={event => setSelectedReconciliationId(event.target.value)}><option value="">本批次单独生成的特征</option>{matchingReconciliations.map(item => <option key={item.id} value={item.id}>已核验回流包 {item.id.slice(0, 8)} · {new Date(item.created_at).toLocaleString('zh-CN')}</option>)}</select></label>}
       </div>
-      <p className="muted">区间和校准需要更多独立训练组。AI 特征文件须覆盖该批次全部非零访客行，来源哈希、模型 ID 和可用时间会校验。</p>
+      <p className="muted">区间和校准需要更多独立训练组。AI 特征文件须覆盖该批次全部非零访客行，来源哈希、模型 ID 和可用时间会校验。复用事前冻结的 AI 特征时，选择与本批次对应的回流包并上传其中的特征原文件。</p>
       <button className="primary" disabled={busy || !importSha || (!!intervalAlpha && !(Number(intervalAlpha) > 0 && Number(intervalAlpha) < 1))} onClick={train}>{busy ? '处理中…' : '训练并评测'}</button>
     </> : <p className="empty">先导入具有独立实验或商品组的业务数据。</p>}
     {error && <p className="error">{error}</p>}
     <h3 className="subheading">已保存模型</h3>
     {models.length ? models.map(item => <div className="history-row" key={item.id}><div><strong>{imports.find(batch => batch.sha256 === item.source_sha256)?.filename ?? item.source_sha256.slice(0, 12)} · {item.split.mode} 留出</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · 训练 {item.split.train_rows} 行 / 测试 {item.split.test_rows} 行 · {item.evaluation_status} · {item.id}</small></div><button className="subtle-button" disabled={busy} onClick={() => selectModel(item.id)}>查看留出结果</button></div>) : <p className="empty">还没有训练模型。</p>}
-    {selectedModel && manifest && filesBase && <div className="results"><h3>冻结留出结果 · {selectedModel.id}</h3><p className="muted">训练来源 {manifest.source_sha256} · 模型文件 SHA-256 {manifest.model_sha256} · 能力状态 {manifest.evaluation_status}。{manifest.scope}</p><p className="muted">校准：{manifest.calibration.method}；区间：{manifest.prediction_interval ? `名义覆盖 ${(manifest.prediction_interval.nominal_coverage * 100).toFixed(1)}%` : '未生成'}。本表指标来自独立复算器对测试集文件的计算，不表示目标业务已验证。</p><div className="business-exports"><a href={`${filesBase}/manifest.json`} download>训练清单</a><a href={`${filesBase}/models.joblib`} download>模型文件</a><a href={`${filesBase}/test-labels.csv`} download>分离测试标签</a>{Object.keys(manifest.ai_feature_batches).map(family => <a key={family} href={`${filesBase}/features-${family}.csv`} download>{family} 特征原文件</a>)}</div><div className="table-wrap"><table><thead><tr><th>模型</th><th>Log Loss ↓</th><th>Brier ↓</th><th>ECE ↓</th><th>案例误差 ↓</th><th>区间行覆盖</th><th>预测文件</th></tr></thead><tbody>{Object.entries(selectedModel.holdout_evaluations).map(([name, result]) => <tr key={name}><td>{name}</td><td>{result.metrics.log_loss_per_visitor.toFixed(4)}</td><td>{result.metrics.brier_score_per_visitor.toFixed(4)}</td><td>{result.metrics.ece_10_bins.toFixed(4)}</td><td>{(result.metrics.campaign_macro_absolute_rate_error * 100).toFixed(2)} 个百分点</td><td>{result.prediction_interval_evaluation ? `${(result.prediction_interval_evaluation.row_coverage * 100).toFixed(1)}%` : '—'}</td><td><a href={`${filesBase}/${name}-predictions.csv`} download>下载</a></td></tr>)}</tbody></table></div></div>}
+    {selectedModel && manifest && filesBase && <div className="results"><h3>冻结留出结果 · {selectedModel.id}</h3><p className="muted">训练来源 {manifest.source_sha256} · 模型文件 SHA-256 {manifest.model_sha256} · 能力状态 {manifest.evaluation_status}。{manifest.scope}</p><p className="muted">校准：{manifest.calibration.method}；区间：{manifest.prediction_interval ? `名义覆盖 ${(manifest.prediction_interval.nominal_coverage * 100).toFixed(1)}%` : '未生成'}。本表指标来自独立复算器对测试集文件的计算，不表示目标业务已验证。</p>{Object.entries(manifest.ai_feature_batches).map(([family, batch]) => <p className="muted" key={family}>{family} 特征来源 {batch.source_sha256 ?? manifest.source_sha256}{batch.frozen_reconciliation_id && ` · 冻结回流包 ${batch.frozen_reconciliation_id} · 预测 SHA-256 ${batch.forecast_sha256}`}</p>)}<div className="business-exports"><a href={`${filesBase}/manifest.json`} download>训练清单</a><a href={`${filesBase}/models.joblib`} download>模型文件</a><a href={`${filesBase}/test-labels.csv`} download>分离测试标签</a>{Object.keys(manifest.ai_feature_batches).map(family => <a key={family} href={`${filesBase}/features-${family}.csv`} download>{family} 特征原文件</a>)}</div><div className="table-wrap"><table><thead><tr><th>模型</th><th>Log Loss ↓</th><th>Brier ↓</th><th>ECE ↓</th><th>案例误差 ↓</th><th>区间行覆盖</th><th>预测文件</th></tr></thead><tbody>{Object.entries(selectedModel.holdout_evaluations).map(([name, result]) => <tr key={name}><td>{name}</td><td>{result.metrics.log_loss_per_visitor.toFixed(4)}</td><td>{result.metrics.brier_score_per_visitor.toFixed(4)}</td><td>{result.metrics.ece_10_bins.toFixed(4)}</td><td>{(result.metrics.campaign_macro_absolute_rate_error * 100).toFixed(2)} 个百分点</td><td>{result.prediction_interval_evaluation ? `${(result.prediction_interval_evaluation.row_coverage * 100).toFixed(1)}%` : '—'}</td><td><a href={`${filesBase}/${name}-predictions.csv`} download>下载</a></td></tr>)}</tbody></table></div></div>}
   </section>
 }

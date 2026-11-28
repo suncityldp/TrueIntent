@@ -1,5 +1,6 @@
 import csv
 import hashlib
+from datetime import date, timedelta
 from io import StringIO
 from pathlib import Path
 from uuid import uuid4
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from marketbench import storage
 from marketbench.api import app
+from marketbench.business_data import BusinessRow, prediction_inputs_csv
 from marketbench.business_predict import parse_inputs
 from test_business_features import feature_csv
 from test_business_reconcile import fictional_outcomes
@@ -116,3 +118,76 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     outcome_path = tmp_path / "business-reconciliations" / item["id"] / "outcomes-original.csv"
     outcome_path.write_bytes(outcomes + b"changed")
     assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
+
+
+def test_frozen_ai_features_feed_next_model_with_outcome_lineage(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "marketbench.sqlite3")
+    original_rows = synthetic_rows()
+    source = StringIO(newline="")
+    writer = csv.DictWriter(source, fieldnames=list(BusinessRow.model_fields))
+    writer.writeheader()
+    writer.writerows([{field: row.get(field) for field in BusinessRow.model_fields} for row in original_rows])
+    client = TestClient(app)
+    initial_import = client.post("/api/business-data/imports", files={"file": ("historical.csv", source.getvalue().encode())})
+    assert initial_import.status_code == 200, initial_import.text
+    columns = {"ssr_p1": 0.1, "ssr_p2": 0.2, "ssr_p3": 0.4, "ssr_p4": 0.2, "ssr_p5": 0.1}
+    initial_features = feature_csv(original_rows, "ssr", columns, source=initial_import.json()["sha256"])
+    initial_model = client.post("/api/business-models/train",
+                                data={"import_sha256": initial_import.json()["sha256"], "split": "experiment"},
+                                files={"feature_files": ("ssr.csv", initial_features)})
+    assert initial_model.status_code == 200, initial_model.text
+
+    future_rows = []
+    for row in original_rows:
+        future = row.copy()
+        future.update(campaign_id=f"next-{row['campaign_id']}",
+                      experiment_id=f"next-{row['experiment_id']}", sku_id=f"next-{row['sku_id']}")
+        for field in ("available_at", "measurement_start", "measurement_end"):
+            future[field] = (date.fromisoformat(row[field]) + timedelta(days=365)).isoformat()
+        future_rows.append(future)
+    input_data = prediction_inputs_csv(future_rows)
+    prospective_features = feature_csv(parse_inputs(input_data), "ssr", columns,
+                                       source=hashlib.sha256(input_data).hexdigest())
+    forecast = client.post("/api/business-forecasts",
+                           data={"model_id": initial_model.json()["id"], "model_name": "logistic_plus_ssr"},
+                           files=[("file", ("next-proposals.csv", input_data)),
+                                  ("feature_files", ("ssr.csv", prospective_features))])
+    assert forecast.status_code == 200, forecast.text
+    outcome_file = StringIO(newline="")
+    writer = csv.DictWriter(outcome_file, fieldnames=list(BusinessRow.model_fields))
+    writer.writeheader()
+    writer.writerows([{field: row.get(field) for field in BusinessRow.model_fields} for row in future_rows])
+    outcome_data = outcome_file.getvalue().encode()
+    reconciled = client.post(f"/api/business-forecasts/{forecast.json()['id']}/reconciliations",
+                             files={"file": ("next-outcomes.csv", outcome_data)})
+    assert reconciled.status_code == 200, reconciled.text
+    reconciliation_id = reconciled.json()["id"]
+    imported = client.post(f"/api/business-reconciliations/{reconciliation_id}/import")
+    assert imported.status_code == 200, imported.text
+    import_sha = imported.json()["sha256"]
+    assert client.post("/api/business-models/train", data={"import_sha256": import_sha, "split": "experiment"},
+                       files={"feature_files": ("ssr.csv", prospective_features)}).status_code == 422
+    assert client.post("/api/business-models/train",
+                       data={"import_sha256": initial_import.json()["sha256"], "split": "experiment",
+                             "reconciliation_id": reconciliation_id},
+                       files={"feature_files": ("ssr.csv", prospective_features)}).status_code == 422
+    next_model = client.post("/api/business-models/train",
+                             data={"import_sha256": import_sha, "split": "experiment",
+                                   "reconciliation_id": reconciliation_id},
+                             files={"feature_files": ("ssr.csv", prospective_features)})
+    assert next_model.status_code == 200, next_model.text
+    feature_manifest = next_model.json()["manifest"]["ai_feature_batches"]["ssr"]
+    assert feature_manifest["source_sha256"] == hashlib.sha256(input_data).hexdigest()
+    assert feature_manifest["frozen_reconciliation_id"] == reconciliation_id
+    assert feature_manifest["forecast_sha256"] == reconciled.json()["report"]["forecast_sha256"]
+    assert next_model.json()["manifest"]["source_sha256"] == import_sha
+    assert client.get(f"/api/business-models/{next_model.json()['id']}").status_code == 200
+    assert client.post("/api/business-models/train",
+                       data={"import_sha256": import_sha, "split": "experiment",
+                             "reconciliation_id": reconciliation_id},
+                       files={"feature_files": ("ssr.csv", prospective_features + b"changed")}).status_code == 422
+    frozen_feature = tmp_path / "business-reconciliations" / reconciliation_id / "features-ssr.csv"
+    frozen_feature.write_bytes(prospective_features + b"changed")
+    assert client.get(f"/api/business-models/{next_model.json()['id']}").status_code == 409
+    frozen_feature.unlink()
+    assert client.get(f"/api/business-models/{next_model.json()['id']}").status_code == 409

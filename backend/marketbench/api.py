@@ -444,13 +444,17 @@ def business_raw(checksum: str):
 async def train_business_model(import_sha256: str = Form(...), split: str = Form(...),
                                calibration: str = Form("none"),
                                prediction_interval_alpha: float | None = Form(None),
+                               reconciliation_id: UUID | None = Form(None),
                                feature_files: list[UploadFile] | None = File(None)):
     features = [await file.read() for file in feature_files or []]
     try:
         return await run_in_threadpool(business_models.train_import, import_sha256, split,
-                                       calibration, prediction_interval_alpha, features)
+                                       calibration, prediction_interval_alpha, features,
+                                       reconciliation_id)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @app.get("/api/business-models")
@@ -462,7 +466,7 @@ def list_business_models():
 def get_business_model(model_id: UUID):
     try:
         summary = business_models.get_model(model_id)
-    except ValueError as exc:
+    except (ValueError, FileNotFoundError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if summary is None:
         raise HTTPException(status_code=404, detail="业务模型不存在")

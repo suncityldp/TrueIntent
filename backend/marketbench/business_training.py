@@ -269,7 +269,7 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "excluded_from_features": ["paid_users", "unique_visitors", "exposure_count", "click_count", "assigned_users", "data_source", "campaign_id", "experiment_id", "sku_id", "variant_id"],
         "historical_rate_smoothing": "Beta(1,1)", "segment_prior_strength": 20,
         "catboost_iterations": catboost_iterations, "test_label_sha256": hashlib.sha256(labels).hexdigest(),
-        "ai_feature_batches": {family: {key: batch[key] for key in ("sha256", "version", "model_id", "columns", "earliest_available_at", "latest_available_at", "availability_rule")}
+        "ai_feature_batches": {family: {key: batch[key] for key in ("sha256", "source_sha256", "version", "model_id", "columns", "earliest_available_at", "latest_available_at", "availability_rule", "frozen_reconciliation_id", "forecast_sha256") if key in batch}
                                for family, batch in sorted(ai_feature_batches.items())},
         "ablation_rule": "基础与 AI 增强 Logistic 使用相同拟合/测试划分、相同样本与超参数；AI 增强版当前不单独校准",
         "prediction_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in prediction_files.items()},

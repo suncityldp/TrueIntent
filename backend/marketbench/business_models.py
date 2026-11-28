@@ -29,16 +29,33 @@ def score_holdout(path: Path, manifest: dict) -> dict:
 
 
 def train_import(import_sha256: str, split: str, calibration: str,
-                 prediction_interval_alpha: float | None, feature_files: list[bytes]) -> dict:
+                 prediction_interval_alpha: float | None, feature_files: list[bytes],
+                 reconciliation_id: UUID | None = None) -> dict:
     rows = storage.get_business_rows(import_sha256)
     if rows is None:
         raise ValueError("业务导入批次不存在")
+    reconciliation = None
+    feature_source_sha256 = import_sha256
+    if reconciliation_id is not None:
+        from . import business_forecasts
+        reconciliation = business_forecasts.get_reconciliation(reconciliation_id)
+        if reconciliation is None or reconciliation["report"]["outcome_source_sha256"] != import_sha256:
+            raise ValueError("回流包与所选业务导入批次不匹配")
+        if not feature_files:
+            raise ValueError("选择回流包训练时须提供已冻结的 AI 特征文件")
+        frozen = business_forecasts.reconciliation_root() / str(reconciliation_id)
+        feature_source_sha256 = json.loads((frozen / "forecast.json").read_text(encoding="utf-8"))["input_sha256"]
     batches = {}
     source_files = {}
     for data in feature_files:
-        batch = parse_feature_batch(data, import_sha256, rows)
+        batch = parse_feature_batch(data, feature_source_sha256, rows)
         if batch["family"] in batches:
             raise ValueError(f"重复的 AI 特征族：{batch['family']}")
+        if reconciliation is not None:
+            if f"features-{batch['family']}.csv" not in reconciliation["files"] or data != (frozen / f"features-{batch['family']}.csv").read_bytes():
+                raise ValueError(f"{batch['family']} 特征文件不是所选回流包的冻结原文件")
+            batch["frozen_reconciliation_id"] = str(reconciliation_id)
+            batch["forecast_sha256"] = reconciliation["report"]["forecast_sha256"]
         batches[batch["family"]] = batch
         source_files[batch["family"]] = data
     model_id = str(uuid4())
@@ -92,6 +109,14 @@ def get_model(model_id: UUID) -> dict | None:
     for family, metadata in manifest["ai_feature_batches"].items():
         if hashlib.sha256((path / f"features-{family}.csv").read_bytes()).hexdigest() != metadata["sha256"]:
             raise ValueError(f"{family} 特征文件与训练清单 SHA-256 不一致")
+        if "frozen_reconciliation_id" in metadata:
+            from . import business_forecasts
+            reconciliation_id = UUID(metadata["frozen_reconciliation_id"])
+            reconciliation = business_forecasts.get_reconciliation(reconciliation_id)
+            if reconciliation is None or reconciliation["report"]["forecast_sha256"] != metadata["forecast_sha256"] or reconciliation["report"]["outcome_source_sha256"] != manifest["source_sha256"]:
+                raise ValueError(f"{family} 特征来源回流包与训练清单不一致")
+            if (business_forecasts.reconciliation_root() / str(reconciliation_id) / f"features-{family}.csv").read_bytes() != (path / f"features-{family}.csv").read_bytes():
+                raise ValueError(f"{family} 训练特征与回流包冻结原文件不一致")
     if score_holdout(path, manifest) != summary["holdout_evaluations"]:
         raise ValueError("模型留出指标与冻结预测及标签复算不一致")
     return summary
