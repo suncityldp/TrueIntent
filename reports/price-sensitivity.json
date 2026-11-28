@@ -1,0 +1,56 @@
+{
+  "protocol_sha256": "78142aa29bf725e9bb38f110e1a27625c9a1e31e04d184b3432872eca5213b9b",
+  "prompt_version": "zh-consumer-stimulus-v2",
+  "planned_runs": 12,
+  "completed_runs": 12,
+  "run_deltas": [
+    {
+      "seed": 101,
+      "base_expected_intent": 2.5833826694692945,
+      "lower_expected_intent": 2.6975739421598552,
+      "lower_minus_base": 0.11419127269056073
+    },
+    {
+      "seed": 202,
+      "base_expected_intent": 2.7997269894478087,
+      "lower_expected_intent": 2.6079834798915753,
+      "lower_minus_base": -0.19174350955623343
+    },
+    {
+      "seed": 303,
+      "base_expected_intent": 2.668115331917619,
+      "lower_expected_intent": 2.56049668360575,
+      "lower_minus_base": -0.10761864831186907
+    },
+    {
+      "seed": 404,
+      "base_expected_intent": 2.903323918774063,
+      "lower_expected_intent": 2.4849685479560732,
+      "lower_minus_base": -0.4183553708179897
+    },
+    {
+      "seed": 505,
+      "base_expected_intent": 2.8786530770072303,
+      "lower_expected_intent": 2.591186228123358,
+      "lower_minus_base": -0.2874668488838723
+    },
+    {
+      "seed": 606,
+      "base_expected_intent": 2.8318544476763163,
+      "lower_expected_intent": 2.6864362380551428,
+      "lower_minus_base": -0.14541820962117358
+    }
+  ],
+  "mean_lower_minus_base": -0.17273521908342956,
+  "positive_seed_count": 1,
+  "resource_usage": {
+    "chat_calls_attempted": 72,
+    "chat_calls_succeeded": 72,
+    "chat_prompt_tokens_reported": 24696,
+    "chat_completion_tokens_reported": 75295,
+    "chat_latency_seconds": 669.7569019004004
+  },
+  "evaluation_status": "exploratory_price_sensitivity_control",
+  "scope": "same-copy synthetic-persona model sensitivity only; seed controls call order rather than model sampling; no human price-response or business-effect conclusion",
+  "calls_file": "data\\controls\\price-sensitivity-runs.jsonl"
+}

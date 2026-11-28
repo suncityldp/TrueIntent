@@ -6,7 +6,7 @@
 
 正式研究状态分为 `PASS`、`FAIL`、`INCONCLUSIVE`、`BLOCKED`。任务书默认以改善值的配对 95% 区间 `[L,U]` 和事前业务阈值 `δ` 判定：`L > δ` 才满足主指标 PASS，`U ≤ δ` 对应 FAIL，其余为 INCONCLUSIVE；分群、校准和成本约束还须同时满足。样本、标签、模型接口或原始实验条件缺失时才用 BLOCKED。工程运行成功、研究假设成立和商业适用范围分别记录。
 
-当前已运行的控制：A/A、语义等价候选、Upworthy 与 Twin 的等调用预算对照，以及 UCI 会话基线的训练标签置乱。随机种子对模拟的部分观察包含在 A/A 和语义等价的六轮运行中，种子仅控制调用次序，未覆盖画像抽样的稳定性。权益变化、画像置乱、错误权益等控制尚未完整执行；其中与真实消费者或成交效果一致性的判断需要外部数据。具体结果见 [实验结果索引](experiment-results.md)。
+当前已运行的控制：A/A、语义等价候选、Upworthy 与 Twin 的等调用预算对照、UCI 会话基线的训练标签置乱、Twin 已生成画像预测的参与者匹配置乱，以及同文案商品事实价格变化。价格控制六轮中五轮降价后的 SSR 分数下降，见[价格实验](../reports/商品价格变化控制实验.md)；Twin 预测匹配置乱见[负对照](../reports/Twin-画像预测置乱负对照.md)。随机种子仅控制调用次序，未覆盖画像抽样的稳定性。提示层画像置乱、错误权益及其他权益变化尚未完整执行；与真实消费者或成交效果一致性的判断需要外部数据。具体结果见[实验结果索引](experiment-results.md)。
 
 当前 `GET /api/benchmarks` 提供公开任务的数据 Schema、来源、划分与预处理版本；各研究脚本保存冻结协议、原始调用检查点及报告。二分类转化的“冻结预测文件 + 真实标签”独立复算入口为 `POST /api/evaluations/run` 及 `python -m marketbench.evaluation`；营销 A/B 排序的独立复算入口为 `POST /api/evaluations/ranking/run` 及 `python -m marketbench.ranking_evaluation`。报告可从 `GET /api/evaluations/{id}` 读取。UCI 四项留出指标与 Upworthy 排序主要指标分别与原报告完全一致，见 [转化复算](../reports/独立转化评测复算.md)及 [排序复算](../reports/独立营销排序评测复算.md)。
 
