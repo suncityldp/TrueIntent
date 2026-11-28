@@ -1,0 +1,40 @@
+{
+  "source_protocol_sha256": "781896acbbc1f53a200523f4f101efb2321d3846e874fb7332bb2d8707318dee",
+  "source_calls_sha256": "6e38661527cba769a9387856f20f924aba56e2bb0e8f0d47c7105c03127af093",
+  "profile_count": 3,
+  "repeat_count_per_profile": 12,
+  "profile_score_mean": {
+    "p1": 3.018266540062282,
+    "p2": 2.6095024040719736,
+    "p3": 2.629475737394062
+  },
+  "profile_generation_sd": {
+    "p1": 0.22053919991729076,
+    "p2": 0.23150286417473967,
+    "p3": 0.2590034999859975
+  },
+  "single_draw_variance": {
+    "profile_composition": 0.03540503790614417,
+    "repeated_generation": 0.05643797594208777,
+    "total": 0.09184301384823193
+  },
+  "iid_panel_mean_sd": {
+    "3": {
+      "profile_composition": 0.10863553425122029,
+      "repeated_generation": 0.1371592455774039,
+      "total": 0.1749695343464417
+    },
+    "10": {
+      "profile_composition": 0.05950213265601845,
+      "repeated_generation": 0.0751252127731348,
+      "total": 0.09583476083772105
+    },
+    "30": {
+      "profile_composition": 0.03435357230630907,
+      "repeated_generation": 0.04337356181749729,
+      "total": 0.05533022496738166
+    }
+  },
+  "evaluation_status": "exploratory_three_synthetic_profile_resampling",
+  "scope": "Exact empirical-mixture variance decomposition under equal-probability draws from three fixed synthetic profiles and their twelve saved A/A responses. Run seeds changed call order, not the model RNG seed; no real-person sampling or business outcome validation."
+}
