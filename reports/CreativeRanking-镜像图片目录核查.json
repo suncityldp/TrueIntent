@@ -1,0 +1,27 @@
+{
+  "directory_bytes": 150085425,
+  "directory_sha256": "a70cfa0925d1b9139b24b120eb94ff87a989c35d4ed3c1c81748a5c7860cfb6e",
+  "entries": 1204989,
+  "png_entries": 1204988,
+  "unique_png_names": 1204988,
+  "splits": {
+    "train": {
+      "rows": 9718149,
+      "missing_image_rows": 0,
+      "unique_missing_images": 0,
+      "missing_examples": []
+    },
+    "val": {
+      "rows": 3163215,
+      "missing_image_rows": 0,
+      "unique_missing_images": 0,
+      "missing_examples": []
+    },
+    "test": {
+      "rows": 3180146,
+      "missing_image_rows": 0,
+      "unique_missing_images": 0,
+      "missing_examples": []
+    }
+  }
+}
