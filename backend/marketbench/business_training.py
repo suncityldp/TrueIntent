@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 from collections import defaultdict
 from datetime import datetime, timezone
 from io import StringIO
@@ -120,16 +121,34 @@ def _fit_calibrators(probabilities: np.ndarray, rows: list[dict]) -> tuple[Logis
     return platt, isotonic
 
 
+def _group_residual_radius(rows: list[dict], probabilities: np.ndarray, mode: str, alpha: float) -> tuple[float, int]:
+    maxima = defaultdict(float)
+    for row, probability in zip(rows, probabilities, strict=True):
+        group = row["sku_id"] if mode == "sku" else row["experiment_id"] or row["campaign_id"]
+        residual = abs(row["paid_users"] / row["unique_visitors"] - float(probability))
+        maxima[group] = max(maxima[group], residual)
+    ordered = sorted(maxima.values())
+    rank = math.ceil((len(ordered) + 1) * (1 - alpha))
+    return (ordered[rank - 1] if rank <= len(ordered) else 1.0), len(ordered)
+
+
 def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_fraction: float = 0.25,
           catboost_iterations: int = 200, calibration: str = "none",
-          ai_feature_batches: dict[str, dict] | None = None) -> tuple[dict, dict, bytes, dict[str, bytes]]:
+          ai_feature_batches: dict[str, dict] | None = None,
+          prediction_interval_alpha: float | None = None) -> tuple[dict, dict, bytes, dict[str, bytes]]:
     if calibration not in {"none", "both"}:
         raise ValueError("校准方式须为 none 或 both")
+    if prediction_interval_alpha is not None and not 0 < prediction_interval_alpha < 1:
+        raise ValueError("预测区间 alpha 须在 0 到 1 之间")
     training, test, _, split = split_rows(rows, mode, test_fraction)
-    if calibration == "both":
-        fitting, calibration_rows, _, calibration_split = split_rows(training, mode, test_fraction)
+    if prediction_interval_alpha is not None:
+        model_training, interval_rows, interval_excluded, interval_split = split_rows(training, mode, test_fraction)
     else:
-        fitting, calibration_rows, calibration_split = training, [], None
+        model_training, interval_rows, interval_excluded, interval_split = training, [], [], None
+    if calibration == "both":
+        fitting, calibration_rows, calibration_excluded, calibration_split = split_rows(model_training, mode, test_fraction)
+    else:
+        fitting, calibration_rows, calibration_excluded, calibration_split = model_training, [], [], None
     train_frame = feature_frame(fitting)
     test_frame = feature_frame(test)
     expanded, outcomes, weights = _binomial_training(train_frame, fitting)
@@ -161,6 +180,20 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "logistic": logistic.predict_proba(test_frame)[:, 1],
         "catboost": catboost.predict_proba(test_frame)[:, 1],
     }
+    if interval_rows:
+        interval_frame = feature_frame(interval_rows)
+        interval_segment = []
+        for row in interval_rows:
+            paid_count, visitor_count = segment_totals.get((row["channel"], row["audience_id"]), (0, 0))
+            interval_segment.append((paid_count + 20 * global_rate) / (visitor_count + 20))
+        interval_probabilities = {
+            "historical": np.full(len(interval_rows), global_rate),
+            "channel_audience_smoothed": np.asarray(interval_segment),
+            "logistic": logistic.predict_proba(interval_frame)[:, 1],
+            "catboost": catboost.predict_proba(interval_frame)[:, 1],
+        }
+    else:
+        interval_probabilities = {}
     ai_feature_batches = ai_feature_batches or {}
     ablation_models = {}
     variants = [(family, [batch]) for family, batch in sorted(ai_feature_batches.items())]
@@ -179,6 +212,8 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         model.fit(augmented, augmented_outcomes, classifier__sample_weight=augmented_weights)
         ablation_models[name] = model
         probabilities[f"logistic_plus_{name}"] = model.predict_proba(augmented_test)[:, 1]
+        if interval_rows:
+            interval_probabilities[f"logistic_plus_{name}"] = model.predict_proba(_augmented_frame(interval_rows, batches))[:, 1]
     calibrators = {}
     if calibration_rows:
         calibration_frame = feature_frame(calibration_rows)
@@ -188,14 +223,27 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
             calibrators[name] = {"platt": platt, "isotonic": isotonic}
             probabilities[f"{name}_platt"] = platt.predict_proba(_logit(probabilities[name]))[:, 1]
             probabilities[f"{name}_isotonic"] = isotonic.predict(probabilities[name])
+            if interval_rows:
+                interval_probabilities[f"{name}_platt"] = platt.predict_proba(_logit(interval_probabilities[name]))[:, 1]
+                interval_probabilities[f"{name}_isotonic"] = isotonic.predict(interval_probabilities[name])
+    interval_radii = {}
+    if interval_rows:
+        for name, values in interval_probabilities.items():
+            radius, group_count = _group_residual_radius(interval_rows, values, mode, prediction_interval_alpha)
+            interval_radii[name] = radius
     labels, _ = aggregate_labels_csv(test)
     prediction_files = {}
     for name, values in probabilities.items():
         output = StringIO(newline="")
         writer = csv.writer(output)
-        writer.writerow(("id", "probability", "baseline_probability"))
+        writer.writerow(("id", "probability", "baseline_probability", "lower_probability", "upper_probability")
+                        if interval_rows else ("id", "probability", "baseline_probability"))
         for row, probability in zip(test, values):
-            writer.writerow((prediction_row_id(row), float(probability), global_rate))
+            record = (prediction_row_id(row), float(probability), global_rate)
+            if interval_rows:
+                record += (max(0.0, float(probability) - interval_radii[name]),
+                           min(1.0, float(probability) + interval_radii[name]))
+            writer.writerow(record)
         prediction_files[name] = output.getvalue().encode("utf-8")
     metadata = {
         "created_at": datetime.now(timezone.utc).isoformat(), "evaluation_status": "exploratory",
@@ -203,6 +251,16 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "train_ids": [prediction_row_id(row) for row in training],
         "fit_ids": [prediction_row_id(row) for row in fitting],
         "calibration_ids": [prediction_row_id(row) for row in calibration_rows],
+        "calibration_excluded_ids": [prediction_row_id(row) for row in calibration_excluded],
+        "interval_calibration_ids": [prediction_row_id(row) for row in interval_rows],
+        "interval_excluded_ids": [prediction_row_id(row) for row in interval_excluded],
+        "prediction_interval": {
+            "method": "split-group-maximum-absolute-residual-v1", "alpha": prediction_interval_alpha,
+            "nominal_coverage": 1 - prediction_interval_alpha, "split": interval_split,
+            "independent_groups": group_count, "radius_by_model": interval_radii,
+            "target": "未来同口径聚合行的观测支付率；分组最大残差控制整组行覆盖",
+            "condition": "分组可交换且预测模型与区间校准组独立；时间划分仅做经验覆盖检验",
+        } if interval_rows else None,
         "calibration": {"method": calibration, "split": calibration_split,
                         "versions": {"platt": "logit-binomial-v1", "isotonic": "aggregate-weighted-v1"} if calibration_rows else {},
                         "data_rule": "独立训练侧分组校准；测试标签不参与拟合或模型选择"},
@@ -219,17 +277,19 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
     }
     return metadata, {"logistic": logistic, "catboost": catboost, "global_rate": global_rate,
                       "segment_totals": dict(segment_totals), "calibrators": calibrators,
+                      "prediction_interval": {"alpha": prediction_interval_alpha, "radius_by_model": interval_radii} if interval_rows else None,
                       "ablation_logistic": ablation_models,
                       "feature_version": "business-basic-v1"}, labels, prediction_files
 
 
 def export(rows: list[dict], source_sha256: str, mode: str, output: Path, test_fraction: float = 0.25,
            catboost_iterations: int = 200, calibration: str = "none",
-           ai_feature_batches: dict[str, dict] | None = None) -> dict:
+           ai_feature_batches: dict[str, dict] | None = None,
+           prediction_interval_alpha: float | None = None) -> dict:
     if output.exists() and any(output.iterdir()):
         raise ValueError("输出目录必须为空，以免覆盖已冻结的模型或预测")
     metadata, models, labels, predictions = train(rows, source_sha256, mode, test_fraction, catboost_iterations,
-                                                 calibration, ai_feature_batches)
+                                                 calibration, ai_feature_batches, prediction_interval_alpha)
     output.mkdir(parents=True, exist_ok=True)
     (output / "test-labels.csv").write_bytes(labels)
     for name, data in predictions.items():
@@ -247,6 +307,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--test-fraction", type=float, default=0.25)
     parser.add_argument("--calibration", choices=("none", "both"), default="none")
+    parser.add_argument("--prediction-interval-alpha", type=float)
     parser.add_argument("--feature-file", type=Path, action="append", default=[])
     args = parser.parse_args()
     imported_rows = storage.get_business_rows(args.import_sha256)
@@ -259,5 +320,6 @@ if __name__ == "__main__":
             parser.error(f"重复的 AI 特征族：{batch['family']}")
         batches[batch["family"]] = batch
     export(imported_rows, args.import_sha256, args.split, args.output, args.test_fraction,
-           calibration=args.calibration, ai_feature_batches=batches)
+           calibration=args.calibration, ai_feature_batches=batches,
+           prediction_interval_alpha=args.prediction_interval_alpha)
     print(args.output)

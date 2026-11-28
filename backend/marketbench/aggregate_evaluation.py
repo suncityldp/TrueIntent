@@ -65,12 +65,17 @@ def evaluate(predictions: bytes, labels: bytes) -> dict:
     has_baseline = "baseline_probability" in prediction_rows[0]
     if has_baseline != all("baseline_probability" in row for row in prediction_rows):
         raise ValueError("baseline_probability 列须在所有预测记录中一致")
+    has_interval = "lower_probability" in prediction_rows[0] or "upper_probability" in prediction_rows[0]
+    if has_interval and not all("lower_probability" in row and "upper_probability" in row for row in prediction_rows):
+        raise ValueError("预测区间须同时包含 lower_probability 和 upper_probability 两列")
 
     paid = []
     visitors = []
     probabilities = []
     baselines = []
     campaigns = []
+    lowers = []
+    uppers = []
     for row in prediction_rows:
         label = by_id[row["id"]]
         if not label["campaign_id"].strip():
@@ -85,6 +90,13 @@ def evaluate(predictions: bytes, labels: bytes) -> dict:
         probabilities.append(_probability(row["probability"], "probability"))
         if has_baseline:
             baselines.append(_probability(row["baseline_probability"], "baseline_probability"))
+        if has_interval:
+            lower = _probability(row["lower_probability"], "lower_probability")
+            upper = _probability(row["upper_probability"], "upper_probability")
+            if lower > upper:
+                raise ValueError("预测区间下界不能高于上界")
+            lowers.append(lower)
+            uppers.append(upper)
     y = np.asarray(paid, dtype=float)
     n = np.asarray(visitors, dtype=float)
     if not math.isfinite(float(n.sum())):
@@ -105,6 +117,24 @@ def evaluate(predictions: bytes, labels: bytes) -> dict:
                         "log_loss_per_visitor": float(losses[index] / n[index])}
                        for index, row in enumerate(prediction_rows)],
     }
+    if has_interval:
+        lower = np.asarray(lowers)
+        upper = np.asarray(uppers)
+        observed = y / n
+        covered = (lower <= observed) & (observed <= upper)
+        group_covered = {campaign: all(bool(covered[index]) for index, value in enumerate(campaigns) if value == campaign)
+                         for campaign in set(campaigns)}
+        report["prediction_interval_evaluation"] = {
+            "target": "每个聚合统计行的观测支付用户数/独立访客数",
+            "row_coverage": float(covered.mean()),
+            "campaign_all_rows_coverage": sum(group_covered.values()) / len(group_covered),
+            "mean_width": float(np.mean(upper - lower)),
+            "rows_covered": int(covered.sum()), "campaigns_all_rows_covered": sum(group_covered.values()),
+            "note": "经验覆盖率；名义水平、校准分组、时间顺序与适用范围须结合训练清单核验",
+        }
+        for index, row in enumerate(report["row_errors"]):
+            row.update(interval_lower=float(lower[index]), interval_upper=float(upper[index]),
+                       interval_covers_observed_rate=bool(covered[index]))
     if has_baseline:
         b = np.asarray(baselines)
         baseline_metrics, baseline_losses = _metrics(y, n, b, campaigns)

@@ -17,7 +17,7 @@ from sklearn.linear_model import LogisticRegression
 from marketbench.aggregate_evaluation import evaluate
 from marketbench import storage
 from marketbench.business_data import parse, prediction_row_id
-from marketbench.business_training import _binomial_training, _fit_calibrators, _logit, export, feature_frame, split_rows, train
+from marketbench.business_training import _binomial_training, _fit_calibrators, _group_residual_radius, _logit, export, feature_frame, split_rows, train
 from test_business_data import sample_csv
 
 
@@ -136,6 +136,54 @@ def test_weighted_calibration_matches_expanded_visitor_labels():
     assert isotonic.predict(probabilities) == pytest.approx(reference_isotonic.predict(probabilities), abs=1e-12)
 
 
+def test_group_maximum_interval_radius_uses_finite_sample_rank():
+    rows = [dict(sku_id=f"s{i}", experiment_id=f"e{i}", campaign_id=f"c{i}",
+                 paid_users=paid, unique_visitors=10) for i, paid in enumerate((1, 2, 3, 4))]
+    radius, groups = _group_residual_radius(rows, np.zeros(4), "sku", 0.4)
+    assert groups == 4
+    assert radius == pytest.approx(0.3)
+    assert _group_residual_radius(rows, np.zeros(4), "sku", 0.1)[0] == 1.0
+
+
+def test_prediction_interval_without_probability_calibration_exports_conservative_bounds():
+    manifest, _, labels, predictions = train(synthetic_rows(), "synthetic-sha", "experiment",
+                                             catboost_iterations=10, prediction_interval_alpha=0.1)
+    assert manifest["calibration_ids"] == []
+    assert manifest["prediction_interval"]["radius_by_model"]["logistic"] == 1.0
+    report = evaluate(predictions["logistic"], labels)
+    assert report["prediction_interval_evaluation"]["row_coverage"] == 1.0
+    with pytest.raises(ValueError, match="预测区间 alpha"):
+        train(synthetic_rows(), "synthetic-sha", prediction_interval_alpha=1)
+
+
+@pytest.mark.parametrize("mode", ["experiment", "sku", "time"])
+def test_prediction_intervals_keep_fit_probability_calibration_interval_and_test_separate(mode):
+    rows = synthetic_rows()
+    manifest, _, labels, predictions = train(rows, "synthetic-sha", mode, catboost_iterations=10,
+                                             calibration="both", prediction_interval_alpha=0.25)
+    partitions = [set(manifest[key]) for key in ("fit_ids", "calibration_ids", "interval_calibration_ids", "test_ids")]
+    assert all(partitions) and all(not left & right for index, left in enumerate(partitions) for right in partitions[index + 1:])
+    assert set().union(*partitions[:3], set(manifest["interval_excluded_ids"]),
+                       set(manifest["calibration_excluded_ids"])) == set(manifest["train_ids"])
+    assert manifest["prediction_interval"]["method"] == "split-group-maximum-absolute-residual-v1"
+    assert manifest["prediction_interval"]["independent_groups"] > 0
+    if mode == "time":
+        by_id = {prediction_row_id(row): row for row in rows}
+        interval_cutoff = manifest["prediction_interval"]["split"]["time_cutoff"]
+        assert all(by_id[row_id]["measurement_end"] < interval_cutoff for row_id in manifest["fit_ids"] + manifest["calibration_ids"])
+        assert all(by_id[row_id]["measurement_start"] >= interval_cutoff for row_id in manifest["interval_calibration_ids"])
+    for name, data in predictions.items():
+        report = evaluate(data, labels)
+        assert 0 <= report["prediction_interval_evaluation"]["row_coverage"] <= 1
+        assert report["prediction_interval_evaluation"]["rows_covered"] <= report["rows"]
+        records = list(csv.DictReader(StringIO(data.decode())))
+        radius = manifest["prediction_interval"]["radius_by_model"][name]
+        for record in records:
+            probability = float(record["probability"])
+            assert float(record["lower_probability"]) == pytest.approx(max(0, probability - radius))
+            assert float(record["upper_probability"]) == pytest.approx(min(1, probability + radius))
+
+
 def test_time_split_excludes_groups_crossing_cutoff():
     rows = synthetic_rows()
     rows[10]["measurement_end"] = "2026-05-01"
@@ -155,11 +203,15 @@ def test_training_cli_loads_imported_batch_and_writes_manifest(tmp_path, monkeyp
     output = tmp_path / "sku-model"
     environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1]), "MARKETBENCH_DB": str(database)}
     subprocess.run([sys.executable, "-m", "marketbench.business_training", checksum,
-                    "--split", "sku", "--calibration", "both", "--output", str(output)], env=environment, check=True,
+                    "--split", "sku", "--calibration", "both", "--prediction-interval-alpha", "0.25",
+                    "--output", str(output)], env=environment, check=True,
                    capture_output=True, text=True, timeout=30)
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["source_sha256"] == checksum
     assert manifest["split"]["mode"] == "sku"
     assert manifest["calibration"]["method"] == "both"
+    assert manifest["prediction_interval"]["alpha"] == 0.25
+    assert evaluate((output / "logistic_platt-predictions.csv").read_bytes(),
+                    (output / "test-labels.csv").read_bytes())["prediction_interval_evaluation"]["row_coverage"] >= 0
     saved = joblib.load(output / "models.joblib")
     assert saved["calibrators"]["logistic"].keys() == {"platt", "isotonic"}

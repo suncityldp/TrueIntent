@@ -50,6 +50,30 @@ def test_aggregate_metrics_and_campaign_bootstrap():
     assert report["metrics"]["brier_score_per_visitor"] == pytest.approx(brier_score_loss(expanded_labels, expanded_predictions))
 
 
+def test_aggregate_interval_coverage_is_independently_recomputed():
+    predictions = csv_bytes([
+        {"id": "r1", "probability": 0.1, "lower_probability": 0.0, "upper_probability": 0.2},
+        {"id": "r2", "probability": 0.2, "lower_probability": 0.0, "upper_probability": 0.25},
+    ])
+    report = evaluate(predictions, inputs()[1])
+    interval = report["prediction_interval_evaluation"]
+    assert interval["row_coverage"] == pytest.approx(0.5)
+    assert interval["campaign_all_rows_coverage"] == pytest.approx(0.5)
+    assert interval["mean_width"] == pytest.approx(0.225)
+    assert [row["interval_covers_observed_rate"] for row in report["row_errors"]] == [True, False]
+
+
+@pytest.mark.parametrize("prediction", [
+    csv_bytes([{"id": "r1", "probability": 0.1, "lower_probability": 0.0},
+               {"id": "r2", "probability": 0.3, "lower_probability": 0.0}]),
+    csv_bytes([{"id": "r1", "probability": 0.1, "lower_probability": 0.4, "upper_probability": 0.2},
+               {"id": "r2", "probability": 0.3, "lower_probability": 0.0, "upper_probability": 0.4}]),
+])
+def test_aggregate_rejects_incomplete_or_reversed_intervals(prediction):
+    with pytest.raises(ValueError, match="预测区间"):
+        evaluate(prediction, inputs()[1])
+
+
 def test_aggregate_api_persists_separate_original_files(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DB_PATH", tmp_path / "aggregate.sqlite3")
     predictions, labels = inputs()
