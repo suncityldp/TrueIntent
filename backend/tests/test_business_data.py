@@ -2,6 +2,7 @@ import csv
 import json
 from datetime import datetime
 from io import BytesIO, StringIO
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 import pyarrow as pa
@@ -10,7 +11,8 @@ from openpyxl import Workbook
 
 from marketbench import storage
 from marketbench.api import app
-from marketbench.business_data import aggregate_labels_csv, parse, prediction_inputs_csv
+from marketbench.business_data import aggregate_labels_csv, parse, prediction_inputs_csv, prediction_row_id
+from marketbench.business_predict import parse_inputs
 
 
 def sample_csv(paid=2):
@@ -109,6 +111,91 @@ def test_business_import_accepts_optional_explicit_control_labels():
     writer.writeheader()
     writer.writerows(rows)
     assert parse(invalid.getvalue().encode())["valid_rows"] == 1
+
+
+def test_business_import_preserves_extended_outcomes_and_reports_coverage(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "business.sqlite3")
+    client = TestClient(app)
+    rows = list(csv.DictReader(StringIO(sample_csv().decode())))
+    rows[0].update(unique_exposed_users="80", add_to_cart_users="5", paid_order_count="3",
+                   gmv="8997.50", refund_amount="100.25", currency_code="CNY")
+    rows[1].update(unique_exposed_users="70", add_to_cart_users="4", paid_order_count="2",
+                   gmv="5998.00", refund_amount="0", currency_code="CNY")
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    data = output.getvalue().encode()
+    inspected = client.post("/api/business-data/inspect", files={"file": ("extended.csv", data)}).json()
+    assert inspected["problems"] == []
+    assert inspected["quality"]["optional_outcome_coverage"] == {
+        "unique_exposed_users": 2, "add_to_cart_users": 2, "paid_order_count": 2,
+        "gmv": 2, "refund_amount": 2,
+    }
+    assert inspected["quality"]["currency_codes"] == ["CNY"]
+    assert inspected["quality"]["complete_optional_outcome_totals"] == {
+        "unique_exposed_users": 150, "add_to_cart_users": 9, "paid_order_count": 5,
+        "gmv": "14995.50", "refund_amount": "100.25",
+    }
+    imported = client.post("/api/business-data/imports", files={"file": ("extended.csv", data)}).json()
+    stored = client.get(f"/api/business-data/imports/{imported['sha256']}/rows").json()
+    assert stored[0]["gmv"] == "8997.50"
+    assert stored[0]["paid_order_count"] == 3
+    assert client.get(f"/api/business-data/imports/{imported['sha256']}/quality").json() == inspected["quality"]
+    assert "gmv" not in next(csv.DictReader(StringIO(client.get(
+        f"/api/business-data/imports/{imported['sha256']}/prediction-inputs.csv").text)))
+
+    rows[1]["gmv"] = ""
+    partial = StringIO(newline="")
+    writer = csv.DictWriter(partial, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    quality = parse(partial.getvalue().encode())["quality"]
+    assert quality["optional_outcome_coverage"]["gmv"] == 1
+    assert quality["complete_optional_outcome_totals"]["gmv"] is None
+    rows[1]["gmv"] = "5998.00"
+    rows[1]["currency_code"] = "USD"
+    mixed = StringIO(newline="")
+    writer = csv.DictWriter(mixed, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    mixed_quality = parse(mixed.getvalue().encode())["quality"]
+    assert mixed_quality["currency_codes"] == ["CNY", "USD"]
+    assert mixed_quality["complete_optional_outcome_totals"]["gmv"] is None
+
+
+def test_business_import_rejects_inconsistent_extended_counts_and_money():
+    rows = list(csv.DictReader(StringIO(sample_csv().decode())))
+    cases = [("unique_exposed_users", "101"), ("add_to_cart_users", "21"),
+             ("paid_order_count", "1"), ("gmv", "-1"), ("refund_amount", "Infinity")]
+    for field, value in cases:
+        changed = [row.copy() for row in rows]
+        changed[0][field] = value
+        changed[0]["currency_code"] = "CNY"
+        changed[1][field] = ""
+        output = StringIO(newline="")
+        writer = csv.DictWriter(output, fieldnames=list(changed[0]))
+        writer.writeheader()
+        writer.writerows(changed)
+        parsed = parse(output.getvalue().encode())
+        assert parsed["valid_rows"] == 1, field
+        assert parsed["problems"][0]["line"] == 2, field
+    rows[0]["gmv"] = "100.00"
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    assert parse(output.getvalue().encode())["problems"][0]["line"] == 2
+
+
+def test_extended_outcome_example_matches_frozen_prediction_inputs():
+    examples = Path(__file__).resolve().parents[2] / "examples"
+    outcome = parse((examples / "business-outcome-extended-example.csv").read_bytes())
+    assert outcome["valid_rows"] == 2
+    assert outcome["problems"] == []
+    assert outcome["quality"]["complete_optional_outcome_totals"]["gmv"] == "15295.00"
+    frozen = parse_inputs((examples / "business-prediction-input-example.csv").read_bytes())
+    assert [prediction_row_id(row) for row in outcome["rows"]] == [prediction_row_id(row) for row in frozen]
 
 
 def test_business_prediction_exports_skip_rows_without_denominator():

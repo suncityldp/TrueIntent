@@ -134,9 +134,11 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 ## 业务数据批量导入
 
-“业务数据导入”接受 UTF-8 CSV、XLSX、JSON 和 Parquet。字段和两行**虚构示例**见 [基础业务数据](examples/business-data-example.csv)；[带对照标记的结果样例](examples/business-outcome-labeled-example.csv)与[事前输入样例](examples/business-prediction-input-example.csv)的稳定 ID 一致。XLSX 使用首个工作表及首行表头，JSON 使用行对象数组或 `{"rows":[...]}`，Parquet 使用同名列。每行同时记录上线前可见的商品及营销素材、流量条件、结果统计窗口和原始计数；案例、实验、方案、商品、人群、渠道、流量来源、素材版本、统计窗口、归因窗口及统计单位共同界定一条记录。`assigned_users`、`assignment_unit`、`audience_id`、`experiment_id`、`measurement_unit` 和 `treatment_assignment` 可留空，其余列必填。多方案配对要求实验标识、归因窗口、统计单位及分配单位一致。`available_at` 必须不晚于 `measurement_start`。检查页报告逐行问题；只有全文件有效才会保存到本地 SQLite，重复文件按 SHA-256 幂等处理。原始文件字节保存在同一数据库，可从 `/api/business-data/imports/{sha256}/raw` 原样取回；规范化记录在 `/api/business-data/imports/{sha256}/rows`，批次列表在 `/api/business-data/imports`。导入记录标记为用户提供，随机分配及指标真实性须按原始记录核验。
+“业务数据导入”接受 UTF-8 CSV、XLSX、JSON 和 Parquet。字段和两行**虚构示例**见 [基础业务数据](examples/business-data-example.csv)；[带对照标记的结果样例](examples/business-outcome-labeled-example.csv)、[扩展结果字段样例](examples/business-outcome-extended-example.csv)与[事前输入样例](examples/business-prediction-input-example.csv)的稳定 ID 一致。XLSX 使用首个工作表及首行表头，JSON 使用行对象数组或 `{"rows":[...]}`，Parquet 使用同名列。每行同时记录上线前可见的商品及营销素材、流量条件、结果统计窗口和原始计数；案例、实验、方案、商品、人群、渠道、流量来源、素材版本、统计窗口、归因窗口及统计单位共同界定一条记录。`assigned_users`、`assignment_unit`、`audience_id`、`experiment_id`、`measurement_unit`、`treatment_assignment`、`unique_exposed_users`、`add_to_cart_users`、`paid_order_count`、`gmv`、`refund_amount` 和 `currency_code` 均为可选列，其余列必填。多方案配对要求实验标识、归因窗口、统计单位及分配单位一致。`available_at` 必须不晚于 `measurement_start`。检查页报告逐行问题；只有全文件有效才会保存到本地 SQLite，重复文件按 SHA-256 幂等处理。原始文件字节保存在同一数据库，可从 `/api/business-data/imports/{sha256}/raw` 原样取回；规范化记录在 `/api/business-data/imports/{sha256}/rows`，批次列表在 `/api/business-data/imports`。导入记录标记为用户提供，随机分配及指标真实性须按原始记录核验。
 
 检查页同时给出案例、商品、素材版本、多方案可配对组、随机分配字段覆盖和逐行计数摘要。导入后可用 `/api/business-data/imports/{sha256}/quality` 重取同一质量摘要。计数合计未按重叠统计窗口去重，不能当作总体 CTR 或 CVR。
+
+扩展结果列按原值保存到规范化记录；填写 `gmv` 或 `refund_amount` 时须同时填写三字母 `currency_code`（例如 `CNY`）。检查页显示各列有值行数，仅在全行有值时合计；多币种批次不合并金额。扩展结果列不进入事前预测输入或当前支付率模型特征，GMV 与退款额目前用于数据交接和质量检查，尚未形成收益预测或商业验收指标。
 
 导入后可在同页按批次下载 `/api/business-data/imports/{sha256}/prediction-inputs.csv`（事前商品、营销素材及投放条件）与 `/api/business-data/imports/{sha256}/aggregate-labels.csv`（独立支付计数）。两份文件使用相同的稳定 `id`，由事前字段生成；结果计数变动不会改变 ID，素材或统计窗口变动会改变 ID。`unique_visitors=0` 的行同时从两份文件排除，响应头 `X-Skipped-Zero-Visitor-Rows` 给出数量。导出前应按数据提供方的权限管理原始业务信息。
 

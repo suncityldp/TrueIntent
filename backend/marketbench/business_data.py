@@ -5,6 +5,7 @@ import hashlib
 import json
 from collections import Counter, defaultdict
 from datetime import date
+from decimal import Decimal
 from io import BytesIO, StringIO
 from pathlib import Path
 from typing import Literal
@@ -51,9 +52,15 @@ class BusinessPredictionInput(BaseModel):
 
 class BusinessRow(BusinessPredictionInput):
     exposure_count: int = Field(ge=0)
+    unique_exposed_users: int | None = Field(default=None, ge=0)
     click_count: int = Field(ge=0)
     unique_visitors: int = Field(ge=0)
+    add_to_cart_users: int | None = Field(default=None, ge=0)
     paid_users: int = Field(ge=0)
+    paid_order_count: int | None = Field(default=None, ge=0)
+    gmv: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
+    refund_amount: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
+    currency_code: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     data_source: str = Field(min_length=1)
     assigned_users: int | None = Field(default=None, ge=0)
     treatment_assignment: Literal["control", "treatment"] | None = None
@@ -62,6 +69,14 @@ class BusinessRow(BusinessPredictionInput):
     def check_pairing(self):
         if self.paid_users > self.unique_visitors:
             raise ValueError("支付用户数超过独立访客数")
+        if self.unique_exposed_users is not None and self.unique_exposed_users > self.exposure_count:
+            raise ValueError("曝光用户数超过曝光次数")
+        if self.add_to_cart_users is not None and self.add_to_cart_users > self.unique_visitors:
+            raise ValueError("加购用户数超过独立访客数")
+        if self.paid_order_count is not None and self.paid_order_count < self.paid_users:
+            raise ValueError("支付订单数少于支付用户数")
+        if (self.gmv is not None or self.refund_amount is not None) and self.currency_code is None:
+            raise ValueError("GMV 或退款额须填写大写三字母币种代码")
         if (self.assigned_users is None) != (self.assignment_unit is None):
             raise ValueError("随机分配人数与分配单位须同时填写")
         if self.assigned_users is not None and self.paid_users > self.assigned_users:
@@ -69,7 +84,8 @@ class BusinessRow(BusinessPredictionInput):
         return self
 
 
-REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "experiment_id", "measurement_unit"}
+OPTIONAL_OUTCOME_FIELDS = ("unique_exposed_users", "add_to_cart_users", "paid_order_count", "gmv", "refund_amount")
+REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "experiment_id", "measurement_unit", "currency_code", *OPTIONAL_OUTCOME_FIELDS}
 PREDICTION_FIELDS = (
     "campaign_id", "experiment_id", "variant_id", "sku_id", "product_title", "product_description",
     "marketing_copy", "final_price", "promotion_rules", "service_benefits", "channel", "traffic_source",
@@ -111,6 +127,8 @@ def aggregate_labels_csv(rows: list[dict]) -> tuple[bytes, int]:
 
 def quality_report(rows: list[dict]) -> dict:
     groups = defaultdict(set)
+    currency_codes = sorted({row["currency_code"] for row in rows
+                             if row.get("gmv") is not None or row.get("refund_amount") is not None})
     for row in rows:
         key = (
             row["campaign_id"], row["experiment_id"], row["sku_id"], row["audience_id"], row["channel"],
@@ -134,6 +152,15 @@ def quality_report(rows: list[dict]) -> dict:
         "groups_with_multiple_variants": sum(len(variants) >= 2 for variants in groups.values()),
         "groups_with_one_variant": sum(len(variants) == 1 for variants in groups.values()),
         "row_count_totals": {column: sum(row[column] for row in rows) for column in ("exposure_count", "click_count", "unique_visitors", "paid_users")},
+        "optional_outcome_coverage": {field: sum(row.get(field) is not None for row in rows) for field in OPTIONAL_OUTCOME_FIELDS},
+        "currency_codes": currency_codes,
+        "complete_optional_outcome_totals": {
+            field: (str(sum(Decimal(row[field]) for row in rows)) if field in ("gmv", "refund_amount")
+                    else sum(row[field] for row in rows))
+            if rows and all(row.get(field) is not None for row in rows)
+            and (field not in ("gmv", "refund_amount") or len(currency_codes) == 1) else None
+            for field in OPTIONAL_OUTCOME_FIELDS
+        },
         "verification_status": "user_provided",
         "aggregation_note": "计数为逐行求和；统计窗口可能重叠，不作为去重后的总体 CTR 或 CVR。多方案组仅表示关键字段可配对，尚未核验随机分配。",
     }
@@ -191,7 +218,7 @@ def parse(data: bytes, filename: str = "business.csv") -> dict:
             problems.append({"line": line, "error": "列数超过表头"})
             continue
         values = {key: (value.strip() if isinstance(value, str) else value if value is not None else "") for key, value in raw.items()}
-        for optional in ("assigned_users", "assignment_unit", "treatment_assignment"):
+        for optional in ("assigned_users", "assignment_unit", "treatment_assignment", "currency_code", *OPTIONAL_OUTCOME_FIELDS):
             if values.get(optional, "") == "":
                 values[optional] = None
         try:
