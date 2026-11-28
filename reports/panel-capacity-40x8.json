@@ -1,0 +1,15 @@
+{
+  "evaluation_status": "synthetic_engineering_capacity_check",
+  "personas": 40,
+  "variants": 8,
+  "planned_chat_calls": 320,
+  "persisted_records": 320,
+  "paired_personas": 40,
+  "failed_records": 0,
+  "embedding_input_count": 330,
+  "elapsed_seconds": 4.159558900049888,
+  "sqlite_bytes": 1462272,
+  "one_more_persona_rejected": true,
+  "one_more_variant_rejected": true,
+  "scope": "Deterministic fake chat and embedding calls; measures local task persistence, aggregation and SQLite size at the configured input limit, not LLM throughput or real consumer accuracy."
+}
