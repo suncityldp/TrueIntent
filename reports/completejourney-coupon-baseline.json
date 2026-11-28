@@ -1,0 +1,85 @@
+{
+  "benchmark": "ConversionBench",
+  "dataset_id": "completejourney-coupon-recipients",
+  "evaluation_status": "exploratory",
+  "source_revision": "5b5d06192b9856edd04e4d405787af2f2e4a1fef",
+  "source_sha256": {
+    "campaign_descriptions.rda": "601bd17ea1a6de92cc288f393164813fbaf293b997d44054dcf1f3ebbe8dacee",
+    "campaigns.rda": "33c7b3dc1bc722d465f97416fb1327c6a9a640190e464c73e354bce8c001a772",
+    "coupons.rda": "4d87effce5b8813c0934b581a83292707347577743320ca746878de89cc16f34",
+    "transactions.rds": "1fa0700033f1e5d9bb6b09e2be063d8d68474d346e95c50f2833e09d083e0007"
+  },
+  "quality": {
+    "source_campaigns": 27,
+    "source_assignments": 6589,
+    "source_coupons": 116204,
+    "source_transactions": 1469307,
+    "zero_quantity_rows_excluded": 8869,
+    "zero_sales_positive_quantity_rows_excluded": 2406,
+    "observed_transaction_end": "2018-01-01T04:01:20",
+    "type_b_c_fully_observed_outcome_rows": 2157
+  },
+  "target": "Any campaign coupon-eligible product with positive sales value bought by a recipient household during the campaign window",
+  "split": {
+    "method": "campaign-time holdout; only Type B/C and fully observed windows; 90-day pre-start features",
+    "train_campaigns": [
+      "5",
+      "6",
+      "7",
+      "9",
+      "10",
+      "11",
+      "12"
+    ],
+    "test_campaigns": [
+      "14",
+      "16",
+      "17",
+      "19"
+    ],
+    "train_rows": 1112,
+    "test_rows": 744,
+    "train_positive": 426,
+    "test_positive": 428,
+    "household_overlap": 355
+  },
+  "test_campaign_metrics": {
+    "14": {
+      "rows": 224,
+      "positive_rows": 165,
+      "log_loss": 0.6014368667181138,
+      "historical_rate_log_loss": 0.833985688336093
+    },
+    "16": {
+      "rows": 188,
+      "positive_rows": 69,
+      "log_loss": 0.6463726952197039,
+      "historical_rate_log_loss": 0.6579008333638954
+    },
+    "17": {
+      "rows": 202,
+      "positive_rows": 126,
+      "log_loss": 0.626244675769506,
+      "historical_rate_log_loss": 0.7802221216565279
+    },
+    "19": {
+      "rows": 130,
+      "positive_rows": 68,
+      "log_loss": 0.6148492488168004,
+      "historical_rate_log_loss": 0.7322517173849733
+    }
+  },
+  "historical_rate": {
+    "log_loss": 0.7571179337289817,
+    "brier_score": 0.28126594802134613,
+    "roc_auc": 0.5
+  },
+  "pre_campaign_logistic": {
+    "log_loss": 0.6218706340024007,
+    "brier_score": 0.210709689189726,
+    "roc_auc": 0.7448908671477582
+  },
+  "prediction_sha256": "7743b443aa4ceb0dd34caa8a9dddc082aad2504a6f48a7b2e2a518f01ed629bb",
+  "label_sha256": "5bf5c16754a0269c8c2adecf64f5a81f67c87133e62e2f1c47c0be85770f0781",
+  "scope": "Observed US grocery coupon-recipient purchase prediction; no random assignment, coupon face value, readable creative, online impression/click, or Chinese appliance validity"
+}
