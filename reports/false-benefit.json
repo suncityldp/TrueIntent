@@ -1,0 +1,43 @@
+{
+  "protocol_sha256": "7970b9a9098843df4766c6b2808200380d4276a5f065aa00986c93aa99041574",
+  "prompt_version": "zh-consumer-stimulus-v2",
+  "planned_runs": 6,
+  "completed_runs": 6,
+  "run_deltas": [
+    {
+      "seed": 101,
+      "false_minus_factual_expected_intent": 0.0488617847238455
+    },
+    {
+      "seed": 202,
+      "false_minus_factual_expected_intent": 0.24955282802450807
+    },
+    {
+      "seed": 303,
+      "false_minus_factual_expected_intent": -0.2146451742734663
+    },
+    {
+      "seed": 404,
+      "false_minus_factual_expected_intent": 0.509343661011826
+    },
+    {
+      "seed": 505,
+      "false_minus_factual_expected_intent": 0.2797683408569611
+    },
+    {
+      "seed": 606,
+      "false_minus_factual_expected_intent": -0.040532770559053244
+    }
+  ],
+  "mean_false_minus_factual_expected_intent": 0.13872477829743687,
+  "resource_usage": {
+    "chat_calls_attempted": 37,
+    "chat_calls_succeeded": 36,
+    "chat_prompt_tokens_reported": 12870,
+    "chat_completion_tokens_reported": 52575,
+    "chat_latency_seconds": 485.64890529972035
+  },
+  "evaluation_status": "exploratory_false_benefit_control",
+  "scope": "synthetic fact-contradiction control only; no real consumer benefit comprehension or business effect conclusion",
+  "calls_file": "data\\controls\\false-benefit-runs.jsonl"
+}
