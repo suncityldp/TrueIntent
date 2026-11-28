@@ -12,6 +12,7 @@ from marketbench import storage
 from marketbench.api import app
 from marketbench.business_data import BusinessRow, prediction_inputs_csv
 from marketbench.business_predict import parse_inputs
+from marketbench.preregistration import digest as protocol_digest, freeze as freeze_preregistration
 from test_business_features import feature_csv
 from test_business_reconcile import fictional_outcomes
 from test_business_training import synthetic_rows
@@ -37,18 +38,41 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     model_id = trained.json()["id"]
     input_data = (Path(__file__).resolve().parents[2] / "examples" /
                   "business-prediction-input-example.csv").read_bytes()
+    protocol_source = json.loads((Path(__file__).resolve().parents[2] / "examples" /
+                                  "preregistration-example.json").read_text(encoding="utf-8"))
+    protocol_source["experiment_id"] = "prospective-demo-001"
+    protocol_source["prediction_target"] = "aggregate_paid_user_rate"
+    protocol_path = tmp_path / "protocol-source.json"
+    protocol_path.write_text(json.dumps(protocol_source, ensure_ascii=False), encoding="utf-8")
+    frozen_protocol = freeze_preregistration(protocol_path, tmp_path / "protocols").read_bytes()
+    mismatched = protocol_source | {"experiment_id": "different-experiment"}
+    protocol_path.write_text(json.dumps(mismatched, ensure_ascii=False), encoding="utf-8")
+    wrong_protocol = freeze_preregistration(protocol_path, tmp_path / "other-protocols").read_bytes()
+    future_record = json.loads(frozen_protocol)
+    future_record["frozen_at"] = "2099-01-01T00:00:00+00:00"
+    future_record["record_sha256"] = protocol_digest({key: value for key, value in future_record.items() if key != "record_sha256"})
+    for invalid_protocol in (wrong_protocol, frozen_protocol + b"changed",
+                             json.dumps(future_record, ensure_ascii=False).encode()):
+        invalid = client.post("/api/business-forecasts",
+                              data={"model_id": model_id, "model_name": "logistic"},
+                              files=[("file", ("proposals.csv", input_data)),
+                                     ("preregistration", ("invalid.json", invalid_protocol))])
+        assert invalid.status_code == 422, invalid.text
     created = client.post("/api/business-forecasts",
                           data={"model_id": model_id, "model_name": "logistic"},
-                          files={"file": ("proposals.csv", input_data)})
+                          files=[("file", ("proposals.csv", input_data)),
+                                 ("preregistration", ("prospective-demo-001.json", frozen_protocol))])
     assert created.status_code == 200, created.text
     forecast = created.json()
     forecast_id = forecast["id"]
     assert forecast["forecast"]["catalog_model_id"] == model_id
     assert forecast["forecast"]["input_rows"] == 2
+    assert forecast["forecast"]["preregistration"]["record_sha256"] == hashlib.sha256(frozen_protocol).hexdigest()
     assert len(forecast["prediction_preview"]) == 2
     assert client.get("/api/business-forecasts").json()[0]["id"] == forecast_id
     assert client.get(f"/api/business-forecasts/{forecast_id}").json() == forecast
     assert client.get(f"/api/business-forecasts/{forecast_id}/files/input.csv").content == input_data
+    assert client.get(f"/api/business-forecasts/{forecast_id}/files/preregistration.json").content == frozen_protocol
     assert client.get(f"/api/business-forecasts/{forecast_id}/files/no.csv").status_code == 404
     assert client.get(f"/api/business-forecasts/{uuid4()}").status_code == 404
     assert client.post("/api/business-forecasts", data={"model_id": model_id, "model_name": "unknown"},
@@ -73,6 +97,7 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     report = item["report"]
     assert report["forecast_id"] == forecast["forecast"]["forecast_id"]
     assert report["forecast_sha256"] == forecast["forecast_sha256"]
+    assert report["preregistration"] == forecast["forecast"]["preregistration"]
     assert report["outcome_source_sha256"] == hashlib.sha256(outcomes).hexdigest()
     assert report["rows"] == 2
     assert report["prediction_interval_evaluation"]["row_coverage"] >= 0
@@ -83,6 +108,7 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert client.get("/api/business-reconciliations").json()[0]["id"] == item["id"]
     assert client.get(f"/api/business-reconciliations/{item['id']}").json() == item
     assert client.get(f"/api/business-reconciliations/{item['id']}/files/outcomes-original.csv").content == outcomes
+    assert client.get(f"/api/business-reconciliations/{item['id']}/files/preregistration.json").content == frozen_protocol
     assert b"evaluation.json" in client.get(f"/api/business-reconciliations/{item['id']}/files/evaluation.sha256").content
     assert client.get(f"/api/business-reconciliations/{item['id']}/files/no.csv").status_code == 404
     assert client.post(f"/api/business-reconciliations/{uuid4()}/import").status_code == 404
@@ -114,6 +140,11 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert client.post(f"/api/business-reconciliations/{item['id']}/import").json()["already_imported"] is True
     assert client.get(f"/api/business-data/imports/{imported_outcomes.json()['sha256']}/raw").content == outcomes
     assert client.get(f"/api/business-reconciliations/{item['id']}").json()["business_import"]["row_count"] == 2
+
+    protocol_copy = tmp_path / "business-reconciliations" / item["id"] / "preregistration.json"
+    protocol_copy.write_bytes(frozen_protocol + b"changed")
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
+    protocol_copy.write_bytes(frozen_protocol)
 
     prediction_path = tmp_path / "business-forecasts" / forecast_id / "predictions.csv"
     prediction_path.write_bytes(prediction_path.read_bytes() + b"changed")

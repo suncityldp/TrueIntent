@@ -23,7 +23,7 @@ def reconciliation_root() -> Path:
 
 
 def create_forecast(model_id: UUID, model_name: str, input_data: bytes,
-                    feature_files: list[bytes]) -> dict:
+                    feature_files: list[bytes], preregistration_data: bytes | None = None) -> dict:
     model = business_models.get_model(model_id)
     if model is None:
         raise LookupError("业务模型不存在")
@@ -32,7 +32,7 @@ def create_forecast(model_id: UUID, model_name: str, input_data: bytes,
     artifact_id = uuid4()
     path = forecast_root() / str(artifact_id)
     predict(input_data, business_models.model_root() / str(model_id), model_name, path,
-            feature_files, catalog_model_id=str(model_id))
+            feature_files, catalog_model_id=str(model_id), preregistration_data=preregistration_data)
     return get_forecast(artifact_id)
 
 
@@ -113,6 +113,8 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
     if "observed_paid_rate_contrasts" in report:
         rescored["observed_paid_rate_contrasts"] = observed_paid_rate_contrasts(package["predictions"], parsed["rows"])
     forecast = package["forecast"]
+    if forecast.get("preregistration") is not None:
+        rescored["preregistration"] = forecast["preregistration"]
     rescored.update(
         evaluation_status="exploratory_forecast_reconciliation",
         status_reason="仅校验本地冻结文件与用户提供结果的配对及指标；外部上线时间、随机分组、访客去重和来源仍需独立核验",
@@ -134,6 +136,7 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
             "files": ["evaluation.json", *(["evaluation.sha256"] if checksum_path.exists() else []), outcome_name,
             "aggregate-labels.csv", "forecast.json", "forecast.sha256", "input.csv",
             "normalized-inputs.csv", "predictions.csv",
+            *(["preregistration.json"] if package["preregistration_data"] is not None else []),
             *(f"features-{family}.csv" for family in package["feature_files"])]}
 
 

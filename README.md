@@ -167,6 +167,8 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 输入可带已导出的稳定 `id`，也可不带；工具验证事前字段，拒绝结果计数，生成 `normalized-inputs.csv` 的稳定 ID。新空输出目录保存原始输入、规范化输入、`predictions.csv`、预测时间与模型／输入哈希清单 `forecast.json`，以及可供外部登记的 `forecast.sha256`。若训练模型包含概率校准或支付率区间，可用相应模型名生成；模型名须事先选定，不能用正式测试结果回选。已训练的 `logistic_plus_<AI 特征族>` 也可事前推理，追加对应 `--feature-file <CSV>`；组合模型须同时提供内容向量和 SSR 文件。[虚构事前 SSR 示例](examples/business-prospective-ssr-example.csv)展示 ID、原始输入文件 SHA-256、带时区的特征可用时间及五级分布。特征族、列、版本、模型 ID 必须与训练清单一致，所有特征须早于各行统计开始日期。无 ID 的原始输入可先运行基础模型得到稳定 ID，再生成 AI 特征文件；增强预测应使用同一原始输入字节。统计开始日期晚于本机预测日期时输出状态为 `exploratory_local_lock`；同日或历史输入分别标为 `same_day_timing_unverified`、`retrospective_replay`。本地时间与哈希仍须结合独立上线记录核验，目标业务模型尚待真实数据验证。完整契约见[事前业务推理与预测冻结验证](reports/事前业务推理与预测冻结验证.md)。
 
+已按上文命令冻结预注册协议时，可给预测命令加 `--preregistration data\protocols\<实验 ID>.json`，或在工作台选择该 JSON。文件中 `experiment_id` 须与本次预测全部输入行一致。预测和回流包均保存原文件及摘要，下载后可复核；本机冻结时间仍须与外部实验登记及实际上线时间核对。隔离验证见[预注册记录与预测包关联验证](reports/预注册记录与预测包关联验证.md)。
+
 取得同批方案的实际计数后，将含结果列的业务 CSV／XLSX／JSON／Parquet 交给回流命令：
 
 ```powershell
@@ -177,7 +179,7 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 同划分比较 AI 特征时，添加一个或多个 `--feature-file <CSV>`。每份文件包含 `id,source_sha256,feature_family,feature_version,model_id,feature_available_at`，以及所选特征族的数值列：`content_embedding_000` 等、`llm_score`、`direct_intent_score` 或 `ssr_p1`～`ssr_p5`。示例格式见[虚构 SSR 文件](examples/business-ai-ssr-example.csv)；其两行不足以训练留出模型。特征须覆盖所选导入批次全部非零访客行，且声明的生成日期早于统计开始日期。流程在基础 Logistic 之外导出 `logistic_plus_<特征族>-predictions.csv`；同时提供内容向量与 SSR 时还导出两族组合。所有对照使用同一划分和训练权重，来源文件哈希及版本写入清单。文件内时间和来源仍需用原始调用日志核验；具体规则见[业务 AI 特征同划分对照入口验证](reports/业务AI特征同划分对照入口验证.md)。
 
-工作台的“预测与回流”页提供同一链路：选择“业务模型中心”保存的模型和预测方法，上传事前方案 CSV 与增强模型所需的 AI 特征 CSV，生成预测包并查看前 20 行概率；后续上传对应业务结果，查看独立复算指标、同口径方案排序和有明确对照标记时的支付率差值。预测与回流历史可刷新重读，原始输入、特征、预测、哈希清单、原始结果、聚合标签和报告均可下载。页面的事前字段模板由 `/api/business-forecasts/example-input.csv` 提供。API 分别为 `POST/GET /api/business-forecasts`、`GET /api/business-forecasts/{id}`、`POST /api/business-forecasts/{id}/reconciliations`、`GET /api/business-reconciliations` 与 `GET /api/business-reconciliations/{id}`；文件位于对应的 `/files/{filename}`。上传字段：预测为 `model_id`、`model_name`、`file`、可重复的 `feature_files`；回流为 `file`。本机数据目录由 `MARKETBENCH_DB` 的父目录决定，预测包与回流包分别在 `business-forecasts/`、`business-reconciliations/`。隔离虚构样例的 API、浏览器操作与历史重读见[预测与回流工作台验证](reports/预测与回流工作台验证.md)。
+工作台的“预测与回流”页提供同一链路：选择“业务模型中心”保存的模型和预测方法，上传事前方案 CSV、增强模型所需的 AI 特征 CSV 及可选的冻结预注册 JSON，生成预测包并查看前 20 行概率；后续上传对应业务结果，查看独立复算指标、同口径方案排序和有明确对照标记时的支付率差值。预测与回流历史可刷新重读，原始输入、特征、预注册记录、预测、哈希清单、原始结果、聚合标签和报告均可下载。页面的事前字段模板由 `/api/business-forecasts/example-input.csv` 提供。API 分别为 `POST/GET /api/business-forecasts`、`GET /api/business-forecasts/{id}`、`POST /api/business-forecasts/{id}/reconciliations`、`GET /api/business-reconciliations` 与 `GET /api/business-reconciliations/{id}`；文件位于对应的 `/files/{filename}`。上传字段：预测为 `model_id`、`model_name`、`file`、可重复的 `feature_files`、可选的 `preregistration`；回流为 `file`。本机数据目录由 `MARKETBENCH_DB` 的父目录决定，预测包与回流包分别在 `business-forecasts/`、`business-reconciliations/`。隔离虚构样例的 API、浏览器操作与历史重读见[预测与回流工作台验证](reports/预测与回流工作台验证.md)。
 
 回流报告核验后可点击“保存回流结果到业务数据中心”，把同一原始文件作为新批次登记；按源文件 SHA-256 去重，之后可从业务模型中心选择该批次训练新模型版本。`POST /api/business-reconciliations/{id}/import` 执行这一操作，`GET /api/business-reconciliations/{id}` 返回导入状态。旧版回流包若没有 `evaluation.sha256`，系统仍对预测、原始结果、聚合标签及报告的可计算字段独立复算，并明确标记为旧包；新包同时核对报告哈希。两类凭证不混同。
 

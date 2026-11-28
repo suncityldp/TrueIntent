@@ -266,7 +266,7 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
                         "data_rule": "独立训练侧分组校准；测试标签不参与拟合或模型选择"},
         "test_ids": [prediction_row_id(row) for row in test],
         "feature_version": "business-basic-v1", "categorical_features": CATEGORICAL, "numeric_features": NUMERIC,
-        "excluded_from_features": ["paid_users", "unique_visitors", "exposure_count", "click_count", "assigned_users", "data_source", "campaign_id", "experiment_id", "sku_id", "variant_id"],
+        "excluded_from_features": ["paid_users", "unique_visitors", "exposure_count", "click_count", "assigned_users", "treatment_assignment", "data_source", "campaign_id", "experiment_id", "sku_id", "variant_id"],
         "historical_rate_smoothing": "Beta(1,1)", "segment_prior_strength": 20,
         "catboost_iterations": catboost_iterations, "test_label_sha256": hashlib.sha256(labels).hexdigest(),
         "ai_feature_batches": {family: {key: batch[key] for key in ("sha256", "source_sha256", "version", "model_id", "columns", "earliest_available_at", "latest_available_at", "availability_rule", "frozen_reconciliation_id", "forecast_sha256") if key in batch}

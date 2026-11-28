@@ -68,8 +68,11 @@ def freeze(source: Path, output_dir: Path = DEFAULT_DIR) -> Path:
     return destination
 
 
-def verify(path: Path) -> dict:
-    record = json.loads(path.read_text(encoding="utf-8-sig"))
+def verify_data(data: bytes) -> dict:
+    record = json.loads(data.decode("utf-8-sig"))
+    required = {"record_sha256", "protocol_schema_version", "protocol_sha256", "protocol", "frozen_at"}
+    if not isinstance(record, dict) or not required <= record.keys() or not isinstance(record["frozen_at"], str):
+        raise ValueError("预注册记录缺少必需字段")
     expected_record = digest({key: value for key, value in record.items() if key != "record_sha256"})
     if expected_record != record["record_sha256"]:
         raise ValueError("预注册记录摘要不匹配")
@@ -78,7 +81,15 @@ def verify(path: Path) -> dict:
     protocol = Protocol.model_validate(record["protocol"]).model_dump(mode="json")
     if digest(protocol) != record["protocol_sha256"]:
         raise ValueError("预注册协议摘要不匹配")
-    if path.stem != protocol["experiment_id"]:
+    frozen_at = datetime.fromisoformat(record["frozen_at"])
+    if frozen_at.tzinfo is None or frozen_at.utcoffset() is None:
+        raise ValueError("预注册冻结时间须包含时区")
+    return record
+
+
+def verify(path: Path) -> dict:
+    record = verify_data(path.read_bytes())
+    if path.stem != record["protocol"]["experiment_id"]:
         raise ValueError("预注册文件名与实验 ID 不匹配")
     return record
 

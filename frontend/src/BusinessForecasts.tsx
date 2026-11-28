@@ -11,7 +11,7 @@ type PaidRateContrast = {
 type Forecast = {
   id: string
   forecast_sha256: string
-  forecast: { forecast_id: string; prediction_time: string; evaluation_status: string; status_reason: string; model_capability_status: string; catalog_model_id: string | null; prediction_model_version: string; input_rows: number; input_sha256: string; ai_feature_batches: Record<string, unknown>; prediction_interval: { alpha: number; radius: number } | null }
+  forecast: { forecast_id: string; prediction_time: string; evaluation_status: string; status_reason: string; model_capability_status: string; catalog_model_id: string | null; prediction_model_version: string; input_rows: number; input_sha256: string; ai_feature_batches: Record<string, unknown>; prediction_interval: { alpha: number; radius: number } | null; preregistration?: { experiment_id: string; protocol_intent: string; frozen_at: string; protocol_sha256: string; record_sha256: string } | null }
   prediction_preview: { id: string; probability: string; baseline_probability: string; lower_probability?: string; upper_probability?: string }[]
 }
 type Reconciliation = {
@@ -38,6 +38,7 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
   const [modelName, setModelName] = useState('')
   const [inputFile, setInputFile] = useState<File | null>(null)
   const [featureFiles, setFeatureFiles] = useState<File[]>([])
+  const [preregistrationFile, setPreregistrationFile] = useState<File | null>(null)
   const [outcomeFile, setOutcomeFile] = useState<File | null>(null)
   const [forecasts, setForecasts] = useState<ForecastListItem[]>([])
   const [reconciliations, setReconciliations] = useState<ReconciliationListItem[]>([])
@@ -76,6 +77,7 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
       const form = new FormData()
       form.append('model_id', currentModelId); form.append('model_name', currentModelName); form.append('file', inputFile)
       for (const file of featureFiles) form.append('feature_files', file)
+      if (preregistrationFile) form.append('preregistration', preregistrationFile)
       const result = await readJson<Forecast>(await fetch('/api/business-forecasts', { method: 'POST', body: form }))
       setSelectedForecast(result); setSelectedReconciliation(null); setOutcomeFile(null)
       setForecasts(await readJson<ForecastListItem[]>(await fetch('/api/business-forecasts')))
@@ -114,6 +116,7 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
         <label>预测方法<select value={currentModelName} disabled={busy} onChange={event => setModelName(event.target.value)}>{currentModel?.models.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
         <label className="upload">{inputFile?.name ?? '选择新方案 CSV'}<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event => setInputFile(event.target.files?.[0] ?? null)} /></label>
         <label className="upload">{featureFiles.length ? `事前 AI 特征 ${featureFiles.length} 份` : '选择事前 AI 特征（增强模型必需）'}<input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={event => setFeatureFiles(Array.from(event.target.files ?? []))} /></label>
+        <label className="upload">{preregistrationFile?.name ?? '选择已冻结预注册记录（可选）'}<input type="file" accept=".json,application/json" disabled={busy} onChange={event => setPreregistrationFile(event.target.files?.[0] ?? null)} /></label>
       </div><p className="muted">模板：<a href="/api/business-forecasts/example-input.csv" download>新方案事前字段 CSV</a>。统计开始日与本机锁定日的关系会显示在预测清单中；正式上线先后仍需外部记录核对。</p><button className="primary" disabled={busy || !inputFile} onClick={freeze}>{busy ? '处理中…' : '生成并冻结预测'}</button></> : <p className="empty">先在业务模型中心训练并保存模型。</p>}
       {error && <p className="error">{error}</p>}
       <h3 className="subheading">冻结预测历史</h3>
@@ -122,7 +125,8 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
     {selectedForecast && <section className="card"><div className="section-title"><span className="step">05</span><div><h2>预测包与结果回流</h2><p>预测 {selectedForecast.forecast.forecast_id}；上传同稳定 ID 的后续业务结果后独立复算。</p></div></div>
       <p className="muted">锁定时间 {new Date(selectedForecast.forecast.prediction_time).toLocaleString('zh-CN')} · 时点状态 {selectedForecast.forecast.evaluation_status} · 模型能力 {selectedForecast.forecast.model_capability_status}。{selectedForecast.forecast.status_reason}</p>
       <p className="muted">预测清单 SHA-256：{selectedForecast.forecast_sha256}<br />输入 SHA-256：{selectedForecast.forecast.input_sha256}</p>
-      <div className="business-exports">{['forecast.json', 'forecast.sha256', 'input.csv', 'normalized-inputs.csv', 'predictions.csv', ...Object.keys(selectedForecast.forecast.ai_feature_batches).map(family => `features-${family}.csv`)].map(filename => <a key={filename} href={`/api/business-forecasts/${selectedForecast.id}/files/${filename}`} download>{filename}</a>)}</div>
+      {selectedForecast.forecast.preregistration && <p className="muted">预注册实验 {selectedForecast.forecast.preregistration.experiment_id} · 本地冻结 {new Date(selectedForecast.forecast.preregistration.frozen_at).toLocaleString('zh-CN')} · 协议 SHA-256 {selectedForecast.forecast.preregistration.protocol_sha256}。该记录仍须与外部上线时间核对。</p>}
+      <div className="business-exports">{['forecast.json', 'forecast.sha256', 'input.csv', 'normalized-inputs.csv', 'predictions.csv', ...(selectedForecast.forecast.preregistration ? ['preregistration.json'] : []), ...Object.keys(selectedForecast.forecast.ai_feature_batches).map(family => `features-${family}.csv`)].map(filename => <a key={filename} href={`/api/business-forecasts/${selectedForecast.id}/files/${filename}`} download>{filename}</a>)}</div>
       <div className="table-wrap"><table><thead><tr><th>稳定 ID</th><th>预测支付率</th><th>历史基线</th><th>区间</th></tr></thead><tbody>{selectedForecast.prediction_preview.map(row => <tr key={row.id}><td>{row.id}</td><td>{percent(Number(row.probability))}</td><td>{percent(Number(row.baseline_probability))}</td><td>{row.lower_probability && row.upper_probability ? `${percent(Number(row.lower_probability))}～${percent(Number(row.upper_probability))}` : '—'}</td></tr>)}</tbody></table></div>
       {selectedForecast.forecast.input_rows > 20 && <p className="muted">仅预览前 20 行；完整结果见 predictions.csv。</p>}
       <label className="upload">{outcomeFile?.name ?? '选择后续业务结果 CSV / XLSX / JSON / Parquet'}<input type="file" accept=".csv,.xlsx,.json,.parquet" disabled={busy} onChange={event => setOutcomeFile(event.target.files?.[0] ?? null)} /></label>

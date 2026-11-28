@@ -494,12 +494,14 @@ def get_business_forecast_example():
 @app.post("/api/business-forecasts")
 async def create_business_forecast(model_id: UUID = Form(...), model_name: str = Form(...),
                                    file: UploadFile = File(...),
-                                   feature_files: list[UploadFile] | None = File(None)):
+                                   feature_files: list[UploadFile] | None = File(None),
+                                   preregistration: UploadFile | None = File(None)):
     input_data = await file.read()
     features = [await feature.read() for feature in feature_files or []]
+    protocol_data = await preregistration.read() if preregistration else None
     try:
         return await run_in_threadpool(business_forecasts.create_forecast, model_id, model_name,
-                                       input_data, features)
+                                       input_data, features, protocol_data)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
@@ -529,6 +531,8 @@ def get_business_forecast(forecast_id: UUID):
 def get_business_forecast_file(forecast_id: UUID, filename: str):
     item = get_business_forecast(forecast_id)
     allowed = {"forecast.json", "forecast.sha256", "input.csv", "normalized-inputs.csv", "predictions.csv"}
+    if item["forecast"].get("preregistration") is not None:
+        allowed.add("preregistration.json")
     allowed.update(f"features-{family}.csv" for family in item["forecast"]["ai_feature_batches"])
     if filename not in allowed:
         raise HTTPException(status_code=404, detail="冻结预测文件不存在")

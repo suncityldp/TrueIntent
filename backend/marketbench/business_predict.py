@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from .business_data import BusinessPredictionInput, PREDICTION_FIELDS, prediction_row_id
 from .business_features import parse_prospective_feature_batch
 from .business_training import _augmented_frame, _logit, feature_frame
+from .preregistration import verify_data as verify_preregistration_data
 
 
 MODELS = ("historical", "channel_audience_smoothed", "logistic", "catboost",
@@ -55,13 +56,27 @@ def parse_inputs(data: bytes) -> list[dict]:
 
 
 def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
-            ai_feature_files: list[bytes] | None = None, catalog_model_id: str | None = None) -> dict:
+            ai_feature_files: list[bytes] | None = None, catalog_model_id: str | None = None,
+            preregistration_data: bytes | None = None) -> dict:
     enhanced = model_name.startswith("logistic_plus_")
     if model_name not in MODELS and not enhanced:
         raise ValueError(f"模型须为基础模型或训练清单中的 logistic_plus_<AI 特征族>：{', '.join(MODELS)}")
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError("预测输出目录必须为空，以免覆盖已冻结的预测")
     rows = parse_inputs(input_data)
+    preregistration = None
+    if preregistration_data is not None:
+        record = verify_preregistration_data(preregistration_data)
+        experiment_ids = {row["experiment_id"] for row in rows}
+        if experiment_ids != {record["protocol"]["experiment_id"]}:
+            raise ValueError("预注册实验 ID 与全部预测输入行不一致")
+        preregistration = {
+            "experiment_id": record["protocol"]["experiment_id"],
+            "protocol_intent": record["protocol"]["protocol_intent"],
+            "frozen_at": record["frozen_at"],
+            "protocol_sha256": record["protocol_sha256"],
+            "record_sha256": hashlib.sha256(preregistration_data).hexdigest(),
+        }
     manifest_data = (model_dir / "manifest.json").read_bytes()
     manifest = json.loads(manifest_data)
     model_data = (model_dir / "models.joblib").read_bytes()
@@ -138,6 +153,8 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         normalized_writer.writerow({"id": prediction_row_id(row), **{field: row[field] if row[field] is not None else "" for field in PREDICTION_FIELDS}})
     normalized_data = normalized_output.getvalue().encode("utf-8")
     prediction_at = datetime.now(timezone.utc)
+    if preregistration is not None and datetime.fromisoformat(preregistration["frozen_at"]) > prediction_at:
+        raise ValueError("预注册冻结时间晚于本机预测时间")
     prediction_local_date = prediction_at.astimezone().date().isoformat()
     first_measurement_date = min(row["measurement_start"] for row in rows)
     if first_measurement_date > prediction_local_date:
@@ -171,12 +188,16 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
                                for family, batch in sorted(feature_batches.items())},
         "prediction_interval": {"method": manifest["prediction_interval"]["method"],
                                 "alpha": interval["alpha"], "radius": radius} if interval else None,
-        "evaluation_protocol": "聚合标签回流后按稳定 id 独立复算；正式科学验收需另行预注册",
+        "evaluation_protocol": ("已关联本地冻结预注册记录；聚合标签回流后按稳定 id 独立复算；正式验收需外部时点与独立标签核验"
+                                if preregistration is not None else "聚合标签回流后按稳定 id 独立复算；正式科学验收需另行预注册"),
+        "preregistration": preregistration,
     }
     output.mkdir(parents=True, exist_ok=True)
     (output / "input.csv").write_bytes(input_data)
     (output / "normalized-inputs.csv").write_bytes(normalized_data)
     (output / "predictions.csv").write_bytes(prediction_data)
+    if preregistration_data is not None:
+        (output / "preregistration.json").write_bytes(preregistration_data)
     for family, data in feature_files_by_family.items():
         (output / f"features-{family}.csv").write_bytes(data)
     forecast_data = json.dumps(forecast, ensure_ascii=False, indent=2).encode("utf-8")
@@ -191,9 +212,11 @@ if __name__ == "__main__":
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--feature-file", type=Path, action="append", default=[])
+    parser.add_argument("--preregistration", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     forecast = predict(args.input_csv.read_bytes(), args.model_dir, args.model, args.output,
-                       [path.read_bytes() for path in args.feature_file])
+                       [path.read_bytes() for path in args.feature_file],
+                       preregistration_data=args.preregistration.read_bytes() if args.preregistration else None)
     print(json.dumps({"forecast_id": forecast["forecast_id"], "prediction_time": forecast["prediction_time"],
                       "forecast_sha256": hashlib.sha256((args.output / "forecast.json").read_bytes()).hexdigest()}, ensure_ascii=False))

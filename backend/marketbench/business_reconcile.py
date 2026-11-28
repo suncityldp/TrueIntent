@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 from .aggregate_evaluation import evaluate
@@ -11,6 +12,7 @@ from .business_data import aggregate_labels_csv, parse as parse_business_data, p
 from .business_features import parse_prospective_feature_batch
 from .business_predict import parse_inputs
 from .evaluation import _read_csv
+from .preregistration import verify_data as verify_preregistration_data
 
 
 def comparison_groups(outcome_rows: list[dict]) -> dict:
@@ -161,6 +163,22 @@ def verify_forecast_package(forecast_dir: Path) -> dict:
     normalized_ids = [prediction_row_id(row) for row in parse_inputs(normalized_data)]
     if input_ids != normalized_ids or input_ids != forecast["input_ids"]:
         raise ValueError("原始输入、规范化输入与预测清单的稳定 ID 不一致")
+    preregistration_data = None
+    preregistration = forecast.get("preregistration")
+    if preregistration is not None:
+        preregistration_data = (forecast_dir / "preregistration.json").read_bytes()
+        record = verify_preregistration_data(preregistration_data)
+        expected = {
+            "experiment_id": record["protocol"]["experiment_id"],
+            "protocol_intent": record["protocol"]["protocol_intent"],
+            "frozen_at": record["frozen_at"],
+            "protocol_sha256": record["protocol_sha256"],
+            "record_sha256": hashlib.sha256(preregistration_data).hexdigest(),
+        }
+        if (preregistration != expected
+                or {row["experiment_id"] for row in input_rows} != {expected["experiment_id"]}
+                or datetime.fromisoformat(expected["frozen_at"]) > datetime.fromisoformat(forecast["prediction_time"])):
+            raise ValueError("预注册记录与冻结预测清单或实验 ID 不一致")
     feature_files = {}
     for family, expected in forecast.get("ai_feature_batches", {}).items():
         data = (forecast_dir / f"features-{family}.csv").read_bytes()
@@ -171,7 +189,8 @@ def verify_forecast_package(forecast_dir: Path) -> dict:
 
     return {"forecast": forecast, "forecast_data": forecast_data, "forecast_hash": forecast_hash,
             "checksum_record": checksum_record, "input_data": input_data, "normalized_data": normalized_data,
-            "predictions": predictions, "feature_files": feature_files}
+            "predictions": predictions, "feature_files": feature_files,
+            "preregistration_data": preregistration_data}
 
 
 def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: str, output: Path) -> dict:
@@ -186,6 +205,7 @@ def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: s
     normalized_data = package["normalized_data"]
     predictions = package["predictions"]
     feature_files = package["feature_files"]
+    preregistration_data = package["preregistration_data"]
 
     parsed = parse_business_data(outcome_data, outcome_filename)
     if parsed["problems"]:
@@ -196,6 +216,8 @@ def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: s
     report = evaluate(predictions, labels)
     report["observed_marketing_ranking"] = observed_ranking(predictions, parsed["rows"])
     report["observed_paid_rate_contrasts"] = observed_paid_rate_contrasts(predictions, parsed["rows"])
+    if forecast.get("preregistration") is not None:
+        report["preregistration"] = forecast["preregistration"]
     report.update(
         evaluation_status="exploratory_forecast_reconciliation",
         status_reason="仅校验本地冻结文件与用户提供结果的配对及指标；外部上线时间、随机分组、访客去重和来源仍需独立核验",
@@ -215,6 +237,8 @@ def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: s
     (output / "input.csv").write_bytes(input_data)
     (output / "normalized-inputs.csv").write_bytes(normalized_data)
     (output / "predictions.csv").write_bytes(predictions)
+    if preregistration_data is not None:
+        (output / "preregistration.json").write_bytes(preregistration_data)
     for family, data in feature_files.items():
         (output / f"features-{family}.csv").write_bytes(data)
     (output / f"outcomes-original{Path(outcome_filename).suffix.lower()}").write_bytes(outcome_data)
