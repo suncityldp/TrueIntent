@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 
 from marketbench.aggregate_evaluation import evaluate
-from marketbench.business_data import BusinessRow
+from marketbench.business_data import BusinessRow, prediction_row_id
 from marketbench.business_predict import parse_inputs, predict
-from marketbench.business_reconcile import reconcile
+from marketbench.business_reconcile import observed_ranking, reconcile
 from marketbench.business_training import export
 from test_business_training import synthetic_rows
 
@@ -26,6 +26,32 @@ def fictional_outcomes(input_data: bytes) -> bytes:
                                "unique_visitors": 20, "paid_users": 2 + index,
                                "data_source": "fictional-followup", "assigned_users": None})
     return output.getvalue().encode("utf-8")
+
+
+def test_observed_ranking_reports_only_comparable_variant_groups():
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
+    rows = [row | {"paid_users": 2 + index, "unique_visitors": 20,
+                   "data_source": "fictional-followup"} for index, row in enumerate(parse_inputs(example.read_bytes()))]
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(("id", "probability"))
+    for row, probability in zip(rows, (0.2, 0.1)):
+        writer.writerow((prediction_row_id(row), probability))
+    report = observed_ranking(output.getvalue().encode(), rows)
+    assert report["compared_groups"] == 1
+    assert report["top_choice_agreement"] == 0
+    assert report["macro_observed_decision_regret_percentage_points"] == pytest.approx(5)
+    assert report["traffic_weighted_observed_decision_regret_percentage_points"] == pytest.approx(5)
+    assert report["comparisons"][0]["selected_variant_id"] == "A"
+    assert report["comparisons"][0]["observed_winner_variant_ids"] == ["B"]
+
+    rows[1]["measurement_end"] = "2026-12-12"
+    report = observed_ranking(output.getvalue().encode(), rows)
+    assert report["status"] == "no_comparable_groups"
+    assert report["skipped_groups"]["single_variant"] == 2
+    rows[1]["measurement_end"] = "2026-12-11"
+    tied = output.getvalue().replace(",0.2\r\n", ",0.1\r\n")
+    assert observed_ranking(tied.encode(), rows)["skipped_groups"]["predicted_tie"] == 1
 
 
 def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tmp_path):
@@ -46,6 +72,7 @@ def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tm
     assert report["outcome_source_sha256"] == hashlib.sha256(outcomes).hexdigest()
     assert report["prediction_sha256"] == forecast["prediction_sha256"]
     assert report["prediction_interval_evaluation"]["rows_covered"] <= 2
+    assert report["observed_marketing_ranking"]["compared_groups"] == 1
     assert (output / "outcomes-original.csv").read_bytes() == outcomes
     assert (output / "predictions.csv").read_bytes() == (forecast_dir / "predictions.csv").read_bytes()
     assert evaluate((output / "predictions.csv").read_bytes(),

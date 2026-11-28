@@ -3,11 +3,71 @@
 import argparse
 import hashlib
 import json
+from collections import defaultdict
 from pathlib import Path
 
 from .aggregate_evaluation import evaluate
 from .business_data import aggregate_labels_csv, parse as parse_business_data, prediction_row_id
 from .business_predict import parse_inputs
+from .evaluation import _read_csv
+
+
+def observed_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
+    predicted = {row["id"]: float(row["probability"])
+                 for row in _read_csv(predictions, {"id", "probability"}, "冻结预测")}
+    groups = defaultdict(list)
+    for row in outcome_rows:
+        key = (row["experiment_id"] or row["campaign_id"], row["sku_id"], row["audience_id"],
+               row["channel"], row["traffic_source"], row["measurement_start"],
+               row["measurement_end"], row["attribution_window"], row["measurement_unit"],
+               row["assignment_unit"], row["data_source"])
+        groups[key].append(row)
+    comparisons = []
+    skipped = {"single_variant": 0, "duplicate_variant": 0, "predicted_tie": 0}
+    for key, rows in groups.items():
+        if len(rows) < 2:
+            skipped["single_variant"] += 1
+            continue
+        if len({row["variant_id"] for row in rows}) != len(rows):
+            skipped["duplicate_variant"] += 1
+            continue
+        top_probability = max(predicted[prediction_row_id(row)] for row in rows)
+        selected = [row for row in rows if predicted[prediction_row_id(row)] == top_probability]
+        if len(selected) != 1:
+            skipped["predicted_tie"] += 1
+            continue
+        observed_rates = {row["variant_id"]: row["paid_users"] / row["unique_visitors"] for row in rows}
+        top_observed = max(observed_rates.values())
+        winners = sorted(variant for variant, rate in observed_rates.items() if rate == top_observed)
+        chosen = selected[0]["variant_id"]
+        comparisons.append({
+            "experiment_id": key[0], "sku_id": key[1], "audience_id": key[2],
+            "channel": key[3], "traffic_source": key[4],
+            "measurement_start": key[5], "measurement_end": key[6],
+            "attribution_window": key[7], "measurement_unit": key[8],
+            "assignment_unit": key[9], "data_source": key[10],
+            "variants": len(rows), "selected_variant_id": chosen,
+            "observed_unique_visitors": sum(row["unique_visitors"] for row in rows),
+            "observed_winner_variant_ids": winners,
+            "variant_observations": [{"variant_id": row["variant_id"],
+                                      "predicted_paid_rate": predicted[prediction_row_id(row)],
+                                      "observed_paid_rate": observed_rates[row["variant_id"]],
+                                      "paid_users": row["paid_users"], "unique_visitors": row["unique_visitors"]}
+                                     for row in rows],
+            "top_choice_matches_observed": chosen in winners,
+            "observed_decision_regret_percentage_points": 100 * (top_observed - observed_rates[chosen]),
+        })
+    return {
+        "status": "descriptive_comparison" if comparisons else "no_comparable_groups",
+        "scope_groups": len(groups), "compared_groups": len(comparisons),
+        "skipped_groups": skipped, "comparisons": comparisons,
+        "top_choice_agreement": sum(row["top_choice_matches_observed"] for row in comparisons) / len(comparisons) if comparisons else None,
+        "macro_observed_decision_regret_percentage_points": sum(row["observed_decision_regret_percentage_points"] for row in comparisons) / len(comparisons) if comparisons else None,
+        "traffic_weighted_observed_decision_regret_percentage_points": (
+            sum(row["observed_decision_regret_percentage_points"] * row["observed_unique_visitors"] for row in comparisons)
+            / sum(row["observed_unique_visitors"] for row in comparisons)) if comparisons else None,
+        "interpretation": "只比较同口径用户提供计数的事前概率顺序与观测支付率；未证明随机分组、因果 Lift 或实际决策收益",
+    }
 
 
 def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
@@ -40,6 +100,7 @@ def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
     if skipped:
         raise ValueError("业务结果存在零访客行，无法与全部冻结预测逐行配对")
     report = evaluate(predictions, labels)
+    report["observed_marketing_ranking"] = observed_ranking(predictions, parsed["rows"])
     report.update(
         evaluation_status="exploratory_forecast_reconciliation",
         status_reason="仅校验本地冻结文件与用户提供结果的配对及指标；外部上线时间、随机分组、访客去重和来源仍需独立核验",
