@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import json
 
 from marketbench import runs, storage
 
@@ -17,6 +19,26 @@ class PausedClient(SelectiveClient):
             self.second_started.set()
             await self.release.wait()
         return await super().chat(system, user)
+
+
+def test_run_offer_snapshot_tracks_effective_variant_facts(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "offers.sqlite3")
+    monkeypatch.setattr(runs, "launch", lambda *args, **kwargs: None)
+    original = experiment()
+    first = runs.create(original)
+    assert first["offer_snapshot_version"] == "effective-offers-v1"
+    expected = {variant.id: {"final_price": original.product.final_price, "benefits": original.product.benefits} for variant in original.variants}
+    canonical = json.dumps(expected, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert first["offer_snapshot_sha256"] == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    payload = original.model_dump(by_alias=True)
+    payload["variants"][1]["offer"] = {"final_price": 2599, "benefits": "免费送装"}
+    changed = type(original).model_validate(payload)
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "changed.sqlite3")
+    second = runs.create(changed)
+    assert second["product_snapshot_sha256"] == first["product_snapshot_sha256"]
+    assert second["offer_snapshot_sha256"] != first["offer_snapshot_sha256"]
+    assert storage.get_run(second["id"])["offer_snapshot_sha256"] == second["offer_snapshot_sha256"]
 
 
 def test_running_records_survive_interruption_and_resume_without_recalling_success(tmp_path, monkeypatch):

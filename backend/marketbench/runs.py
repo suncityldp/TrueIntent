@@ -40,6 +40,14 @@ def create(experiment: ExperimentInput) -> dict:
     run_id = str(uuid4())
     public_input = experiment.model_dump(exclude={"provider": {"api_key", "embedding_api_key"}}, by_alias=True)
     product_snapshot = json.dumps(public_input["product"], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    effective_offers = {
+        variant.id: (variant.offer.model_dump() if variant.offer is not None else {
+            "final_price": experiment.product.final_price,
+            "benefits": experiment.product.benefits,
+        })
+        for variant in experiment.variants
+    }
+    offer_snapshot = json.dumps(effective_offers, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     snapshot = {
         "id": run_id,
         "experiment_id": run_id,
@@ -54,6 +62,8 @@ def create(experiment: ExperimentInput) -> dict:
         "error": None,
         "input": public_input,
         "product_snapshot_sha256": hashlib.sha256(product_snapshot.encode("utf-8")).hexdigest(),
+        "offer_snapshot_version": "effective-offers-v1",
+        "offer_snapshot_sha256": hashlib.sha256(offer_snapshot.encode("utf-8")).hexdigest(),
         "dataset_version": None,
         "data_split_version": None,
         "persona_ids": [persona.id for persona in experiment.personas],
