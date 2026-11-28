@@ -1,0 +1,127 @@
+{
+  "protocol_version": "uci-train-label-shuffle-v1",
+  "protocol_sha256": "7dad007cadf3d4b2eae26800cee368d8642e99c2617edf7d8705e577e7de5865",
+  "source_sha256": "b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9",
+  "model_sha256": "80ba14d9cf284c5a51f0dab011ae02213be5b1f56a4f20ad1fc640bf3a859b91",
+  "split": "stratified random, 25% test, seed 42",
+  "train_rows": 9247,
+  "test_rows": 3083,
+  "test_positive_rows": 477,
+  "observed_model": {
+    "log_loss": 0.39912651619879647,
+    "roc_auc": 0.6990041526488623
+  },
+  "training_label_shuffled_runs": [
+    {
+      "seed": 701,
+      "log_loss": 0.43206503525155976,
+      "roc_auc": 0.5311203302811928
+    },
+    {
+      "seed": 702,
+      "log_loss": 0.433500689902503,
+      "roc_auc": 0.4665917709655673
+    },
+    {
+      "seed": 703,
+      "log_loss": 0.43232989358775264,
+      "roc_auc": 0.5311412463738735
+    },
+    {
+      "seed": 704,
+      "log_loss": 0.431005624574353,
+      "roc_auc": 0.5232647285493404
+    },
+    {
+      "seed": 705,
+      "log_loss": 0.4293799897321079,
+      "roc_auc": 0.5535616887975016
+    },
+    {
+      "seed": 706,
+      "log_loss": 0.42961753633186306,
+      "roc_auc": 0.5443827419710361
+    },
+    {
+      "seed": 707,
+      "log_loss": 0.43226948752141847,
+      "roc_auc": 0.49013846453354704
+    },
+    {
+      "seed": 708,
+      "log_loss": 0.43229176288022053,
+      "roc_auc": 0.5040709956542795
+    },
+    {
+      "seed": 709,
+      "log_loss": 0.4338569578652529,
+      "roc_auc": 0.4967471453555816
+    },
+    {
+      "seed": 710,
+      "log_loss": 0.4332131503332128,
+      "roc_auc": 0.5150366594747486
+    },
+    {
+      "seed": 711,
+      "log_loss": 0.435868905790841,
+      "roc_auc": 0.46264506516971804
+    },
+    {
+      "seed": 712,
+      "log_loss": 0.43060738162795337,
+      "roc_auc": 0.5395559513523863
+    },
+    {
+      "seed": 713,
+      "log_loss": 0.43398393756384374,
+      "roc_auc": 0.487850565780307
+    },
+    {
+      "seed": 714,
+      "log_loss": 0.4349885402469834,
+      "roc_auc": 0.48786263275685365
+    },
+    {
+      "seed": 715,
+      "log_loss": 0.43144806888631854,
+      "roc_auc": 0.5325916969547778
+    },
+    {
+      "seed": 716,
+      "log_loss": 0.43410916638831554,
+      "roc_auc": 0.5023381778221843
+    },
+    {
+      "seed": 717,
+      "log_loss": 0.43262573558587336,
+      "roc_auc": 0.4975435658076589
+    },
+    {
+      "seed": 718,
+      "log_loss": 0.4321486963838235,
+      "roc_auc": 0.5076355805261523
+    },
+    {
+      "seed": 719,
+      "log_loss": 0.43615303650288634,
+      "roc_auc": 0.4688981724161788
+    },
+    {
+      "seed": 720,
+      "log_loss": 0.43188944411614205,
+      "roc_auc": 0.519577864981795
+    }
+  ],
+  "shuffled_log_loss_range": [
+    0.4293799897321079,
+    0.43615303650288634
+  ],
+  "shuffled_auc_range": [
+    0.46264506516971804,
+    0.5535616887975016
+  ],
+  "observed_better_than_all_shuffles_on_log_loss": true,
+  "evaluation_status": "exploratory_control",
+  "scope": "exploratory leakage control for public shopping sessions; no target-business conclusion"
+}

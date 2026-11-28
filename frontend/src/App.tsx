@@ -6,6 +6,7 @@ import OutcomeHistory from './OutcomeHistory'
 type Variant = { id: string; name: string; copy: string; provenance?: '用户输入' | 'AI 草稿（已选用）' }
 type GeneratedDraft = { name: string; copy: string }
 type GenerationResult = { variants: GeneratedDraft[]; status: 'model_generated_unverified'; model_id: string; prompt_version: string; usage?: { prompt_tokens?: number; completion_tokens?: number } }
+type ProviderConfig = { base_url: string; chat_model: string; embedding_model: string; api_key: string; embedding_base_url: string; embedding_api_key: string; embedding_prefix: string; temperature: number }
 type Persona = { id: string; segment: string; need: string; budget: number; concern: string; weight: number; provenance: string; attributes?: Record<string, string> }
 type AudienceCalibration = { source: string; population_scope: string; margins: Record<string, Record<string, number>>; algorithm_version: string; iterations: number; max_abs_margin_error: number; effective_sample_size: number; verification_status: string }
 type CalibrationResult = { personas: Persona[]; metadata: AudienceCalibration; achieved_margins: Record<string, Record<string, number>> }
@@ -13,11 +14,12 @@ type Outcome = { variant_id: string; data_source: string; measurement_start: str
 type PredictionLock = { locked_at: string; snapshot_sha256: string; matches_current_snapshot: boolean }
 type Result = {
   id: string; created_at: string; summary: { status: string; paired_persona_count: number; total_persona_count: number; pairing_diagnostics?: { total_weight: number; paired_weight_fraction: number; by_segment: { segment: string; total_count: number; paired_count: number; total_weight: number; paired_weight: number; paired_weight_fraction: number }[] }; variants: { id: string; name: string; intent_distribution: number[] | null; expected_intent_score: number | null; top_two_box_probability: number | null; barriers: [string, number][]; valid_count: number }[] };
-  records: { persona_id: string; variant_id: string; status: string; response?: { natural_response: string; selected_action: string; purchase_barriers: string[]; recognized_benefits: string[] }; ssr?: { expected_intent_score: number }; error?: string }[];
+  records: { persona_id: string; variant_id: string; status: string; response?: { natural_response: string; selected_action: string; purchase_barriers: string[]; recognized_benefits: string[] }; ssr?: { expected_intent_score: number }; error?: string; attempts?: { status: string; error?: string }[] }[];
   resource_usage?: { chat_calls_attempted: number; chat_calls_succeeded: number; chat_usage_reported_calls: number; chat_prompt_tokens_reported: number; chat_completion_tokens_reported: number; chat_latency_seconds: number; embedding_calls: number; embedding_input_count: number; embedding_latency_seconds: number };
-  input: { product: { title: string }; variants: Variant[] }; replayed_from?: string; outcomes: Outcome[]; prediction_lock?: PredictionLock | null
+  input: { product: { title: string }; variants: Variant[]; provider: ProviderConfig }; replayed_from?: string; retry_count?: number; last_retry_at?: string; outcomes: Outcome[]; prediction_lock?: PredictionLock | null
 }
 type Past = { id: string; created_at: string; product: string }
+type RunState = { id: string; status: 'queued' | 'running' | 'interrupted' | 'failed' | 'cancelled' | 'completed'; total: number; completed: number; error: string | null; input: { provider: ProviderConfig }; cancel_requested: boolean }
 type BaselineScores = { log_loss: number; brier_score: number; roc_auc: number; ece_10_bins?: number }
 type Baseline = { evaluation_status: string; rows?: number; test_rows?: number; historical_frequency?: BaselineScores; logistic_regression?: BaselineScores; logistic_platt_cv5?: BaselineScores; catboost?: BaselineScores; catboost_vs_logistic_log_loss_gain?: { estimate: number; paired_bootstrap_95pct_interval: number[] }; scope?: string }
 type CreativeBaseline = { evaluation_status: string; dataset_quality?: { source_rows: number; source_tests: number; paired_tests_same_image: number; excluded_tests_unsafe_or_unknown_date: number }; split?: { train_pairs: number; test_pairs: number; overlapping_test_ids: number; overlapping_exact_headlines: number }; baselines?: Record<string, { observed_pair_accuracy: number | null; macro_observed_regret_percentage_points: number }>; test_pairs_with_uncertain_observed_winner?: number; scope?: string }
@@ -66,6 +68,7 @@ export default function App() {
   const [provider, setProvider] = useState({ base_url: 'http://127.0.0.1:1234/v1', chat_model: '', embedding_model: '', api_key: '', embedding_base_url: '', embedding_api_key: '', embedding_prefix: '', temperature: 0.7 })
   const [seed, setSeed] = useState(42)
   const [result, setResult] = useState<Result | null>(null)
+  const [activeRun, setActiveRun] = useState<RunState | null>(null)
   const [outcome, setOutcome] = useState<Outcome>({ variant_id: 'A', data_source: '', measurement_start: '', measurement_end: '', attribution_window: '7 天', exposure_count: 0, click_count: 0, unique_visitors: 0, paid_users: 0, assigned_users: null, assignment_unit: null })
   const [past, setPast] = useState<Past[]>([])
   const [baseline, setBaseline] = useState<Baseline | null>(null)
@@ -92,7 +95,39 @@ export default function App() {
     api<PersonaBaseline>('/api/benchmarks/twin-persona').then(setPersonaBaseline).catch(() => {})
     api<BusinessImport[]>('/api/business-data/imports').then(setBusinessImports).catch(() => {})
     api<MaterialSummary[]>('/api/materials/images').then(setMaterials).catch(() => {})
+    const savedRun = localStorage.getItem('marketbench-active-run')
+    if (savedRun) api<RunState>(`/api/runs/${savedRun}`).then(async run => {
+      if (run.status === 'completed') {
+        const finished = await api<Result>(`/api/runs/${run.id}/results`)
+        setResult(finished)
+        setPast(await api<Past[]>('/api/experiments'))
+        localStorage.removeItem('marketbench-active-run')
+      } else {
+        setActiveRun(run)
+        setProvider(current => ({ ...current, ...run.input.provider, api_key: '', embedding_api_key: '' }))
+      }
+    }).catch(cause => setError(String(cause)))
   }, [])
+
+  useEffect(() => {
+    if (!activeRun || !['queued', 'running'].includes(activeRun.status)) return
+    const timer = window.setInterval(async () => {
+      try {
+        const current = await api<RunState>(`/api/runs/${activeRun.id}`)
+        setActiveRun(current)
+        if (current.status === 'completed') {
+          const finished = await api<Result>(`/api/runs/${current.id}/results`)
+          setResult(finished)
+          setOutcome(previous => ({ ...previous, variant_id: finished.input.variants[0].id }))
+          setPast(await api<Past[]>('/api/experiments'))
+          localStorage.removeItem('marketbench-active-run')
+          setActiveRun(null)
+          document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })
+        }
+      } catch (cause) { setError(String(cause)) }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [activeRun?.id, activeRun?.status])
 
   function updateVariant(index: number, patch: Partial<Variant>) { setVariants(variants.map((item, i) => i === index ? { ...item, ...patch } : item)) }
   async function generateDrafts() {
@@ -132,18 +167,44 @@ export default function App() {
   async function execute() {
     setBusy(true); setError('')
     try {
-      const response = await api<Result>('/api/experiments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, variants, personas, provider, seed, anchor_version: 'zh-v0.1', audience_calibration: audienceCalibration }) })
-      setResult(response)
-      setOutcome({ ...outcome, variant_id: response.input.variants[0].id })
-      setPast(await api<Past[]>('/api/experiments'))
-      document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })
+      const started = await api<RunState>('/api/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, variants, personas, provider, seed, anchor_version: 'zh-v0.1', audience_calibration: audienceCalibration }) })
+      localStorage.setItem('marketbench-active-run', started.id)
+      setActiveRun(started)
+      setResult(null)
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function cancelRun() {
+    if (!activeRun) return
+    setBusy(true); setError('')
+    try { setActiveRun(await api<RunState>(`/api/runs/${activeRun.id}/cancel`, { method: 'POST' })); localStorage.removeItem('marketbench-active-run') }
+    catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function resumeRun() {
+    if (!activeRun) return
+    setBusy(true); setError('')
+    try {
+      const resumed = await api<RunState>(`/api/runs/${activeRun.id}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...activeRun.input.provider, api_key: provider.api_key, embedding_api_key: provider.embedding_api_key }) })
+      localStorage.setItem('marketbench-active-run', resumed.id)
+      setActiveRun(resumed)
     } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
   async function load(id: string, replay = false) {
     setBusy(true); setError('')
-    try { const loaded = await api<Result>(`/api/experiments/${id}${replay ? '/replay' : ''}`, replay ? { method: 'POST' } : undefined); setResult(loaded); setOutcome({ ...outcome, variant_id: loaded.input.variants[0].id }); setTab('experiment') }
+    try { const loaded = await api<Result>(`/api/experiments/${id}${replay ? '/replay' : ''}`, replay ? { method: 'POST' } : undefined); setResult(loaded); setProvider({ ...provider, ...loaded.input.provider, api_key: '', embedding_api_key: '' }); setOutcome({ ...outcome, variant_id: loaded.input.variants[0].id }); setTab('experiment') }
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function retryFailed() {
+    if (!result) return
+    setBusy(true); setError('')
+    try {
+      const updated = await api<Result>(`/api/experiments/${result.id}/retry-failed`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...result.input.provider, api_key: provider.api_key, embedding_api_key: provider.embedding_api_key }) })
+      setResult(updated)
+      setPast(await api<Past[]>('/api/experiments'))
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
   async function upload(file: File) {
@@ -270,16 +331,19 @@ export default function App() {
         <section className="card"><div className="section-title"><span className="step">04</span><div><h2>模型连接</h2><p>分别指定聊天与向量模型。密钥仅用于本次请求。</p></div></div>
           <div className="grid two"><label className="wide">聊天接口地址<input value={provider.base_url} onChange={e => setProvider({ ...provider, base_url: e.target.value })} placeholder="http://127.0.0.1:1234/v1" /></label><label>消费者聊天模型<input value={provider.chat_model} onChange={e => setProvider({ ...provider, chat_model: e.target.value })} placeholder="模型 ID" /></label><label>聊天 API Key<input type="password" value={provider.api_key} onChange={e => setProvider({ ...provider, api_key: e.target.value })} placeholder="本地服务可留空" /></label><label>Embedding 接口地址<input value={provider.embedding_base_url} onChange={e => setProvider({ ...provider, embedding_base_url: e.target.value })} placeholder="留空则使用聊天接口地址" /></label><label>Embedding 模型<input value={provider.embedding_model} onChange={e => setProvider({ ...provider, embedding_model: e.target.value })} placeholder="模型 ID" /></label><label>Embedding API Key<input type="password" value={provider.embedding_api_key} onChange={e => setProvider({ ...provider, embedding_api_key: e.target.value })} placeholder="同地址留空则复用聊天密钥" /></label><label>向量任务前缀<input value={provider.embedding_prefix} onChange={e => setProvider({ ...provider, embedding_prefix: e.target.value })} placeholder="例如 classification: （含末尾空格）" /></label><label>随机种子<input type="number" value={seed} onChange={e => setSeed(Number(e.target.value))} /></label></div>
         </section>
-        <div className="run-bar"><div><strong>准备运行</strong><span>{personas.length} 位消费者 × {variants.length} 套方案 = {personas.length * variants.length} 次聊天调用，另有一次批量向量计算</span></div><button className="primary" disabled={busy || !provider.chat_model || !provider.embedding_model} onClick={execute}>{busy ? '运行中…' : '运行方案实验 →'}</button></div>
+        <div className="run-bar"><div><strong>{activeRun ? `任务 ${activeRun.status === 'running' ? '运行中' : activeRun.status === 'interrupted' ? '已中断' : activeRun.status === 'failed' ? '失败' : activeRun.status === 'cancelled' ? '已取消' : '排队中'}` : '准备运行'}</strong><span>{activeRun ? `消费者调用 ${activeRun.completed}/${activeRun.total} 已保存 · 任务 ID ${activeRun.id}` : `${personas.length} 位消费者 × ${variants.length} 套方案 = ${personas.length * variants.length} 次聊天调用，另有一次批量向量计算`}</span></div><button className="primary" disabled={busy || !!activeRun && ['queued', 'running'].includes(activeRun.status) || !provider.chat_model || !provider.embedding_model} onClick={execute}>{busy ? '处理中…' : '运行方案实验 →'}</button></div>
+        {activeRun && <div className="notice"><strong>运行状态：{activeRun.completed}/{activeRun.total} 条消费者响应已保存</strong>{activeRun.error && <p>{activeRun.error}</p>}{activeRun.status === 'running' && <p>模型调用进行中；取消会在当前请求结束并保存该响应后生效。</p>}{['queued', 'running'].includes(activeRun.status) && <button className="subtle-button" disabled={busy || activeRun.cancel_requested} onClick={cancelRun}>{activeRun.cancel_requested ? '取消中…' : '取消任务'}</button>}{['interrupted', 'failed'].includes(activeRun.status) && <button className="subtle-button" disabled={busy} onClick={resumeRun}>从已保存响应继续</button>}</div>}
         {result && <section className="results" id="results"><div className="results-heading"><div><span className="eyebrow">EXPERIMENT RESULT</span><h2>实验结果</h2><p>{result.input.product.title} · {new Date(result.created_at).toLocaleString('zh-CN')} · 完整配对 {result.summary.paired_persona_count}/{result.summary.total_persona_count} 人</p></div><button className="subtle-button" onClick={() => load(result.id, true)} disabled={busy}>重放 SSR 计算</button></div>
           {result.replayed_from && <div className="notice">已从保存的向量与原始反应重算 SSR 和汇总。</div>}
           <div className="notice">以下为探索性购买意向，不是点击率、支付转化率或增量成交预测。仅使用各方案均成功的消费者汇总。</div>
+          {result.records.some(record => record.status === 'failed') && <div className="notice"><strong>失败子任务</strong><p>{result.records.filter(record => record.status === 'failed').length} 条消费者响应失败。可用原实验的模型配置只重跑这些记录；原失败尝试和成功记录保留。{result.prediction_lock || result.outcomes.length ? '实验已有锁定或真实结果，不能重跑。' : ''}</p><button className="subtle-button" disabled={busy || !!result.prediction_lock || result.outcomes.length > 0} onClick={retryFailed}>只重跑失败项</button></div>}
+          {result.retry_count ? <p className="muted">失败项重跑 {result.retry_count} 次 · 最近一次 {result.last_retry_at ? new Date(result.last_retry_at).toLocaleString('zh-CN') : '—'}。</p> : null}
           {result.prediction_lock ? <p className="muted">预测快照已锁定：{new Date(result.prediction_lock.locked_at).toLocaleString('zh-CN')} · SHA-256 {result.prediction_lock.snapshot_sha256} · 当前快照{result.prediction_lock.matches_current_snapshot ? '匹配' : '不匹配'}。前瞻性仍须与外部投放时间及分组记录核对。</p> : <p className="muted"><button className="subtle-button" onClick={lockPrediction} disabled={busy || result.outcomes.length > 0}>锁定当前预测快照</button> 本地锁定记录可用于上线前留痕；已录入结果的实验不能补锁。</p>}
           {result.resource_usage && <p className="muted">模型用量：聊天 {result.resource_usage.chat_calls_succeeded}/{result.resource_usage.chat_calls_attempted} 次成功，累计耗时 {fmt(result.resource_usage.chat_latency_seconds, 1)} 秒；Embedding {result.resource_usage.embedding_calls} 次、{result.resource_usage.embedding_input_count} 条输入、耗时 {fmt(result.resource_usage.embedding_latency_seconds, 1)} 秒。{result.resource_usage.chat_usage_reported_calls > 0 && `聊天 Token（${result.resource_usage.chat_usage_reported_calls} 次报告）：输入 ${result.resource_usage.chat_prompt_tokens_reported.toLocaleString()}、输出 ${result.resource_usage.chat_completion_tokens_reported.toLocaleString()}。`}</p>}
           {result.summary.paired_persona_count < result.summary.total_persona_count && result.summary.pairing_diagnostics && <div className="notice"><strong>配对覆盖检查</strong><p>完整配对权重占输入权重的 {fmt(result.summary.pairing_diagnostics.paired_weight_fraction * 100, 1)}%；缺失可能改变人群构成。</p><div className="table-wrap"><table><thead><tr><th>人群</th><th>完整配对人数</th><th>保留权重</th></tr></thead><tbody>{result.summary.pairing_diagnostics.by_segment.map(row => <tr key={row.segment}><td>{row.segment}</td><td>{row.paired_count}/{row.total_count}</td><td>{fmt(row.paired_weight_fraction * 100, 1)}%</td></tr>)}</tbody></table></div></div>}
           {screened.length > 0 && <div className="notice"><strong>方案初筛 · 探索性意向</strong><p>按本轮完整配对消费者的加权意向分数排列，供人工筛选。排序不代表真实点击或支付效果。</p><div className="table-wrap"><table><thead><tr><th>排序</th><th>方案</th><th>来源</th><th>意向分数</th><th>4–5 级占比</th></tr></thead><tbody>{screened.map((item, index) => <tr key={item.id}><td>{index + 1}</td><td>{item.name}</td><td>{result.input.variants.find(variant => variant.id === item.id)?.provenance ?? '用户输入'}</td><td>{fmt(item.expected_intent_score)}</td><td>{item.top_two_box_probability == null ? '—' : `${fmt(item.top_two_box_probability * 100, 1)}%`}</td></tr>)}</tbody></table></div></div>}
           <div className="result-grid">{result.summary.variants.map(v => <div className="result-card" key={v.id}><div className="variant-head"><span>方案 {v.id}</span><span>{v.valid_count} 条有效反应</span></div><h3>{v.name}</h3><div className="big-number">{fmt(v.expected_intent_score)} <small>/ 5</small></div><div className="metric-label">加权平均购买意向</div><div className="bars">{v.intent_distribution?.map((value, i) => <div className="bar-row" key={i}><span>{i + 1} 级</span><div><i style={{ width: `${value * 100}%` }} /></div><b>{Math.round(value * 100)}%</b></div>) || '缺少完整配对样本'}</div><p className="top-two">4–5 级占比 {v.top_two_box_probability == null ? '—' : `${Math.round(v.top_two_box_probability * 100)}%`}</p><div className="barriers"><strong>常见购买障碍</strong><p>{v.barriers.length ? v.barriers.map(([text, count]) => `${text}（${count}）`).join(' · ') : '未记录'}</p></div></div>)}</div>
-          <h3 className="subheading">逐人反应</h3><div className="response-list">{result.records.map((record, i) => <article key={i}><div><b>{record.persona_id}</b><span>方案 {record.variant_id}</span><span>{record.status === 'ok' ? record.response?.selected_action : '调用失败'}</span><strong>{record.ssr ? `${fmt(record.ssr.expected_intent_score)} / 5` : '—'}</strong></div><p>{record.response?.natural_response || record.error}</p>{record.response?.purchase_barriers.length ? <small>障碍：{record.response.purchase_barriers.join(' · ')}</small> : null}</article>)}</div>
+          <h3 className="subheading">逐人反应</h3><div className="response-list">{result.records.map((record, i) => <article key={i}><div><b>{record.persona_id}</b><span>方案 {record.variant_id}</span><span>{record.status === 'ok' ? record.response?.selected_action : '调用失败'}</span><strong>{record.ssr ? `${fmt(record.ssr.expected_intent_score)} / 5` : '—'}</strong></div><p>{record.response?.natural_response || record.error}</p>{record.response?.purchase_barriers.length ? <small>障碍：{record.response.purchase_barriers.join(' · ')}</small> : null}{record.attempts?.length ? <small>此前失败尝试 {record.attempts.length} 次：{record.attempts.map(attempt => attempt.error ?? attempt.status).join('；')}</small> : null}</article>)}</div>
           <div className="outcome-panel"><h3>关联真实结果</h3><p>按本次实验的素材快照和方案 ID 保存原始计数。录入后显示观测指标；用户提供的数据尚未独立核验。</p><div className="grid outcome-fields"><label>方案<select value={outcome.variant_id} onChange={e => setOutcome({ ...outcome, variant_id: e.target.value })}>{result.input.variants.map(v => <option key={v.id} value={v.id}>{v.id} · {v.name}</option>)}</select></label><label>数据来源<input value={outcome.data_source} onChange={e => setOutcome({ ...outcome, data_source: e.target.value })} placeholder="例如：活动后台导出" /></label><label>统计开始<input type="date" value={outcome.measurement_start} onChange={e => setOutcome({ ...outcome, measurement_start: e.target.value })} /></label><label>统计结束<input type="date" value={outcome.measurement_end} onChange={e => setOutcome({ ...outcome, measurement_end: e.target.value })} /></label><label>归因窗口<input value={outcome.attribution_window} onChange={e => setOutcome({ ...outcome, attribution_window: e.target.value })} /></label><label>曝光次数<input type="number" min="0" value={outcome.exposure_count} onChange={e => setOutcome({ ...outcome, exposure_count: Number(e.target.value) })} /></label><label>点击次数<input type="number" min="0" value={outcome.click_count} onChange={e => setOutcome({ ...outcome, click_count: Number(e.target.value) })} /></label><label>独立访客数<input type="number" min="0" value={outcome.unique_visitors} onChange={e => setOutcome({ ...outcome, unique_visitors: Number(e.target.value) })} /></label><label>支付用户数<input type="number" min="0" value={outcome.paid_users} onChange={e => setOutcome({ ...outcome, paid_users: Number(e.target.value) })} /></label></div><div className="grid two"><label>随机分配用户数 · 可选<input type="number" min="0" value={outcome.assigned_users ?? ''} onChange={e => setOutcome({ ...outcome, assigned_users: e.target.value === '' ? null : Number(e.target.value) })} /></label><label>分配单位 · 可选<input value={outcome.assignment_unit ?? ''} onChange={e => setOutcome({ ...outcome, assignment_unit: e.target.value || null })} placeholder="例如：用户" /></label></div><p className="muted">分配人数须与分配单位同时填写；分组与统计口径核验后再用于增量判断。</p><button className="subtle-button" onClick={saveOutcome} disabled={busy || !outcome.data_source || !outcome.measurement_start || !outcome.measurement_end}>保存真实结果</button>
             {result.outcomes.length > 0 && <div className="table-wrap"><table><thead><tr><th>方案</th><th>曝光</th><th>点击</th><th>CTR</th><th>独立访客</th><th>支付用户</th><th>支付 CVR</th><th>分配用户</th><th>支付/分配用户</th></tr></thead><tbody>{result.outcomes.map(row => <tr key={row.variant_id}><td>{row.variant_id}</td><td>{row.exposure_count}</td><td>{row.click_count}</td><td>{row.exposure_count ? `${fmt(row.click_count / row.exposure_count * 100)}%` : '—'}</td><td>{row.unique_visitors}</td><td>{row.paid_users}</td><td>{row.unique_visitors ? `${fmt(row.paid_users / row.unique_visitors * 100)}%` : '—'}</td><td>{row.assigned_users ?? '—'}</td><td>{row.assigned_users ? `${fmt(row.paid_users / row.assigned_users * 100)}%` : '—'}</td></tr>)}</tbody></table></div>}
             <OutcomeHistory key={result.id + ':' + outcome.variant_id} experimentId={result.id} variantId={outcome.variant_id} latestVersionId={result.outcomes.find(row => row.variant_id === outcome.variant_id)?.outcome_version_id} />

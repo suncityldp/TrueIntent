@@ -1,0 +1,10 @@
+{
+  "protocol_version": "uci-train-label-shuffle-v1",
+  "task": "UCI shopping session Revenue prediction leakage control",
+  "source_sha256": "b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9",
+  "model_sha256": "80ba14d9cf284c5a51f0dab011ae02213be5b1f56a4f20ad1fc640bf3a859b91",
+  "split": "stratified random, 25% test, seed 42",
+  "training_label_permutation_seeds": [701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 711, 712, 713, 714, 715, 716, 717, 718, 719, 720],
+  "primary_diagnostic": "untouched holdout log loss of the saved model versus models fitted on independently permuted training labels",
+  "interpretation": "exploratory leakage control for public shopping sessions; no target-business conclusion"
+}

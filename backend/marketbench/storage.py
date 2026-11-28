@@ -21,12 +21,120 @@ def connect():
     connection.execute("CREATE TABLE IF NOT EXISTS business_rows (import_sha256 TEXT NOT NULL, row_number INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (import_sha256, row_number), FOREIGN KEY (import_sha256) REFERENCES business_imports(sha256))")
     connection.execute("CREATE TABLE IF NOT EXISTS business_raw_files (sha256 TEXT PRIMARY KEY, content BLOB NOT NULL, FOREIGN KEY (sha256) REFERENCES business_imports(sha256))")
     connection.execute("CREATE TABLE IF NOT EXISTS material_extractions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, sha256 TEXT NOT NULL, filename TEXT NOT NULL, mime TEXT NOT NULL, payload TEXT NOT NULL, content BLOB NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS evaluations (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, report TEXT NOT NULL, predictions BLOB NOT NULL, labels BLOB NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     return connection
+
+
+def save_evaluation(report: dict, predictions: bytes, labels: bytes):
+    with connect() as db:
+        db.execute("INSERT INTO evaluations VALUES (?, ?, ?, ?, ?)", (report["id"], report["created_at"], json.dumps(report, ensure_ascii=False), predictions, labels))
+
+
+def get_evaluation(evaluation_id: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT report FROM evaluations WHERE id = ?", (evaluation_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def create_run(run: dict):
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        for (payload,) in db.execute("SELECT payload FROM runs"):
+            if json.loads(payload)["status"] in {"queued", "running"}:
+                raise ValueError("已有运行中的消费者实验；请等待或取消后再启动")
+        db.execute("INSERT INTO runs VALUES (?, ?, ?)", (run["id"], run["created_at"], json.dumps(run, ensure_ascii=False)))
+
+
+def get_run(run_id: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT payload FROM runs WHERE id = ?", (run_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def update_run(run_id: str, update):
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT payload FROM runs WHERE id = ?", (run_id,)).fetchone()
+        if row is None:
+            raise ValueError("运行任务不存在")
+        payload = json.loads(row[0])
+        update(payload)
+        db.execute("UPDATE runs SET payload = ? WHERE id = ?", (json.dumps(payload, ensure_ascii=False), run_id))
+        return payload
+
+
+def claim_run(run_id: str) -> dict:
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        rows = [(row_id, json.loads(payload)) for row_id, payload in db.execute("SELECT id, payload FROM runs")]
+        matches = [run for row_id, run in rows if row_id == run_id]
+        if not matches:
+            raise ValueError("运行任务不存在")
+        run = matches[0]
+        if run["status"] not in {"queued", "interrupted", "failed"}:
+            raise ValueError("任务当前状态不能启动或恢复")
+        if any(row_id != run_id and other["status"] in {"queued", "running"} for row_id, other in rows):
+            raise ValueError("已有运行中的消费者实验；请等待或取消后再恢复")
+        run["status"] = "running"
+        run["started_at"] = run["started_at"] or datetime.now(timezone.utc).isoformat()
+        run["cancel_requested"] = False
+        run["error"] = None
+        db.execute("UPDATE runs SET payload = ? WHERE id = ?", (json.dumps(run, ensure_ascii=False), run_id))
+        return run
+
+
+def recover_interrupted_runs():
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        for run_id, payload in db.execute("SELECT id, payload FROM runs").fetchall():
+            run = json.loads(payload)
+            if run["status"] in {"queued", "running"}:
+                run["status"] = "interrupted"
+                run["cancel_requested"] = False
+                run["error"] = "服务中断；已完成的消费者响应已保存，可提交原模型配置继续"
+                db.execute("UPDATE runs SET payload = ? WHERE id = ?", (json.dumps(run, ensure_ascii=False), run_id))
+
+
+def complete_run(run_id: str, result: dict):
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT payload FROM runs WHERE id = ?", (run_id,)).fetchone()
+        if row is None:
+            raise ValueError("运行任务不存在")
+        run = json.loads(row[0])
+        if run["status"] != "running" or run["cancel_requested"]:
+            raise ValueError("运行任务已取消或状态已变化")
+        if run["completed"] != run["total"]:
+            raise ValueError("消费者子任务尚未全部完成")
+        db.execute("INSERT INTO experiments VALUES (?, ?, ?)", (result["id"], result["created_at"], json.dumps(result, ensure_ascii=False)))
+        run["status"] = "completed"
+        run["finished_at"] = datetime.now(timezone.utc).isoformat()
+        run["error"] = None
+        run["resource_usage"] = result["resource_usage"]
+        run["failure_summary"] = {"failed_chat_records": sum(record["status"] == "failed" for record in result["records"])}
+        db.execute("UPDATE runs SET payload = ? WHERE id = ?", (json.dumps(run, ensure_ascii=False), run_id))
+        return run
 
 
 def save(result: dict):
     with connect() as db:
         db.execute("INSERT INTO experiments VALUES (?, ?, ?)", (result["id"], result["created_at"], json.dumps(result, ensure_ascii=False)))
+
+
+def replace_after_retry(original: dict, updated: dict):
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT payload FROM experiments WHERE id = ?", (original["id"],)).fetchone()
+        if row is None:
+            raise ValueError("实验不存在")
+        if _snapshot_sha256(row[0]) != _snapshot_sha256(json.dumps(original, ensure_ascii=False)):
+            raise ValueError("实验已被其他重跑更新，请重新读取")
+        if db.execute("SELECT 1 FROM prediction_locks WHERE experiment_id = ?", (original["id"],)).fetchone():
+            raise ValueError("预测快照已锁定，不能重跑消费者子任务")
+        if db.execute("SELECT 1 FROM outcomes WHERE experiment_id = ? LIMIT 1", (original["id"],)).fetchone():
+            raise ValueError("已录入真实结果，不能重跑消费者子任务")
+        db.execute("UPDATE experiments SET payload = ? WHERE id = ?", (json.dumps(updated, ensure_ascii=False), original["id"]))
 
 
 def get(experiment_id: str) -> dict | None:

@@ -18,6 +18,7 @@ data/models/
 data/materials/
 data/ssr-reference/
 data/protocols/
+data/evaluations/
 data/preregistration-smoke/
 .npm-cache/
 .pip-cache/

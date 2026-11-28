@@ -20,6 +20,8 @@ $env:PYTHONPATH = 'backend'
 
 打开 `http://127.0.0.1:8000`。开发前端可在 `frontend` 目录运行 `npm run dev`，打开 `http://127.0.0.1:5173`。
 
+依赖安装及前端构建完成后，可在项目根目录运行 `powershell -ExecutionPolicy Bypass -File scripts/start-marketbench.ps1` 一键启动。启动脚本固定监听本机 `127.0.0.1`；端口及数据库路径可把 [.env.example](.env.example) 复制为 `.env` 后修改，临时端口可用 `-Port 8777` 指定。相对数据库路径按项目根目录解析，当前项目根目录位于 J 盘。模型密钥仍在工作台按次输入，不写入 `.env`。
+
 ## 模型连接
 
 填入兼容 OpenAI `/chat/completions` 与 `/embeddings` 的 `/v1` 地址、聊天模型 ID 和向量模型 ID。Embedding 可使用独立地址和密钥；同地址且未单独填写密钥时复用聊天密钥。密钥只在当次请求中使用，不写入实验库。默认商品、营销方案与消费者都是演示输入，应替换成真实实验材料。
@@ -27,6 +29,19 @@ $env:PYTHONPATH = 'backend'
 若向量模型要求任务前缀，在“向量任务前缀”填写准确字符串，回答与两套中文锚点会使用同一前缀。例如 [Nomic Embed Text v1.5 模型说明](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5)要求分类向量使用 `classification: `（含末尾空格）。向量模型的语言适配性及中文锚点效果需要独立验证。
 
 每位消费者对每个方案独立调用一次聊天模型；执行次序由种子随机化。模型提示只放当前营销文案，不放内部方案 ID 或运营命名；新实验记录 `prompt_version=zh-consumer-stimulus-v2`，旧实验保留原始提示供追溯。有效反应统一批量向量化，再对两套中文五级锚点按 SSR 公式计分。只有所有方案都成功的消费者进入配对汇总；失败项和原始响应保留供排查。实验默认存于 `data/marketbench.sqlite3`，可用 `MARKETBENCH_DB` 改到 J 盘其他位置。
+
+工作台从 `POST /api/runs` 启动持久化任务，每条消费者响应写入 SQLite。`GET /api/runs/{id}` 查看进度，完成后 `GET /api/runs/{id}/results` 获取结果；`POST /api/runs/{id}/cancel` 在当前模型调用保存后取消。服务重启会将未完成任务标为 `interrupted`，在页面填写原模型所需密钥后点击“从已保存响应继续”，或向 `POST /api/runs/{id}/resume` 提交原 Provider 配置。密钥不保存。浏览器刷新后通过本地任务 ID 重连；同一时间只运行一个持久化消费者任务。旧的同步 `POST /api/experiments` 仍保留供脚本兼容。
+
+## 冻结预测独立复算
+
+二分类转化评测将预测和标签分别保存为 UTF-8 CSV。预测文件列为 `id,probability`，可加 `baseline_probability`；标签文件列为 `id,label`，其中标签只能为 `0` 或 `1`。两文件 ID 必须完全一致且各自唯一。`POST /api/evaluations/run` 接收 multipart 的 `predictions` 和 `labels`，`GET /api/evaluations/{id}` 读取报告与来源哈希；原始字节保存在本机 SQLite。CLI 用法：
+
+```powershell
+$env:PYTHONPATH = 'backend'
+.\.venv\Scripts\python.exe -m marketbench.evaluation predictions.csv labels.csv --output data\evaluations\my-evaluation.json
+```
+
+用已保存 UCI 模型导出留出预测与分离标签的可复现命令和指标见 [独立复算报告](reports/独立转化评测复算.md)。该评测器只复算指标，不调用或训练预测模型；输入文件的外部冻结时间和业务来源仍须独立核验。
 
 若有消费者未完成所有方案，结果页还显示完整配对权重占比与各人群的保留人数、权重占比，以检查缺失是否改变人群构成。历史实验可通过重放重新计算这项诊断。
 
@@ -57,6 +72,8 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 结果页可按方案录入真实曝光、点击、独立访客和支付用户计数，关联到保存的素材快照；若有随机分配记录，还可同时录入分配人数及单位。系统展示观测 CTR、支付 CVR 和支付用户数/分配人数。用户提供的计数与实验分组尚未独立核验，不作为因果增量证据。
 
 同一方案再次录入结果时，页面显示最新版，旧计数保留在追加式修订记录中。结果页可按方案查看历史，接口为 `GET /api/experiments/{experiment_id}/outcomes/{variant_id}/history`；每次新保存记录版本 ID 与保存时间。升级前已有的旧结果仍可读取，首次修订时会作为保存时间未知的旧版记录写入历史。
+
+实验若有失败的消费者请求，结果页可点击“只重跑失败项”。`POST /api/experiments/{experiment_id}/retry-failed` 使用原实验的模型地址、模型 ID、Embedding 前缀及采样参数，只接收当次所需密钥；原成功记录不重调，旧失败尝试保留在逐人反应中，重跑后重新计算完整配对汇总和累计用量。预测已锁定或录入真实结果的实验不能重跑，以保持历史预测快照。接口和并发锁定检查见 [失败项重跑验证](reports/失败项定向重跑验证.md)。这一入口处理已保存实验中的失败项；运行中的逐条持久化、取消及程序重启恢复仍待实现。
 
 结果页可在录入真实结果前点击“锁定当前预测快照”，或调用 `POST /api/experiments/{experiment_id}/lock`。锁定凭证含 UTC 时间及完整实验快照 SHA-256，重复调用不产生新凭证；已录入结果的实验不能补锁。`GET /api/experiments/{experiment_id}` 返回凭证及当前快照哈希匹配状态。真实结果保存时关联锁定凭证；快照不匹配则拒绝写入。该本地留痕须与外部投放、实验分组和上线时间记录核对，才可评估前瞻性。
 

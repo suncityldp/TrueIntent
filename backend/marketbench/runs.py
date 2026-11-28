@@ -1,0 +1,150 @@
+"""Single-machine persisted consumer simulation jobs."""
+
+import asyncio
+import hashlib
+import json
+import logging
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
+
+from . import storage
+from .models import ExperimentInput, Provider
+from .runner import PROMPT_VERSION, run
+from .ssr import ALGORITHM_VERSION
+
+
+logger = logging.getLogger(__name__)
+_tasks: dict[str, asyncio.Task] = {}
+
+
+def _code_version() -> tuple[str | None, bool | None]:
+    root = Path(__file__).resolve().parents[2]
+    try:
+        revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True, timeout=5).stdout.strip()
+        status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=root, capture_output=True, text=True, check=True, timeout=5)
+    except (FileNotFoundError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return None, None
+    return revision, bool(status.stdout.strip())
+
+
+CODE_COMMIT, CODE_DIRTY = _code_version()
+
+
+class RunCancelled(Exception):
+    pass
+
+
+def create(experiment: ExperimentInput) -> dict:
+    run_id = str(uuid4())
+    public_input = experiment.model_dump(exclude={"provider": {"api_key", "embedding_api_key"}}, by_alias=True)
+    product_snapshot = json.dumps(public_input["product"], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    snapshot = {
+        "id": run_id,
+        "experiment_id": run_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "started_at": None,
+        "finished_at": None,
+        "status": "queued",
+        "total": len(experiment.personas) * len(experiment.variants),
+        "completed": 0,
+        "records": [],
+        "cancel_requested": False,
+        "error": None,
+        "input": public_input,
+        "product_snapshot_sha256": hashlib.sha256(product_snapshot.encode("utf-8")).hexdigest(),
+        "dataset_version": None,
+        "data_split_version": None,
+        "persona_ids": [persona.id for persona in experiment.personas],
+        "persona_weights": [persona.weight for persona in experiment.personas],
+        "audience_version": experiment.audience_calibration.algorithm_version if experiment.audience_calibration else "manual-panel-v1",
+        "prompt_version": PROMPT_VERSION,
+        "llm_model": experiment.provider.chat_model,
+        "llm_parameters": {"temperature": experiment.provider.temperature},
+        "embedding_model": experiment.provider.embedding_model,
+        "ssr_version": ALGORITHM_VERSION,
+        "anchor_set_version": experiment.anchor_version,
+        "random_seed": experiment.seed,
+        "feature_version": None,
+        "prediction_model_version": None,
+        "code_commit": CODE_COMMIT,
+        "code_dirty_at_start": CODE_DIRTY,
+        "evaluation_status": "exploratory",
+    }
+    storage.create_run(snapshot)
+    claimed = storage.claim_run(run_id)
+    launch(run_id, experiment.provider, claimed=True)
+    return claimed
+
+
+def launch(run_id: str, provider: Provider, client=None, *, claimed=False):
+    task = asyncio.create_task(execute(run_id, provider, client, claimed=claimed))
+    _tasks[run_id] = task
+    task.add_done_callback(lambda _: _tasks.pop(run_id, None))
+
+
+async def execute(run_id: str, provider: Provider, client=None, *, claimed=False):
+    snapshot = storage.get_run(run_id)
+    if snapshot is None:
+        raise ValueError("运行任务不存在")
+    saved_provider = Provider.model_validate(snapshot["input"]["provider"])
+    if saved_provider.model_dump(exclude={"api_key", "embedding_api_key"}) != provider.model_dump(exclude={"api_key", "embedding_api_key"}):
+        raise ValueError("恢复任务须使用原实验的模型、接口及采样参数")
+    if not claimed:
+        snapshot = storage.claim_run(run_id)
+    experiment = ExperimentInput.model_validate({**snapshot["input"], "provider": provider.model_dump()})
+
+    async def progress(record):
+        def append(payload):
+            if payload["status"] != "running":
+                raise ValueError("运行状态已变化，不能保存消费者响应")
+            key = (record["persona_id"], record["variant_id"])
+            if any((saved["persona_id"], saved["variant_id"]) == key for saved in payload["records"]):
+                raise ValueError("消费者响应已经保存")
+            payload["records"].append(record)
+            payload["completed"] += 1
+        storage.update_run(run_id, append)
+
+    async def cancel_check():
+        if storage.get_run(run_id)["cancel_requested"]:
+            raise RunCancelled
+
+    try:
+        result = await run(experiment, client, previous_records=snapshot["records"], progress=progress, cancel_check=cancel_check)
+        result["id"] = run_id
+        result["created_at"] = snapshot["created_at"]
+        storage.complete_run(run_id, result)
+    except RunCancelled:
+        storage.update_run(run_id, lambda payload: payload.update(status="cancelled", finished_at=datetime.now(timezone.utc).isoformat(), error=None))
+    except Exception as exc:
+        if storage.get_run(run_id)["cancel_requested"]:
+            storage.update_run(run_id, lambda payload: payload.update(status="cancelled", finished_at=datetime.now(timezone.utc).isoformat(), error=None))
+        else:
+            storage.update_run(run_id, lambda payload: payload.update(status="failed", error=str(exc)))
+            logger.exception("MarketBench run %s failed", run_id)
+
+
+def resume(run_id: str, provider: Provider) -> dict:
+    snapshot = storage.get_run(run_id)
+    if snapshot is None:
+        raise ValueError("运行任务不存在")
+    if snapshot["status"] not in {"interrupted", "failed"}:
+        raise ValueError("只有中断或失败的任务可以恢复")
+    saved_provider = Provider.model_validate(snapshot["input"]["provider"])
+    if saved_provider.model_dump(exclude={"api_key", "embedding_api_key"}) != provider.model_dump(exclude={"api_key", "embedding_api_key"}):
+        raise ValueError("恢复任务须使用原实验的模型、接口及采样参数")
+    claimed = storage.claim_run(run_id)
+    launch(run_id, provider, claimed=True)
+    return claimed
+
+
+def cancel(run_id: str) -> dict:
+    def request(payload):
+        if payload["status"] not in {"queued", "running", "interrupted", "failed"}:
+            raise ValueError("任务当前状态不能取消")
+        payload["cancel_requested"] = True
+        if payload["status"] != "running":
+            payload["status"] = "cancelled"
+            payload["finished_at"] = datetime.now(timezone.utc).isoformat()
+    return storage.update_run(run_id, request)

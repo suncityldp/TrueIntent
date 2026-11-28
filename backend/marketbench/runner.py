@@ -1,6 +1,7 @@
 import json
 import random
 import time
+from copy import deepcopy
 from collections import Counter
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -8,13 +9,17 @@ from uuid import uuid4
 import httpx
 from pydantic import ValidationError
 
-from .models import ExperimentInput
+from .models import ExperimentInput, Provider
 from .provider import ModelClient
 from .ssr import ALGORITHM_VERSION, ANCHOR_SETS, score
 
 
 SYSTEM = "你是独立的中国电商消费者。只根据提供的个人需求、预算、商品事实及当前看到的方案作出反应。不要假设未给出的补贴资格或额外优惠。只返回 JSON 对象，字段为 natural_response、selected_action、recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。除 selected_action 和 natural_response 外，其余字段均为字符串数组。selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。natural_response 用第一人称自然表达是否愿意购买及原因，不要直接输出 1～5 分。"
 PROMPT_VERSION = "zh-consumer-stimulus-v2"
+
+
+class RetryInputError(ValueError):
+    pass
 
 
 def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
@@ -59,16 +64,21 @@ def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
     }
 
 
-async def run(experiment: ExperimentInput, client: ModelClient | None = None) -> dict:
+async def run(experiment: ExperimentInput, client: ModelClient | None = None, *, previous_records: list[dict] | None = None, progress=None, cancel_check=None) -> dict:
     owned = client is None
     if owned:
         client = ModelClient(experiment.provider)
     run_id = str(uuid4())
     sequence = [(persona, variant) for persona in experiment.personas for variant in experiment.variants]
     random.Random(experiment.seed).shuffle(sequence)
-    records = []
+    records = list(previous_records or [])
+    completed = {(record["persona_id"], record["variant_id"]) for record in records}
     try:
         for persona, variant in sequence:
+            if cancel_check is not None:
+                await cancel_check()
+            if (persona.id, variant.id) in completed:
+                continue
             prompt = json.dumps({
                 "消费者": persona.model_dump(exclude={"weight", "provenance"}),
                 "商品事实": experiment.product.model_dump(),
@@ -86,7 +96,11 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None) ->
                 record["error"] = str(exc)
             record["chat_latency_seconds"] = time.perf_counter() - started
             records.append(record)
+            if progress is not None:
+                await progress(record)
 
+        if cancel_check is not None:
+            await cancel_check()
         successful = [r for r in records if r["status"] == "ok"]
         embedding_latency_seconds = 0.0
         embedding_input_count = 0
@@ -101,6 +115,8 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None) ->
             for record, vector in zip(successful, vectors[:len(texts)]):
                 record["response_embedding"] = vector
                 record["ssr"] = score(vector, anchor_vectors)
+            if cancel_check is not None:
+                await cancel_check()
         else:
             anchor_vectors = []
         return {
@@ -127,6 +143,81 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None) ->
             "ssr_algorithm_version": ALGORITHM_VERSION,
             "seed": experiment.seed,
         }
+    finally:
+        if owned:
+            await client.client.aclose()
+
+
+async def retry_failed(original: dict, provider: Provider, client: ModelClient | None = None) -> dict:
+    saved_provider = Provider.model_validate(original["input"]["provider"])
+    public = {"api_key", "embedding_api_key"}
+    if saved_provider.model_dump(exclude=public) != provider.model_dump(exclude=public):
+        raise RetryInputError("重跑须使用原实验的模型、接口及采样参数")
+    failed = [record for record in original["records"] if record["status"] == "failed"]
+    if not failed:
+        raise RetryInputError("实验没有失败的消费者子任务")
+
+    result = deepcopy(original)
+    owned = client is None
+    if owned:
+        client = ModelClient(provider)
+    recovered = []
+    retried = []
+    try:
+        for record in result["records"]:
+            if record["status"] != "failed":
+                continue
+            previous = {key: value for key, value in record.items() if key != "attempts"}
+            attempts = record.get("attempts", []) + [previous]
+            current = {key: record[key] for key in ("persona_id", "variant_id", "prompt")}
+            current.update(status="ok", attempts=attempts)
+            started = time.perf_counter()
+            try:
+                response, raw = await client.chat(SYSTEM, record["prompt"])
+                current["response"] = response.model_dump()
+                current["raw_model_response"] = raw
+                current["chat_usage"] = raw.get("usage")
+            except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
+                current["status"] = "failed"
+                current["error"] = str(exc)
+            current["chat_latency_seconds"] = time.perf_counter() - started
+            record.clear()
+            record.update(current)
+            retried.append(record)
+            if record["status"] == "ok":
+                recovered.append(record)
+
+        embedding_latency = 0.0
+        embedding_inputs = 0
+        if recovered:
+            texts = [record["response"]["natural_response"] for record in recovered]
+            had_anchors = bool(result["anchor_vectors"])
+            inputs = texts if had_anchors else texts + [anchor for anchor_set in ANCHOR_SETS for anchor in anchor_set]
+            started = time.perf_counter()
+            vectors = await client.embed(inputs)
+            embedding_latency = time.perf_counter() - started
+            embedding_inputs = len(inputs)
+            if not had_anchors:
+                result["anchor_vectors"] = [vectors[len(texts) + i * 5:len(texts) + (i + 1) * 5] for i in range(len(ANCHOR_SETS))]
+            for record, vector in zip(recovered, vectors[:len(texts)]):
+                record["response_embedding"] = vector
+                record["ssr"] = score(vector, result["anchor_vectors"])
+
+        result["summary"] = summarize(result["records"], ExperimentInput.model_validate(result["input"]))
+        if "resource_usage" in result:
+            usage = result["resource_usage"]
+            usage["chat_calls_attempted"] += len(retried)
+            usage["chat_calls_succeeded"] += len(recovered)
+            usage["chat_usage_reported_calls"] += sum(isinstance(record.get("chat_usage"), dict) for record in retried)
+            usage["chat_prompt_tokens_reported"] += sum((record.get("chat_usage") or {}).get("prompt_tokens", 0) for record in retried)
+            usage["chat_completion_tokens_reported"] += sum((record.get("chat_usage") or {}).get("completion_tokens", 0) for record in retried)
+            usage["chat_latency_seconds"] += sum(record["chat_latency_seconds"] for record in retried)
+            usage["embedding_calls"] += int(bool(recovered))
+            usage["embedding_input_count"] += embedding_inputs
+            usage["embedding_latency_seconds"] += embedding_latency
+        result["retry_count"] = result.get("retry_count", 0) + 1
+        result["last_retry_at"] = datetime.now(timezone.utc).isoformat()
+        return result
     finally:
         if owned:
             await client.client.aclose()

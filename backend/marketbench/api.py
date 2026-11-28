@@ -1,5 +1,6 @@
 import hashlib
 import json
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -14,24 +15,93 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import materials, storage
+from . import materials, runs, storage
 from .audience import CalibrationRequest, calibrate
 from .benchmarks import REGISTRY
 from .business_data import parse as parse_business_data, quality_report
-from .models import ExperimentInput, Outcome
+from .evaluation import evaluate as evaluate_predictions
+from .models import ExperimentInput, Outcome, Provider
 from .pricing import QuoteInput, quote
-from .runner import run, summarize
+from .runner import RetryInputError, retry_failed, run, summarize
 from .ssr import score
 from .variant_generation import GenerationRequest, generate
 
 
-app = FastAPI(title="MarketBench", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    storage.recover_interrupted_runs()
+    yield
+
+
+app = FastAPI(title="MarketBench", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
 @app.get("/api/health")
 def health():
     return {"status": "ok", "version": "0.1.0"}
+
+
+@app.post("/api/evaluations/run")
+async def run_evaluation(predictions: UploadFile = File(...), labels: UploadFile = File(...)):
+    prediction_data = await predictions.read()
+    label_data = await labels.read()
+    try:
+        report = await run_in_threadpool(evaluate_predictions, prediction_data, label_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    storage.save_evaluation(report, prediction_data, label_data)
+    return report
+
+
+@app.get("/api/evaluations/{evaluation_id}")
+def get_evaluation(evaluation_id: str):
+    report = storage.get_evaluation(evaluation_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="评测不存在")
+    return report
+
+
+@app.post("/api/runs")
+async def start_run(experiment: ExperimentInput):
+    try:
+        return runs.create(experiment)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/api/runs/{run_id}")
+def get_run(run_id: str):
+    snapshot = storage.get_run(run_id)
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="运行任务不存在")
+    return snapshot
+
+
+@app.get("/api/runs/{run_id}/results")
+def get_run_results(run_id: str):
+    snapshot = storage.get_run(run_id)
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="运行任务不存在")
+    if snapshot["status"] != "completed":
+        raise HTTPException(status_code=409, detail="运行任务尚未完成")
+    return experiment(run_id)
+
+
+@app.post("/api/runs/{run_id}/cancel")
+def cancel_run(run_id: str):
+    try:
+        return runs.cancel(run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404 if storage.get_run(run_id) is None else 409, detail=str(exc)) from exc
+
+
+@app.post("/api/runs/{run_id}/resume")
+async def resume_run(run_id: str, provider: Provider):
+    try:
+        return runs.resume(run_id, provider)
+    except ValueError as exc:
+        raise HTTPException(status_code=404 if storage.get_run(run_id) is None else 409, detail=str(exc)) from exc
 
 
 @app.post("/api/audiences/calibrate")
@@ -70,6 +140,28 @@ async def generate_variants(request: GenerationRequest):
 @app.get("/api/experiments")
 def experiments():
     return storage.list_experiments()
+
+
+@app.post("/api/experiments/{experiment_id}/retry-failed")
+async def retry_failed_tasks(experiment_id: str, provider: Provider):
+    original = storage.get(experiment_id)
+    if original is None:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    if storage.get_prediction_lock(experiment_id) or storage.get_outcomes(experiment_id):
+        raise HTTPException(status_code=409, detail="实验已有预测锁定或真实结果，不能重跑")
+    try:
+        result = await retry_failed(original, provider)
+    except RetryInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+        raise HTTPException(status_code=502, detail=f"失败子任务重跑未完成：{exc}") from exc
+    try:
+        storage.replace_after_retry(original, result)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    result["outcomes"] = []
+    result["prediction_lock"] = None
+    return result
 
 
 @app.get("/api/experiments/{experiment_id}")
