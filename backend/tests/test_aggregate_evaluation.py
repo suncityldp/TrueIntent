@@ -63,6 +63,34 @@ def test_aggregate_interval_coverage_is_independently_recomputed():
     assert [row["interval_covers_observed_rate"] for row in report["row_errors"]] == [True, False]
 
 
+def test_interval_coverage_uses_experiment_and_sku_groups_from_labels():
+    predictions = csv_bytes([
+        {"id": f"r{i}", "probability": 0.1, "lower_probability": 0.0,
+         "upper_probability": 0.2} for i in range(1, 5)
+    ])
+    labels = csv_bytes([
+        {"id": f"r{i}", "campaign_id": f"c{i}", "experiment_id": "e1" if i < 3 else "e2",
+         "sku_id": "s1" if i < 3 else "s2", "paid_users": 3 if i == 2 else 1, "unique_visitors": 10} for i in range(1, 5)
+    ])
+    interval = evaluate(predictions, labels)["prediction_interval_evaluation"]
+    assert interval["row_coverage"] == 0.75
+    assert interval["campaign_all_rows_coverage"] == 0.75
+    assert interval["experiment_all_rows_coverage"] == 0.5
+    assert interval["sku_all_rows_coverage"] == 0.5
+    assert interval["experiment_groups"] == interval["sku_groups"] == 2
+
+
+@pytest.mark.parametrize("labels", [
+    b"id,campaign_id,experiment_id,paid_users,unique_visitors\nr1,c1",
+    csv_bytes([{"id": "r1", "campaign_id": "c1", "sku_id": "", "paid_users": 1, "unique_visitors": 10}]),
+])
+def test_interval_group_labels_reject_missing_values(labels):
+    prediction = csv_bytes([{"id": "r1", "probability": 0.1,
+                             "lower_probability": 0.0, "upper_probability": 0.2}])
+    with pytest.raises(ValueError):
+        evaluate(prediction, labels)
+
+
 @pytest.mark.parametrize("prediction", [
     csv_bytes([{"id": "r1", "probability": 0.1, "lower_probability": 0.0},
                {"id": "r2", "probability": 0.3, "lower_probability": 0.0}]),
@@ -95,13 +123,16 @@ def test_imported_business_rows_export_matching_ids_for_independent_evaluation(t
     imported = client.post("/api/business-data/imports", files={"file": ("case.csv", sample_csv())}).json()
     features = list(csv.DictReader(StringIO(client.get(f"/api/business-data/imports/{imported['sha256']}/prediction-inputs.csv").text)))
     labels = client.get(f"/api/business-data/imports/{imported['sha256']}/aggregate-labels.csv").content
-    predictions = csv_bytes([{"id": row["id"], "probability": 0.1} for row in features])
+    predictions = csv_bytes([{"id": row["id"], "probability": 0.1,
+                              "lower_probability": 0.0, "upper_probability": 0.2} for row in features])
     response = client.post("/api/evaluations/aggregate-conversion/run", files={
         "predictions": ("predictions.csv", predictions), "labels": ("labels.csv", labels),
     })
     assert response.status_code == 200
     assert response.json()["rows"] == 2
     assert response.json()["metrics"]["observed_paid_rate"] == pytest.approx(0.1)
+    assert response.json()["prediction_interval_evaluation"]["sku_all_rows_coverage"] == 1.0
+    assert response.json()["prediction_interval_evaluation"]["experiment_all_rows_coverage"] == 1.0
 
 
 @pytest.mark.parametrize("labels", [

@@ -24,6 +24,14 @@ def _count(value: str, name: str) -> int:
     return number
 
 
+def _all_rows_coverage(groups: list[str], covered: np.ndarray) -> tuple[int, int, float]:
+    by_group = defaultdict(list)
+    for group, hit in zip(groups, covered, strict=True):
+        by_group[group].append(bool(hit))
+    all_covered = sum(all(hits) for hits in by_group.values())
+    return len(by_group), all_covered, all_covered / len(by_group)
+
+
 def _metrics(paid: np.ndarray, visitors: np.ndarray, probabilities: np.ndarray, campaigns: list[str]) -> tuple[dict, np.ndarray]:
     clipped = np.clip(probabilities, 1e-15, 1 - 1e-15)
     losses = -(paid * np.log(clipped) + (visitors - paid) * np.log1p(-clipped))
@@ -74,11 +82,15 @@ def evaluate(predictions: bytes, labels: bytes) -> dict:
     probabilities = []
     baselines = []
     campaigns = []
+    experiments = []
+    skus = []
+    has_experiment = "experiment_id" in label_rows[0]
+    has_sku = "sku_id" in label_rows[0]
     lowers = []
     uppers = []
     for row in prediction_rows:
         label = by_id[row["id"]]
-        if not label["campaign_id"].strip():
+        if not label["campaign_id"] or not label["campaign_id"].strip():
             raise ValueError("campaign_id 不能为空")
         count = _count(label["paid_users"], "paid_users")
         denominator = _count(label["unique_visitors"], "unique_visitors")
@@ -87,6 +99,15 @@ def evaluate(predictions: bytes, labels: bytes) -> dict:
         paid.append(count)
         visitors.append(denominator)
         campaigns.append(label["campaign_id"])
+        if has_experiment:
+            experiment = label["experiment_id"]
+            if experiment is None:
+                raise ValueError("experiment_id 列存在缺失值")
+            experiments.append(experiment.strip() or label["campaign_id"])
+        if has_sku:
+            if not label["sku_id"] or not label["sku_id"].strip():
+                raise ValueError("sku_id 不能为空")
+            skus.append(label["sku_id"])
         probabilities.append(_probability(row["probability"], "probability"))
         if has_baseline:
             baselines.append(_probability(row["baseline_probability"], "baseline_probability"))
@@ -122,16 +143,24 @@ def evaluate(predictions: bytes, labels: bytes) -> dict:
         upper = np.asarray(uppers)
         observed = y / n
         covered = (lower <= observed) & (observed <= upper)
-        group_covered = {campaign: all(bool(covered[index]) for index, value in enumerate(campaigns) if value == campaign)
-                         for campaign in set(campaigns)}
+        campaign_groups, campaign_hits, campaign_rate = _all_rows_coverage(campaigns, covered)
         report["prediction_interval_evaluation"] = {
             "target": "每个聚合统计行的观测支付用户数/独立访客数",
             "row_coverage": float(covered.mean()),
-            "campaign_all_rows_coverage": sum(group_covered.values()) / len(group_covered),
+            "campaign_all_rows_coverage": campaign_rate,
             "mean_width": float(np.mean(upper - lower)),
-            "rows_covered": int(covered.sum()), "campaigns_all_rows_covered": sum(group_covered.values()),
+            "rows_covered": int(covered.sum()), "campaign_groups": campaign_groups,
+            "campaigns_all_rows_covered": campaign_hits,
             "note": "经验覆盖率；名义水平、校准分组、时间顺序与适用范围须结合训练清单核验",
         }
+        if has_experiment:
+            groups, hits, rate = _all_rows_coverage(experiments, covered)
+            report["prediction_interval_evaluation"].update(
+                experiment_groups=groups, experiments_all_rows_covered=hits, experiment_all_rows_coverage=rate)
+        if has_sku:
+            groups, hits, rate = _all_rows_coverage(skus, covered)
+            report["prediction_interval_evaluation"].update(
+                sku_groups=groups, skus_all_rows_covered=hits, sku_all_rows_coverage=rate)
         for index, row in enumerate(report["row_errors"]):
             row.update(interval_lower=float(lower[index]), interval_upper=float(upper[index]),
                        interval_covers_observed_rate=bool(covered[index]))

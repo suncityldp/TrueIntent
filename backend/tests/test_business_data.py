@@ -99,6 +99,7 @@ def test_business_prediction_exports_skip_rows_without_denominator():
     assert skipped == 1
     assert len(inputs) == len(labels) == 1
     assert inputs[0]["id"] == labels[0]["id"]
+    assert labels[0]["experiment_id"] == rows[1]["experiment_id"]
 
 
 def test_business_pairs_require_same_experiment_and_measurement_scope():

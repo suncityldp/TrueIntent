@@ -154,7 +154,7 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 需要比较概率校准时，追加 `--calibration both`。流程会从训练侧按同一分组方式再划出校准集，用成功／失败计数拟合 Platt，并用访客权重拟合 Isotonic；另导出 `logistic_platt`、`logistic_isotonic`、`catboost_platt`、`catboost_isotonic` 四份测试预测。清单分别记录拟合集、校准集和测试集 ID。校准分区须同时有支付与未支付访客；正式选择方法只能依据开发或校准数据，不能依据冻结测试结果回选。
 
-需要聚合行观测支付率的预测区间时，追加 `--prediction-interval-alpha 0.1`（名义覆盖率 90%）。流程在训练侧另外隔离区间校准组，以每组最大的绝对支付率残差确定有限样本分位半径，导出区间上下界。点概率校准组与区间校准组分离；组数不足以产生有限分位时区间为 `[0,1]`。独立复算器报告冻结测试集的实际覆盖率与宽度。分组可交换是区间覆盖解释的条件；时间留出仅作经验检验。样例与完整口径见[业务聚合支付率预测区间验证](reports/业务聚合支付率预测区间验证.md)。
+需要聚合行观测支付率的预测区间时，追加 `--prediction-interval-alpha 0.1`（名义覆盖率 90%）。流程在训练侧另外隔离区间校准组，以每组最大的绝对支付率残差确定有限样本分位半径，导出区间上下界。点概率校准组与区间校准组分离；组数不足以产生有限分位时区间为 `[0,1]`。独立复算器报告冻结测试集的实际行覆盖率、按案例／实验／SKU 的整组覆盖率及平均宽度；实验与 SKU 指标使用分离标签中的对应标识。分组可交换是区间覆盖解释的条件；时间留出仅作经验检验。样例与完整口径见[业务聚合支付率预测区间验证](reports/业务聚合支付率预测区间验证.md)。
 
 同划分比较 AI 特征时，添加一个或多个 `--feature-file <CSV>`。每份文件包含 `id,source_sha256,feature_family,feature_version,model_id,feature_available_at`，以及所选特征族的数值列：`content_embedding_000` 等、`llm_score`、`direct_intent_score` 或 `ssr_p1`～`ssr_p5`。示例格式见[虚构 SSR 文件](examples/business-ai-ssr-example.csv)；其两行不足以训练留出模型。特征须覆盖所选导入批次全部非零访客行，且声明的生成日期早于统计开始日期。流程在基础 Logistic 之外导出 `logistic_plus_<特征族>-predictions.csv`；同时提供内容向量与 SSR 时还导出两族组合。所有对照使用同一划分和训练权重，来源文件哈希及版本写入清单。文件内时间和来源仍需用原始调用日志核验；具体规则见[业务 AI 特征同划分对照入口验证](reports/业务AI特征同划分对照入口验证.md)。
 

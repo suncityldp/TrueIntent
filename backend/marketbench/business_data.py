@@ -88,14 +88,15 @@ def prediction_inputs_csv(rows: list[dict]) -> bytes:
 
 def aggregate_labels_csv(rows: list[dict]) -> tuple[bytes, int]:
     output = StringIO(newline="")
-    writer = csv.DictWriter(output, fieldnames=("id", "campaign_id", "sku_id", "measurement_start", "paid_users", "unique_visitors"))
+    fields = ("campaign_id", "experiment_id", "sku_id", "measurement_start", "paid_users", "unique_visitors")
+    writer = csv.DictWriter(output, fieldnames=("id",) + fields)
     writer.writeheader()
     skipped = 0
     for row in rows:
         if row["unique_visitors"] == 0:
             skipped += 1
             continue
-        writer.writerow({field: row[field] for field in ("campaign_id", "sku_id", "measurement_start", "paid_users", "unique_visitors")} | {"id": prediction_row_id(row)})
+        writer.writerow({field: row[field] for field in fields} | {"id": prediction_row_id(row)})
     return output.getvalue().encode("utf-8"), skipped
 
 
