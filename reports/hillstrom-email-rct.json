@@ -1,0 +1,94 @@
+{
+  "dataset_id": "hillstrom-email-rct",
+  "evaluation_status": "public_randomized_experiment",
+  "sampling_unit": "customer",
+  "outcome_window": "two weeks after one email assignment",
+  "rows": 64000,
+  "arms": {
+    "No E-Mail": {
+      "rows": 21306,
+      "visits": 2262,
+      "conversions": 122,
+      "spend_total": 13908.329999999998,
+      "visit_rate": 0.10616727682343002,
+      "conversion_rate": 0.005726086548390125,
+      "spend_per_customer": 0.6527893551112361
+    },
+    "Mens E-Mail": {
+      "rows": 21307,
+      "visits": 3894,
+      "conversions": 267,
+      "spend_total": 30311.690000000002,
+      "visit_rate": 0.18275684047496127,
+      "conversion_rate": 0.01253109306800582,
+      "spend_per_customer": 1.422616511005773
+    },
+    "Womens E-Mail": {
+      "rows": 21387,
+      "visits": 3238,
+      "conversions": 189,
+      "spend_total": 23038.11,
+      "visit_rate": 0.151400383410483,
+      "conversion_rate": 0.008837144059475383,
+      "spend_per_customer": 1.0772015710478329
+    }
+  },
+  "effects_vs_no_email": {
+    "Mens E-Mail": {
+      "visit": {
+        "difference": 0.07658956365153125,
+        "standard_error": 0.0033858878117283653,
+        "normal_95pct_interval": [
+          0.06995322354054365,
+          0.08322590376251884
+        ]
+      },
+      "conversion": {
+        "difference": 0.006805006519615695,
+        "standard_error": 0.0009208727857351216,
+        "normal_95pct_interval": [
+          0.005000095859574857,
+          0.008609917179656533
+        ]
+      },
+      "spend": {
+        "difference": 0.7698271558945368,
+        "standard_error": 0.14524656024868676,
+        "normal_95pct_interval": [
+          0.4851438978071107,
+          1.0545104139819628
+        ]
+      }
+    },
+    "Womens E-Mail": {
+      "visit": {
+        "difference": 0.045233106587052985,
+        "standard_error": 0.003234462099090751,
+        "normal_95pct_interval": [
+          0.03889356087283511,
+          0.05157265230127086
+        ]
+      },
+      "conversion": {
+        "difference": 0.003111057511085258,
+        "standard_error": 0.0008226770775551195,
+        "normal_95pct_interval": [
+          0.0014986104390772236,
+          0.004723504583093292
+        ]
+      },
+      "spend": {
+        "difference": 0.4244122159365967,
+        "standard_error": 0.13033285852919116,
+        "normal_95pct_interval": [
+          0.16895981321938208,
+          0.6798646186538113
+        ]
+      }
+    }
+  },
+  "interval_method": "unadjusted difference in means; independent-arm normal 95% interval",
+  "scope": "US apparel email treatment by merchandise category; no email creative, item price, coupon terms, event timestamps, or per-exposure click logs",
+  "source_url": "http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv",
+  "source_sha256": "0e5893329d8b93cefecc571777672028290ab69865718020c78c7284f291aece"
+}
