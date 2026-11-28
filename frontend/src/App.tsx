@@ -35,6 +35,7 @@ type CreativeBaseline = { evaluation_status: string; dataset_quality?: { source_
 type UpliftBaseline = { evaluation_status: string; rows?: number; split?: { test_rows: number }; best_fixed_arm_selected_on_train?: string; test_arm_observed_rates?: Record<string, { users: number; paid_users: number; conversion_rate: number }>; policy_values?: Record<string, { doubly_robust_conversion_rate: number }>; personalized_minus_best_fixed_95pct_bootstrap_interval_percentage_points?: number[]; scope?: string }
 type IntentBaseline = { evaluation_status: string; rows?: number; clicked_count?: number; purchased_or_cart_count?: number; split?: { test_rows: number; test_clicked: number }; baselines?: Record<string, { log_loss: number; brier_score: number; roc_auc: number; average_precision: number }>; clicked_by_intent_level?: { level: number; respondents: number; clicked: number; click_rate: number | null }[]; intent_vs_frequency_log_loss_improvement_95pct_item_bootstrap_interval?: number[]; scope?: string }
 type PersonaBaseline = { evaluation_status: string; participants?: number; eligible_choice_columns?: number; test_answer_cells?: number; split?: { test_participants: number }; baselines?: Record<string, { participant_macro_accuracy: number; question_macro_accuracy: number; answer_micro_accuracy: number }>; own_answer_minus_mode_95pct_participant_bootstrap_interval?: number[]; scope?: string }
+type BenchmarkRunManifest = { id: string; benchmark_id: string; dataset_id: string; created_at: string; source_filename: string; source_sha256: string; split_version: string; preprocessing_version: string }
 type BusinessInspection = { sha256: string; source_rows: number; valid_rows: number; problems: { line: number; error: string }[]; quality: { campaign_count: number; sku_count: number; material_version_count: number; segment_count: number; groups_with_multiple_variants: number; groups_with_one_variant: number; assigned_rows: number; row_count_totals: { exposure_count: number; click_count: number; unique_visitors: number; paid_users: number }; optional_outcome_coverage: Record<string, number>; currency_codes: string[]; complete_optional_outcome_totals: Record<string, number | string | null>; aggregation_note: string } }
 type BusinessImport = { sha256: string; imported_at: string; filename: string; row_count: number; already_imported?: boolean }
 const optionalOutcomeLabels: Record<string, string> = { unique_exposed_users: '曝光用户', add_to_cart_users: '加购用户', paid_order_count: '支付订单', gmv: 'GMV（源文件金额单位）', refund_amount: '退款额（源文件金额单位）', total_cost: '总成本（源文件金额单位）' }
@@ -91,6 +92,7 @@ export default function App() {
   const [upliftBaseline, setUpliftBaseline] = useState<UpliftBaseline | null>(null)
   const [intentBaseline, setIntentBaseline] = useState<IntentBaseline | null>(null)
   const [personaBaseline, setPersonaBaseline] = useState<PersonaBaseline | null>(null)
+  const [benchmarkRuns, setBenchmarkRuns] = useState<BenchmarkRunManifest[]>([])
   const [businessFile, setBusinessFile] = useState<File | null>(null)
   const [inspection, setInspection] = useState<BusinessInspection | null>(null)
   const [businessImports, setBusinessImports] = useState<BusinessImport[]>([])
@@ -121,6 +123,7 @@ export default function App() {
     api<UpliftBaseline>('/api/benchmarks/hillstrom').then(setUpliftBaseline).catch(() => {})
     api<IntentBaseline>('/api/benchmarks/taobao-intent').then(setIntentBaseline).catch(() => {})
     api<PersonaBaseline>('/api/benchmarks/twin-persona').then(setPersonaBaseline).catch(() => {})
+    api<BenchmarkRunManifest[]>('/api/benchmark-runs').then(setBenchmarkRuns).catch(() => {})
     api<BusinessImport[]>('/api/business-data/imports').then(setBusinessImports).catch(() => {})
     api<MaterialSummary[]>('/api/materials/images').then(setMaterials).catch(() => {})
     const savedRun = localStorage.getItem('marketbench-active-run')
@@ -277,31 +280,31 @@ export default function App() {
 
   async function upload(file: File) {
     setBusy(true); setError('')
-    try { const form = new FormData(); form.append('file', file); setBaseline(await api<Baseline>('/api/benchmarks/uci', { method: 'POST', body: form })) }
+    try { const form = new FormData(); form.append('file', file); setBaseline(await api<Baseline>('/api/benchmarks/uci', { method: 'POST', body: form })); setBenchmarkRuns(await api<BenchmarkRunManifest[]>('/api/benchmark-runs')) }
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
   async function uploadCreative(file: File) {
     setBusy(true); setError('')
-    try { const form = new FormData(); form.append('file', file); setCreativeBaseline(await api<CreativeBaseline>('/api/benchmarks/upworthy', { method: 'POST', body: form })) }
+    try { const form = new FormData(); form.append('file', file); setCreativeBaseline(await api<CreativeBaseline>('/api/benchmarks/upworthy', { method: 'POST', body: form })); setBenchmarkRuns(await api<BenchmarkRunManifest[]>('/api/benchmark-runs')) }
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
   async function uploadUplift(file: File) {
     setBusy(true); setError('')
-    try { const form = new FormData(); form.append('file', file); setUpliftBaseline(await api<UpliftBaseline>('/api/benchmarks/hillstrom', { method: 'POST', body: form })) }
+    try { const form = new FormData(); form.append('file', file); setUpliftBaseline(await api<UpliftBaseline>('/api/benchmarks/hillstrom', { method: 'POST', body: form })); setBenchmarkRuns(await api<BenchmarkRunManifest[]>('/api/benchmark-runs')) }
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
   async function uploadIntent(file: File) {
     setBusy(true); setError('')
-    try { const form = new FormData(); form.append('file', file); setIntentBaseline(await api<IntentBaseline>('/api/benchmarks/taobao-intent', { method: 'POST', body: form })) }
+    try { const form = new FormData(); form.append('file', file); setIntentBaseline(await api<IntentBaseline>('/api/benchmarks/taobao-intent', { method: 'POST', body: form })); setBenchmarkRuns(await api<BenchmarkRunManifest[]>('/api/benchmark-runs')) }
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
   async function uploadPersona(file: File) {
     setBusy(true); setError('')
-    try { const form = new FormData(); form.append('file', file); setPersonaBaseline(await api<PersonaBaseline>('/api/benchmarks/twin-persona', { method: 'POST', body: form })) }
+    try { const form = new FormData(); form.append('file', file); setPersonaBaseline(await api<PersonaBaseline>('/api/benchmarks/twin-persona', { method: 'POST', body: form })); setBenchmarkRuns(await api<BenchmarkRunManifest[]>('/api/benchmark-runs')) }
     catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
@@ -381,6 +384,14 @@ export default function App() {
     <main className="content">
       <header><div><div className="eyebrow">MARKET INTELLIGENCE / 工作台</div><h1>{tab === 'experiment' ? '比较营销表达，观察消费反应' : tab === 'history' ? '历史实验' : tab === 'business' ? '业务数据导入' : tab === 'models' ? '训练和核对业务模型' : tab === 'forecasts' ? '冻结预测并回流结果' : tab === 'materials' ? '解析商品图片' : tab === 'pricing' ? '试算优惠到手价' : tab === 'audience' ? '校准消费者面板权重' : '公开数据基线'}</h1><p>{tab === 'experiment' ? '同一商品 · 同一消费者面板 · 各方案独立模拟' : tab === 'history' ? '读取已保存的输入、模型原始响应和计算结果。' : tab === 'business' ? '检查营销素材、可用时间和真实结果的配对记录。' : tab === 'models' ? '按实验、商品或时间留出，保存模型及分离预测和标签。' : tab === 'forecasts' ? '用已保存模型预测新方案，锁定文件并用后续结果独立复算。' : tab === 'materials' ? '保留原图和模型逐项证据，供人工核对。' : tab === 'pricing' ? '只依据已确认的资格和结构化规则计算。' : tab === 'audience' ? '用有来源的目标边际比例重加权当前面板。' : '用公开数据检验独立预测任务。'}</p></div><span className="status-pill">EXPLORATORY</span></header>
       {error && <div className="error">{error}</div>}
+      {tab === 'baseline' && <section className="card">
+        <h3>上传评测历史</h3>
+        <p className="muted">每次上传保留原始文件、评测报告、数据划分与预处理版本。启用前的固定报告保留在原位置，可通过旧版报告接口读取；新上传不覆盖。</p>
+        {benchmarkRuns.length ? benchmarkRuns.map(item => <div className="history-row" key={item.id}>
+          <div><strong>{item.dataset_id} · {item.source_filename}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.id}<br />来源 SHA-256 {item.source_sha256} · {item.split_version} · {item.preprocessing_version}</small></div>
+          <div className="business-exports"><a href={`/api/benchmark-runs/${item.id}/files/source-original`} download>原文件</a><a href={`/api/benchmark-runs/${item.id}/files/evaluation.json`} download>报告</a><a href={`/api/benchmark-runs/${item.id}/files/manifest.json`} download>清单</a><a href={`/api/benchmark-runs/${item.id}/files/manifest.sha256`} download>哈希</a></div>
+        </div>) : <p className="empty">还没有通过新版入口保存的上传评测。</p>}
+      </section>}
       {tab === 'pricing' && <PromotionCalculator />}
       {tab === 'audience' && <section className="card"><div className="section-title"><span className="step">01</span><div><h2>目标人群边际校准</h2><p>输入来源、适用人群和每个分类字段的目标比例。算法在当前面板的属性组合上调整权重。</p></div></div><div className="notice">目标类别必须与当前面板完全一致；缺少属性或无法同时匹配的边际会被拒绝。来源与权重将随实验保存，输入的分布仍须核验。</div><label>边际配置 JSON<textarea rows={11} value={calibrationJson} onChange={e => { setCalibrationJson(e.target.value); setCalibrationResult(null) }} placeholder={'{"source":"调查名称与版本","population_scope":"目标人群及渠道","margins":{"segment":{"刚需换新":0.4,"价格敏感":0.4,"品质升级":0.2}},"attributes_by_persona":{}}'} /></label><div className="run-bar"><div><strong>校准当前 {personas.length} 位消费者</strong><span>多维边际使用迭代比例拟合；只在应用后改变方案实验权重。</span></div><button className="primary" disabled={busy || !calibrationJson.trim()} onClick={calibrateAudience}>{busy ? '计算中…' : '计算权重 →'}</button></div>{calibrationResult && <div className="results"><h3>校准预览</h3><p>来源：{calibrationResult.metadata.source} · 范围：{calibrationResult.metadata.population_scope}</p><p>最大边际误差 {fmt(calibrationResult.metadata.max_abs_margin_error, 8)} · 有效样本量 {fmt(calibrationResult.metadata.effective_sample_size, 2)}/{calibrationResult.personas.length} · 迭代 {calibrationResult.metadata.iterations} 次</p><div className="table-wrap"><table><thead><tr><th>消费者</th><th>人群</th><th>新权重</th><th>分类属性</th></tr></thead><tbody>{calibrationResult.personas.map(persona => <tr key={persona.id}><td>{persona.id}</td><td>{persona.segment}</td><td>{fmt(persona.weight, 4)}</td><td>{JSON.stringify(persona.attributes ?? {})}</td></tr>)}</tbody></table></div><button className="primary" onClick={applyCalibration}>应用到方案实验</button></div>}</section>}
       {tab === 'audience' && <section className="card">

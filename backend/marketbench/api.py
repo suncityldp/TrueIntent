@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import business_forecasts, business_models, materials, runs, storage
+from . import benchmark_runs, business_forecasts, business_models, materials, runs, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -318,9 +318,14 @@ def replay(experiment_id: str):
 @app.get("/api/benchmarks")
 def benchmark_registry():
     registry = []
-    for entry in REGISTRY.values():
+    for benchmark_id, entry in REGISTRY.items():
         report_path = storage.DB_PATH.parent / entry["report_filename"]
-        report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else None
+        try:
+            current = benchmark_runs.latest(benchmark_id)
+        except (ValueError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        report = current["report"] if current else (
+            json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else None)
         registry.append({key: value for key, value in entry.items() if key != "evaluate"} | {
             "access_status": "evaluated" if report else entry.get("access_status", "not_evaluated"),
             "file_checksum": report["sha256"] if report else None,
@@ -343,8 +348,14 @@ async def run_benchmark(benchmark_id: str, file: UploadFile = File(...)):
     except (ValueError, KeyError, UnicodeDecodeError, OSError, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     result["file_size"] = len(data)
-    report_path = storage.DB_PATH.parent / entry["report_filename"]
-    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    run_id = uuid4()
+    result["artifact_id"] = str(run_id)
+    try:
+        await run_in_threadpool(benchmark_runs.save, run_id, benchmark_id, entry,
+                                data, file.filename or "unnamed", result)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    benchmark_runs.set_latest(benchmark_id, run_id)
     return result
 
 
@@ -353,8 +364,53 @@ def benchmark_report(benchmark_id: str):
     entry = REGISTRY.get(benchmark_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="Benchmark 不存在")
+    try:
+        current = benchmark_runs.latest(benchmark_id)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if current:
+        return current["report"]
     path = storage.DB_PATH.parent / entry["report_filename"]
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"evaluation_status": entry.get("access_status", "not_run")}
+
+
+@app.get("/api/benchmarks/{benchmark_id}/legacy")
+def benchmark_legacy_report(benchmark_id: str):
+    entry = REGISTRY.get(benchmark_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Benchmark 不存在")
+    path = storage.DB_PATH.parent / entry["report_filename"]
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="旧版 Benchmark 报告不存在")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@app.get("/api/benchmark-runs")
+def list_benchmark_runs():
+    try:
+        return benchmark_runs.list_runs()
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/api/benchmark-runs/{run_id}")
+def get_benchmark_run(run_id: UUID):
+    try:
+        item = benchmark_runs.get(run_id)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if item is None:
+        raise HTTPException(status_code=404, detail="Benchmark 运行不存在")
+    return item
+
+
+@app.get("/api/benchmark-runs/{run_id}/files/{filename}")
+def get_benchmark_run_file(run_id: UUID, filename: str):
+    item = get_benchmark_run(run_id)
+    if filename not in item["files"]:
+        raise HTTPException(status_code=404, detail="Benchmark 运行文件不存在")
+    download_name = item["manifest"]["source_filename"] if filename == "source-original" else filename
+    return FileResponse(benchmark_runs.root() / str(run_id) / filename, filename=download_name)
 
 
 @app.get("/api/research/{report_id}")

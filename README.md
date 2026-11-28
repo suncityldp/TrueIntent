@@ -105,7 +105,7 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 命令可选数据集 ID 为 `uci`、`upworthy`、`hillstrom`、`taobao-intent`、`twin-persona`。`--verify-only` 不访问网络，也不写清单；正常模式把来源地址、文件哈希、时间与可供 Benchmark 上传的文件路径写入 `data/download-manifests/`。UCI 自动从官方 ZIP 提取 CSV，Twin 把三份固定版本文件整理为上传 ZIP。发现已有文件或新下载文件与冻结哈希不一致时，命令报错且不覆盖现有文件。Taobao 的原始文件仅留本机研究使用；CreativeRanking 第三方镜像尚未核实为官方原版，暂不纳入此获取入口。核验记录见[公开数据获取验证](reports/公开数据获取验证.md)。
 
-从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。报告保存到 `data/uci-baseline.json`。基线只用会话入口背景字段；标签为 Revenue。同一留出集比较历史频率、Logistic、训练分区内五折 Platt 和 CatBoost。CatBoost 的 Log Loss 略低于 Logistic，但配对区间跨过零；结果见 [UCI CatBoost 对照](reports/UCI-CatBoost-对照.md)。该任务不支持推断家电营销方案的真实 CTR、CVR 或因果增量。
+从 [UCI 官方数据页](https://archive.ics.uci.edu/dataset/468/online)下载 `online_shoppers_intention.csv`，在“公开数据基线”上传。每次新上传会连同原始文件、报告、数据划分和预处理版本保存为独立运行；此前的 `data/uci-baseline.json` 保留为旧版固定报告。基线只用会话入口背景字段；标签为 Revenue。同一留出集比较历史频率、Logistic、训练分区内五折 Platt 和 CatBoost。CatBoost 的 Log Loss 略低于 Logistic，但配对区间跨过零；结果见 [UCI CatBoost 对照](reports/UCI-CatBoost-对照.md)。该任务不支持推断家电营销方案的真实 CTR、CVR 或因果增量。
 
 保存当前未校准 UCI 基线模型：
 
@@ -126,7 +126,7 @@ $env:PYTHONPATH = 'backend'
 
 CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hybrid_Bandit_Model_with_Visual_Priors_for_Creative_Ranking)要求另行下载原始图片与列表；当前官方天池旧详情入口未返回数据。已核验第三方镜像的列表、图片目录和跨切分复用，冻结 30 商品、90 张无跨切分复用图片完成零样本探索评测，并按 15 个日期序号检查同一样本的 CTR 标签稳定性与曝光分配；镜像与官方原版的等同性尚未证实。上传接口仍拒绝将未核验文件作为正式评测。见[数据可得性核查](reports/CreativeRanking-数据可得性核查.md)、[图片排序探索实验](reports/CreativeRanking-图片排序探索实验.md)和[逐日标签核查](reports/CreativeRanking-逐日标签与曝光分配核查.md)。
 
-`GET /api/benchmarks` 同时列出输入 Schema、划分与预处理版本、许可和任务范围。新上传的评测文件在报告中记录字节数，注册表从已保存报告读取校验和、字节数及样本量；旧报告没有字节数时该字段为空。
+`GET /api/benchmarks` 同时列出输入 Schema、划分与预处理版本、许可和任务范围。新上传的评测文件在报告中记录字节数和独立运行 ID；`GET /api/benchmark-runs` 列出运行历史，`GET /api/benchmark-runs/{id}` 核验清单、原文件和报告哈希，`/files/{filename}` 下载原文件及评测产物。`GET /api/benchmarks/{dataset}` 显示最新运行；启用独立运行前的固定报告仍可从 `GET /api/benchmarks/{dataset}/legacy` 读取。旧报告缺少原始字节数时注册表该字段为空。验证见[公开 Benchmark 原文件与历史留存](reports/公开Benchmark原文件与历史留存验证.md)。
 
 商品购买题的 LLM 对照协议已冻结在 `reports/twin-purchase-llm-protocol.json`，代码为 `scripts/evaluate_twin_purchase_llm.py`。它在参与者隔离的第四轮留出集中比较无画像和“本人早期其他商品题回答”两种条件，各 144 次本机调用；目标商品的本人早期答案仅作为重测参照，不进入提示词。288 次调用均已完成，原始调用逐次保存在本机 `data/twin/purchase-llm-calls.jsonl`，结果与适用范围见 [Twin LLM 报告](reports/PersonaBench-Twin-LLM对照.md)。
 

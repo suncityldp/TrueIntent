@@ -1,4 +1,6 @@
 import hashlib
+import json
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -27,10 +29,49 @@ def test_uploaded_benchmark_registry_tracks_file_size_and_sample_count(tmp_path,
     monkeypatch.setitem(REGISTRY["uci"], "evaluate", lambda data: {"sha256": hashlib.sha256(data).hexdigest(), "rows": 2})
     content = b"a,b\n1,2\n"
     client = TestClient(app)
+    legacy_report = {"sha256": "legacy-source", "rows": 1}
+    legacy_path = tmp_path / REGISTRY["uci"]["report_filename"]
+    legacy_path.write_text(json.dumps(legacy_report), encoding="utf-8")
+    assert client.get("/api/benchmarks/uci").json() == legacy_report
     report = client.post("/api/benchmarks/uci", files={"file": ("sample.csv", content, "text/csv")})
     assert report.status_code == 200
     assert report.json()["file_size"] == len(content)
+    first_id = report.json()["artifact_id"]
+    first = client.get(f"/api/benchmark-runs/{first_id}")
+    assert first.status_code == 200, first.text
+    assert first.json()["manifest"]["source_sha256"] == hashlib.sha256(content).hexdigest()
+    assert first.json()["manifest"]["split_version"] == REGISTRY["uci"]["split_version"]
+    assert client.get(f"/api/benchmark-runs/{first_id}/files/source-original").content == content
+    assert client.get(f"/api/benchmark-runs/{first_id}/files/no.csv").status_code == 404
+    assert client.get(f"/api/benchmark-runs/{uuid4()}").status_code == 404
     registered = next(row for row in client.get("/api/benchmarks").json() if row["dataset_id"] == "uci-online-shoppers")
     assert registered["file_checksum"] == hashlib.sha256(content).hexdigest()
     assert registered["file_size"] == len(content)
     assert registered["sample_count"] == 2
+    second_content = b"a,b\n3,4\n"
+    second = client.post("/api/benchmarks/uci", files={"file": ("second.csv", second_content, "text/csv")})
+    assert second.status_code == 200, second.text
+    assert second.json()["artifact_id"] != first_id
+    assert client.get("/api/benchmarks/uci").json()["artifact_id"] == second.json()["artifact_id"]
+    assert client.get("/api/benchmarks/uci/legacy").json() == legacy_report
+    assert json.loads(legacy_path.read_text(encoding="utf-8")) == legacy_report
+    assert client.get(f"/api/benchmark-runs/{first_id}/files/source-original").content == content
+    assert len(client.get("/api/benchmark-runs").json()) == 2
+
+    pointer = tmp_path / "benchmark-runs" / "uci.latest"
+    pointer.write_text(first_id, encoding="ascii")
+    assert client.get("/api/benchmarks/uci").json()["artifact_id"] == first_id
+    pointer.write_text("not-a-uuid", encoding="ascii")
+    assert client.get("/api/benchmarks/uci").status_code == 409
+    pointer.write_text(second.json()["artifact_id"], encoding="ascii")
+
+    source_path = tmp_path / "benchmark-runs" / first_id / "source-original"
+    source_path.write_bytes(b"changed")
+    assert client.get(f"/api/benchmark-runs/{first_id}").status_code == 409
+    source_path.write_bytes(content)
+    assert client.get(f"/api/benchmark-runs/{first_id}").status_code == 200
+    report_path = tmp_path / "benchmark-runs" / first_id / "evaluation.json"
+    original_report = report_path.read_bytes()
+    report_path.write_bytes(original_report + b"changed")
+    assert client.get(f"/api/benchmark-runs/{first_id}").status_code == 409
+    report_path.write_bytes(original_report)
