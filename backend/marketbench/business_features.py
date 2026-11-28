@@ -18,6 +18,16 @@ FAMILY_COLUMNS = {
 
 
 def parse_feature_batch(data: bytes, source_sha256: str, business_rows: list[dict]) -> dict:
+    expected = {prediction_row_id(row): row for row in business_rows if row["unique_visitors"] > 0}
+    return _parse_feature_batch(data, source_sha256, expected)
+
+
+def parse_prospective_feature_batch(data: bytes, source_sha256: str, input_rows: list[dict]) -> dict:
+    expected = {prediction_row_id(row): row for row in input_rows}
+    return _parse_feature_batch(data, source_sha256, expected)
+
+
+def _parse_feature_batch(data: bytes, source_sha256: str, expected: dict[str, dict]) -> dict:
     rows = _read_csv(data, METADATA, "AI 特征文件")
     if any(row[field] is None for row in rows for field in METADATA):
         raise ValueError("AI 特征文件存在缺失的来源元数据")
@@ -36,7 +46,6 @@ def parse_feature_batch(data: bytes, source_sha256: str, business_rows: list[dic
     model_id = rows[0]["model_id"]
     if not version.strip() or not model_id.strip():
         raise ValueError("feature_version 与 model_id 不能为空")
-    expected = {prediction_row_id(row): row for row in business_rows if row["unique_visitors"] > 0}
     received = {row["id"] for row in rows}
     if received != set(expected):
         raise ValueError(f"AI 特征与业务预测输入 id 不一致：缺少 {len(set(expected) - received)} 条，多出 {len(received - set(expected))} 条")
@@ -44,7 +53,7 @@ def parse_feature_batch(data: bytes, source_sha256: str, business_rows: list[dic
     available_times = []
     for row in rows:
         if row["source_sha256"] != source_sha256:
-            raise ValueError("AI 特征来源哈希与业务导入批次不一致")
+            raise ValueError("AI 特征来源哈希与预测输入来源不一致")
         if row["feature_family"] != family or row["feature_version"] != version or row["model_id"] != model_id:
             raise ValueError("同一 AI 特征文件的特征族、版本和模型 ID 须一致")
         try:

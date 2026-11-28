@@ -11,9 +11,11 @@ import pytest
 
 from marketbench.aggregate_evaluation import evaluate
 from marketbench.business_data import BusinessRow, prediction_row_id
+from marketbench.business_features import parse_feature_batch
 from marketbench.business_predict import parse_inputs, predict
 from marketbench.business_reconcile import observed_ranking, reconcile
 from marketbench.business_training import export
+from test_business_features import feature_csv
 from test_business_training import synthetic_rows
 
 
@@ -109,3 +111,37 @@ def test_reconciliation_rejects_changed_forecast_or_unmatched_outcomes(tmp_path)
     outcome_file.write_bytes(original.replace(b"proposal-v1", b"proposal-v2", 1))
     with pytest.raises(ValueError, match="id 不一致"):
         reconcile(forecast_dir, outcome_file, tmp_path / "bad-outcome")
+
+
+def test_ai_feature_forecast_reconciliation_keeps_and_verifies_feature_source(tmp_path):
+    rows = synthetic_rows()
+    llm_columns = {"llm_score": 0.6}
+    batch = parse_feature_batch(feature_csv(rows, "llm", llm_columns), "synthetic-sha", rows)
+    model_dir = tmp_path / "model"
+    export(rows, "synthetic-sha", "experiment", model_dir, catboost_iterations=10,
+           ai_feature_batches={"llm": batch})
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
+    input_data = example.read_bytes()
+    features = feature_csv(parse_inputs(input_data), "llm", llm_columns,
+                           source=hashlib.sha256(input_data).hexdigest())
+    with pytest.raises(ValueError, match="同日时间无法"):
+        predict(input_data, model_dir, "logistic_plus_llm", tmp_path / "late-features",
+                [features.replace(b"2025-12-01", b"2026-12-05")])
+    input_path = tmp_path / "input.csv"
+    feature_path = tmp_path / "llm.csv"
+    input_path.write_bytes(input_data)
+    feature_path.write_bytes(features)
+    forecast_dir = tmp_path / "forecast"
+    environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+    subprocess.run([sys.executable, "-m", "marketbench.business_predict", str(input_path),
+                    "--model-dir", str(model_dir), "--model", "logistic_plus_llm",
+                    "--feature-file", str(feature_path), "--output", str(forecast_dir)],
+                   env=environment, capture_output=True, text=True, check=True, timeout=30)
+    outcome_file = tmp_path / "outcomes.csv"
+    outcome_file.write_bytes(fictional_outcomes(input_data))
+    result = reconcile(forecast_dir, outcome_file, tmp_path / "reconciled")
+    assert result["rows"] == 2
+    assert (tmp_path / "reconciled" / "features-llm.csv").read_bytes() == features
+    (forecast_dir / "features-llm.csv").write_bytes(features.replace(b"0.6", b"0.7", 1))
+    with pytest.raises(ValueError, match="事前特征文件与预测清单不一致"):
+        reconcile(forecast_dir, outcome_file, tmp_path / "tampered")

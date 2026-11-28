@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .aggregate_evaluation import evaluate
 from .business_data import aggregate_labels_csv, parse as parse_business_data, prediction_row_id
+from .business_features import parse_prospective_feature_batch
 from .business_predict import parse_inputs
 from .evaluation import _read_csv
 
@@ -87,10 +88,18 @@ def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
                             ("冻结预测", predictions, "prediction_sha256")):
         if hashlib.sha256(data).hexdigest() != forecast[key]:
             raise ValueError(f"{name}与预测清单 SHA-256 不一致")
-    input_ids = [prediction_row_id(row) for row in parse_inputs(input_data)]
+    input_rows = parse_inputs(input_data)
+    input_ids = [prediction_row_id(row) for row in input_rows]
     normalized_ids = [prediction_row_id(row) for row in parse_inputs(normalized_data)]
     if input_ids != normalized_ids or input_ids != forecast["input_ids"]:
         raise ValueError("原始输入、规范化输入与预测清单的稳定 ID 不一致")
+    feature_files = {}
+    for family, expected in forecast.get("ai_feature_batches", {}).items():
+        data = (forecast_dir / f"features-{family}.csv").read_bytes()
+        batch = parse_prospective_feature_batch(data, forecast["input_sha256"], input_rows)
+        if batch["family"] != family or batch["sha256"] != expected["sha256"] or batch["version"] != expected["version"] or batch["model_id"] != expected["model_id"] or list(batch["columns"]) != expected["columns"]:
+            raise ValueError(f"{family} 事前特征文件与预测清单不一致")
+        feature_files[family] = data
 
     outcome_data = outcome_file.read_bytes()
     parsed = parse_business_data(outcome_data, outcome_file.name)
@@ -118,6 +127,8 @@ def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
     (output / "input.csv").write_bytes(input_data)
     (output / "normalized-inputs.csv").write_bytes(normalized_data)
     (output / "predictions.csv").write_bytes(predictions)
+    for family, data in feature_files.items():
+        (output / f"features-{family}.csv").write_bytes(data)
     (output / f"outcomes-original{outcome_file.suffix.lower()}").write_bytes(outcome_data)
     (output / "aggregate-labels.csv").write_bytes(labels)
     (output / "evaluation.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -14,7 +14,8 @@ import numpy as np
 from pydantic import ValidationError
 
 from .business_data import BusinessPredictionInput, PREDICTION_FIELDS, prediction_row_id
-from .business_training import _logit, feature_frame
+from .business_features import parse_prospective_feature_batch
+from .business_training import _augmented_frame, _logit, feature_frame
 
 
 MODELS = ("historical", "channel_audience_smoothed", "logistic", "catboost",
@@ -53,9 +54,11 @@ def parse_inputs(data: bytes) -> list[dict]:
     return rows
 
 
-def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path) -> dict:
-    if model_name not in MODELS:
-        raise ValueError(f"模型须为：{', '.join(MODELS)}")
+def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
+            ai_feature_files: list[bytes] | None = None) -> dict:
+    enhanced = model_name.startswith("logistic_plus_")
+    if model_name not in MODELS and not enhanced:
+        raise ValueError(f"模型须为基础模型或训练清单中的 logistic_plus_<AI 特征族>：{', '.join(MODELS)}")
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError("预测输出目录必须为空，以免覆盖已冻结的预测")
     rows = parse_inputs(input_data)
@@ -68,13 +71,40 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path) -
     models = joblib.load(BytesIO(model_data))
     if models["feature_version"] != manifest["feature_version"]:
         raise ValueError("模型特征版本与训练清单不一致")
-    if model_name.endswith(("_platt", "_isotonic")):
+    feature_files_by_family = {}
+    feature_batches = {}
+    if enhanced:
+        family_key = model_name.removeprefix("logistic_plus_")
+        if family_key not in models["ablation_logistic"]:
+            raise ValueError(f"模型文件未包含 {model_name}")
+        required_families = {"content_embedding", "ssr"} if family_key == "content_embedding_ssr" else {family_key}
+        for data in ai_feature_files or []:
+            batch = parse_prospective_feature_batch(data, hashlib.sha256(input_data).hexdigest(), rows)
+            family = batch["family"]
+            if family in feature_batches:
+                raise ValueError(f"重复的事前 AI 特征族：{family}")
+            expected = manifest["ai_feature_batches"].get(family)
+            if expected is None or (batch["version"], batch["model_id"], list(batch["columns"])) != (
+                expected["version"], expected["model_id"], expected["columns"]
+            ):
+                raise ValueError(f"{family} 特征版本、模型 ID 或列与训练清单不一致")
+            feature_batches[family] = batch
+            feature_files_by_family[family] = data
+        if set(feature_batches) != required_families:
+            raise ValueError(f"{model_name} 需要事前 AI 特征族：{', '.join(sorted(required_families))}")
+    elif ai_feature_files:
+        raise ValueError("基础模型不接收 AI 特征文件；请选择对应的 logistic_plus 模型")
+    if not enhanced and model_name.endswith(("_platt", "_isotonic")):
         base, calibration = model_name.rsplit("_", 1)
         if base not in models["calibrators"]:
             raise ValueError(f"模型文件未包含 {model_name} 校准器")
     else:
         base, calibration = model_name, None
-    if base == "historical":
+    if enhanced:
+        ordered_batches = [feature_batches[family] for family in ("content_embedding", "ssr") if family in feature_batches]
+        ordered_batches += [batch for family, batch in feature_batches.items() if family not in {"content_embedding", "ssr"}]
+        values = models["ablation_logistic"][family_key].predict_proba(_augmented_frame(rows, ordered_batches))[:, 1]
+    elif base == "historical":
         values = np.full(len(rows), models["global_rate"])
     elif base == "channel_audience_smoothed":
         values = np.asarray([
@@ -122,6 +152,8 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path) -
         "training_data_version": manifest["source_sha256"],
         "training_manifest_sha256": hashlib.sha256(manifest_data).hexdigest(),
         "model_sha256": model_sha256, "prediction_sha256": hashlib.sha256(prediction_data).hexdigest(),
+        "ai_feature_batches": {family: {key: batch[key] for key in ("sha256", "source_sha256", "version", "model_id", "columns", "earliest_available_at", "latest_available_at")}
+                               for family, batch in sorted(feature_batches.items())},
         "prediction_interval": {"method": manifest["prediction_interval"]["method"],
                                 "alpha": interval["alpha"], "radius": radius} if interval else None,
         "evaluation_protocol": "聚合标签回流后按稳定 id 独立复算；正式科学验收需另行预注册",
@@ -130,6 +162,8 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path) -
     (output / "input.csv").write_bytes(input_data)
     (output / "normalized-inputs.csv").write_bytes(normalized_data)
     (output / "predictions.csv").write_bytes(prediction_data)
+    for family, data in feature_files_by_family.items():
+        (output / f"features-{family}.csv").write_bytes(data)
     forecast_data = json.dumps(forecast, ensure_ascii=False, indent=2).encode("utf-8")
     (output / "forecast.json").write_bytes(forecast_data)
     (output / "forecast.sha256").write_text(hashlib.sha256(forecast_data).hexdigest() + "  forecast.json\n", encoding="ascii")
@@ -140,9 +174,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="用已训练业务基线冻结无结果列的新方案预测")
     parser.add_argument("input_csv", type=Path)
     parser.add_argument("--model-dir", type=Path, required=True)
-    parser.add_argument("--model", choices=MODELS, required=True)
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--feature-file", type=Path, action="append", default=[])
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    forecast = predict(args.input_csv.read_bytes(), args.model_dir, args.model, args.output)
+    forecast = predict(args.input_csv.read_bytes(), args.model_dir, args.model, args.output,
+                       [path.read_bytes() for path in args.feature_file])
     print(json.dumps({"forecast_id": forecast["forecast_id"], "prediction_time": forecast["prediction_time"],
                       "forecast_sha256": hashlib.sha256((args.output / "forecast.json").read_bytes()).hexdigest()}, ensure_ascii=False))

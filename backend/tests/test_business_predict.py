@@ -11,7 +11,9 @@ import pytest
 
 from marketbench.business_data import prediction_inputs_csv
 from marketbench.business_predict import parse_inputs, predict
+from marketbench.business_features import parse_feature_batch, parse_prospective_feature_batch
 from marketbench.business_training import export, split_rows
+from test_business_features import feature_csv
 from test_business_training import synthetic_rows
 
 
@@ -77,7 +79,51 @@ def test_future_example_without_outcomes_can_be_scored(tmp_path):
     model_dir = tmp_path / "model"
     export(synthetic_rows(), "synthetic-sha", "experiment", model_dir, catboost_iterations=10)
     example = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
-    forecast = predict(example.read_bytes(), model_dir, "logistic", tmp_path / "future")
+    input_data = example.read_bytes()
+    forecast = predict(input_data, model_dir, "logistic", tmp_path / "future")
     assert forecast["input_rows"] == 2
     assert forecast["measurement_start_dates"] == ["2026-12-05"]
     assert len(forecast["input_ids"]) == 2
+    feature_example = example.with_name("business-prospective-ssr-example.csv").read_bytes()
+    batch = parse_prospective_feature_batch(feature_example, hashlib.sha256(input_data).hexdigest(),
+                                            parse_inputs(input_data))
+    assert len(batch["values"]) == 2
+
+
+def test_saved_ai_enhanced_model_predicts_same_frozen_rows_from_new_feature_files(tmp_path):
+    rows = synthetic_rows()
+    ssr_columns = {"ssr_p1": 0.1, "ssr_p2": 0.2,
+                   "ssr_p3": lambda row: 0.4 - int(row["campaign_id"].split("-")[1]) * 0.02,
+                   "ssr_p4": 0.2,
+                   "ssr_p5": lambda row: 0.1 + int(row["campaign_id"].split("-")[1]) * 0.02}
+    content_columns = {"content_embedding_000": lambda row: int(row["campaign_id"].split("-")[1]) / 10,
+                       "content_embedding_001": lambda row: 1 if row["variant_id"] == "B" else 0}
+    batches = {
+        "ssr": parse_feature_batch(feature_csv(rows, "ssr", ssr_columns), "synthetic-sha", rows),
+        "content_embedding": parse_feature_batch(feature_csv(rows, "content_embedding", content_columns), "synthetic-sha", rows),
+    }
+    model_dir = tmp_path / "model"
+    export(rows, "synthetic-sha", "sku", model_dir, catboost_iterations=10,
+           prediction_interval_alpha=0.25, ai_feature_batches=batches)
+    _, test_rows, _, _ = split_rows(rows, "sku")
+    input_data = prediction_inputs_csv(test_rows)
+    input_sha = hashlib.sha256(input_data).hexdigest()
+    ssr_data = feature_csv(test_rows, "ssr", ssr_columns, source=input_sha)
+    content_data = feature_csv(test_rows, "content_embedding", content_columns, source=input_sha)
+    for name, files in (("logistic_plus_ssr", [ssr_data]),
+                        ("logistic_plus_content_embedding_ssr", [content_data, ssr_data])):
+        output = tmp_path / name
+        forecast = predict(input_data, model_dir, name, output, files)
+        assert (output / "predictions.csv").read_bytes() == (model_dir / f"{name}-predictions.csv").read_bytes()
+        expected_families = {"ssr"} if name == "logistic_plus_ssr" else {"ssr", "content_embedding"}
+        assert set(forecast["ai_feature_batches"]) == expected_families
+        assert (output / "features-ssr.csv").read_bytes() == ssr_data
+        assert forecast["prediction_interval"]["alpha"] == 0.25
+    with pytest.raises(ValueError, match="需要事前 AI 特征族"):
+        predict(input_data, model_dir, "logistic_plus_content_embedding_ssr", tmp_path / "missing", [ssr_data])
+    with pytest.raises(ValueError, match="来源哈希"):
+        predict(input_data, model_dir, "logistic_plus_ssr", tmp_path / "wrong-source",
+                [ssr_data.replace(input_sha.encode(), b"wrong-source")])
+    with pytest.raises(ValueError, match="模型 ID"):
+        predict(input_data, model_dir, "logistic_plus_ssr", tmp_path / "wrong-model",
+                [ssr_data.replace(b"synthetic-model", b"other-model")])
