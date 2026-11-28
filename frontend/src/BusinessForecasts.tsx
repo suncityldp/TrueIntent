@@ -1,0 +1,123 @@
+import { useEffect, useState } from 'react'
+
+type Model = { id: string; created_at: string; models: string[]; evaluation_status: string }
+type Forecast = {
+  id: string
+  forecast_sha256: string
+  forecast: { forecast_id: string; prediction_time: string; evaluation_status: string; status_reason: string; model_capability_status: string; catalog_model_id: string | null; prediction_model_version: string; input_rows: number; input_sha256: string; ai_feature_batches: Record<string, unknown>; prediction_interval: { alpha: number; radius: number } | null }
+  prediction_preview: { id: string; probability: string; baseline_probability: string; lower_probability?: string; upper_probability?: string }[]
+}
+type Reconciliation = {
+  id: string
+  files: string[]
+  report: { forecast_id: string; created_at: string; rows: number; unique_visitors: number; paid_users: number; forecast_timing_status: string; outcome_source_filename: string; outcome_source_sha256: string; metrics: { log_loss_per_visitor: number; brier_score_per_visitor: number; ece_10_bins: number; campaign_macro_absolute_rate_error: number }; prediction_interval_evaluation?: { row_coverage: number; mean_width: number }; observed_marketing_ranking: { status: string; compared_groups: number; top_choice_agreement: number | null; macro_observed_decision_regret_percentage_points: number | null; interpretation: string } }
+}
+type ForecastListItem = Pick<Forecast, 'id' | 'forecast_sha256' | 'forecast'>
+type ReconciliationListItem = { id: string; forecast_id: string; created_at: string; rows: number; outcome_source_sha256: string }
+
+async function readJson<T>(response: Response): Promise<T> {
+  const body = await response.json()
+  if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail))
+  return body as T
+}
+
+const percent = (value: number) => `${(value * 100).toFixed(2)}%`
+
+export default function BusinessForecasts() {
+  const [models, setModels] = useState<Model[]>([])
+  const [modelId, setModelId] = useState('')
+  const [modelName, setModelName] = useState('')
+  const [inputFile, setInputFile] = useState<File | null>(null)
+  const [featureFiles, setFeatureFiles] = useState<File[]>([])
+  const [outcomeFile, setOutcomeFile] = useState<File | null>(null)
+  const [forecasts, setForecasts] = useState<ForecastListItem[]>([])
+  const [reconciliations, setReconciliations] = useState<ReconciliationListItem[]>([])
+  const [selectedForecast, setSelectedForecast] = useState<Forecast | null>(null)
+  const [selectedReconciliation, setSelectedReconciliation] = useState<Reconciliation | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const currentModel = models.find(item => item.id === modelId) ?? models[0]
+  const currentModelId = currentModel?.id ?? ''
+  const currentModelName = currentModel?.models.includes(modelName) ? modelName : (currentModel?.models[0] ?? '')
+
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/business-models').then(readJson<Model[]>),
+      fetch('/api/business-forecasts').then(readJson<ForecastListItem[]>),
+      fetch('/api/business-reconciliations').then(readJson<ReconciliationListItem[]>),
+    ]).then(([loadedModels, loadedForecasts, loadedReconciliations]) => {
+      setModels(loadedModels); setForecasts(loadedForecasts); setReconciliations(loadedReconciliations)
+    }).catch(cause => setError(String(cause)))
+  }, [])
+
+  async function openForecast(id: string) {
+    setBusy(true); setError('')
+    try { setSelectedForecast(await readJson<Forecast>(await fetch(`/api/business-forecasts/${id}`))); setSelectedReconciliation(null); setOutcomeFile(null) }
+    catch (cause) { setError(String(cause)) }
+    finally { setBusy(false) }
+  }
+
+  async function openReconciliation(id: string) {
+    setBusy(true); setError('')
+    try { setSelectedReconciliation(await readJson<Reconciliation>(await fetch(`/api/business-reconciliations/${id}`))) }
+    catch (cause) { setError(String(cause)) }
+    finally { setBusy(false) }
+  }
+
+  async function freeze() {
+    if (!inputFile || !currentModelId || !currentModelName) return
+    setBusy(true); setError('')
+    try {
+      const form = new FormData()
+      form.append('model_id', currentModelId); form.append('model_name', currentModelName); form.append('file', inputFile)
+      for (const file of featureFiles) form.append('feature_files', file)
+      const result = await readJson<Forecast>(await fetch('/api/business-forecasts', { method: 'POST', body: form }))
+      setSelectedForecast(result); setSelectedReconciliation(null); setOutcomeFile(null)
+      setForecasts(await readJson<ForecastListItem[]>(await fetch('/api/business-forecasts')))
+    } catch (cause) { setError(String(cause)) }
+    finally { setBusy(false) }
+  }
+
+  async function reconcile() {
+    if (!selectedForecast || !outcomeFile) return
+    setBusy(true); setError('')
+    try {
+      const form = new FormData(); form.append('file', outcomeFile)
+      const result = await readJson<Reconciliation>(await fetch(`/api/business-forecasts/${selectedForecast.id}/reconciliations`, { method: 'POST', body: form }))
+      setSelectedReconciliation(result)
+      setReconciliations(await readJson<ReconciliationListItem[]>(await fetch('/api/business-reconciliations')))
+    } catch (cause) { setError(String(cause)) }
+    finally { setBusy(false) }
+  }
+
+  return <>
+    <section className="card">
+      <div className="section-title"><span className="step">04</span><div><h2>冻结新方案预测</h2><p>选择已训练模型，上传只有事前字段的方案 CSV。保存时间、输入、模型和概率文件的哈希。</p></div></div>
+      {models.length ? <><div className="grid three">
+        <label>已保存模型<select value={currentModelId} disabled={busy} onChange={event => { setModelId(event.target.value); setModelName('') }}>{models.map(model => <option key={model.id} value={model.id}>{model.id.slice(0, 8)} · {new Date(model.created_at).toLocaleString('zh-CN')} · {model.evaluation_status}</option>)}</select></label>
+        <label>预测方法<select value={currentModelName} disabled={busy} onChange={event => setModelName(event.target.value)}>{currentModel?.models.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
+        <label className="upload">{inputFile?.name ?? '选择新方案 CSV'}<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event => setInputFile(event.target.files?.[0] ?? null)} /></label>
+        <label className="upload">{featureFiles.length ? `事前 AI 特征 ${featureFiles.length} 份` : '选择事前 AI 特征（增强模型必需）'}<input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={event => setFeatureFiles(Array.from(event.target.files ?? []))} /></label>
+      </div><p className="muted">模板：<a href="/api/business-forecasts/example-input.csv" download>新方案事前字段 CSV</a>。统计开始日与本机锁定日的关系会显示在预测清单中；正式上线先后仍需外部记录核对。</p><button className="primary" disabled={busy || !inputFile} onClick={freeze}>{busy ? '处理中…' : '生成并冻结预测'}</button></> : <p className="empty">先在业务模型中心训练并保存模型。</p>}
+      {error && <p className="error">{error}</p>}
+      <h3 className="subheading">冻结预测历史</h3>
+      {forecasts.length ? forecasts.map(item => <div className="history-row" key={item.id}><div><strong>{item.forecast.prediction_model_version.split(':')[0]} · {item.forecast.input_rows} 行</strong><small>{new Date(item.forecast.prediction_time).toLocaleString('zh-CN')} · {item.forecast.evaluation_status} · {item.id}</small></div><button className="subtle-button" disabled={busy} onClick={() => openForecast(item.id)}>查看预测</button></div>) : <p className="empty">还没有冻结预测。</p>}
+    </section>
+    {selectedForecast && <section className="card"><div className="section-title"><span className="step">05</span><div><h2>预测包与结果回流</h2><p>预测 {selectedForecast.forecast.forecast_id}；上传同稳定 ID 的后续业务结果后独立复算。</p></div></div>
+      <p className="muted">锁定时间 {new Date(selectedForecast.forecast.prediction_time).toLocaleString('zh-CN')} · 时点状态 {selectedForecast.forecast.evaluation_status} · 模型能力 {selectedForecast.forecast.model_capability_status}。{selectedForecast.forecast.status_reason}</p>
+      <p className="muted">预测清单 SHA-256：{selectedForecast.forecast_sha256}<br />输入 SHA-256：{selectedForecast.forecast.input_sha256}</p>
+      <div className="business-exports">{['forecast.json', 'forecast.sha256', 'input.csv', 'normalized-inputs.csv', 'predictions.csv', ...Object.keys(selectedForecast.forecast.ai_feature_batches).map(family => `features-${family}.csv`)].map(filename => <a key={filename} href={`/api/business-forecasts/${selectedForecast.id}/files/${filename}`} download>{filename}</a>)}</div>
+      <div className="table-wrap"><table><thead><tr><th>稳定 ID</th><th>预测支付率</th><th>历史基线</th><th>区间</th></tr></thead><tbody>{selectedForecast.prediction_preview.map(row => <tr key={row.id}><td>{row.id}</td><td>{percent(Number(row.probability))}</td><td>{percent(Number(row.baseline_probability))}</td><td>{row.lower_probability && row.upper_probability ? `${percent(Number(row.lower_probability))}～${percent(Number(row.upper_probability))}` : '—'}</td></tr>)}</tbody></table></div>
+      {selectedForecast.forecast.input_rows > 20 && <p className="muted">仅预览前 20 行；完整结果见 predictions.csv。</p>}
+      <label className="upload">{outcomeFile?.name ?? '选择后续业务结果 CSV / XLSX / JSON / Parquet'}<input type="file" accept=".csv,.xlsx,.json,.parquet" disabled={busy} onChange={event => setOutcomeFile(event.target.files?.[0] ?? null)} /></label>
+      <button className="primary" disabled={busy || !outcomeFile} onClick={reconcile}>{busy ? '处理中…' : '上传结果并独立复算'}</button>
+    </section>}
+    <section className="card"><h3>结果回流历史</h3>{reconciliations.length ? reconciliations.map(item => <div className="history-row" key={item.id}><div><strong>{item.rows} 行业务结果 · {item.id}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · 预测 {item.forecast_id} · 结果 SHA-256 {item.outcome_source_sha256}</small></div><button className="subtle-button" disabled={busy} onClick={() => openReconciliation(item.id)}>查看复算</button></div>) : <p className="empty">还没有结果回流。</p>}</section>
+    {selectedReconciliation && <section className="card"><div className="section-title"><span className="step">06</span><div><h2>独立复算结果</h2><p>{selectedReconciliation.report.rows} 行 · {selectedReconciliation.report.unique_visitors} 位计数访客 · {selectedReconciliation.report.paid_users} 位支付用户</p></div></div>
+      <p className="muted">原始结果 {selectedReconciliation.report.outcome_source_filename} · SHA-256 {selectedReconciliation.report.outcome_source_sha256}。本地预测时点：{selectedReconciliation.report.forecast_timing_status}。</p>
+      <div className="table-wrap"><table><thead><tr><th>Log Loss ↓</th><th>Brier ↓</th><th>ECE ↓</th><th>案例平均误差 ↓</th><th>区间行覆盖</th></tr></thead><tbody><tr><td>{selectedReconciliation.report.metrics.log_loss_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.brier_score_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.ece_10_bins.toFixed(4)}</td><td>{(selectedReconciliation.report.metrics.campaign_macro_absolute_rate_error * 100).toFixed(2)} 个百分点</td><td>{selectedReconciliation.report.prediction_interval_evaluation ? percent(selectedReconciliation.report.prediction_interval_evaluation.row_coverage) : '—'}</td></tr></tbody></table></div>
+      <p className="muted">同口径多方案组 {selectedReconciliation.report.observed_marketing_ranking.compared_groups} 个；首选与观测最高支付率一致比例 {selectedReconciliation.report.observed_marketing_ranking.top_choice_agreement == null ? '—' : percent(selectedReconciliation.report.observed_marketing_ranking.top_choice_agreement)}；平均观测决策损失 {selectedReconciliation.report.observed_marketing_ranking.macro_observed_decision_regret_percentage_points == null ? '—' : `${selectedReconciliation.report.observed_marketing_ranking.macro_observed_decision_regret_percentage_points.toFixed(2)} 个百分点`}。{selectedReconciliation.report.observed_marketing_ranking.interpretation}</p>
+      <div className="business-exports">{selectedReconciliation.files.map(filename => <a key={filename} href={`/api/business-reconciliations/${selectedReconciliation.id}/files/${filename}`} download>{filename}</a>)}</div>
+    </section>}
+  </>
+}

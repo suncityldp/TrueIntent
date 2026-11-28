@@ -71,9 +71,7 @@ def observed_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
     }
 
 
-def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
-    if output.exists() and (not output.is_dir() or any(output.iterdir())):
-        raise ValueError("结果回流输出目录必须为空，以免覆盖原始评测")
+def verify_forecast_package(forecast_dir: Path) -> dict:
     forecast_data = (forecast_dir / "forecast.json").read_bytes()
     forecast_hash = hashlib.sha256(forecast_data).hexdigest()
     checksum_record = (forecast_dir / "forecast.sha256").read_text(encoding="ascii").strip()
@@ -101,8 +99,25 @@ def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
             raise ValueError(f"{family} 事前特征文件与预测清单不一致")
         feature_files[family] = data
 
-    outcome_data = outcome_file.read_bytes()
-    parsed = parse_business_data(outcome_data, outcome_file.name)
+    return {"forecast": forecast, "forecast_data": forecast_data, "forecast_hash": forecast_hash,
+            "checksum_record": checksum_record, "input_data": input_data, "normalized_data": normalized_data,
+            "predictions": predictions, "feature_files": feature_files}
+
+
+def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: str, output: Path) -> dict:
+    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise ValueError("结果回流输出目录必须为空，以免覆盖原始评测")
+    package = verify_forecast_package(forecast_dir)
+    forecast = package["forecast"]
+    forecast_data = package["forecast_data"]
+    forecast_hash = package["forecast_hash"]
+    checksum_record = package["checksum_record"]
+    input_data = package["input_data"]
+    normalized_data = package["normalized_data"]
+    predictions = package["predictions"]
+    feature_files = package["feature_files"]
+
+    parsed = parse_business_data(outcome_data, outcome_filename)
     if parsed["problems"]:
         raise ValueError(f"业务结果存在 {len(parsed['problems'])} 条无效行：{parsed['problems'][0]['error']}")
     labels, skipped = aggregate_labels_csv(parsed["rows"])
@@ -119,7 +134,7 @@ def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
         prediction_time=forecast["prediction_time"],
         model_sha256=forecast["model_sha256"],
         training_data_version=forecast["training_data_version"],
-        outcome_source_filename=outcome_file.name,
+        outcome_source_filename=outcome_filename,
         outcome_source_sha256=hashlib.sha256(outcome_data).hexdigest(),
         normalized_input_sha256=forecast["normalized_input_sha256"],
     )
@@ -131,10 +146,16 @@ def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
     (output / "predictions.csv").write_bytes(predictions)
     for family, data in feature_files.items():
         (output / f"features-{family}.csv").write_bytes(data)
-    (output / f"outcomes-original{outcome_file.suffix.lower()}").write_bytes(outcome_data)
+    (output / f"outcomes-original{Path(outcome_filename).suffix.lower()}").write_bytes(outcome_data)
     (output / "aggregate-labels.csv").write_bytes(labels)
-    (output / "evaluation.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    evaluation_data = json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8")
+    (output / "evaluation.json").write_bytes(evaluation_data)
+    (output / "evaluation.sha256").write_text(hashlib.sha256(evaluation_data).hexdigest() + "  evaluation.json\n", encoding="ascii")
     return report
+
+
+def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
+    return reconcile_bytes(forecast_dir, outcome_file.read_bytes(), outcome_file.name, output)
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import business_models, materials, runs, storage
+from . import business_forecasts, business_models, materials, runs, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -479,6 +479,96 @@ def get_business_model_file(model_id: UUID, filename: str):
     if filename not in allowed:
         raise HTTPException(status_code=404, detail="模型文件不存在")
     return FileResponse(business_models.model_root() / str(model_id) / filename, filename=filename)
+
+
+@app.get("/api/business-forecasts/example-input.csv")
+def get_business_forecast_example():
+    return FileResponse(Path(__file__).resolve().parents[2] / "examples" /
+                        "business-prediction-input-example.csv", filename="business-prediction-input-example.csv")
+
+
+@app.post("/api/business-forecasts")
+async def create_business_forecast(model_id: UUID = Form(...), model_name: str = Form(...),
+                                   file: UploadFile = File(...),
+                                   feature_files: list[UploadFile] | None = File(None)):
+    input_data = await file.read()
+    features = [await feature.read() for feature in feature_files or []]
+    try:
+        return await run_in_threadpool(business_forecasts.create_forecast, model_id, model_name,
+                                       input_data, features)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/business-forecasts")
+def list_business_forecasts():
+    try:
+        return business_forecasts.list_forecasts()
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/api/business-forecasts/{forecast_id}")
+def get_business_forecast(forecast_id: UUID):
+    try:
+        result = business_forecasts.get_forecast(forecast_id)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="冻结预测不存在")
+    return result
+
+
+@app.get("/api/business-forecasts/{forecast_id}/files/{filename}")
+def get_business_forecast_file(forecast_id: UUID, filename: str):
+    item = get_business_forecast(forecast_id)
+    allowed = {"forecast.json", "forecast.sha256", "input.csv", "normalized-inputs.csv", "predictions.csv"}
+    allowed.update(f"features-{family}.csv" for family in item["forecast"]["ai_feature_batches"])
+    if filename not in allowed:
+        raise HTTPException(status_code=404, detail="冻结预测文件不存在")
+    return FileResponse(business_forecasts.forecast_root() / str(forecast_id) / filename, filename=filename)
+
+
+@app.post("/api/business-forecasts/{forecast_id}/reconciliations")
+async def create_business_reconciliation(forecast_id: UUID, file: UploadFile = File(...)):
+    outcome_data = await file.read()
+    try:
+        return await run_in_threadpool(business_forecasts.create_reconciliation, forecast_id,
+                                       outcome_data, file.filename or "outcomes.csv")
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/business-reconciliations")
+def list_business_reconciliations():
+    try:
+        return business_forecasts.list_reconciliations()
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/api/business-reconciliations/{reconciliation_id}")
+def get_business_reconciliation(reconciliation_id: UUID):
+    try:
+        result = business_forecasts.get_reconciliation(reconciliation_id)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="结果回流不存在")
+    return result
+
+
+@app.get("/api/business-reconciliations/{reconciliation_id}/files/{filename}")
+def get_business_reconciliation_file(reconciliation_id: UUID, filename: str):
+    item = get_business_reconciliation(reconciliation_id)
+    if filename not in item["files"]:
+        raise HTTPException(status_code=404, detail="结果回流文件不存在")
+    return FileResponse(business_forecasts.reconciliation_root() / str(reconciliation_id) / filename,
+                        filename=filename)
 
 
 @app.post("/api/materials/images")

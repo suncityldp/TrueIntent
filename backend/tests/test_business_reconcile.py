@@ -82,6 +82,7 @@ def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tm
     assert evaluate((output / "predictions.csv").read_bytes(),
                     (output / "aggregate-labels.csv").read_bytes())["metrics"] == report["metrics"]
     assert json.loads((output / "evaluation.json").read_text(encoding="utf-8"))["forecast_sha256"] == report["forecast_sha256"]
+    assert (output / "evaluation.sha256").read_text(encoding="ascii").strip() == f"{hashlib.sha256((output / 'evaluation.json').read_bytes()).hexdigest()}  evaluation.json"
     with pytest.raises(ValueError, match="必须为空"):
         reconcile(forecast_dir, outcome_file, output)
 

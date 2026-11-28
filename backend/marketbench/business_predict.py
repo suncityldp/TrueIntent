@@ -55,7 +55,7 @@ def parse_inputs(data: bytes) -> list[dict]:
 
 
 def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
-            ai_feature_files: list[bytes] | None = None) -> dict:
+            ai_feature_files: list[bytes] | None = None, catalog_model_id: str | None = None) -> dict:
     enhanced = model_name.startswith("logistic_plus_")
     if model_name not in MODELS and not enhanced:
         raise ValueError(f"模型须为基础模型或训练清单中的 logistic_plus_<AI 特征族>：{', '.join(MODELS)}")
@@ -161,6 +161,7 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         "target_audiences": sorted({row["audience_id"] for row in rows}),
         "measurement_start_dates": sorted({row["measurement_start"] for row in rows}),
         "prediction_model_version": f"{model_name}:{model_sha256}",
+        "catalog_model_id": catalog_model_id,
         "feature_version": manifest["feature_version"],
         "calibration_version": manifest["calibration"]["versions"].get(calibration) if calibration else None,
         "training_data_version": manifest["source_sha256"],
