@@ -16,7 +16,7 @@
 
 ## 业务导入
 
-批量输入支持 UTF-8 CSV、首工作表 XLSX、行对象 JSON 和 Parquet。必填列及两行**虚构示例**见 [business-data-example.csv](../examples/business-data-example.csv)；可选列为 `assigned_users`、`assignment_unit`、`audience_id`、`experiment_id`、`measurement_unit` 和 `treatment_assignment`。后者只能填 `control` 或 `treatment`，用于描述性对照差值，不参与事前稳定 ID。一行对应一个营销方案、目标人群和统计窗口。原始文件字节及 SHA-256 保留在 SQLite，整批有效才写入，重复字节文件幂等。
+批量输入支持 UTF-8 CSV、首工作表 XLSX、行对象 JSON 和 Parquet。必填列及两行**虚构示例**见 [基础业务数据](../examples/business-data-example.csv)；[带对照标记的结果样例](../examples/business-outcome-labeled-example.csv)与事前输入样例按稳定 ID 配对。可选列为 `assigned_users`、`assignment_unit`、`audience_id`、`experiment_id`、`measurement_unit` 和 `treatment_assignment`。后者只能填 `control` 或 `treatment`，用于描述性对照差值，不参与事前稳定 ID。一行对应一个营销方案、目标人群和统计窗口。原始文件字节及 SHA-256 保留在 SQLite，整批有效才写入，重复字节文件幂等。
 
 逐行检查价格为有限非负数、计数非负、支付用户不超过独立访客或已填写的分配人数、分配人数与单位同时出现、素材可用日期不晚于统计开始日期、统计结束不早于开始，并检查组合键重复。质量摘要报告案例、商品、版本、可配对组、分配字段覆盖和逐行计数。可配对组只是键值相容，不等同随机分组核验。当前日期字段只达到日粒度，同日先后顺序须凭原始时间记录另行核对。
 

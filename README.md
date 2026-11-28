@@ -134,7 +134,7 @@ CreativeRanking 的[官方代码仓库](https://github.com/alimama-creative/A_Hy
 
 ## 业务数据批量导入
 
-“业务数据导入”接受 UTF-8 CSV、XLSX、JSON 和 Parquet。字段和两行**虚构示例**见 [business-data-example.csv](examples/business-data-example.csv)；XLSX 使用首个工作表及首行表头，JSON 使用行对象数组或 `{"rows":[...]}`，Parquet 使用同名列。每行同时记录上线前可见的商品及营销素材、流量条件、结果统计窗口和原始计数；案例、实验、方案、商品、人群、渠道、流量来源、素材版本、统计窗口、归因窗口及统计单位共同界定一条记录。`assigned_users`、`assignment_unit`、`audience_id`、`experiment_id` 和 `measurement_unit` 可留空，其余列必填。多方案配对要求实验标识、归因窗口、统计单位及分配单位一致。`available_at` 必须不晚于 `measurement_start`。检查页报告逐行问题；只有全文件有效才会保存到本地 SQLite，重复文件按 SHA-256 幂等处理。原始文件字节保存在同一数据库，可从 `/api/business-data/imports/{sha256}/raw` 原样取回；规范化记录在 `/api/business-data/imports/{sha256}/rows`，批次列表在 `/api/business-data/imports`。导入记录标记为用户提供，随机分配及指标真实性须按原始记录核验。
+“业务数据导入”接受 UTF-8 CSV、XLSX、JSON 和 Parquet。字段和两行**虚构示例**见 [基础业务数据](examples/business-data-example.csv)；[带对照标记的结果样例](examples/business-outcome-labeled-example.csv)与[事前输入样例](examples/business-prediction-input-example.csv)的稳定 ID 一致。XLSX 使用首个工作表及首行表头，JSON 使用行对象数组或 `{"rows":[...]}`，Parquet 使用同名列。每行同时记录上线前可见的商品及营销素材、流量条件、结果统计窗口和原始计数；案例、实验、方案、商品、人群、渠道、流量来源、素材版本、统计窗口、归因窗口及统计单位共同界定一条记录。`assigned_users`、`assignment_unit`、`audience_id`、`experiment_id`、`measurement_unit` 和 `treatment_assignment` 可留空，其余列必填。多方案配对要求实验标识、归因窗口、统计单位及分配单位一致。`available_at` 必须不晚于 `measurement_start`。检查页报告逐行问题；只有全文件有效才会保存到本地 SQLite，重复文件按 SHA-256 幂等处理。原始文件字节保存在同一数据库，可从 `/api/business-data/imports/{sha256}/raw` 原样取回；规范化记录在 `/api/business-data/imports/{sha256}/rows`，批次列表在 `/api/business-data/imports`。导入记录标记为用户提供，随机分配及指标真实性须按原始记录核验。
 
 检查页同时给出案例、商品、素材版本、多方案可配对组、随机分配字段覆盖和逐行计数摘要。导入后可用 `/api/business-data/imports/{sha256}/quality` 重取同一质量摘要。计数合计未按重叠统计窗口去重，不能当作总体 CTR 或 CVR。
 
