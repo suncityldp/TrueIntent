@@ -163,7 +163,7 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 .venv\Scripts\python.exe -m marketbench.business_predict examples\business-prediction-input-example.csv --model-dir data\business-models\sku-holdout-001 --model logistic --output data\forecasts\proposal-001
 ```
 
-输入可带已导出的稳定 `id`，也可不带；工具验证事前字段，拒绝结果计数，生成 `normalized-inputs.csv` 的稳定 ID。新空输出目录保存原始输入、规范化输入、`predictions.csv`、预测时间与模型／输入哈希清单 `forecast.json`，以及可供外部登记的 `forecast.sha256`。若训练模型包含概率校准或支付率区间，可用相应模型名生成；模型名须事先选定，不能用正式测试结果回选。已训练的 `logistic_plus_<AI 特征族>` 也可事前推理，追加对应 `--feature-file <CSV>`；组合模型须同时提供内容向量和 SSR 文件。[虚构事前 SSR 示例](examples/business-prospective-ssr-example.csv)展示 ID、原始输入文件 SHA-256、带时区的特征可用时间及五级分布。特征族、列、版本、模型 ID 必须与训练清单一致，所有特征须早于各行统计开始日期。无 ID 的原始输入可先运行基础模型得到稳定 ID，再生成 AI 特征文件；增强预测应使用同一原始输入字节。当前输出状态为 `exploratory_local_lock`，本地时间与哈希仍须结合独立上线记录核验，目标业务模型尚待真实数据验证。完整契约见[事前业务推理与预测冻结验证](reports/事前业务推理与预测冻结验证.md)。
+输入可带已导出的稳定 `id`，也可不带；工具验证事前字段，拒绝结果计数，生成 `normalized-inputs.csv` 的稳定 ID。新空输出目录保存原始输入、规范化输入、`predictions.csv`、预测时间与模型／输入哈希清单 `forecast.json`，以及可供外部登记的 `forecast.sha256`。若训练模型包含概率校准或支付率区间，可用相应模型名生成；模型名须事先选定，不能用正式测试结果回选。已训练的 `logistic_plus_<AI 特征族>` 也可事前推理，追加对应 `--feature-file <CSV>`；组合模型须同时提供内容向量和 SSR 文件。[虚构事前 SSR 示例](examples/business-prospective-ssr-example.csv)展示 ID、原始输入文件 SHA-256、带时区的特征可用时间及五级分布。特征族、列、版本、模型 ID 必须与训练清单一致，所有特征须早于各行统计开始日期。无 ID 的原始输入可先运行基础模型得到稳定 ID，再生成 AI 特征文件；增强预测应使用同一原始输入字节。统计开始日期晚于本机预测日期时输出状态为 `exploratory_local_lock`；同日或历史输入分别标为 `same_day_timing_unverified`、`retrospective_replay`。本地时间与哈希仍须结合独立上线记录核验，目标业务模型尚待真实数据验证。完整契约见[事前业务推理与预测冻结验证](reports/事前业务推理与预测冻结验证.md)。
 
 取得同批方案的实际计数后，将含结果列的业务 CSV／XLSX／JSON／Parquet 交给回流命令：
 

@@ -70,6 +70,7 @@ def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tm
     output = tmp_path / "reconciled"
     report = reconcile(forecast_dir, outcome_file, output)
     assert report["forecast_id"] == forecast["forecast_id"]
+    assert report["forecast_timing_status"] == forecast["evaluation_status"]
     assert report["rows"] == 2
     assert report["outcome_source_sha256"] == hashlib.sha256(outcomes).hexdigest()
     assert report["prediction_sha256"] == forecast["prediction_sha256"]

@@ -137,10 +137,23 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
     for row in rows:
         normalized_writer.writerow({"id": prediction_row_id(row), **{field: row[field] if row[field] is not None else "" for field in PREDICTION_FIELDS}})
     normalized_data = normalized_output.getvalue().encode("utf-8")
+    prediction_at = datetime.now(timezone.utc)
+    prediction_local_date = prediction_at.astimezone().date().isoformat()
+    first_measurement_date = min(row["measurement_start"] for row in rows)
+    if first_measurement_date > prediction_local_date:
+        timing_status = "exploratory_local_lock"
+        timing_reason = "本机预测日期早于全部统计开始日；仍须用独立上线时间与外部登记记录核验"
+    elif first_measurement_date == prediction_local_date:
+        timing_status = "same_day_timing_unverified"
+        timing_reason = "预测与至少一行统计开始日期相同；只有日期没有上线时刻，不能判定先后"
+    else:
+        timing_status = "retrospective_replay"
+        timing_reason = "至少一行统计开始日期早于本机预测日期；此包不能作为上线前预测证据"
     forecast = {
-        "forecast_id": str(uuid4()), "prediction_time": datetime.now(timezone.utc).isoformat(),
-        "evaluation_status": "exploratory_local_lock", "prediction_target": "aggregate_paid_user_rate",
-        "status_reason": "模型尚未在目标业务独立实验中验证；本地时间与 SHA-256 须结合外部上线记录核对",
+        "forecast_id": str(uuid4()), "prediction_time": prediction_at.isoformat(),
+        "prediction_local_date": prediction_local_date,
+        "evaluation_status": timing_status, "prediction_target": "aggregate_paid_user_rate",
+        "status_reason": timing_reason,
         "input_sha256": hashlib.sha256(input_data).hexdigest(),
         "normalized_input_sha256": hashlib.sha256(normalized_data).hexdigest(),
         "input_rows": len(rows), "input_ids": [prediction_row_id(row) for row in rows],

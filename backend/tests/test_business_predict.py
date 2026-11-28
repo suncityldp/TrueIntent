@@ -6,6 +6,7 @@ import subprocess
 import sys
 from io import StringIO
 from pathlib import Path
+from datetime import datetime, timezone
 
 import pytest
 
@@ -31,7 +32,6 @@ def test_saved_business_model_predicts_without_outcomes_and_freezes_artifacts(tm
         forecast = predict(input_data, model_dir, name, output)
         frozen = (output / "predictions.csv").read_bytes()
         assert frozen == (model_dir / f"{name}-predictions.csv").read_bytes()
-        assert forecast["evaluation_status"] == "exploratory_local_lock"
         assert forecast["model_sha256"] == hashlib.sha256((model_dir / "models.joblib").read_bytes()).hexdigest()
         assert forecast["prediction_interval"]["alpha"] == 0.25
         assert hashlib.sha256((output / "forecast.json").read_bytes()).hexdigest() in (output / "forecast.sha256").read_text()
@@ -75,7 +75,13 @@ def test_business_predict_cli_and_boundary_reject_outcome_columns_or_changed_mod
         predict(input_data, model_dir, "logistic", tmp_path / "other")
 
 
-def test_future_example_without_outcomes_can_be_scored(tmp_path):
+def test_future_example_without_outcomes_can_be_scored(tmp_path, monkeypatch):
+    class FixedDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 11, 28, tzinfo=timezone.utc)
+
+    monkeypatch.setattr("marketbench.business_predict.datetime", FixedDatetime)
     model_dir = tmp_path / "model"
     export(synthetic_rows(), "synthetic-sha", "experiment", model_dir, catboost_iterations=10)
     example = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
@@ -83,11 +89,22 @@ def test_future_example_without_outcomes_can_be_scored(tmp_path):
     forecast = predict(input_data, model_dir, "logistic", tmp_path / "future")
     assert forecast["input_rows"] == 2
     assert forecast["measurement_start_dates"] == ["2026-12-05"]
+    assert forecast["evaluation_status"] == "exploratory_local_lock"
     assert len(forecast["input_ids"]) == 2
     feature_example = example.with_name("business-prospective-ssr-example.csv").read_bytes()
     batch = parse_prospective_feature_batch(feature_example, hashlib.sha256(input_data).hexdigest(),
                                             parse_inputs(input_data))
     assert len(batch["values"]) == 2
+    for start, expected_status in (("2026-11-28", "same_day_timing_unverified"),
+                                   ("2026-11-27", "retrospective_replay")):
+        dated_rows = [{**row, "available_at": "2026-11-26", "measurement_start": start,
+                       "measurement_end": start} for row in parse_inputs(input_data)]
+        dated_csv = StringIO(newline="")
+        writer = csv.DictWriter(dated_csv, fieldnames=list(dated_rows[0]))
+        writer.writeheader()
+        writer.writerows(dated_rows)
+        dated_forecast = predict(dated_csv.getvalue().encode(), model_dir, "logistic", tmp_path / expected_status)
+        assert dated_forecast["evaluation_status"] == expected_status
 
 
 def test_saved_ai_enhanced_model_predicts_same_frozen_rows_from_new_feature_files(tmp_path):
