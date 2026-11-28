@@ -1,3 +1,4 @@
+import asyncio
 import json
 import random
 import time
@@ -73,34 +74,47 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
     random.Random(experiment.seed).shuffle(sequence)
     records = list(previous_records or [])
     completed = {(record["persona_id"], record["variant_id"]) for record in records}
+
+    async def simulate_one(persona, variant):
+        product_facts = experiment.product.model_dump()
+        if variant.offer is not None:
+            product_facts.update(variant.offer.model_dump())
+        prompt = json.dumps({
+            "消费者": persona.model_dump(exclude={"weight", "provenance"}),
+            "商品事实": product_facts,
+            "当前看到的营销方案": variant.marketing_copy,
+        }, ensure_ascii=False)
+        record = {"persona_id": persona.id, "variant_id": variant.id, "status": "ok", "prompt": prompt}
+        started = time.perf_counter()
+        try:
+            response, raw = await client.chat(SYSTEM, prompt)
+            record["response"] = response.model_dump()
+            record["raw_model_response"] = raw
+            record["chat_usage"] = raw.get("usage")
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
+            record["status"] = "failed"
+            record["error"] = str(exc)
+        record["chat_latency_seconds"] = time.perf_counter() - started
+        return record
+
+    pending = [(persona, variant) for persona, variant in sequence if (persona.id, variant.id) not in completed]
     try:
-        for persona, variant in sequence:
+        for start in range(0, len(pending), experiment.provider.max_concurrency):
             if cancel_check is not None:
                 await cancel_check()
-            if (persona.id, variant.id) in completed:
-                continue
-            product_facts = experiment.product.model_dump()
-            if variant.offer is not None:
-                product_facts.update(variant.offer.model_dump())
-            prompt = json.dumps({
-                "消费者": persona.model_dump(exclude={"weight", "provenance"}),
-                "商品事实": product_facts,
-                "当前看到的营销方案": variant.marketing_copy,
-            }, ensure_ascii=False)
-            record = {"persona_id": persona.id, "variant_id": variant.id, "status": "ok", "prompt": prompt}
-            started = time.perf_counter()
+            batch = pending[start:start + experiment.provider.max_concurrency]
+            tasks = [asyncio.create_task(simulate_one(persona, variant)) for persona, variant in batch]
             try:
-                response, raw = await client.chat(SYSTEM, prompt)
-                record["response"] = response.model_dump()
-                record["raw_model_response"] = raw
-                record["chat_usage"] = raw.get("usage")
-            except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
-                record["status"] = "failed"
-                record["error"] = str(exc)
-            record["chat_latency_seconds"] = time.perf_counter() - started
-            records.append(record)
-            if progress is not None:
-                await progress(record)
+                for finished in asyncio.as_completed(tasks):
+                    record = await finished
+                    records.append(record)
+                    if progress is not None:
+                        await progress(record)
+            finally:
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
 
         if cancel_check is not None:
             await cancel_check()
@@ -159,6 +173,9 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
     failed = [record for record in original["records"] if record["status"] == "failed"]
     if not failed:
         raise RetryInputError("实验没有失败的消费者子任务")
+    attempted = original.get("resource_usage", {}).get("chat_calls_attempted", len(original["records"]))
+    if provider.call_budget is not None and attempted + len(failed) > provider.call_budget:
+        raise RetryInputError(f"重跑后预计 {attempted + len(failed)} 次聊天调用超过预算 {provider.call_budget} 次")
 
     result = deepcopy(original)
     owned = client is None

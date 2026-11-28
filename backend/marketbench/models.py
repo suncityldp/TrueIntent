@@ -57,6 +57,9 @@ class Provider(BaseModel):
     embedding_api_key: str = ""
     embedding_prefix: str = ""
     temperature: float = Field(default=0.7, ge=0, le=2)
+    max_concurrency: int = Field(default=1, ge=1, le=8)
+    request_timeout_seconds: float = Field(default=120, ge=1, le=600)
+    call_budget: int | None = Field(default=None, ge=1)
 
 
 class ExperimentInput(BaseModel):
@@ -74,6 +77,9 @@ class ExperimentInput(BaseModel):
             raise ValueError("方案 ID 必须唯一")
         if len({p.id for p in self.personas}) != len(self.personas):
             raise ValueError("消费者 ID 必须唯一")
+        planned_calls = len(self.personas) * len(self.variants)
+        if self.provider.call_budget is not None and planned_calls > self.provider.call_budget:
+            raise ValueError(f"预计 {planned_calls} 次聊天调用超过预算 {self.provider.call_budget} 次")
         if self.audience_calibration is not None:
             total_weight = sum(persona.weight for persona in self.personas)
             if not isfinite(total_weight):

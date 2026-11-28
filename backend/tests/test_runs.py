@@ -24,6 +24,14 @@ class PausedClient(SelectiveClient):
         return await super().chat(system, user)
 
 
+def test_run_api_rejects_work_above_chat_call_budget():
+    payload = experiment().model_dump(by_alias=True)
+    payload["provider"]["call_budget"] = 3
+    response = TestClient(app).post("/api/runs", json=payload)
+    assert response.status_code == 422
+    assert "超过预算" in response.text
+
+
 def test_run_offer_snapshot_tracks_effective_variant_facts(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DB_PATH", tmp_path / "offers.sqlite3")
     monkeypatch.setattr(runs, "launch", lambda *args, **kwargs: None)
@@ -117,6 +125,45 @@ def test_cancel_saves_inflight_response_and_stops_before_next_call(tmp_path, mon
         assert saved["completed"] == 2
         assert len(client.called) == 2
         assert storage.get(created["id"]) is None
+
+    asyncio.run(exercise())
+
+
+def test_parallel_cancel_saves_both_inflight_responses(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "parallel-cancel.sqlite3")
+    monkeypatch.setattr(runs, "launch", lambda *args, **kwargs: None)
+    payload = experiment().model_dump(by_alias=True)
+    payload["provider"]["max_concurrency"] = 2
+    configured = type(experiment()).model_validate(payload)
+    created = runs.create(configured)
+    assert created["input"]["provider"]["max_concurrency"] == 2
+
+    class ParallelClient(SelectiveClient):
+        def __init__(self):
+            super().__init__()
+            self.started = 0
+            self.both_started = asyncio.Event()
+            self.release = asyncio.Event()
+
+        async def chat(self, system, user):
+            self.started += 1
+            if self.started == 2:
+                self.both_started.set()
+            await self.release.wait()
+            return await super().chat(system, user)
+
+    async def exercise():
+        client = ParallelClient()
+        task = asyncio.create_task(runs.execute(created["id"], configured.provider, client, claimed=True))
+        await asyncio.wait_for(client.both_started.wait(), 2)
+        assert storage.get_run(created["id"])["completed"] == 0
+        runs.cancel(created["id"])
+        client.release.set()
+        await task
+        saved = storage.get_run(created["id"])
+        assert saved["status"] == "cancelled"
+        assert saved["completed"] == 2
+        assert len(client.called) == 2
 
     asyncio.run(exercise())
 

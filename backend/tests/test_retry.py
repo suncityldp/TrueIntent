@@ -1,11 +1,13 @@
 import asyncio
 import json
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from marketbench import api, storage
 from marketbench.models import SimulationResponse
-from marketbench.runner import retry_failed, run
+from marketbench.runner import RetryInputError, retry_failed, run
 
 from test_workflow import experiment
 
@@ -30,6 +32,15 @@ class SelectiveClient:
 
     async def embed(self, texts):
         return [[1.0, (index + 1) / 20] for index in range(len(texts))]
+
+
+def test_retry_respects_total_chat_call_budget():
+    payload = experiment().model_dump(by_alias=True)
+    payload["provider"]["call_budget"] = 4
+    configured = type(experiment()).model_validate(payload)
+    original = asyncio.run(run(configured, SelectiveClient({("p2", "送装服务")})))
+    with pytest.raises(RetryInputError, match="超过预算"):
+        asyncio.run(retry_failed(original, configured.provider, SelectiveClient()))
 
 
 def test_retry_only_failed_consumer_and_preserve_original_attempt(tmp_path, monkeypatch):

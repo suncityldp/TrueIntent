@@ -37,6 +37,18 @@ def test_experiment_rejects_nonfinite_price_and_budget():
         ExperimentInput.model_validate(payload)
 
 
+def test_run_call_budget_and_request_timeout():
+    payload = experiment().model_dump(by_alias=True)
+    payload["provider"].update(call_budget=3, max_concurrency=2, request_timeout_seconds=45)
+    with pytest.raises(ValueError, match="超过预算"):
+        ExperimentInput.model_validate(payload)
+    payload["provider"]["call_budget"] = 4
+    configured = ExperimentInput.model_validate(payload)
+    client = ModelClient(configured.provider)
+    assert client.client.timeout.read == 45
+    assert configured.provider.max_concurrency == 2
+
+
 def test_variant_offer_changes_only_its_product_facts_and_survives_replay(tmp_path, monkeypatch):
     payload = experiment().model_dump(by_alias=True)
     payload["product"]["benefits"] = "免费送装"

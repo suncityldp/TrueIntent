@@ -15,7 +15,7 @@ class ModelClient:
         self.embedding_url = config.embedding_base_url.rstrip("/") or url
         if not self.embedding_url.startswith(("http://", "https://")):
             raise ValueError("Embedding 接口地址须以 http:// 或 https:// 开头")
-        self.client = httpx.AsyncClient(timeout=120)
+        self.client = httpx.AsyncClient(timeout=config.request_timeout_seconds)
 
     async def __aenter__(self):
         return self
