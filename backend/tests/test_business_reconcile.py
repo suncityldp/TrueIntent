@@ -13,20 +13,21 @@ from marketbench.aggregate_evaluation import evaluate
 from marketbench.business_data import BusinessRow, prediction_row_id
 from marketbench.business_features import parse_feature_batch
 from marketbench.business_predict import parse_inputs, predict
-from marketbench.business_reconcile import observed_ranking, reconcile
+from marketbench.business_reconcile import observed_paid_rate_contrasts, observed_ranking, reconcile
 from marketbench.business_training import export
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
 
 
-def fictional_outcomes(input_data: bytes) -> bytes:
+def fictional_outcomes(input_data: bytes, labeled: bool = False) -> bytes:
     output = StringIO(newline="")
     writer = csv.DictWriter(output, fieldnames=list(BusinessRow.model_fields))
     writer.writeheader()
     for index, row in enumerate(parse_inputs(input_data)):
         writer.writerow(row | {"exposure_count": 100, "click_count": 10 + index,
                                "unique_visitors": 20, "paid_users": 2 + index,
-                               "data_source": "fictional-followup", "assigned_users": None})
+                               "data_source": "fictional-followup", "assigned_users": None,
+                               "treatment_assignment": ("control" if index == 0 else "treatment") if labeled else None})
     return output.getvalue().encode("utf-8")
 
 
@@ -77,6 +78,8 @@ def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tm
     assert report["prediction_sha256"] == forecast["prediction_sha256"]
     assert report["prediction_interval_evaluation"]["rows_covered"] <= 2
     assert report["observed_marketing_ranking"]["compared_groups"] == 1
+    assert report["observed_paid_rate_contrasts"]["compared_pairs"] == 0
+    assert report["observed_paid_rate_contrasts"]["skipped_groups"]["unlabeled"] == 1
     assert (output / "outcomes-original.csv").read_bytes() == outcomes
     assert (output / "predictions.csv").read_bytes() == (forecast_dir / "predictions.csv").read_bytes()
     assert evaluate((output / "predictions.csv").read_bytes(),
@@ -93,6 +96,39 @@ def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tm
                          capture_output=True, text=True, check=True, timeout=30)
     assert json.loads(run.stdout)["forecast_id"] == forecast["forecast_id"]
     assert (cli_output / "aggregate-labels.csv").exists()
+
+
+def test_labeled_paid_rate_contrasts_use_explicit_control_and_report_errors():
+    example = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
+    rows = [row | {"paid_users": 2 + index, "unique_visitors": 20,
+                   "data_source": "fictional-followup",
+                   "treatment_assignment": "control" if index == 0 else "treatment"}
+            for index, row in enumerate(parse_inputs(example.read_bytes()))]
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(("id", "probability"))
+    for row, probability in zip(rows, (0.2, 0.1)):
+        writer.writerow((prediction_row_id(row), probability))
+    predictions = output.getvalue().encode()
+    report = observed_paid_rate_contrasts(predictions, rows)
+    assert report["compared_pairs"] == 1
+    assert report["causal_status"] == "randomization_unverified"
+    pair = report["comparisons"][0]
+    assert (pair["control_variant_id"], pair["treatment_variant_id"]) == ("A", "B")
+    assert pair["predicted_absolute_difference_percentage_points"] == pytest.approx(-10)
+    assert pair["observed_absolute_difference_percentage_points"] == pytest.approx(5)
+    assert pair["predicted_minus_observed_percentage_points"] == pytest.approx(-15)
+    assert report["macro_absolute_error_percentage_points"] == pytest.approx(15)
+    assert report["treatment_traffic_weighted_absolute_error_percentage_points"] == pytest.approx(15)
+    assert pair["predicted_relative_change"] == pytest.approx(-0.5)
+    assert pair["observed_relative_change"] == pytest.approx(0.5)
+
+    rows[0]["paid_users"] = 0
+    assert observed_paid_rate_contrasts(predictions, rows)["comparisons"][0]["observed_relative_change"] is None
+    rows[0]["treatment_assignment"] = None
+    assert observed_paid_rate_contrasts(predictions, rows)["skipped_groups"]["unlabeled"] == 1
+    rows[0]["treatment_assignment"] = "treatment"
+    assert observed_paid_rate_contrasts(predictions, rows)["skipped_groups"]["invalid_control_or_treatment"] == 1
 
 
 def test_reconciliation_rejects_changed_forecast_or_unmatched_outcomes(tmp_path):

@@ -90,6 +90,27 @@ def test_business_import_rejects_nonfinite_price():
     assert len(parsed["problems"]) == 2
 
 
+def test_business_import_accepts_optional_explicit_control_labels():
+    rows = list(csv.DictReader(StringIO(sample_csv().decode())))
+    rows[0]["treatment_assignment"] = "control"
+    rows[1]["treatment_assignment"] = "treatment"
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    parsed = parse(output.getvalue().encode())
+    assert parsed["valid_rows"] == 2
+    assert parsed["quality"]["treatment_assignment_counts"] == {"control": 1, "treatment": 1}
+    assert all("treatment_assignment" not in row for row in
+               csv.DictReader(StringIO(prediction_inputs_csv(parsed["rows"]).decode())))
+    rows[1]["treatment_assignment"] = "unknown"
+    invalid = StringIO(newline="")
+    writer = csv.DictWriter(invalid, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    assert parse(invalid.getvalue().encode())["valid_rows"] == 1
+
+
 def test_business_prediction_exports_skip_rows_without_denominator():
     rows = parse(sample_csv(paid=0))["rows"]
     rows[0]["unique_visitors"] = 0

@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import json
 from datetime import date, timedelta
 from io import StringIO
 from pathlib import Path
@@ -64,7 +65,7 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert enhanced.json()["forecast"]["ai_feature_batches"]["ssr"]["sha256"] == hashlib.sha256(prospective_features).hexdigest()
     assert client.get(f"/api/business-forecasts/{enhanced_id}/files/features-ssr.csv").content == prospective_features
 
-    outcomes = fictional_outcomes(input_data)
+    outcomes = fictional_outcomes(input_data, labeled=True)
     reconciled = client.post(f"/api/business-forecasts/{forecast_id}/reconciliations",
                              files={"file": ("outcomes.csv", outcomes)})
     assert reconciled.status_code == 200, reconciled.text
@@ -76,6 +77,8 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert report["rows"] == 2
     assert report["prediction_interval_evaluation"]["row_coverage"] >= 0
     assert report["observed_marketing_ranking"]["compared_groups"] == 1
+    assert report["observed_paid_rate_contrasts"]["compared_pairs"] == 1
+    assert report["observed_paid_rate_contrasts"]["comparisons"][0]["control_variant_id"] == "A"
     assert item["business_import"] is None
     assert client.get("/api/business-reconciliations").json()[0]["id"] == item["id"]
     assert client.get(f"/api/business-reconciliations/{item['id']}").json() == item
@@ -93,6 +96,11 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert legacy.json()["integrity_status"] == "legacy_recomputed_no_checksum"
     assert "evaluation.sha256" not in legacy.json()["files"]
     original_report = report_path.read_bytes()
+    previous_report = json.loads(original_report)
+    previous_report.pop("observed_paid_rate_contrasts")
+    report_path.write_text(json.dumps(previous_report, ensure_ascii=False), encoding="utf-8")
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 200
+    report_path.write_bytes(original_report)
     report_path.write_bytes(original_report.replace(b"exploratory_forecast_reconciliation", b"verified_forecast_reconciliation"))
     assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
     report_path.write_bytes(original_report)

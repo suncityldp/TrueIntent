@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 
 type Model = { id: string; created_at: string; models: string[]; evaluation_status: string }
+type PaidRateContrast = {
+  compared_pairs: number
+  skipped_groups: { single_variant: number; duplicate_variant: number; unlabeled: number; invalid_control_or_treatment: number }
+  macro_absolute_error_percentage_points: number | null
+  interpretation: string
+  comparisons: { control_variant_id: string; treatment_variant_id: string; predicted_absolute_difference_percentage_points: number; observed_absolute_difference_percentage_points: number; predicted_minus_observed_percentage_points: number; absolute_error_percentage_points: number }[]
+}
 type Forecast = {
   id: string
   forecast_sha256: string
@@ -12,7 +19,7 @@ type Reconciliation = {
   files: string[]
   integrity_status: 'checksummed_and_recomputed' | 'legacy_recomputed_no_checksum'
   business_import: { sha256: string; imported_at: string; filename: string; row_count: number } | null
-  report: { forecast_id: string; created_at: string; rows: number; unique_visitors: number; paid_users: number; forecast_timing_status: string; outcome_source_filename: string; outcome_source_sha256: string; metrics: { log_loss_per_visitor: number; brier_score_per_visitor: number; ece_10_bins: number; campaign_macro_absolute_rate_error: number }; prediction_interval_evaluation?: { row_coverage: number; mean_width: number }; observed_marketing_ranking: { status: string; compared_groups: number; top_choice_agreement: number | null; macro_observed_decision_regret_percentage_points: number | null; interpretation: string } }
+  report: { forecast_id: string; created_at: string; rows: number; unique_visitors: number; paid_users: number; forecast_timing_status: string; outcome_source_filename: string; outcome_source_sha256: string; metrics: { log_loss_per_visitor: number; brier_score_per_visitor: number; ece_10_bins: number; campaign_macro_absolute_rate_error: number }; prediction_interval_evaluation?: { row_coverage: number; mean_width: number }; observed_marketing_ranking: { status: string; compared_groups: number; top_choice_agreement: number | null; macro_observed_decision_regret_percentage_points: number | null; interpretation: string }; observed_paid_rate_contrasts?: PaidRateContrast }
 }
 type ForecastListItem = Pick<Forecast, 'id' | 'forecast_sha256' | 'forecast'>
 type ReconciliationListItem = { id: string; forecast_id: string; created_at: string; rows: number; outcome_source_sha256: string }
@@ -126,6 +133,12 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
       <p className="muted">原始结果 {selectedReconciliation.report.outcome_source_filename} · SHA-256 {selectedReconciliation.report.outcome_source_sha256}。本地预测时点：{selectedReconciliation.report.forecast_timing_status}。报告核验：{selectedReconciliation.integrity_status === 'checksummed_and_recomputed' ? 'SHA-256 与独立复算一致' : '旧包无报告 SHA-256，指标和来源已独立复算'}。</p>
       <div className="table-wrap"><table><thead><tr><th>Log Loss ↓</th><th>Brier ↓</th><th>ECE ↓</th><th>案例平均误差 ↓</th><th>区间行覆盖</th></tr></thead><tbody><tr><td>{selectedReconciliation.report.metrics.log_loss_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.brier_score_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.ece_10_bins.toFixed(4)}</td><td>{(selectedReconciliation.report.metrics.campaign_macro_absolute_rate_error * 100).toFixed(2)} 个百分点</td><td>{selectedReconciliation.report.prediction_interval_evaluation ? percent(selectedReconciliation.report.prediction_interval_evaluation.row_coverage) : '—'}</td></tr></tbody></table></div>
       <p className="muted">同口径多方案组 {selectedReconciliation.report.observed_marketing_ranking.compared_groups} 个；首选与观测最高支付率一致比例 {selectedReconciliation.report.observed_marketing_ranking.top_choice_agreement == null ? '—' : percent(selectedReconciliation.report.observed_marketing_ranking.top_choice_agreement)}；平均观测决策损失 {selectedReconciliation.report.observed_marketing_ranking.macro_observed_decision_regret_percentage_points == null ? '—' : `${selectedReconciliation.report.observed_marketing_ranking.macro_observed_decision_regret_percentage_points.toFixed(2)} 个百分点`}。{selectedReconciliation.report.observed_marketing_ranking.interpretation}</p>
+      {selectedReconciliation.report.observed_paid_rate_contrasts && <>
+        <h3 className="subheading">对照方案支付率差值</h3>
+        <p className="muted">明确标记的对照／处理方案 {selectedReconciliation.report.observed_paid_rate_contrasts.compared_pairs} 对；平均绝对差值误差 {selectedReconciliation.report.observed_paid_rate_contrasts.macro_absolute_error_percentage_points == null ? '—' : `${selectedReconciliation.report.observed_paid_rate_contrasts.macro_absolute_error_percentage_points.toFixed(2)} 个百分点`}。{selectedReconciliation.report.observed_paid_rate_contrasts.interpretation}</p>
+        {selectedReconciliation.report.observed_paid_rate_contrasts.comparisons.length > 0 && <div className="table-wrap"><table><thead><tr><th>对照 → 处理</th><th>预测差值</th><th>观测差值</th><th>预测减观测</th><th>绝对误差</th></tr></thead><tbody>{selectedReconciliation.report.observed_paid_rate_contrasts.comparisons.map((row, index) => <tr key={index}><td>{row.control_variant_id} → {row.treatment_variant_id}</td><td>{row.predicted_absolute_difference_percentage_points.toFixed(2)} 个百分点</td><td>{row.observed_absolute_difference_percentage_points.toFixed(2)} 个百分点</td><td>{row.predicted_minus_observed_percentage_points.toFixed(2)} 个百分点</td><td>{row.absolute_error_percentage_points.toFixed(2)} 个百分点</td></tr>)}</tbody></table></div>}
+        {selectedReconciliation.report.observed_paid_rate_contrasts.skipped_groups.unlabeled > 0 && <p className="muted">{selectedReconciliation.report.observed_paid_rate_contrasts.skipped_groups.unlabeled} 组缺少 treatment_assignment 标记，未计算差值。</p>}
+      </>}
       {selectedReconciliation.business_import ? <p className="notice">已保存到业务数据中心：{selectedReconciliation.business_import.row_count} 行 · 来源 SHA-256 {selectedReconciliation.business_import.sha256}。可用于后续版本的数据整理与训练；正式能力仍需独立验证。</p> : <button className="primary" disabled={busy} onClick={importOutcomes}>{busy ? '处理中…' : '保存回流结果到业务数据中心'}</button>}
       <div className="business-exports">{selectedReconciliation.files.map(filename => <a key={filename} href={`/api/business-reconciliations/${selectedReconciliation.id}/files/${filename}`} download>{filename}</a>)}</div>
     </section>}

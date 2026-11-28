@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from io import BytesIO, StringIO
 from pathlib import Path
+from typing import Literal
 from zipfile import BadZipFile
 
 import pyarrow as pa
@@ -55,6 +56,7 @@ class BusinessRow(BusinessPredictionInput):
     paid_users: int = Field(ge=0)
     data_source: str = Field(min_length=1)
     assigned_users: int | None = Field(default=None, ge=0)
+    treatment_assignment: Literal["control", "treatment"] | None = None
 
     @model_validator(mode="after")
     def check_pairing(self):
@@ -67,7 +69,7 @@ class BusinessRow(BusinessPredictionInput):
         return self
 
 
-REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "audience_id", "experiment_id", "measurement_unit"}
+REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "experiment_id", "measurement_unit"}
 PREDICTION_FIELDS = (
     "campaign_id", "experiment_id", "variant_id", "sku_id", "product_title", "product_description",
     "marketing_copy", "final_price", "promotion_rules", "service_benefits", "channel", "traffic_source",
@@ -126,6 +128,7 @@ def quality_report(rows: list[dict]) -> dict:
         "measurement_start_range": [min(row["measurement_start"] for row in rows), max(row["measurement_start"] for row in rows)] if rows else None,
         "measurement_end_range": [min(row["measurement_end"] for row in rows), max(row["measurement_end"] for row in rows)] if rows else None,
         "assigned_rows": sum(row["assigned_users"] is not None for row in rows),
+        "treatment_assignment_counts": dict(Counter(row["treatment_assignment"] for row in rows if row["treatment_assignment"] is not None)),
         "assignment_units": sorted({row["assignment_unit"] for row in rows if row["assignment_unit"] is not None}),
         "measurement_units": sorted({row["measurement_unit"] for row in rows if row["measurement_unit"]}),
         "groups_with_multiple_variants": sum(len(variants) >= 2 for variants in groups.values()),
@@ -188,7 +191,7 @@ def parse(data: bytes, filename: str = "business.csv") -> dict:
             problems.append({"line": line, "error": "列数超过表头"})
             continue
         values = {key: (value.strip() if isinstance(value, str) else value if value is not None else "") for key, value in raw.items()}
-        for optional in ("assigned_users", "assignment_unit"):
+        for optional in ("assigned_users", "assignment_unit", "treatment_assignment"):
             if values.get(optional, "") == "":
                 values[optional] = None
         try:

@@ -13,9 +13,7 @@ from .business_predict import parse_inputs
 from .evaluation import _read_csv
 
 
-def observed_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
-    predicted = {row["id"]: float(row["probability"])
-                 for row in _read_csv(predictions, {"id", "probability"}, "冻结预测")}
+def comparison_groups(outcome_rows: list[dict]) -> dict:
     groups = defaultdict(list)
     for row in outcome_rows:
         key = (row["experiment_id"] or row["campaign_id"], row["sku_id"], row["audience_id"],
@@ -23,6 +21,13 @@ def observed_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
                row["measurement_end"], row["attribution_window"], row["measurement_unit"],
                row["assignment_unit"], row["data_source"])
         groups[key].append(row)
+    return groups
+
+
+def observed_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
+    predicted = {row["id"]: float(row["probability"])
+                 for row in _read_csv(predictions, {"id", "probability"}, "冻结预测")}
+    groups = comparison_groups(outcome_rows)
     comparisons = []
     skipped = {"single_variant": 0, "duplicate_variant": 0, "predicted_tie": 0}
     for key, rows in groups.items():
@@ -68,6 +73,71 @@ def observed_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
             sum(row["observed_decision_regret_percentage_points"] * row["observed_unique_visitors"] for row in comparisons)
             / sum(row["observed_unique_visitors"] for row in comparisons)) if comparisons else None,
         "interpretation": "只比较同口径用户提供计数的事前概率顺序与观测支付率；未证明随机分组、因果 Lift 或实际决策收益",
+    }
+
+
+def observed_paid_rate_contrasts(predictions: bytes, outcome_rows: list[dict]) -> dict:
+    predicted = {row["id"]: float(row["probability"])
+                 for row in _read_csv(predictions, {"id", "probability"}, "冻结预测")}
+    groups = comparison_groups(outcome_rows)
+    comparisons = []
+    skipped = {"single_variant": 0, "duplicate_variant": 0, "unlabeled": 0, "invalid_control_or_treatment": 0}
+    for key, rows in groups.items():
+        if len(rows) < 2:
+            skipped["single_variant"] += 1
+            continue
+        if len({row["variant_id"] for row in rows}) != len(rows):
+            skipped["duplicate_variant"] += 1
+            continue
+        if any(row["treatment_assignment"] is None for row in rows):
+            skipped["unlabeled"] += 1
+            continue
+        controls = [row for row in rows if row["treatment_assignment"] == "control"]
+        treatments = [row for row in rows if row["treatment_assignment"] == "treatment"]
+        if len(controls) != 1 or not treatments:
+            skipped["invalid_control_or_treatment"] += 1
+            continue
+        control = controls[0]
+        control_probability = predicted[prediction_row_id(control)]
+        control_rate = control["paid_users"] / control["unique_visitors"]
+        for treatment in treatments:
+            treatment_probability = predicted[prediction_row_id(treatment)]
+            treatment_rate = treatment["paid_users"] / treatment["unique_visitors"]
+            predicted_difference = treatment_probability - control_probability
+            observed_difference = treatment_rate - control_rate
+            comparisons.append({
+                "experiment_id": key[0], "sku_id": key[1], "audience_id": key[2],
+                "channel": key[3], "traffic_source": key[4],
+                "measurement_start": key[5], "measurement_end": key[6],
+                "attribution_window": key[7], "measurement_unit": key[8],
+                "assignment_unit": key[9], "data_source": key[10],
+                "control_variant_id": control["variant_id"],
+                "treatment_variant_id": treatment["variant_id"],
+                "control_unique_visitors": control["unique_visitors"],
+                "treatment_unique_visitors": treatment["unique_visitors"],
+                "control_paid_users": control["paid_users"],
+                "treatment_paid_users": treatment["paid_users"],
+                "predicted_control_paid_rate": control_probability,
+                "predicted_treatment_paid_rate": treatment_probability,
+                "observed_control_paid_rate": control_rate,
+                "observed_treatment_paid_rate": treatment_rate,
+                "predicted_absolute_difference_percentage_points": 100 * predicted_difference,
+                "observed_absolute_difference_percentage_points": 100 * observed_difference,
+                "predicted_minus_observed_percentage_points": 100 * (predicted_difference - observed_difference),
+                "absolute_error_percentage_points": 100 * abs(predicted_difference - observed_difference),
+                "predicted_relative_change": predicted_difference / control_probability if control_probability else None,
+                "observed_relative_change": observed_difference / control_rate if control_rate else None,
+            })
+    return {
+        "status": "descriptive_contrasts" if comparisons else "no_labeled_comparable_groups",
+        "causal_status": "randomization_unverified",
+        "scope_groups": len(groups), "compared_pairs": len(comparisons),
+        "skipped_groups": skipped, "comparisons": comparisons,
+        "macro_absolute_error_percentage_points": sum(row["absolute_error_percentage_points"] for row in comparisons) / len(comparisons) if comparisons else None,
+        "treatment_traffic_weighted_absolute_error_percentage_points": (
+            sum(row["absolute_error_percentage_points"] * row["treatment_unique_visitors"] for row in comparisons)
+            / sum(row["treatment_unique_visitors"] for row in comparisons)) if comparisons else None,
+        "interpretation": "只比较明确标记的对照与处理方案的预测和观测支付率差值；随机分组与流量去重未核验，不作为因果 Lift 或增量收益",
     }
 
 
@@ -125,6 +195,7 @@ def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: s
         raise ValueError("业务结果存在零访客行，无法与全部冻结预测逐行配对")
     report = evaluate(predictions, labels)
     report["observed_marketing_ranking"] = observed_ranking(predictions, parsed["rows"])
+    report["observed_paid_rate_contrasts"] = observed_paid_rate_contrasts(predictions, parsed["rows"])
     report.update(
         evaluation_status="exploratory_forecast_reconciliation",
         status_reason="仅校验本地冻结文件与用户提供结果的配对及指标；外部上线时间、随机分组、访客去重和来源仍需独立核验",

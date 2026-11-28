@@ -11,7 +11,7 @@ from . import business_models, storage
 from .aggregate_evaluation import evaluate
 from .business_data import aggregate_labels_csv, parse as parse_business_data
 from .business_predict import predict
-from .business_reconcile import observed_ranking, reconcile_bytes, verify_forecast_package
+from .business_reconcile import observed_paid_rate_contrasts, observed_ranking, reconcile_bytes, verify_forecast_package
 
 
 def forecast_root() -> Path:
@@ -110,6 +110,8 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
     rescored = evaluate(package["predictions"], labels)
     ranking = observed_ranking(package["predictions"], parsed["rows"])
     rescored["observed_marketing_ranking"] = ranking
+    if "observed_paid_rate_contrasts" in report:
+        rescored["observed_paid_rate_contrasts"] = observed_paid_rate_contrasts(package["predictions"], parsed["rows"])
     forecast = package["forecast"]
     rescored.update(
         evaluation_status="exploratory_forecast_reconciliation",
