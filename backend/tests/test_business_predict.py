@@ -90,6 +90,7 @@ def test_future_example_without_outcomes_can_be_scored(tmp_path, monkeypatch):
     assert forecast["input_rows"] == 2
     assert forecast["measurement_start_dates"] == ["2026-12-05"]
     assert forecast["evaluation_status"] == "exploratory_local_lock"
+    assert forecast["model_capability_status"] == "exploratory"
     assert len(forecast["input_ids"]) == 2
     feature_example = example.with_name("business-prospective-ssr-example.csv").read_bytes()
     batch = parse_prospective_feature_batch(feature_example, hashlib.sha256(input_data).hexdigest(),

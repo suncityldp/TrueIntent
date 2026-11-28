@@ -115,6 +115,7 @@ def reconcile(forecast_dir: Path, outcome_file: Path, output: Path) -> dict:
         status_reason="仅校验本地冻结文件与用户提供结果的配对及指标；外部上线时间、随机分组、访客去重和来源仍需独立核验",
         forecast_id=forecast["forecast_id"], forecast_sha256=forecast_hash,
         forecast_timing_status=forecast["evaluation_status"],
+        model_capability_status=forecast.get("model_capability_status", "exploratory"),
         prediction_time=forecast["prediction_time"],
         model_sha256=forecast["model_sha256"],
         training_data_version=forecast["training_data_version"],
