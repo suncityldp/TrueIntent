@@ -12,7 +12,7 @@ from marketbench.api import app
 from marketbench.baseline import evaluate, train_and_evaluate
 from marketbench.models import ExperimentInput, SimulationResponse
 from marketbench.provider import ModelClient
-from marketbench.runner import run, summarize
+from marketbench.runner import retry_failed, run, summarize
 from marketbench.ssr import score
 from marketbench.uci_artifact import save as save_uci_artifact
 
@@ -355,6 +355,54 @@ def test_separate_embedding_endpoint_does_not_receive_chat_key():
 
     asyncio.run(execute())
     assert seen == [("http://127.0.0.1:9999/v1/embeddings", None)]
+
+
+def test_invalid_chat_reply_keeps_reported_usage_through_retry():
+    calls = 0
+    valid = SimulationResponse(
+        natural_response="我会比较后再决定。", selected_action="比价",
+        recognized_benefits=[], misunderstood_benefits=[], purchase_motives=[],
+        purchase_barriers=[], additional_information_needed=[],
+    )
+
+    def transport(request):
+        nonlocal calls
+        if request.url.path.endswith("/chat/completions"):
+            calls += 1
+            return httpx.Response(200, json={
+                "choices": [{"message": {"content": "{invalid" if calls <= 4 else valid.model_dump_json()}}],
+                "usage": {"prompt_tokens": 3 if calls <= 4 else 7,
+                          "completion_tokens": 5 if calls <= 4 else 4},
+            })
+        body = json.loads(request.content)
+        return httpx.Response(200, json={"data": [
+            {"index": index, "embedding": [1.0, (index + 1) / 20]}
+            for index in range(len(body["input"]))]})
+
+    async def execute():
+        model = ModelClient(experiment().provider)
+        await model.client.aclose()
+        model.client = httpx.AsyncClient(transport=httpx.MockTransport(transport))
+        try:
+            first = await run(experiment(), model)
+            assert first["resource_usage"]["chat_calls_succeeded"] == 0
+            assert first["resource_usage"]["chat_usage_reported_calls"] == 4
+            assert first["resource_usage"]["chat_prompt_tokens_reported"] == 12
+            assert first["resource_usage"]["chat_completion_tokens_reported"] == 20
+            assert all(record["raw_model_response"]["choices"][0]["message"]["content"] == "{invalid"
+                       for record in first["records"])
+            retried = await retry_failed(first, experiment().provider, model)
+            return retried
+        finally:
+            await model.client.aclose()
+
+    result = asyncio.run(execute())
+    assert calls == 8
+    assert result["resource_usage"]["chat_calls_succeeded"] == 4
+    assert result["resource_usage"]["chat_usage_reported_calls"] == 8
+    assert result["resource_usage"]["chat_prompt_tokens_reported"] == 40
+    assert result["resource_usage"]["chat_completion_tokens_reported"] == 36
+    assert all(record["attempts"][0]["chat_usage"]["completion_tokens"] == 5 for record in result["records"])
 
 
 def test_embedding_prefix_applies_to_response_and_anchor_text():

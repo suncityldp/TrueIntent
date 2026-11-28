@@ -2,7 +2,15 @@ import json
 
 import httpx
 
+from pydantic import ValidationError
+
 from .models import Provider, SimulationResponse
+
+
+class ModelResponseError(ValueError):
+    def __init__(self, message: str, raw: dict):
+        super().__init__(message)
+        self.raw = raw
 
 
 class ModelClient:
@@ -33,16 +41,21 @@ class ModelClient:
         response = await self.client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
         response.raise_for_status()
         raw = response.json()
-        content = raw["choices"][0]["message"]["content"]
-        if not isinstance(content, str):
-            raise ValueError("聊天模型未返回文本内容")
-        # JSON is requested in the prompt; accepting fenced JSON covers common local servers.
-        content = content.strip()
-        if content.startswith("```json"):
-            content = content[7:].removesuffix("```").strip()
-        elif content.startswith("```"):
-            content = content[3:].removesuffix("```").strip()
-        return SimulationResponse.model_validate(json.loads(content)), raw
+        if not isinstance(raw, dict):
+            raise ValueError("聊天模型未返回 JSON 对象")
+        try:
+            content = raw["choices"][0]["message"]["content"]
+            if not isinstance(content, str):
+                raise ValueError("聊天模型未返回文本内容")
+            # JSON is requested in the prompt; accepting fenced JSON covers common local servers.
+            content = content.strip()
+            if content.startswith("```json"):
+                content = content[7:].removesuffix("```").strip()
+            elif content.startswith("```"):
+                content = content[3:].removesuffix("```").strip()
+            return SimulationResponse.model_validate(json.loads(content)), raw
+        except (KeyError, IndexError, TypeError, ValueError, ValidationError) as exc:
+            raise ModelResponseError(str(exc), raw) from exc
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         key = self.config.embedding_api_key or (self.config.api_key if self.embedding_url == self.base_url else "")

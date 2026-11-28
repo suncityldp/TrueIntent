@@ -12,7 +12,7 @@ import httpx
 from pydantic import ValidationError
 
 from .models import ExperimentInput, Provider
-from .provider import ModelClient
+from .provider import ModelClient, ModelResponseError
 from .ssr import ALGORITHM_VERSION, ANCHOR_SETS, score
 
 
@@ -126,6 +126,9 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
         except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
             record["status"] = "failed"
             record["error"] = str(exc)
+            if isinstance(exc, ModelResponseError):
+                record["raw_model_response"] = exc.raw
+                record["chat_usage"] = exc.raw.get("usage")
         record["chat_latency_seconds"] = time.perf_counter() - started
         return record
 
@@ -244,6 +247,9 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
             except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
                 current["status"] = "failed"
                 current["error"] = str(exc)
+                if isinstance(exc, ModelResponseError):
+                    current["raw_model_response"] = exc.raw
+                    current["chat_usage"] = exc.raw.get("usage")
             current["chat_latency_seconds"] = time.perf_counter() - started
             record.clear()
             record.update(current)
