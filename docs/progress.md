@@ -13,7 +13,7 @@ V0.1 工程补齐与 V0.2 公开任务评测；V1.0 目标业务模型及商业�
 | 范围 | 实际交付 | 证据 |
 | --- | --- | --- |
 | V0.1 主流程 | 中文工作台、商品与多方案输入、方案独立实际价格和权益快照、可配置本机聊天和向量调用、独立消费者反应、SSR、配对汇总、SQLite 保存与重放；逐条持久化任务、取消、重启后恢复、已保存失败项重跑 | `reports/本地模型端到端验证.md`、`reports/方案独立实际条件验证.md`、`reports/长任务恢复验证.md`、`reports/失败项定向重跑验证.md`；本机 `/api/health` |
-| 公开任务 | UCI 会话转化、Upworthy 标题点击、Hillstrom 随机邮件、淘宝调查、Twin 真人重测的独立任务与基线；CreativeRanking 第三方镜像 30 商品图片排序探索 | `reports/` 中各首轮报告及源数据哈希；`GET /api/benchmarks`、`GET /api/research/creative-ranking-vision` |
+| 公开任务 | UCI 会话转化、Upworthy 标题点击、Hillstrom 随机邮件、淘宝调查、Twin 真人重测的独立任务与基线及提示层画像置乱；CreativeRanking 第三方镜像 30 商品图片排序探索 | `reports/` 中各首轮报告及源数据哈希；`GET /api/benchmarks`、`GET /api/research/twin-profile-shuffle`、`GET /api/research/creative-ranking-vision` |
 | AI 对照与控制 | Upworthy 和 Twin 等预算模型对照；A/A 和语义等价候选六轮控制；UCI 训练标签置乱 20 种子；Twin 已保存画像预测按题目置乱；商品价格变化和错误补贴声称六轮控制；三画像 A/A 回复的组成与生成波动拆分 | `reports/CreativeBench-Upworthy-LLM独立留出.md`、`reports/PersonaBench-Twin-LLM对照.md`、`reports/Twin-画像预测置乱负对照.md`、`reports/消费者模拟稳定性控制实验.md`、`reports/消费者抽样与生成波动拆分.md`、`reports/商品价格变化控制实验.md`、`reports/错误补贴权益控制实验.md`、`reports/UCI-标签置乱控制.md` |
 | 素材与业务入口 | 图片解析、优惠试算、人群边际重加权、业务 CSV/XLSX/JSON/Parquet 检查与导入、预测快照锁定、结果修订历史 | 对应 `reports/` 验证文档；`backend/tests/` |
 | 探索性优化 | AI 文案草稿选用与来源记录、同面板 SSR 意向初筛 | `reports/自动变体初筛验证.md`；该能力尚非经验证的自动营销优化 |
@@ -64,3 +64,4 @@ V0.1 工程补齐与 V0.2 公开任务评测；V1.0 目标业务模型及商业�
 - 2026-11-28：CreativeRanking 第三方镜像目录的 1,204,988 张图片名与列表完全对应；训练与测试复用 4,075 张。排除开发集图片后冻结 30 商品、90 图，视觉模型调用 30/30 完成，观察 CTR 第一名 11/30，后验期望命中 33.9%。报告评分复跑哈希一致，研究报告 API 返回 30 商品结果；本机服务重启后健康检查通过，原有 3 条演示实验保留。
 - 2026-11-28：长任务支持 1～8 并发、每次请求超时及聊天调用次数预算；并发取消与失败项重跑预算的针对性测试通过，前端构建通过。8775 服务重启后，实际 HTTP 预算不足请求返回 422，3 条演示实验保留。确定性假模型验证不代表真实模型在最大面板下的吞吐。
 - 2026-11-28：Twin 提示层他人画像重跑完成 144/144 条，全部第一次尝试成功并以 `stop` 结束；协议、调用文件 SHA-256 与报告一致，独立逐题复算为无画像 54、本人画像 62、他人画像 59 道正确。报告重复生成哈希相同；差值区间跨零。
+- 2026-11-28：本机 8775 服务加载 Twin 置乱研究报告后，报告 API 返回 144 个目标单元和 40.97% 置乱准确率；CreativeRanking 报告、3 条演示实验及新前端构建仍可读，健康检查为 `ok`。
