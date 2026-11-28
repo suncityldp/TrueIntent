@@ -10,4 +10,6 @@
 
 当前 `GET /api/benchmarks` 提供公开任务的数据 Schema、来源、划分与预处理版本；各研究脚本保存冻结协议、原始调用检查点及报告。二分类转化的“冻结预测文件 + 真实标签”独立复算入口为 `POST /api/evaluations/run` 及 `python -m marketbench.evaluation`；营销 A/B 排序的独立复算入口为 `POST /api/evaluations/ranking/run` 及 `python -m marketbench.ranking_evaluation`。报告可从 `GET /api/evaluations/{id}` 读取。UCI 四项留出指标与 Upworthy 排序主要指标分别与原报告完全一致，见 [转化复算](../reports/独立转化评测复算.md)及 [排序复算](../reports/独立营销排序评测复算.md)。
 
-五级意向的独立复算入口现为 `POST /api/evaluations/intent/run` 及 `python -m marketbench.intent_evaluation`，使用同刺激真人五级计数计算 Wasserstein 距离和 KS 相似度，详见 [确定性验证](../reports/五级意向独立评测入口验证.md)。目前只有虚构样例，没有真实中文 SSR 与真人配对数据；增量预测的独立评测入口仍待实现。
+五级意向的独立复算入口现为 `POST /api/evaluations/intent/run` 及 `python -m marketbench.intent_evaluation`，使用同刺激真人五级计数计算 Wasserstein 距离和 KS 相似度，详见 [确定性验证](../reports/五级意向独立评测入口验证.md)。目前只有虚构样例，没有真实中文 SSR 与真人配对数据。
+
+二元随机处理策略的独立复算入口为 `POST /api/evaluations/uplift/run` 及 `python -m marketbench.uplift_evaluation`。冻结策略与独立分组结果通过随机化单位 ID 对齐，以已知分配概率计算 Horvitz–Thompson 策略价值及相对全对照差值；[Hillstrom 留出集](../reports/独立增量策略评测复算.md)已完成真实随机实验复算。该入口不直接观测个体反事实效果，也不证明目标业务随机化或增量有效性。

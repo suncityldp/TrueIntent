@@ -26,6 +26,7 @@ from .pricing import QuoteInput, quote
 from .ranking_evaluation import evaluate as evaluate_ranking
 from .runner import RetryInputError, retry_failed, run, summarize
 from .ssr import score
+from .uplift_evaluation import evaluate as evaluate_uplift
 from .variant_generation import GenerationRequest, generate
 
 
@@ -82,6 +83,18 @@ async def run_intent_evaluation(predictions: UploadFile = File(...), labels: Upl
     label_data = await labels.read()
     try:
         report = await run_in_threadpool(evaluate_intent, prediction_data, label_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    storage.save_evaluation(report, prediction_data, label_data)
+    return report
+
+
+@app.post("/api/evaluations/uplift/run")
+async def run_uplift_evaluation(predictions: UploadFile = File(...), labels: UploadFile = File(...)):
+    prediction_data = await predictions.read()
+    label_data = await labels.read()
+    try:
+        report = await run_in_threadpool(evaluate_uplift, prediction_data, label_data)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     storage.save_evaluation(report, prediction_data, label_data)
