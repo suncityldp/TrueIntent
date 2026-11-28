@@ -8,12 +8,15 @@ from fastapi.testclient import TestClient
 
 from marketbench import storage
 from marketbench.api import app
+from marketbench.business_data import parse as parse_business_data, prediction_inputs_csv
 from marketbench.business_features import parse_prospective_feature_batch
 from marketbench.business_predict import parse_inputs
 from marketbench.models import ExperimentInput
 from marketbench.runner import run
 
 from test_workflow import FakeClient, experiment
+from test_business_features import feature_csv
+from test_business_training import synthetic_rows
 
 
 INPUT_PATH = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
@@ -65,3 +68,46 @@ def test_saved_simulation_exports_prospective_ssr_with_run_provenance(tmp_path, 
     invalid_time = TestClient(app).post(f"/api/experiments/{result['id']}/ssr-features", files={"file": ("early.csv", too_early)})
     assert invalid_time.status_code == 422
     assert "统计开始日期" in invalid_time.json()["detail"]
+
+
+def test_saved_simulation_feature_reaches_enhanced_forecast_and_outcome_reconciliation(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "workflow.sqlite3")
+    client = TestClient(app)
+    result = asyncio.run(run(_matching_experiment(), FakeClient()))
+    storage.save(result)
+    outcomes = (INPUT_PATH.parent / "business-assigned-outcome-example.csv").read_bytes()
+    proposals = prediction_inputs_csv(parse_business_data(outcomes)["rows"])
+    exported = client.post(f"/api/experiments/{result['id']}/ssr-features",
+                           files={"file": ("proposals.csv", proposals)})
+    assert exported.status_code == 200, exported.text
+    generated = next(csv.DictReader(StringIO(exported.content.decode())))
+
+    historical = synthetic_rows()
+    source = StringIO(newline="")
+    writer = csv.DictWriter(source, fieldnames=historical[0].keys())
+    writer.writeheader(); writer.writerows(historical)
+    imported = client.post("/api/business-data/imports", files={"file": ("historical.csv", source.getvalue().encode())})
+    assert imported.status_code == 200, imported.text
+    historical_features = feature_csv(historical, "ssr", {
+        "ssr_p1": 0.1, "ssr_p2": 0.2, "ssr_p3": 0.4, "ssr_p4": 0.2, "ssr_p5": 0.1,
+    }, source=imported.json()["sha256"])
+    historical_features = historical_features.replace(b"test-v1", generated["feature_version"].encode())
+    historical_features = historical_features.replace(b"synthetic-model", generated["model_id"].encode())
+    trained = client.post("/api/business-models/train",
+                          data={"import_sha256": imported.json()["sha256"], "split": "experiment"},
+                          files={"feature_files": ("historical-ssr.csv", historical_features)})
+    assert trained.status_code == 200, trained.text
+    forecast = client.post("/api/business-forecasts",
+                           data={"model_id": trained.json()["id"], "model_name": "logistic_plus_ssr"},
+                           files=[("file", ("proposals.csv", proposals)),
+                                  ("feature_files", ("simulated-ssr.csv", exported.content))])
+    assert forecast.status_code == 200, forecast.text
+    assert forecast.json()["forecast"]["ai_feature_batches"]["ssr"]["simulation_run_id"] == result["id"]
+    forecast_id = forecast.json()["id"]
+    assert client.get(f"/api/business-forecasts/{forecast_id}/files/features-ssr.csv").content == exported.content
+
+    reconciliation = client.post(f"/api/business-forecasts/{forecast_id}/reconciliations",
+                                 files={"file": ("outcomes.csv", outcomes)})
+    assert reconciliation.status_code == 200, reconciliation.text
+    assert reconciliation.json()["report"]["rows"] == 2
+    assert reconciliation.json()["report"]["forecast_id"] == forecast.json()["forecast"]["forecast_id"]
