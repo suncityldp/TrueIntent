@@ -1,0 +1,22 @@
+{
+  "protocol_sha256": "13713209aa3e9ecf5e4897938c6782ddfcaa0b0fd7b39c1cd9ca36b72ccdd83a",
+  "calls_file_sha256": "55c3c0c7396ce2e83a96ff96a13bff08093c853a4c5bb4725a18e9f5c51463fb",
+  "source_file_sha256": {
+    "wave1_3_response.csv": "fc227b1682e2654fd4b2a8152294b68118c0e3be4d83f4a9af5f3e96df56d3f0",
+    "wave4_response.csv": "09ec1a88bdd48fec95963da3102df0ca467378bf729cbc1c0b869b0f1e4fb942",
+    "question_catalog.json": "e72e305f0c7c83bb990e97de4c0cf2c718ead18cc197239b7feeb354c9ac1bef"
+  },
+  "participants": 24,
+  "questions_per_participant": 6,
+  "observed_profile_accuracy": 0.4305555555555556,
+  "question_stratified_permuted_mean_accuracy": 0.47139027777777776,
+  "question_stratified_permuted_95pct_interval": [
+    0.4027777777777778,
+    0.5416666666666666
+  ],
+  "permuted_accuracy_at_least_observed_fraction": 0.9194,
+  "permutations": 10000,
+  "seed": 20261128,
+  "evaluation_status": "exploratory_posthoc_matching_control",
+  "interpretation": "置乱已生成的画像预测与参与者对应关系，不重新向模型输入置乱画像；只检验当前留出样本的预测是否携带可见的个体匹配信息"
+}

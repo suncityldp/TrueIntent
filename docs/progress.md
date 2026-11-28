@@ -14,7 +14,7 @@ V0.1 工程补齐与 V0.2 公开任务评测；V1.0 目标业务模型及商业�
 | --- | --- | --- |
 | V0.1 主流程 | 中文工作台、商品与多方案输入、可配置本机聊天和向量调用、独立消费者反应、SSR、配对汇总、SQLite 保存与重放；逐条持久化任务、取消、重启后恢复、已保存失败项重跑 | `reports/本地模型端到端验证.md`、`reports/长任务恢复验证.md`、`reports/失败项定向重跑验证.md`；本机 `/api/health` |
 | 公开任务 | UCI 会话转化、Upworthy 标题点击、Hillstrom 随机邮件、淘宝调查、Twin 真人重测的独立任务与基线 | `reports/` 中各首轮报告及源数据哈希；`GET /api/benchmarks` |
-| AI 对照与控制 | Upworthy 和 Twin 等预算模型对照；A/A 和语义等价候选六轮控制；UCI 训练标签置乱 20 种子 | `reports/CreativeBench-Upworthy-LLM独立留出.md`、`reports/PersonaBench-Twin-LLM对照.md`、`reports/消费者模拟稳定性控制实验.md`、`reports/UCI-标签置乱控制.md` |
+| AI 对照与控制 | Upworthy 和 Twin 等预算模型对照；A/A 和语义等价候选六轮控制；UCI 训练标签置乱 20 种子；Twin 已保存画像预测按题目置乱 | `reports/CreativeBench-Upworthy-LLM独立留出.md`、`reports/PersonaBench-Twin-LLM对照.md`、`reports/Twin-画像预测置乱负对照.md`、`reports/消费者模拟稳定性控制实验.md`、`reports/UCI-标签置乱控制.md` |
 | 素材与业务入口 | 图片解析、优惠试算、人群边际重加权、业务 CSV/XLSX/JSON/Parquet 检查与导入、预测快照锁定、结果修订历史 | 对应 `reports/` 验证文档；`backend/tests/` |
 | 探索性优化 | AI 文案草稿选用与来源记录、同面板 SSR 意向初筛 | `reports/自动变体初筛验证.md`；该能力尚非经验证的自动营销优化 |
 | 研究治理 | 本地预注册配置写一次、双层摘要与复核 | `reports/预注册工具验证.md`；正式研究仍需真实数据与独立时间证据 |
