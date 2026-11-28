@@ -1,0 +1,3 @@
+campaign_id,experiment_id,variant_id,sku_id,product_title,product_description,marketing_copy,final_price,promotion_rules,service_benefits,channel,traffic_source,material_version,available_at,measurement_start,measurement_end,attribution_window,measurement_unit,assignment_unit,audience_id
+prospective-demo-001,prospective-demo-001,A,ac-demo-002,家用变频空调,1.5 匹一级能效,突出到手价,2999,补贴资格以页面规则为准,免费送装,站内,搜索,proposal-v1,2026-12-01,2026-12-05,2026-12-11,7 天,曝光,,all
+prospective-demo-001,prospective-demo-001,B,ac-demo-002,家用变频空调,1.5 匹一级能效,突出送装服务,2999,补贴资格以页面规则为准,免费送装,站内,搜索,proposal-v1,2026-12-01,2026-12-05,2026-12-11,7 天,曝光,,all

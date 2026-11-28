@@ -17,7 +17,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 
-class BusinessRow(BaseModel):
+class BusinessPredictionInput(BaseModel):
     campaign_id: str = Field(min_length=1)
     experiment_id: str = ""
     variant_id: str = Field(min_length=1)
@@ -36,21 +36,28 @@ class BusinessRow(BaseModel):
     measurement_end: date
     attribution_window: str = Field(min_length=1)
     measurement_unit: str = ""
+    assignment_unit: str | None = None
+    audience_id: str = ""
+
+    @model_validator(mode="after")
+    def check_timing(self):
+        if self.available_at > self.measurement_start:
+            raise ValueError("素材/特征可用日期晚于统计开始日期")
+        if self.measurement_end < self.measurement_start:
+            raise ValueError("统计结束日期早于开始日期")
+        return self
+
+
+class BusinessRow(BusinessPredictionInput):
     exposure_count: int = Field(ge=0)
     click_count: int = Field(ge=0)
     unique_visitors: int = Field(ge=0)
     paid_users: int = Field(ge=0)
     data_source: str = Field(min_length=1)
     assigned_users: int | None = Field(default=None, ge=0)
-    assignment_unit: str | None = None
-    audience_id: str = ""
 
     @model_validator(mode="after")
     def check_pairing(self):
-        if self.available_at > self.measurement_start:
-            raise ValueError("素材/特征可用日期晚于统计开始日期")
-        if self.measurement_end < self.measurement_start:
-            raise ValueError("统计结束日期早于开始日期")
         if self.paid_users > self.unique_visitors:
             raise ValueError("支付用户数超过独立访客数")
         if (self.assigned_users is None) != (self.assignment_unit is None):

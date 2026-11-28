@@ -156,6 +156,15 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 
 需要聚合行观测支付率的预测区间时，追加 `--prediction-interval-alpha 0.1`（名义覆盖率 90%）。流程在训练侧另外隔离区间校准组，以每组最大的绝对支付率残差确定有限样本分位半径，导出区间上下界。点概率校准组与区间校准组分离；组数不足以产生有限分位时区间为 `[0,1]`。独立复算器报告冻结测试集的实际行覆盖率、按案例／实验／SKU 的整组覆盖率及平均宽度；实验与 SKU 指标使用分离标签中的对应标识。分组可交换是区间覆盖解释的条件；时间留出仅作经验检验。样例与完整口径见[业务聚合支付率预测区间验证](reports/业务聚合支付率预测区间验证.md)。
 
+对尚无结果计数的新方案，可将事前字段填入[两方案示例 CSV](examples/business-prediction-input-example.csv)，用已训练的业务模型离线生成预测：
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path backend).Path
+.venv\Scripts\python.exe -m marketbench.business_predict examples\business-prediction-input-example.csv --model-dir data\business-models\sku-holdout-001 --model logistic --output data\forecasts\proposal-001
+```
+
+输入可带已导出的稳定 `id`，也可不带；工具验证事前字段，拒绝结果计数，生成 `normalized-inputs.csv` 的稳定 ID。新空输出目录保存原始输入、规范化输入、`predictions.csv`、预测时间与模型／输入哈希清单 `forecast.json`，以及可供外部登记的 `forecast.sha256`。若训练模型包含概率校准或支付率区间，可用相应模型名生成；模型名须事先选定，不能用正式测试结果回选。当前输出状态为 `exploratory_local_lock`，本地时间与哈希仍须结合独立上线记录核验，目标业务模型尚待真实数据验证。完整契约见[事前业务推理与预测冻结验证](reports/事前业务推理与预测冻结验证.md)。
+
 同划分比较 AI 特征时，添加一个或多个 `--feature-file <CSV>`。每份文件包含 `id,source_sha256,feature_family,feature_version,model_id,feature_available_at`，以及所选特征族的数值列：`content_embedding_000` 等、`llm_score`、`direct_intent_score` 或 `ssr_p1`～`ssr_p5`。示例格式见[虚构 SSR 文件](examples/business-ai-ssr-example.csv)；其两行不足以训练留出模型。特征须覆盖所选导入批次全部非零访客行，且声明的生成日期早于统计开始日期。流程在基础 Logistic 之外导出 `logistic_plus_<特征族>-predictions.csv`；同时提供内容向量与 SSR 时还导出两族组合。所有对照使用同一划分和训练权重，来源文件哈希及版本写入清单。文件内时间和来源仍需用原始调用日志核验；具体规则见[业务 AI 特征同划分对照入口验证](reports/业务AI特征同划分对照入口验证.md)。
 
 ## 商品图片解析

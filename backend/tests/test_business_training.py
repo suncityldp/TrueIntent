@@ -31,7 +31,8 @@ def synthetic_rows():
             row.update(
                 campaign_id=f"campaign-{index}", experiment_id=f"experiment-{index}",
                 sku_id=f"sku-{index // 2}", product_title=f"商品 {index // 2}",
-                marketing_copy=f"方案 {index} {original['variant_id']}", final_price=2000 + index * 100,
+                marketing_copy=f"方案 {index} {original['variant_id']}", final_price=float(2000 + index * 100),
+                available_at=(start - timedelta(days=1)).isoformat(),
                 measurement_start=start.isoformat(), measurement_end=(start + timedelta(days=3)).isoformat(),
                 paid_users=index + (original["variant_id"] == "B"), unique_visitors=50,
             )
