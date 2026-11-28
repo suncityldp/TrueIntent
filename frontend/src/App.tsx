@@ -3,6 +3,7 @@ import PromotionCalculator from './PromotionCalculator'
 import ResearchResults from './ResearchResults'
 import OutcomeHistory from './OutcomeHistory'
 
+type Product = { title: string; brand: string; description: string; final_price: number; benefits: string }
 type Variant = { id: string; name: string; copy: string; provenance?: '用户输入' | 'AI 草稿（已选用）'; offer?: { final_price: number; benefits: string } | null }
 type GeneratedDraft = { name: string; copy: string }
 type GenerationResult = { variants: GeneratedDraft[]; status: 'model_generated_unverified'; model_id: string; prompt_version: string; usage?: { prompt_tokens?: number; completion_tokens?: number } }
@@ -19,7 +20,8 @@ type Result = {
   input: { product: { title: string; final_price: number; benefits: string }; variants: Variant[]; provider: ProviderConfig }; replayed_from?: string; retry_count?: number; last_retry_at?: string; outcomes: Outcome[]; prediction_lock?: PredictionLock | null
 }
 type Past = { id: string; created_at: string; product: string }
-type RunState = { id: string; status: 'queued' | 'running' | 'interrupted' | 'failed' | 'cancelled' | 'completed'; total: number; completed: number; error: string | null; input: { provider: ProviderConfig }; cancel_requested: boolean }
+type RunState = { id: string; status: 'queued' | 'running' | 'interrupted' | 'failed' | 'cancelled' | 'completed'; total: number; completed: number; error: string | null; input: { product: Product; variants: Variant[]; personas: Persona[]; provider: ProviderConfig; seed: number; audience_calibration: AudienceCalibration | null }; cancel_requested: boolean }
+type RunSummary = Pick<RunState, 'id' | 'status' | 'completed' | 'total' | 'error'> & { created_at: string; product: string }
 type BaselineScores = { log_loss: number; brier_score: number; roc_auc: number; ece_10_bins?: number }
 type Baseline = { evaluation_status: string; rows?: number; test_rows?: number; historical_frequency?: BaselineScores; logistic_regression?: BaselineScores; logistic_platt_cv5?: BaselineScores; catboost?: BaselineScores; catboost_vs_logistic_log_loss_gain?: { estimate: number; paired_bootstrap_95pct_interval: number[] }; scope?: string }
 type CreativeBaseline = { evaluation_status: string; dataset_quality?: { source_rows: number; source_tests: number; paired_tests_same_image: number; excluded_tests_unsafe_or_unknown_date: number }; split?: { train_pairs: number; test_pairs: number; overlapping_test_ids: number; overlapping_exact_headlines: number }; baselines?: Record<string, { observed_pair_accuracy: number | null; macro_observed_regret_percentage_points: number }>; test_pairs_with_uncertain_observed_winner?: number; scope?: string }
@@ -54,6 +56,7 @@ async function api<T>(path: string, options?: RequestInit): Promise<T> {
   return body as T
 }
 const fmt = (value: number | null | undefined, digits = 2) => value == null ? '—' : value.toFixed(digits)
+const runStatusLabel: Record<RunState['status'], string> = { queued: '排队中', running: '运行中', interrupted: '已中断', failed: '失败', cancelled: '已取消', completed: '已完成' }
 
 export default function App() {
   const [tab, setTab] = useState<'experiment' | 'history' | 'baseline' | 'business' | 'materials' | 'pricing' | 'audience'>('experiment')
@@ -69,6 +72,7 @@ export default function App() {
   const [seed, setSeed] = useState(42)
   const [result, setResult] = useState<Result | null>(null)
   const [activeRun, setActiveRun] = useState<RunState | null>(null)
+  const [runHistory, setRunHistory] = useState<RunSummary[]>([])
   const [outcome, setOutcome] = useState<Outcome>({ variant_id: 'A', data_source: '', measurement_start: '', measurement_end: '', attribution_window: '7 天', exposure_count: 0, click_count: 0, unique_visitors: 0, paid_users: 0, assigned_users: null, assignment_unit: null })
   const [past, setPast] = useState<Past[]>([])
   const [baseline, setBaseline] = useState<Baseline | null>(null)
@@ -85,6 +89,17 @@ export default function App() {
   const [materials, setMaterials] = useState<MaterialSummary[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  function showRun(run: RunState) {
+    setActiveRun(run)
+    setResult(null)
+    setProduct(run.input.product)
+    setVariants(run.input.variants)
+    setPersonas(run.input.personas)
+    setSeed(run.input.seed)
+    setAudienceCalibration(run.input.audience_calibration)
+    setProvider(current => ({ ...current, ...run.input.provider, api_key: '', embedding_api_key: '' }))
+  }
 
   useEffect(() => {
     api<Past[]>('/api/experiments').then(setPast).catch(() => {})
@@ -103,8 +118,7 @@ export default function App() {
         setPast(await api<Past[]>('/api/experiments'))
         localStorage.removeItem('marketbench-active-run')
       } else {
-        setActiveRun(run)
-        setProvider(current => ({ ...current, ...run.input.provider, api_key: '', embedding_api_key: '' }))
+        showRun(run)
       }
     }).catch(cause => setError(String(cause)))
   }, [])
@@ -128,6 +142,10 @@ export default function App() {
     }, 1000)
     return () => window.clearInterval(timer)
   }, [activeRun?.id, activeRun?.status])
+
+  useEffect(() => {
+    if (tab === 'history') api<RunSummary[]>('/api/runs').then(setRunHistory).catch(cause => setError(String(cause)))
+  }, [tab])
 
   function updateVariant(index: number, patch: Partial<Variant>) { setVariants(variants.map((item, i) => i === index ? { ...item, ...patch } : item)) }
   async function generateDrafts() {
@@ -188,6 +206,17 @@ export default function App() {
       const resumed = await api<RunState>(`/api/runs/${activeRun.id}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...activeRun.input.provider, api_key: provider.api_key, embedding_api_key: provider.embedding_api_key }) })
       localStorage.setItem('marketbench-active-run', resumed.id)
       setActiveRun(resumed)
+    } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
+  }
+
+  async function openRun(id: string) {
+    setBusy(true); setError('')
+    try {
+      const run = await api<RunState>(`/api/runs/${id}`)
+      if (run.status === 'completed') { await load(id); return }
+      showRun(run)
+      localStorage.setItem('marketbench-active-run', id)
+      setTab('experiment')
     } catch (cause) { setError(String(cause)) } finally { setBusy(false) }
   }
 
@@ -352,7 +381,7 @@ export default function App() {
         </section>}
       </>}
       {tab === 'materials' && <section className="card"><div className="section-title"><span className="step">01</span><div><h2>商品图片信息提取</h2><p>上传主图、海报或页面截图；模型列出可见事实及图片位置。</p></div></div><div className="notice">提取内容由视觉模型生成，尚未经人工核验；优惠资格和到手价仍须依据原始规则确认。</div><div className="grid two"><label className="wide">视觉模型接口地址<input value={vision.base_url} onChange={e => setVision({ ...vision, base_url: e.target.value })} placeholder="http://127.0.0.1:1234/v1" /></label><label>视觉模型 ID<input value={vision.model} onChange={e => setVision({ ...vision, model: e.target.value })} placeholder="支持图片的模型 ID" /></label><label>API Key<input type="password" value={vision.api_key} onChange={e => setVision({ ...vision, api_key: e.target.value })} placeholder="本地服务可留空" /></label></div><label className="upload">选择 PNG、JPEG 或 WebP 图片<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { setMaterialImage(e.target.files?.[0] ?? null); setMaterial(null) }} /></label><button className="primary" disabled={busy || !materialImage || !vision.model} onClick={extractMaterial}>{busy ? '解析中…' : '解析并保存原图'}</button>{material && <><p className="baseline-meta">{material.filename} · {material.width} × {material.height} · SHA-256 {material.sha256}</p><img style={{ maxWidth: '100%', maxHeight: 400, objectFit: 'contain' }} src={`/api/materials/images/${material.id}/raw`} alt="已保存的商品原图" /><div className="table-wrap"><table><thead><tr><th>字段</th><th>提取内容</th><th>图片证据</th><th>位置</th><th>类型</th></tr></thead><tbody>{material.extraction.items.map((item, index) => <tr key={`${item.field_name}-${index}`}><td>{item.field_name}</td><td>{item.value}</td><td>{item.evidence_text || '—'}</td><td>{item.region}</td><td>{item.source_kind === 'visible_text' ? '可见文字' : '视觉推断'}</td></tr>)}</tbody></table></div><p className="muted">解析 ID：{material.id} · 模型 {material.model_id} · 提示版本 {material.prompt_version} · 状态：模型生成，待人工核验。</p></>}</section>}
-      {tab === 'history' && <section className="card"><div className="section-title"><span className="step">↗</span><div><h2>已保存实验</h2><p>最近 50 次，结果与原始模型响应保存在本机 SQLite。</p></div></div>{past.length ? past.map(item => <div className="history-row" key={item.id}><div><strong>{item.product}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.id}</small></div><button className="subtle-button" onClick={() => load(item.id)}>查看</button></div>) : <p className="empty">还没有实验记录。</p>}</section>}
+      {tab === 'history' && <><section className="card"><div className="section-title"><span className="step">↗</span><div><h2>未完成任务</h2><p>最近 50 条；中断或失败的任务可读取已保存进度，并用原模型配置继续。</p></div></div>{runHistory.length ? runHistory.map(item => <div className="history-row" key={item.id}><div><strong>{item.product} · {runStatusLabel[item.status]}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.completed}/{item.total} 已保存 · {item.id}</small></div><button className="subtle-button" disabled={busy} onClick={() => openRun(item.id)}>查看任务</button></div>) : <p className="empty">没有未完成任务。</p>}</section><section className="card"><div className="section-title"><span className="step">↗</span><div><h2>已保存实验</h2><p>最近 50 次，结果与原始模型响应保存在本机 SQLite。</p></div></div>{past.length ? past.map(item => <div className="history-row" key={item.id}><div><strong>{item.product}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · {item.id}</small></div><button className="subtle-button" onClick={() => load(item.id)}>查看</button></div>) : <p className="empty">还没有实验记录。</p>}</section></>}
       {tab === 'baseline' && <><ResearchResults /><section className="card"><div className="section-title"><span className="step">01</span><div><h2>UCI 购物会话购买预测</h2><p>上传官方 CSV，比较训练集历史频率、Logistic Regression、Platt 校准与 CatBoost。</p></div></div><div className="notice">使用会话入口可用的字段；不使用 PageValues、页面浏览计数或时长。校准只在训练分区内交叉拟合，留出集仅评测。</div><label className="upload">选择 online_shoppers_intention.csv<input type="file" accept=".csv" disabled={busy} onChange={e => e.target.files?.[0] && upload(e.target.files[0])} /></label>{baseline?.rows && <><p className="baseline-meta">{baseline.rows.toLocaleString()} 行 · 留出集 {baseline.test_rows?.toLocaleString()} 行 · 探索性评测</p><div className="table-wrap"><table><thead><tr><th>方法</th><th>Log Loss ↓</th><th>Brier ↓</th><th>ROC AUC ↑</th><th>ECE ↓</th></tr></thead><tbody>{[['训练集历史频率', baseline.historical_frequency], ['Logistic Regression', baseline.logistic_regression], ['Logistic + Platt', baseline.logistic_platt_cv5], ['CatBoost', baseline.catboost]].filter(([, scores]) => scores).map(([name, scores]) => { const s = scores as BaselineScores; return <tr key={name as string}><td>{name as string}</td><td>{fmt(s.log_loss, 4)}</td><td>{fmt(s.brier_score, 4)}</td><td>{fmt(s.roc_auc, 4)}</td><td>{fmt(s.ece_10_bins, 4)}</td></tr> })}</tbody></table></div>{baseline.catboost_vs_logistic_log_loss_gain && <p className="muted">CatBoost 相对 Logistic 的 Log Loss 改善 {fmt(baseline.catboost_vs_logistic_log_loss_gain.estimate, 5)}；配对 95% 区间 [{baseline.catboost_vs_logistic_log_loss_gain.paired_bootstrap_95pct_interval.map(value => fmt(value, 5)).join(', ')}]。</p>}<p className="muted">{baseline.scope}</p></>}</section>
         <section className="card"><div className="section-title"><span className="step">02</span><div><h2>Upworthy 标题 A/B 排序</h2><p>同图标题配对；原始实验及重复标题隔离训练与测试。</p></div></div><div className="notice">使用官方探索集。排除创建日期缺失及官方提示可能存在随机分配问题的时段；比较的是观测点击率排序，不代表中国电商购买预测。</div><label className="upload">选择 Upworthy exploratory packages CSV<input type="file" accept=".csv" disabled={busy} onChange={e => e.target.files?.[0] && uploadCreative(e.target.files[0])} /></label>{creativeBaseline?.dataset_quality && creativeBaseline.split && creativeBaseline.baselines && <><p className="baseline-meta">原始实验 {creativeBaseline.dataset_quality.source_tests.toLocaleString()} 组 · 同图配对 {creativeBaseline.dataset_quality.paired_tests_same_image.toLocaleString()} 组 · 留出 {creativeBaseline.split.test_pairs} 组</p><div className="table-wrap"><table><thead><tr><th>方法</th><th>观测胜者准确率 ↑</th><th>平均观测决策损失 · 百分点 ↓</th></tr></thead><tbody>{[['随机选择期望', creativeBaseline.baselines.random_expected], ['较短标题', creativeBaseline.baselines.shorter_headline], ['成对 TF-IDF + Logistic', creativeBaseline.baselines.pairwise_tfidf_logistic]].map(([name, value]) => { const row = value as NonNullable<CreativeBaseline['baselines']>[string]; return <tr key={name as string}><td>{name as string}</td><td>{row.observed_pair_accuracy == null ? '—' : `${fmt(row.observed_pair_accuracy * 100, 1)}%`}</td><td>{fmt(row.macro_observed_regret_percentage_points, 4)}</td></tr> })}</tbody></table></div><p className="muted">{creativeBaseline.test_pairs_with_uncertain_observed_winner} 组留出实验的观测胜负未超过约 1.96 倍标准误；结果保持探索性。{creativeBaseline.scope}</p></>}</section>
         <section className="card"><div className="section-title"><span className="step">03</span><div><h2>Hillstrom 邮件实验增量</h2><p>随机分配的消费者；评估固定策略与个性化策略的支付表现。</p></div></div><div className="notice">只用发送邮件前的历史客户属性。使用独立留出集和双重稳健策略价值估计；业务最小有效改善阈值尚未设定。</div><label className="upload">选择 hillstorm_no_indices.csv.gz<input type="file" accept=".gz,.csv" disabled={busy} onChange={e => e.target.files?.[0] && uploadUplift(e.target.files[0])} /></label>{upliftBaseline?.rows && upliftBaseline.test_arm_observed_rates && upliftBaseline.policy_values && <><p className="baseline-meta">{upliftBaseline.rows.toLocaleString()} 位消费者 · 留出 {upliftBaseline.split?.test_rows.toLocaleString()} 位 · 训练集所选固定方案：{upliftBaseline.best_fixed_arm_selected_on_train}</p><div className="table-wrap"><table><thead><tr><th>留出组</th><th>人数</th><th>支付用户</th><th>观测支付率</th></tr></thead><tbody>{Object.entries(upliftBaseline.test_arm_observed_rates).map(([name, row]) => <tr key={name}><td>{name}</td><td>{row.users}</td><td>{row.paid_users}</td><td>{fmt(row.conversion_rate * 100, 3)}%</td></tr>)}</tbody></table></div><div className="table-wrap"><table><thead><tr><th>策略</th><th>双重稳健支付率估计</th></tr></thead><tbody>{[['不发邮件', upliftBaseline.policy_values.no_email], ['训练集最优固定方案', upliftBaseline.policy_values.best_fixed_email_or_control_from_train], ['个性化 T-Learner', upliftBaseline.policy_values.personalized_t_learner]].map(([name, value]) => <tr key={name as string}><td>{name as string}</td><td>{fmt((value as { doubly_robust_conversion_rate: number }).doubly_robust_conversion_rate * 100, 3)}%</td></tr>)}</tbody></table></div><p className="muted">个性化相对固定方案的 95% Bootstrap 区间：{upliftBaseline.personalized_minus_best_fixed_95pct_bootstrap_interval_percentage_points?.map(v => fmt(v, 3)).join(' ～ ')} 个百分点。{upliftBaseline.scope}</p></>}</section>

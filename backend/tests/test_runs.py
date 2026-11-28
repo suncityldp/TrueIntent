@@ -2,7 +2,10 @@ import asyncio
 import hashlib
 import json
 
+from fastapi.testclient import TestClient
+
 from marketbench import runs, storage
+from marketbench.api import app
 
 from test_retry import SelectiveClient
 from test_workflow import experiment
@@ -39,6 +42,22 @@ def test_run_offer_snapshot_tracks_effective_variant_facts(tmp_path, monkeypatch
     assert second["product_snapshot_sha256"] == first["product_snapshot_sha256"]
     assert second["offer_snapshot_sha256"] != first["offer_snapshot_sha256"]
     assert storage.get_run(second["id"])["offer_snapshot_sha256"] == second["offer_snapshot_sha256"]
+
+
+def test_unfinished_run_list_finds_interrupted_without_exposing_input(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "history.sqlite3")
+    monkeypatch.setattr(runs, "launch", lambda *args, **kwargs: None)
+    created = runs.create(experiment())
+    storage.recover_interrupted_runs()
+    response = TestClient(app).get("/api/runs")
+    assert response.status_code == 200
+    assert response.json() == [{
+        "id": created["id"], "created_at": created["created_at"], "product": "空调",
+        "status": "interrupted", "completed": 0, "total": 4,
+        "error": "服务中断；已完成的消费者响应已保存，可提交原模型配置继续",
+    }]
+    storage.update_run(created["id"], lambda payload: payload.update(status="completed"))
+    assert TestClient(app).get("/api/runs").json() == []
 
 
 def test_running_records_survive_interruption_and_resume_without_recalling_success(tmp_path, monkeypatch):

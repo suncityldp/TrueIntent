@@ -109,6 +109,11 @@ async def start_run(experiment: ExperimentInput):
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
+@app.get("/api/runs")
+def list_runs():
+    return storage.list_unfinished_runs()
+
+
 @app.get("/api/runs/{run_id}")
 def get_run(run_id: str):
     snapshot = storage.get_run(run_id)

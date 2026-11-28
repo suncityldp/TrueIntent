@@ -32,7 +32,7 @@ $env:PYTHONPATH = 'backend'
 
 每位消费者对每个方案独立调用一次聊天模型；执行次序由种子随机化。模型提示只放当前营销文案，不放内部方案 ID 或运营命名；新实验记录 `prompt_version=zh-consumer-stimulus-v2`，旧实验保留原始提示供追溯。有效反应统一批量向量化，再对两套中文五级锚点按 SSR 公式计分。只有所有方案都成功的消费者进入配对汇总；失败项和原始响应保留供排查。实验默认存于 `data/marketbench.sqlite3`，可用 `MARKETBENCH_DB` 改到 J 盘其他位置。
 
-工作台从 `POST /api/runs` 启动持久化任务，每条消费者响应写入 SQLite。`GET /api/runs/{id}` 查看进度，完成后 `GET /api/runs/{id}/results` 获取结果；`POST /api/runs/{id}/cancel` 在当前模型调用保存后取消。服务重启会将未完成任务标为 `interrupted`，在页面填写原模型所需密钥后点击“从已保存响应继续”，或向 `POST /api/runs/{id}/resume` 提交原 Provider 配置。密钥不保存。浏览器刷新后通过本地任务 ID 重连；同一时间只运行一个持久化消费者任务。旧的同步 `POST /api/experiments` 仍保留供脚本兼容。
+工作台从 `POST /api/runs` 启动持久化任务，每条消费者响应写入 SQLite。`GET /api/runs/{id}` 查看进度，完成后 `GET /api/runs/{id}/results` 获取结果；`POST /api/runs/{id}/cancel` 在当前模型调用保存后取消。服务重启会将未完成任务标为 `interrupted`，在页面填写原模型所需密钥后点击“从已保存响应继续”，或向 `POST /api/runs/{id}/resume` 提交原 Provider 配置。密钥不保存。浏览器刷新后通过本地任务 ID 重连；“历史实验”的未完成任务列表也可找回中断、失败或取消的任务，对应只读接口为 `GET /api/runs`。同一时间只运行一个持久化消费者任务。旧的同步 `POST /api/experiments` 仍保留供脚本兼容。
 
 ## 冻结预测独立复算
 
@@ -81,7 +81,7 @@ SSR 数值转换参照 [官方实现](https://github.com/pymc-labs/semantic-simi
 
 同一方案再次录入结果时，页面显示最新版，旧计数保留在追加式修订记录中。结果页可按方案查看历史，接口为 `GET /api/experiments/{experiment_id}/outcomes/{variant_id}/history`；每次新保存记录版本 ID 与保存时间。升级前已有的旧结果仍可读取，首次修订时会作为保存时间未知的旧版记录写入历史。
 
-实验若有失败的消费者请求，结果页可点击“只重跑失败项”。`POST /api/experiments/{experiment_id}/retry-failed` 使用原实验的模型地址、模型 ID、Embedding 前缀及采样参数，只接收当次所需密钥；原成功记录不重调，旧失败尝试保留在逐人反应中，重跑后重新计算完整配对汇总和累计用量。预测已锁定或录入真实结果的实验不能重跑，以保持历史预测快照。接口和并发锁定检查见 [失败项重跑验证](reports/失败项定向重跑验证.md)。这一入口处理已保存实验中的失败项；运行中的逐条持久化、取消及程序重启恢复仍待实现。
+实验若有失败的消费者请求，结果页可点击“只重跑失败项”。`POST /api/experiments/{experiment_id}/retry-failed` 使用原实验的模型地址、模型 ID、Embedding 前缀及采样参数，只接收当次所需密钥；原成功记录不重调，旧失败尝试保留在逐人反应中，重跑后重新计算完整配对汇总和累计用量。预测已锁定或录入真实结果的实验不能重跑，以保持历史预测快照。接口和并发锁定检查见 [失败项重跑验证](reports/失败项定向重跑验证.md)。这一入口处理已保存实验中的失败项；运行中的逐条持久化、取消及程序重启恢复见 [长任务恢复验证](reports/长任务恢复验证.md)。
 
 结果页可在录入真实结果前点击“锁定当前预测快照”，或调用 `POST /api/experiments/{experiment_id}/lock`。锁定凭证含 UTC 时间及完整实验快照 SHA-256，重复调用不产生新凭证；已录入结果的实验不能补锁。`GET /api/experiments/{experiment_id}` 返回凭证及当前快照哈希匹配状态。真实结果保存时关联锁定凭证；快照不匹配则拒绝写入。该本地留痕须与外部投放、实验分组和上线时间记录核对，才可评估前瞻性。
 

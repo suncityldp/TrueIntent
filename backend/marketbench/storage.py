@@ -52,6 +52,19 @@ def get_run(run_id: str) -> dict | None:
     return json.loads(row[0]) if row else None
 
 
+def list_unfinished_runs() -> list[dict]:
+    with connect() as db:
+        rows = db.execute("SELECT payload FROM runs WHERE json_extract(payload, '$.status') != 'completed' ORDER BY created_at DESC LIMIT 50").fetchall()
+    runs = [json.loads(payload) for (payload,) in rows]
+    return [
+        {
+            "id": run["id"], "created_at": run["created_at"], "product": run["input"]["product"]["title"],
+            "status": run["status"], "completed": run["completed"], "total": run["total"], "error": run["error"],
+        }
+        for run in runs
+    ]
+
+
 def update_run(run_id: str, update):
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
