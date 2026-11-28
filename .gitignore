@@ -21,6 +21,7 @@ data/materials/
 data/ssr-reference/
 data/protocols/
 data/evaluations/
+data/download-manifests/
 data/preregistration-smoke/
 .npm-cache/
 .pip-cache/
