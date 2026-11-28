@@ -34,6 +34,7 @@ type Reconciliation = {
 }
 type ForecastListItem = Pick<Forecast, 'id' | 'forecast_sha256' | 'forecast'>
 type ReconciliationListItem = { id: string; forecast_id: string; created_at: string; rows: number; outcome_source_sha256: string }
+type Assembly = { id: string; manifest: { rows: number; business_data_sha256: string; simulation_run_ids_declared: string[]; sources: { reconciliation_id: string }[] }; business_import: { sha256: string; row_count: number } | null }
 
 async function readJson<T>(response: Response): Promise<T> {
   const body = await response.json()
@@ -55,6 +56,9 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
   const [assignmentFile, setAssignmentFile] = useState<File | null>(null)
   const [forecasts, setForecasts] = useState<ForecastListItem[]>([])
   const [reconciliations, setReconciliations] = useState<ReconciliationListItem[]>([])
+  const [assemblySelection, setAssemblySelection] = useState<string[]>([])
+  const [assemblies, setAssemblies] = useState<Assembly[]>([])
+  const [selectedAssembly, setSelectedAssembly] = useState<Assembly | null>(null)
   const [selectedForecast, setSelectedForecast] = useState<Forecast | null>(null)
   const [selectedReconciliation, setSelectedReconciliation] = useState<Reconciliation | null>(null)
   const [busy, setBusy] = useState(false)
@@ -67,6 +71,7 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
     fetch('/api/business-models').then(readJson<Model[]>).then(setModels).catch(cause => setError(String(cause)))
     fetch('/api/business-forecasts').then(readJson<ForecastListItem[]>).then(setForecasts).catch(cause => setError(String(cause)))
     fetch('/api/business-reconciliations').then(readJson<ReconciliationListItem[]>).then(setReconciliations).catch(cause => setError(String(cause)))
+    fetch('/api/business-assemblies').then(readJson<Assembly[]>).then(setAssemblies).catch(cause => setError(String(cause)))
   }, [])
 
   async function openForecast(id: string) {
@@ -132,6 +137,20 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
     finally { setBusy(false) }
   }
 
+  async function assembleReconciliations() {
+    if (assemblySelection.length < 2) return
+    setBusy(true); setError('')
+    try {
+      const assembled = await readJson<Assembly>(await fetch('/api/business-assemblies', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(assemblySelection),
+      }))
+      setSelectedAssembly(assembled)
+      setAssemblies(await readJson<Assembly[]>(await fetch('/api/business-assemblies')))
+      onBusinessImport()
+    } catch (cause) { setError(String(cause)) }
+    finally { setBusy(false) }
+  }
+
   return <>
     <section className="card">
       <div className="section-title"><span className="step">04</span><div><h2>冻结新方案预测</h2><p>选择已训练模型，上传只有事前字段的方案 CSV。保存时间、输入、模型和概率文件的哈希。</p></div></div>
@@ -158,6 +177,12 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
       <button className="primary" disabled={busy || !outcomeFile} onClick={reconcile}>{busy ? '处理中…' : '上传结果并独立复算'}</button>
     </section>}
     <section className="card"><h3>结果回流历史</h3>{reconciliations.length ? reconciliations.map(item => <div className="history-row" key={item.id}><div><strong>{item.rows} 行业务结果 · {item.id}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · 预测 {item.forecast_id} · 结果 SHA-256 {item.outcome_source_sha256}</small></div><button className="subtle-button" disabled={busy} onClick={() => openReconciliation(item.id)}>查看复算</button></div>) : <p className="empty">还没有结果回流。</p>}</section>
+    <section className="card"><h3>汇集已冻结的 SSR 回流</h3><p className="muted">选择至少两个含 SSR 特征的结果回流包。系统重新核对原预测、特征和业务结果，要求特征版本一致，再生成可用于下一版训练的联合样本。</p>
+      {reconciliations.map(item => <label className="history-row assembly-choice" key={item.id}><input type="checkbox" disabled={busy} checked={assemblySelection.includes(item.id)} onChange={event => setAssemblySelection(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} /><span>{item.id} · {item.rows} 行 · 预测 {item.forecast_id}</span></label>)}
+      <button className="primary" disabled={busy || assemblySelection.length < 2} onClick={assembleReconciliations}>{busy ? '处理中…' : `组装并导入 ${assemblySelection.length} 个回流包`}</button>
+      {assemblies.length > 0 && <><h3 className="subheading">已保存联合样本</h3>{assemblies.map(item => <div className="history-row" key={item.id}><div><strong>{item.manifest.rows} 行 · {item.manifest.sources.length} 个回流包</strong><small>来源 SHA-256 {item.manifest.business_data_sha256} · {item.id}</small></div><button className="subtle-button" disabled={busy} onClick={() => setSelectedAssembly(item)}>查看文件</button></div>)}</>}
+      {selectedAssembly && <div className="notice"><strong>联合样本已导入：{selectedAssembly.business_import?.row_count ?? selectedAssembly.manifest.rows} 行</strong><p>业务批次 SHA-256：{selectedAssembly.manifest.business_data_sha256}。在“业务模型中心”选择该批次，下载并上传下方 SSR 特征文件即可训练。模拟实验 ID 为文件声明值；原始预测与结果的本地文件已复核。</p><div className="business-exports">{['business-data.json', 'features-ssr.csv', 'manifest.json'].map(filename => <a key={filename} href={`/api/business-assemblies/${selectedAssembly.id}/files/${filename}`} download>{filename}</a>)}</div></div>}
+    </section>
     {selectedReconciliation && <section className="card"><div className="section-title"><span className="step">06</span><div><h2>独立复算结果</h2><p>{selectedReconciliation.report.rows} 行 · {selectedReconciliation.report.unique_visitors} 位计数访客 · {selectedReconciliation.report.paid_users} 位支付用户</p></div></div>
       <p className="muted">原始结果 {selectedReconciliation.report.outcome_source_filename} · SHA-256 {selectedReconciliation.report.outcome_source_sha256}。本地预测时点：{selectedReconciliation.report.forecast_timing_status}。报告核验：{selectedReconciliation.integrity_status === 'checksummed_and_recomputed' ? 'SHA-256 与独立复算一致' : '旧包无报告 SHA-256，指标和来源已独立复算'}。</p>
       <div className="table-wrap"><table><thead><tr><th>Log Loss ↓</th><th>Brier ↓</th><th>ECE ↓</th><th>案例平均误差 ↓</th><th>区间行覆盖</th></tr></thead><tbody><tr><td>{selectedReconciliation.report.metrics.log_loss_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.brier_score_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.ece_10_bins.toFixed(4)}</td><td>{(selectedReconciliation.report.metrics.campaign_macro_absolute_rate_error * 100).toFixed(2)} 个百分点</td><td>{selectedReconciliation.report.prediction_interval_evaluation ? percent(selectedReconciliation.report.prediction_interval_evaluation.row_coverage) : '—'}</td></tr></tbody></table></div>

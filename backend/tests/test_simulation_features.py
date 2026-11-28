@@ -144,15 +144,29 @@ def test_saved_simulation_feature_reaches_enhanced_forecast_and_outcome_reconcil
     parsed = parse_business_data(assembled_data, "business-data.json")
     assert not parsed["problems"]
     assert len(parse_feature_batch(assembled_features, manifest["business_data_sha256"], parsed["rows"])["simulation_run_ids"]) == 8
-    imported_assembly = client.post("/api/business-data/imports", files={"file": ("business-data.json", assembled_data)})
-    assert imported_assembly.status_code == 200, imported_assembly.text
+    created_assembly = client.post("/api/business-assemblies", json=[str(item) for item in reconciliation_ids])
+    assert created_assembly.status_code == 200, created_assembly.text
+    assembly_id = created_assembly.json()["id"]
+    assert created_assembly.json()["manifest"] == manifest
+    assert created_assembly.json()["business_import"]["row_count"] == 16
+    assert client.get(f"/api/business-assemblies/{assembly_id}").json()["manifest"] == manifest
+    assert client.get(f"/api/business-assemblies/{assembly_id}/files/features-ssr.csv").content == assembled_features
+    assert client.get(f"/api/business-assemblies/{assembly_id}/files/business-data.json").content == assembled_data
+    assert len(client.get("/api/business-assemblies").json()) == 1
+    assert client.post("/api/business-assemblies", json=[str(reconciliation_ids[0])] * 2).status_code == 422
+    imported_sha = created_assembly.json()["business_import"]["sha256"]
     retrained = client.post("/api/business-models/train",
-                            data={"import_sha256": imported_assembly.json()["sha256"], "split": "experiment"},
+                            data={"import_sha256": imported_sha, "split": "experiment"},
                             files={"feature_files": ("features-ssr.csv", assembled_features)})
     assert retrained.status_code == 200, retrained.text
     assert len(retrained.json()["manifest"]["ai_feature_batches"]["ssr"]["simulation_run_ids"]) == 8
+    api_feature_path = tmp_path / "business-assemblies" / assembly_id / "features-ssr.csv"
+    api_feature_path.write_bytes(api_feature_path.read_bytes() + b"changed")
+    assert client.get(f"/api/business-assemblies/{assembly_id}").status_code == 409
+    api_feature_path.write_bytes(assembled_features)
     with pytest.raises(ValueError, match="不同"):
         assemble([reconciliation_ids[0], reconciliation_ids[0]], tmp_path / "duplicate")
     (assembled_path / "features-ssr.csv").write_bytes(assembled_features + b"changed")
     with pytest.raises(ValueError, match="不一致"):
         verify(assembled_path)
+    (assembled_path / "features-ssr.csv").write_bytes(assembled_features)

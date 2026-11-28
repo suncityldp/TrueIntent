@@ -73,7 +73,7 @@ def build(reconciliation_ids: list[UUID]) -> tuple[bytes, bytes, dict]:
         "ssr_model_id": batch["model_id"],
         "simulation_run_ids_declared": batch.get("simulation_run_ids", []),
         "rows": merged["valid_rows"], "sources": sources,
-        "verification_status": "local_forecast_and_reconciliation_recomputed",
+        "verification_status": "local_artifacts_checked_and_outcomes_rescored",
     }
     return business_data, feature_data, manifest
 

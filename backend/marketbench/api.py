@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import benchmark_runs, business_forecasts, business_models, materials, runs, simulation_features, storage
+from . import benchmark_runs, business_assembly, business_forecasts, business_models, materials, runs, simulation_features, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -528,6 +528,52 @@ async def train_business_model(import_sha256: str = Form(...), split: str = Form
 @app.get("/api/business-models")
 def list_business_models():
     return business_models.list_models()
+
+
+@app.post("/api/business-assemblies")
+def create_business_assembly(reconciliation_ids: list[UUID]):
+    assembly_id = uuid4()
+    path = storage.DB_PATH.parent / "business-assemblies" / str(assembly_id)
+    try:
+        manifest = business_assembly.assemble(reconciliation_ids, path)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    data = (path / "business-data.json").read_bytes()
+    parsed = parse_business_data(data, "business-data.json")
+    imported = storage.save_business_import(manifest["business_data_sha256"], f"assembly-{assembly_id}.json", parsed["rows"], data)
+    return {"id": str(assembly_id), "manifest": manifest, "business_import": imported}
+
+
+@app.get("/api/business-assemblies")
+def list_business_assemblies():
+    root = storage.DB_PATH.parent / "business-assemblies"
+    if not root.exists():
+        return []
+    return [get_business_assembly(UUID(path.name)) for path in sorted(root.iterdir())
+            if path.is_dir() and (path / "manifest.json").exists()]
+
+
+@app.get("/api/business-assemblies/{assembly_id}")
+def get_business_assembly(assembly_id: UUID):
+    path = storage.DB_PATH.parent / "business-assemblies" / str(assembly_id)
+    if not (path / "manifest.json").exists():
+        raise HTTPException(status_code=404, detail="联合样本组装包不存在")
+    try:
+        manifest = business_assembly.verify(path)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"id": str(assembly_id), "manifest": manifest,
+            "business_import": storage.get_business_import(manifest["business_data_sha256"])}
+
+
+@app.get("/api/business-assemblies/{assembly_id}/files/{filename}")
+def get_business_assembly_file(assembly_id: UUID, filename: str):
+    if filename not in {"business-data.json", "features-ssr.csv", "manifest.json"}:
+        raise HTTPException(status_code=404, detail="联合样本文件不存在")
+    get_business_assembly(assembly_id)
+    return FileResponse(storage.DB_PATH.parent / "business-assemblies" / str(assembly_id) / filename, filename=filename)
 
 
 @app.get("/api/business-models/{model_id}")

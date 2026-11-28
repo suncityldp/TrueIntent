@@ -202,7 +202,15 @@ $env:PYTHONPATH = (Resolve-Path backend).Path
 .venv\Scripts\python.exe -m marketbench.business_assembly <回流包 ID 1> <回流包 ID 2> --output data\business-assemblies\batch-001
 ```
 
-命令重读每个回流包及冻结 SSR 特征，要求特征版本、模型和列一致，检查合并后的业务行与稳定 ID 不重复。新目录保存可在“业务数据导入”页上传的 `business-data.json`、随后在“业务模型中心”上传的 `features-ssr.csv`，以及列出各回流包和原文件 SHA-256 的 `manifest.json`。特征文件的来源哈希会重算为合并业务文件的哈希；原始特征文件仍留在各回流包内。使用前可调用 `marketbench.business_assembly.verify(Path('data/business-assemblies/batch-001'))` 对来源及输出重新核验。隔离八次虚构实验、16 行组装与再训练结果见[多次冻结回流联合样本组装验证](reports/多次冻结回流联合样本组装验证.md)。
+命令重读每个回流包及冻结 SSR 特征，要求特征版本、模型和列一致，检查合并后的业务行与稳定 ID 不重复。新目录保存可在“业务数据导入”页上传的 `business-data.json`、随后在“业务模型中心”上传的 `features-ssr.csv`，以及列出各回流包和原文件 SHA-256 的 `manifest.json`。特征文件的来源哈希会重算为合并业务文件的哈希；原始特征文件仍留在各回流包内。可运行以下命令对来源及输出重新核验：
+
+```powershell
+.venv\Scripts\python.exe -c "from pathlib import Path; from marketbench.business_assembly import verify; print(verify(Path('data/business-assemblies/batch-001')))"
+```
+
+隔离八次虚构实验、16 行组装与再训练结果见[多次冻结回流联合样本组装验证](reports/多次冻结回流联合样本组装验证.md)。
+
+“预测与回流”页也可勾选多条回流记录，点击“组装并导入”。页面保存组装包、自动登记业务批次，并提供合并业务数据、SSR 特征和来源清单下载。之后到“业务模型中心”选择该批次并上传下载的 `features-ssr.csv`。对应 API 为 `POST/GET /api/business-assemblies`、`GET /api/business-assemblies/{id}` 和 `/files/{filename}`；创建请求体是回流包 UUID 数组。
 
 ## 商品图片解析
 
