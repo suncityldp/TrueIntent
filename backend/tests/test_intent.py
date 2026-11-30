@@ -6,6 +6,7 @@ import pytest
 from marketbench.intent import evaluate
 
 
+@pytest.mark.slow
 def test_taobao_intent_real_file():
     path = Path(__file__).resolve().parents[2] / "data" / "taobao" / "umap2020_TSD_Wang.csv"
     if not path.exists():

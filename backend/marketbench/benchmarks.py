@@ -2,6 +2,7 @@
 
 from .baseline import FEATURES as UCI_FEATURES, evaluate as evaluate_uci
 from .behavior import FILES as OPERA_FILES
+from .completejourney import SOURCE_FILES as COMPLETEJOURNEY_FILES
 from .creative import REQUIRED as UPWORTHY_REQUIRED, evaluate as evaluate_upworthy
 from .intent import REQUIRED as TAOBAO_REQUIRED, evaluate as evaluate_taobao_intent
 from .persona import FILES as TWIN_FILES, evaluate as evaluate_twin_persona
@@ -150,5 +151,25 @@ REGISTRY = {
         "preprocessing_version": "user-session-30m-visit-first-product-view-v1",
         "report_filename": "rees46-baseline.json",
         "evaluate": evaluate_rees46,
+    },
+    "completejourney": {
+        "dataset_id": "completejourney-coupon-recipients",
+        "benchmark": "ConversionBench",
+        "source_url": "https://github.com/bradleyboehmke/completejourney",
+        "download_url": "https://github.com/bradleyboehmke/completejourney/tree/5b5d06192b9856edd04e4d405787af2f2e4a1fef/data",
+        "source_version": "5b5d06192b9856edd04e4d405787af2f2e4a1fef; four R file SHA-256 values in reports/completejourney-source-manifest.json",
+        "license": "84.51° 公开零售一年期整理版（研究用途）",
+        "measurement_unit": "Type B/C 优惠活动—家庭收件关系",
+        "label_definition": "活动期间该家庭对活动券适用商品产生至少一笔正销售额交易",
+        "supported_tasks": ["观察性优惠触达后购买预测"],
+        "feature_availability": "仅使用活动前 90 天购物历史、券适用商品数、活动类型及期限；排除活动期已实现折扣",
+        "schema": {"format": "four R data files (.rda/.rds)", "required_files": list(COMPLETEJOURNEY_FILES)},
+        "split_version": "campaign-time-holdout-2017-09-01-v1",
+        "preprocessing_version": "type-b-c-90d-pre-start-positive-sales-v1",
+        "report_filename": "completejourney-coupon-baseline.json",
+        "exploratory_report_url": "/api/research/completejourney-coupon-baseline",
+        "access_status": "multi_file_local",
+        "upload_message": "completejourney 使用四个 R 原文件本地复算；运行 python -m marketbench.completejourney --output reports/completejourney-coupon-baseline.json --artifacts-dir data/completejourney/evaluation",
+        "evaluate": None,
     },
 }

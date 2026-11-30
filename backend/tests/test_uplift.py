@@ -5,6 +5,7 @@ import pytest
 from marketbench.uplift import evaluate
 
 
+@pytest.mark.slow
 def test_hillstrom_policy_evaluation():
     path = Path(__file__).resolve().parents[2] / "data" / "hillstrom" / "hillstrom.csv.gz"
     if not path.exists():

@@ -17,16 +17,22 @@ def test_shared_benchmark_registry_and_unknown_dataset():
     assert all(row["schema"] and row["split_version"] and row["preprocessing_version"] for row in rows)
     creative_ranking = next(row for row in rows if row["dataset_id"] == "alimama-creative-ranking")
     rees46 = next(row for row in rows if row["dataset_id"] == "rees46-electronics-events")
+    completejourney = next(row for row in rows if row["dataset_id"] == "completejourney-coupon-recipients")
     assert rees46["benchmark"] == "ConversionBench"
     assert rees46["schema"]["format"] == "gzip CSV"
+    assert completejourney["benchmark"] == "ConversionBench"
+    assert completejourney["access_status"] == "multi_file_local"
     assert creative_ranking["access_status"] == "mirror_exploratory_evaluated"
     assert client.get("/api/benchmarks/creative-ranking").json()["evaluation_status"] == "mirror_exploratory_evaluated"
     assert client.get("/api/research/creative-ranking-vision").json()["sample_items"] == 30
     assert client.get("/api/research/twin-profile-shuffle").json()["test_answer_cells"] == 144
     assert client.get("/api/research/rees46-new-sku").json()["new_sku"]["rows"] == 10742
+    assert client.get("/api/research/completejourney-coupon-baseline").json()["split"]["test_rows"] == 744
+    assert client.get("/api/research/hillstrom-email-rct").json()["rows"] == 64000
     assert client.post("/api/benchmarks/creative-ranking", files={"file": ("sample.zip", b"unverified")}).status_code == 422
     assert client.post("/api/benchmarks/opera-behavior", files={"file": ("sample.zip", b"unverified")}).status_code == 422
     assert client.post("/api/benchmarks/rees46-electronics", files={"file": ("sample.gz", b"unverified")}).status_code == 422
+    assert client.post("/api/benchmarks/completejourney", files={"file": ("sample.zip", b"unverified")}).status_code == 422
     assert client.get("/api/benchmarks/not-found").status_code == 404
 
 

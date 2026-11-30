@@ -41,6 +41,7 @@ def test_pair_selection_does_not_use_exposure_or_click_outcomes():
     assert initial[["headline_a", "headline_b"]].to_dict("records") == changed[["headline_a", "headline_b"]].to_dict("records") == [{"headline_a": "Alpha", "headline_b": "Beta"}]
 
 
+@pytest.mark.slow
 def test_upworthy_exploratory_dataset_split_and_metrics():
     path = Path(__file__).resolve().parents[2] / "data" / "upworthy" / "exploratory.csv"
     if not path.exists():

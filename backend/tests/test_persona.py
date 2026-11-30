@@ -5,6 +5,7 @@ import pytest
 from marketbench.persona import evaluate
 
 
+@pytest.mark.slow
 def test_twin_human_retest_real_files():
     path = Path(__file__).resolve().parents[2] / "data" / "twin" / "twin-wave-baseline-input.zip"
     if not path.exists():

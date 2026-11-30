@@ -338,11 +338,18 @@ def benchmark_registry():
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         report = current["report"] if current else (
             json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else None)
+        checksum = None
+        if report:
+            checksum = report.get("sha256")
+            if checksum is None and "source_sha256" in report:
+                raw_checksum = report["source_sha256"]
+                checksum = raw_checksum if isinstance(raw_checksum, str) else hashlib.sha256(
+                    json.dumps(raw_checksum, sort_keys=True).encode()).hexdigest()
         registry.append({key: value for key, value in entry.items() if key != "evaluate"} | {
             "access_status": "evaluated" if report else entry.get("access_status", "not_evaluated"),
-            "file_checksum": report["sha256"] if report else None,
+            "file_checksum": checksum,
             "file_size": report.get("file_size") if report else None,
-            "sample_count": report.get("rows", report.get("participants", report.get("dataset_quality", {}).get("source_rows"))) if report else None,
+            "sample_count": report.get("rows", report.get("participants", report.get("dataset_quality", {}).get("source_rows", report.get("quality", {}).get("type_b_c_fully_observed_outcome_rows")))) if report else None,
         })
     return registry
 
@@ -435,6 +442,8 @@ def research_report(report_id: str):
         "semantic-equivalence": "semantic-equivalence.json",
         "creative-ranking-vision": "creative-ranking-vision-v1.json",
         "rees46-new-sku": "rees46-new-sku.json",
+        "completejourney-coupon-baseline": "completejourney-coupon-baseline.json",
+        "hillstrom-email-rct": "hillstrom-email-rct.json",
     }
     if report_id not in filenames:
         raise HTTPException(status_code=404, detail="研究报告不存在")

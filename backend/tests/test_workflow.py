@@ -270,11 +270,17 @@ def test_same_copy_has_same_consumer_stimulus_despite_internal_labels():
     assert prompts["A"] == prompts["B"]
 
 
-def test_uci_baseline_real_file():
+@pytest.fixture(scope="module")
+def uci_trained():
     path = Path(__file__).resolve().parents[2] / "data" / "uci" / "online_shoppers_intention.csv"
     if not path.exists():
         pytest.skip("UCI CSV not downloaded")
-    result = evaluate(path.read_bytes())
+    return path, train_and_evaluate(path.read_bytes())
+
+
+@pytest.mark.slow
+def test_uci_baseline_real_file(uci_trained):
+    _, (result, _) = uci_trained
     assert result["rows"] == 12330
     assert "PageValues" in result["excluded_columns"]
     assert result["logistic_regression"]["log_loss"] < result["historical_frequency"]["log_loss"]
@@ -284,17 +290,15 @@ def test_uci_baseline_real_file():
     assert "training partition only" in result["calibration"]
 
 
-def test_uci_model_artifact_roundtrip(tmp_path):
+@pytest.mark.slow
+def test_uci_model_artifact_roundtrip(tmp_path, uci_trained):
     import joblib
     import pandas as pd
 
-    path = Path(__file__).resolve().parents[2] / "data" / "uci" / "online_shoppers_intention.csv"
-    if not path.exists():
-        pytest.skip("UCI CSV not downloaded")
+    path, (report, original) = uci_trained
     saved = save_uci_artifact(path, tmp_path)
     model_path = Path(saved["model_path"])
     metadata = json.loads(Path(saved["metadata_path"]).read_text(encoding="utf-8"))
-    report, original = train_and_evaluate(path.read_bytes())
     assert metadata["training_data_sha256"] == report["sha256"]
     assert metadata["model_file_sha256"]
     model = joblib.load(model_path)
