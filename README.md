@@ -1,6 +1,18 @@
-# MarketBench V0.1
+# MarketBench
 
-中文营销方案实验台。当前输出为探索性购买意向；公开 UCI 基线是独立的购物会话购买预测任务。
+中文营销方案实验台与真实数据校准评测平台。工作台分为 **方案对比**、**历史记录**、**业务建模** 与 **基准与诊断** 四个核心工作区，模型连接统一在右上角抽屉中配置（支持一键探测本机 OpenAI-compatible 服务，并通过 `/api/presets` 加载中国家电预设模板）。当前消费者模拟输出为探索性购买意向，尚未校准为真实支付概率；公开基准为各自独立的公开数据集任务。
+
+## 中文 SSR 根因诊断与向量模型评测
+
+如使用本地或在线中文向量模型，可用内置的 60 条 9 类中文家电压力语料（`examples/zh-ssr-diagnostic-corpus.json`）在正式实验前检测是否存在极性塌缩或单调性失效：
+
+```powershell
+$env:PYTHONPATH = 'backend'
+.\.venv\Scripts\python.exe -m marketbench.ssr_diagnostics audit-controls --output reports\ssr-root-cause-audit.json
+.\.venv\Scripts\python.exe -m marketbench.ssr_diagnostics benchmark-embedding --base-url http://127.0.0.1:1234/v1 --model <你的中文向量模型ID>
+```
+
+详细取证见 [SSR 中文测量失真根因诊断](reports/SSR-中文测量失真根因诊断.md)。
 
 ## 启动（Windows PowerShell）
 

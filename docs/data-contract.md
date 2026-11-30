@@ -4,7 +4,7 @@
 
 ## 方案实验
 
-`ExperimentInput` 保存商品事实、2～8 个营销方案、1～40 位消费者及权重、模型连接参数（密钥除外）、随机种子和 SSR 锚点版本。每条消费者结果以 `persona_id + variant_id` 定位；只有全部方案均成功的消费者进入配对汇总。原始模型响应、提示、向量和 SSR 分布随实验保存。失败重跑追加旧尝试，并禁止改写已有预测锁定或真实结果的实验。
+`ExperimentInput` 保存商品事实、2～8 个营销方案、1～40 位消费者及权重、模型连接参数（密钥除外）、随机种子、SSR 锚点版本（默认 `zh-v0.1`，可选探索候选 `zh-v0.2`）和可选 `business_context`（`campaign_id`、`experiment_id`、`sku_id`、`material_version`、`audience_id`）。每条消费者结果以 `persona_id + variant_id` 定位；只有全部方案均成功的消费者进入配对汇总。原始模型响应、提示、向量、SSR 分布和 `ssr_diagnostics`（锚点几何与余弦跨度健康检查）随实验保存。失败重跑追加旧尝试，并禁止改写已有预测锁定或真实结果的实验。
 
 商品的 `final_price`、`benefits` 是默认实际条件。方案可选 `offer: {final_price, benefits}` 提供该方案的完整实际条件快照；仅覆盖当前方案提示中的这两个商品事实，规格、画像及其他商品字段仍共用。未设置 `offer` 的旧方案继续使用商品默认值。报价试算与方案条件尚未自动关联，方案输入应依据已确认的价格和资格规则填写；预测锁定包含每套方案保存的 `offer`。
 
@@ -12,11 +12,11 @@
 
 持久化运行任务以 `run_id` 对应最终实验 ID，保存公开输入、计划调用总数、逐条消费者记录、完成数、状态及起止时间。每条记录写入后完成数加一；最终实验和任务 `completed` 状态在同一 SQLite 事务落库。中断或向量阶段失败后只补未保存的聊天记录；原失败聊天记录保留，完成实验后可单独重跑失败项。模型密钥只在启动或恢复请求中使用，不进入数据库。
 
-当前方案实验输入尚无 `campaign_id`、`sku_id`、`material_version` 和 `audience_id` 的完整业务主键，因此不能凭文案或商品名称自动关联企业导入行。商品、流量和结果的真实配对必须先核对原始标识及时间，再建立联合样本。
+方案实验输入已提供可选 `business_context`（`campaign_id`、`experiment_id`、`sku_id`、`material_version`、`audience_id`），用于与企业导入行对齐；未填写的旧实验不能凭文案或商品名称自动关联。商品、流量和结果的真实配对必须先核对原始标识及时间，再建立联合样本。
 
 ## 业务导入
 
-批量输入支持 UTF-8 CSV、首工作表 XLSX、行对象 JSON 和 Parquet。必填列及两行**虚构示例**见 [基础业务数据](../examples/business-data-example.csv)；[带对照标记的结果样例](../examples/business-outcome-labeled-example.csv)与事前输入样例按稳定 ID 配对。可选列为 `assigned_users`、`assignment_unit`、`audience_id`、`experiment_id`、`measurement_unit` 和 `treatment_assignment`。后者只能填 `control` 或 `treatment`，用于描述性对照差值，不参与事前稳定 ID。一行对应一个营销方案、目标人群和统计窗口。原始文件字节及 SHA-256 保留在 SQLite，整批有效才写入，重复字节文件幂等。
+批量输入支持 UTF-8 CSV、首工作表 XLSX、行对象 JSON 和 Parquet。必填列及两行**虚构示例**见 [基础业务数据](../examples/business-data-example.csv)；[带对照标记的结果样例](../examples/business-outcome-labeled-example.csv)与事前输入样例按稳定 ID 配对。可选事前结构列包括 `brand`、`category`、`list_price`、`competitor_context`（存在时稳定 ID 升为 `business-stimulus-v3` 且基线特征升为 `business-basic-v3`，缺省时保持 `v1`/`v2` 向后兼容）；可选实验与结果列包括 `assigned_users`、`assignment_unit`、`audience_id`、`experiment_id`、`measurement_unit` 和 `treatment_assignment`。后者只能填 `control` 或 `treatment`，用于描述性对照差值，不参与事前稳定 ID。一行对应一个营销方案、目标人群和统计窗口。原始文件字节及 SHA-256 保留在 SQLite，整批有效才写入，重复字节文件幂等。
 
 逐行检查价格为有限非负数、计数非负、支付用户不超过独立访客或已填写的分配人数、分配人数与单位同时出现、素材可用日期不晚于统计开始日期、统计结束不早于开始，并检查组合键重复。质量摘要报告案例、商品、版本、可配对组、分配字段覆盖和逐行计数。可配对组只是键值相容，不等同随机分组核验。当前日期字段只达到日粒度，同日先后顺序须凭原始时间记录另行核对。
 

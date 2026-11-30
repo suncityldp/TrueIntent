@@ -151,21 +151,52 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
     finally { setBusy(false) }
   }
 
+  const needsAiFeatures = currentModelName.includes('_plus_')
+
   return <>
     <section className="card">
-      <div className="section-title"><span className="step">04</span><div><h2>冻结新方案预测</h2><p>选择已训练模型，上传只有事前字段的方案 CSV。保存时间、输入、模型和概率文件的哈希。</p></div></div>
-      {models.length ? <><div className="grid three">
-        <label>已保存模型<select value={currentModelId} disabled={busy} onChange={event => { setModelId(event.target.value); setModelName('') }}>{models.map(model => <option key={model.id} value={model.id}>{model.id.slice(0, 8)} · {new Date(model.created_at).toLocaleString('zh-CN')} · {model.evaluation_status}</option>)}</select></label>
-        <label>预测方法<select value={currentModelName} disabled={busy} onChange={event => setModelName(event.target.value)}>{currentModel?.models.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
-        <label className="upload">{inputFile?.name ?? '选择新方案 CSV'}<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event => setInputFile(event.target.files?.[0] ?? null)} /></label>
-        <label className="upload">{featureFiles.length ? `事前 AI 特征 ${featureFiles.length} 份` : '选择事前 AI 特征（增强模型必需）'}<input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={event => setFeatureFiles(Array.from(event.target.files ?? []))} /></label>
-        <label className="upload">{preregistrationFile?.name ?? '选择已冻结预注册记录（可选）'}<input type="file" accept=".json,application/json" disabled={busy} onChange={event => setPreregistrationFile(event.target.files?.[0] ?? null)} /></label>
-      </div><p className="muted">模板：<a href="/api/business-forecasts/example-input.csv" download>新方案事前字段 CSV</a>。统计开始日与本机锁定日的关系会显示在预测清单中；正式上线先后仍需外部记录核对。</p><button className="primary" disabled={busy || !inputFile} onClick={freeze}>{busy ? '处理中…' : '生成并冻结预测'}</button></> : <p className="empty">先在业务模型中心训练并保存模型。</p>}
+      <div className="card-header">
+        <div>
+          <h2>冻结新方案预测</h2>
+          <p className="muted">选择已训练模型并上传事前方案 CSV，锁定预测时间、输入与概率哈希。</p>
+        </div>
+        <a className="ghost-btn" href="/api/business-forecasts/example-input.csv" download>下载事前模板 CSV</a>
+      </div>
+      {models.length ? <>
+        <div className="grid three">
+          <label>已保存模型<select value={currentModelId} disabled={busy} onChange={event => { setModelId(event.target.value); setModelName('') }}>{models.map(model => <option key={model.id} value={model.id}>{model.id.slice(0, 8)} · {new Date(model.created_at).toLocaleString('zh-CN')} · {model.evaluation_status}</option>)}</select></label>
+          <label>预测方法<select value={currentModelName} disabled={busy} onChange={event => setModelName(event.target.value)}>{currentModel?.models.map(name => <option key={name} value={name}>{name}</option>)}</select></label>
+          <label className="upload">{inputFile?.name ?? '上传新方案 CSV'}<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event => setInputFile(event.target.files?.[0] ?? null)} /></label>
+        </div>
+        {needsAiFeatures && (
+          <div style={{ marginTop: 10 }}>
+            <label className="upload">{featureFiles.length ? `已选事前 AI 特征 ${featureFiles.length} 份` : '上传事前 AI 特征 CSV（当前增强模型必需）'}<input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={event => setFeatureFiles(Array.from(event.target.files ?? []))} /></label>
+          </div>
+        )}
+        <details className="advanced-box">
+          <summary>可选附件（预注册冻结记录{!needsAiFeatures ? ' / 事前 AI 特征' : ''}）</summary>
+          <div className="grid two" style={{ marginTop: 10 }}>
+            <label className="upload">{preregistrationFile?.name ?? '选择已冻结预注册 JSON（可选）'}<input type="file" accept=".json,application/json" disabled={busy} onChange={event => setPreregistrationFile(event.target.files?.[0] ?? null)} /></label>
+            {!needsAiFeatures && (
+              <label className="upload">{featureFiles.length ? `事前 AI 特征 ${featureFiles.length} 份` : '事前 AI 特征 CSV（可选）'}<input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={event => setFeatureFiles(Array.from(event.target.files ?? []))} /></label>
+            )}
+          </div>
+        </details>
+        <div className="form-actions">
+          <button className="primary" disabled={busy || !inputFile || (needsAiFeatures && featureFiles.length === 0)} onClick={freeze}>{busy ? '处理中…' : '生成并冻结预测'}</button>
+        </div>
+      </> : <p className="empty">请先在「训练模型」步骤训练并保存至少一个模型。</p>}
       {error && <p className="error">{error}</p>}
       <h3 className="subheading">冻结预测历史</h3>
       {forecasts.length ? forecasts.map(item => <div className="history-row" key={item.id}><div><strong>{item.forecast.prediction_model_version.split(':')[0]} · {item.forecast.input_rows} 行</strong><small>{new Date(item.forecast.prediction_time).toLocaleString('zh-CN')} · {item.forecast.evaluation_status} · {item.id}</small></div><button className="subtle-button" disabled={busy} onClick={() => openForecast(item.id)}>查看预测</button></div>) : <p className="empty">还没有冻结预测。</p>}
     </section>
-    {selectedForecast && <section className="card"><div className="section-title"><span className="step">05</span><div><h2>预测包与结果回流</h2><p>预测 {selectedForecast.forecast.forecast_id}；上传同稳定 ID 的后续业务结果后独立复算。</p></div></div>
+    {selectedForecast && <section className="card">
+      <div className="card-header">
+        <div>
+          <h2>预测包与结果回流</h2>
+          <p className="muted">预测 {selectedForecast.forecast.forecast_id}；上传同稳定 ID 的后续业务结果后独立复算。</p>
+        </div>
+      </div>
       <p className="muted">锁定时间 {new Date(selectedForecast.forecast.prediction_time).toLocaleString('zh-CN')} · 时点状态 {selectedForecast.forecast.evaluation_status} · 模型能力 {selectedForecast.forecast.model_capability_status}。{selectedForecast.forecast.status_reason}</p>
       <p className="muted">预测清单 SHA-256：{selectedForecast.forecast_sha256}<br />输入 SHA-256：{selectedForecast.forecast.input_sha256}</p>
       {Object.entries(selectedForecast.forecast.ai_feature_batches).map(([family, batch]) => batch.simulation_run_ids?.length && <p className="muted" key={family}>{family} 特征声明的模拟实验 ID：{batch.simulation_run_ids.join('、')}</p>)}
@@ -176,14 +207,34 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
       <label className="upload">{outcomeFile?.name ?? '选择后续业务结果 CSV / XLSX / JSON / Parquet'}<input type="file" accept=".csv,.xlsx,.json,.parquet" disabled={busy} onChange={event => setOutcomeFile(event.target.files?.[0] ?? null)} /></label>
       <button className="primary" disabled={busy || !outcomeFile} onClick={reconcile}>{busy ? '处理中…' : '上传结果并独立复算'}</button>
     </section>}
-    <section className="card"><h3>结果回流历史</h3>{reconciliations.length ? reconciliations.map(item => <div className="history-row" key={item.id}><div><strong>{item.rows} 行业务结果 · {item.id}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · 预测 {item.forecast_id} · 结果 SHA-256 {item.outcome_source_sha256}</small></div><button className="subtle-button" disabled={busy} onClick={() => openReconciliation(item.id)}>查看复算</button></div>) : <p className="empty">还没有结果回流。</p>}</section>
-    <section className="card"><h3>汇集已冻结的 SSR 回流</h3><p className="muted">选择至少两个含 SSR 特征的结果回流包。系统重新核对原预测、特征和业务结果，要求特征版本一致，再生成可用于下一版训练的联合样本。</p>
-      {reconciliations.map(item => <label className="history-row assembly-choice" key={item.id}><input type="checkbox" disabled={busy} checked={assemblySelection.includes(item.id)} onChange={event => setAssemblySelection(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} /><span>{item.id} · {item.rows} 行 · 预测 {item.forecast_id}</span></label>)}
-      <button className="primary" disabled={busy || assemblySelection.length < 2} onClick={assembleReconciliations}>{busy ? '处理中…' : `组装并导入 ${assemblySelection.length} 个回流包`}</button>
-      {assemblies.length > 0 && <><h3 className="subheading">已保存联合样本</h3>{assemblies.map(item => <div className="history-row" key={item.id}><div><strong>{item.manifest.rows} 行 · {item.manifest.sources.length} 个回流包</strong><small>来源 SHA-256 {item.manifest.business_data_sha256} · {item.id}</small></div><button className="subtle-button" disabled={busy} onClick={() => setSelectedAssembly(item)}>查看文件</button></div>)}</>}
-      {selectedAssembly && <div className="notice"><strong>联合样本已导入：{selectedAssembly.business_import?.row_count ?? selectedAssembly.manifest.rows} 行</strong><p>业务批次 SHA-256：{selectedAssembly.manifest.business_data_sha256}。在“业务模型中心”选择该批次，下载并上传下方 SSR 特征文件即可训练。模拟实验 ID 为文件声明值；原始预测与结果的本地文件已复核。</p><div className="business-exports">{['business-data.json', 'features-ssr.csv', 'manifest.json'].map(filename => <a key={filename} href={`/api/business-assemblies/${selectedAssembly.id}/files/${filename}`} download>{filename}</a>)}</div></div>}
+    <section className="card">
+      <div className="card-header">
+        <div>
+          <h3>结果回流历史</h3>
+          <p className="muted">回流结果均独立复算并核验 SHA-256，支持与新预测联动组装为下一版训练批次。</p>
+        </div>
+      </div>
+      {reconciliations.length ? reconciliations.map(item => <div className="history-row" key={item.id}><div><strong>{item.rows} 行业务结果 · {item.id}</strong><small>{new Date(item.created_at).toLocaleString('zh-CN')} · 预测 {item.forecast_id} · 结果 SHA-256 {item.outcome_source_sha256}</small></div><button className="subtle-button" disabled={busy} onClick={() => openReconciliation(item.id)}>查看复算</button></div>) : <p className="empty">还没有结果回流。</p>}
+      {(reconciliations.length >= 2 || assemblies.length > 0) && (
+        <details className="advanced-box" open={assemblies.length > 0}>
+          <summary>高级：汇集多个已冻结 SSR 回流为联合训练样本（{reconciliations.length} 条可选）</summary>
+          <p className="muted" style={{ marginTop: 8 }}>选择至少两个含 SSR 特征的结果回流包。系统重新核对原预测、特征和业务结果，要求特征版本一致，再生成可用于下一版训练的联合样本。</p>
+          {reconciliations.map(item => <label className="history-row assembly-choice" key={item.id}><input type="checkbox" disabled={busy} checked={assemblySelection.includes(item.id)} onChange={event => setAssemblySelection(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} /><span>{item.id} · {item.rows} 行 · 预测 {item.forecast_id}</span></label>)}
+          <div className="form-actions">
+            <button className="primary" disabled={busy || assemblySelection.length < 2} onClick={assembleReconciliations}>{busy ? '处理中…' : `组装并导入 ${assemblySelection.length} 个回流包`}</button>
+          </div>
+          {assemblies.length > 0 && <><h3 className="subheading">已保存联合样本</h3>{assemblies.map(item => <div className="history-row" key={item.id}><div><strong>{item.manifest.rows} 行 · {item.manifest.sources.length} 个回流包</strong><small>来源 SHA-256 {item.manifest.business_data_sha256} · {item.id}</small></div><button className="subtle-button" disabled={busy} onClick={() => setSelectedAssembly(item)}>查看文件</button></div>)}</>}
+          {selectedAssembly && <div className="notice"><strong>联合样本已导入：{selectedAssembly.business_import?.row_count ?? selectedAssembly.manifest.rows} 行</strong><p>业务批次 SHA-256：{selectedAssembly.manifest.business_data_sha256}。在「训练模型」步骤选择该批次，下载并上传下方 SSR 特征文件即可训练。</p><div className="business-exports">{['business-data.json', 'features-ssr.csv', 'manifest.json'].map(filename => <a key={filename} href={`/api/business-assemblies/${selectedAssembly.id}/files/${filename}`} download>{filename}</a>)}</div></div>}
+        </details>
+      )}
     </section>
-    {selectedReconciliation && <section className="card"><div className="section-title"><span className="step">06</span><div><h2>独立复算结果</h2><p>{selectedReconciliation.report.rows} 行 · {selectedReconciliation.report.unique_visitors} 位计数访客 · {selectedReconciliation.report.paid_users} 位支付用户</p></div></div>
+    {selectedReconciliation && <section className="card">
+      <div className="card-header">
+        <div>
+          <h2>独立复算结果</h2>
+          <p className="muted">{selectedReconciliation.report.rows} 行 · {selectedReconciliation.report.unique_visitors} 位计数访客 · {selectedReconciliation.report.paid_users} 位支付用户</p>
+        </div>
+      </div>
       <p className="muted">原始结果 {selectedReconciliation.report.outcome_source_filename} · SHA-256 {selectedReconciliation.report.outcome_source_sha256}。本地预测时点：{selectedReconciliation.report.forecast_timing_status}。报告核验：{selectedReconciliation.integrity_status === 'checksummed_and_recomputed' ? 'SHA-256 与独立复算一致' : '旧包无报告 SHA-256，指标和来源已独立复算'}。</p>
       <div className="table-wrap"><table><thead><tr><th>Log Loss ↓</th><th>Brier ↓</th><th>ECE ↓</th><th>案例平均误差 ↓</th><th>区间行覆盖</th></tr></thead><tbody><tr><td>{selectedReconciliation.report.metrics.log_loss_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.brier_score_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.ece_10_bins.toFixed(4)}</td><td>{(selectedReconciliation.report.metrics.campaign_macro_absolute_rate_error * 100).toFixed(2)} 个百分点</td><td>{selectedReconciliation.report.prediction_interval_evaluation ? percent(selectedReconciliation.report.prediction_interval_evaluation.row_coverage) : '—'}</td></tr></tbody></table></div>
       <p className="muted">同口径多方案组 {selectedReconciliation.report.observed_marketing_ranking.compared_groups} 个；首选与观测最高支付率一致比例 {selectedReconciliation.report.observed_marketing_ranking.top_choice_agreement == null ? '—' : percent(selectedReconciliation.report.observed_marketing_ranking.top_choice_agreement)}；平均观测决策损失 {selectedReconciliation.report.observed_marketing_ranking.macro_observed_decision_regret_percentage_points == null ? '—' : `${selectedReconciliation.report.observed_marketing_ranking.macro_observed_decision_regret_percentage_points.toFixed(2)} 个百分点`}。{selectedReconciliation.report.observed_marketing_ranking.interpretation}</p>

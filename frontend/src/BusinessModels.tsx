@@ -69,15 +69,20 @@ export default function BusinessModels({ imports }: { imports: ImportBatch[] }) 
   return <section className="card">
     <div className="section-title"><span className="step">03</span><div><h2>业务模型训练与留出评测</h2><p>从已导入计数训练；测试集预测与标签分开保存，可下载后独立复算。</p></div></div>
     {imports.length ? <>
-      <div className="grid three">
+      <div className="grid two">
         <label>业务导入批次<select value={importSha} disabled={busy} onChange={event => setSelectedImport(event.target.value)}>{imports.map(item => <option key={item.sha256} value={item.sha256}>{item.filename} · {item.row_count} 行</option>)}</select></label>
-        <label>独立留出方式<select value={split} disabled={busy} onChange={event => setSplit(event.target.value)}><option value="experiment">原始实验</option><option value="sku">新 SKU</option><option value="time">时间</option></select></label>
-        <label>概率校准<select value={calibration} disabled={busy} onChange={event => setCalibration(event.target.value)}><option value="none">不校准</option><option value="both">Platt 与 Isotonic</option></select></label>
-        <label>区间 alpha（可选）<input type="number" min="0.01" max="0.99" step="0.01" value={intervalAlpha} disabled={busy} onChange={event => setIntervalAlpha(event.target.value)} placeholder="例如 0.1" /></label>
-        <label className="upload">{featureFiles.length ? `AI 特征文件 ${featureFiles.length} 份` : '选择 AI 特征 CSV（可选）'}<input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={event => setFeatureFiles(Array.from(event.target.files ?? []))} /></label>
-        {matchingReconciliations.length > 0 && <label>冻结特征来源<select value={reconciliationId} disabled={busy} onChange={event => setSelectedReconciliationId(event.target.value)}><option value="">本批次单独生成的特征</option>{matchingReconciliations.map(item => <option key={item.id} value={item.id}>已核验回流包 {item.id.slice(0, 8)} · {new Date(item.created_at).toLocaleString('zh-CN')}</option>)}</select></label>}
+        <label>独立留出方式<select value={split} disabled={busy} onChange={event => setSplit(event.target.value)}><option value="experiment">按原始实验留出（推荐）</option><option value="sku">按新 SKU 留出</option><option value="time">按时间留出</option></select></label>
       </div>
-      <p className="muted">区间和校准需要更多独立训练组。AI 特征文件须覆盖该批次全部非零访客行，来源哈希、模型 ID 和可用时间会校验。复用事前冻结的 AI 特征时，选择与本批次对应的回流包并上传其中的特征原文件。</p>
+      <details style={{ margin: '12px 0' }}>
+        <summary className="collapse-summary">高级训练选项（概率校准、预测区间、AI 特征消融与回流复用）</summary>
+        <div className="grid two" style={{ marginTop: 12 }}>
+          <label>概率校准<select value={calibration} disabled={busy} onChange={event => setCalibration(event.target.value)}><option value="none">不校准（默认）</option><option value="both">Platt 与 Isotonic（含 AI 增强版）</option></select></label>
+          <label>预测区间 alpha（可选）<input type="number" min="0.01" max="0.99" step="0.01" value={intervalAlpha} disabled={busy} onChange={event => setIntervalAlpha(event.target.value)} placeholder="留空不生成；如 0.1 表示 90% 覆盖" /></label>
+          <label className="upload">{featureFiles.length ? `已选 AI 特征 ${featureFiles.length} 份` : '上传 AI 特征 CSV（支持 Logistic 与 CatBoost 消融）'}<input type="file" accept=".csv,text/csv" multiple disabled={busy} onChange={event => setFeatureFiles(Array.from(event.target.files ?? []))} /></label>
+          {matchingReconciliations.length > 0 && <label>冻结特征来源<select value={reconciliationId} disabled={busy} onChange={event => setSelectedReconciliationId(event.target.value)}><option value="">本批次单独生成的特征</option>{matchingReconciliations.map(item => <option key={item.id} value={item.id}>已核验回流包 {item.id.slice(0, 8)} · {new Date(item.created_at).toLocaleString('zh-CN')}</option>)}</select></label>}
+        </div>
+        <p className="muted">启用校准和区间需要更多独立训练组。上传 AI 特征后将同划分训练 Logistic 与 CatBoost 增强对照模型。</p>
+      </details>
       <button className="primary" disabled={busy || !importSha || (!!intervalAlpha && !(Number(intervalAlpha) > 0 && Number(intervalAlpha) < 1))} onClick={train}>{busy ? '处理中…' : '训练并评测'}</button>
     </> : <p className="empty">先导入具有独立实验或商品组的业务数据。</p>}
     {error && <p className="error">{error}</p>}
