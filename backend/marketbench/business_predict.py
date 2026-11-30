@@ -13,7 +13,15 @@ import joblib
 import numpy as np
 from pydantic import ValidationError
 
-from .business_data import BusinessPredictionInput, LEGACY_PREDICTION_FIELDS, PREDICTION_FIELDS, prediction_row_id
+from .business_data import (
+    BusinessPredictionInput,
+    EXTENDED_PREDICTION_FIELDS,
+    LEGACY_PREDICTION_FIELDS,
+    OPTIONAL_PRELAUNCH_FIELDS,
+    PREDICTION_FIELDS,
+    _has_extended_prelaunch,
+    prediction_row_id,
+)
 from .business_features import parse_prospective_feature_batch
 from .business_training import _augmented_frame, _logit, feature_frame
 from .preregistration import verify_data as verify_preregistration_data
@@ -30,7 +38,13 @@ def parse_inputs(data: bytes) -> list[dict]:
         raise ValueError("事前预测输入须为 UTF-8 CSV") from exc
     reader = csv.DictReader(StringIO(source, newline=""))
     headers = reader.fieldnames
-    if headers is None or len(headers) != len(set(headers)) or set(headers) - {"id"} not in (set(LEGACY_PREDICTION_FIELDS), set(PREDICTION_FIELDS)):
+    header_set = set(headers) - {"id"} if headers else set()
+    valid_header_base = (
+        header_set == set(LEGACY_PREDICTION_FIELDS)
+        or header_set == set(PREDICTION_FIELDS)
+        or (set(PREDICTION_FIELDS) <= header_set <= set(EXTENDED_PREDICTION_FIELDS))
+    )
+    if headers is None or len(headers) != len(set(headers)) or not valid_header_base:
         raise ValueError("事前预测输入只允许稳定 id 和事前字段；不能包含结果计数")
     records = list(reader)
     if not records or any(None in record or any(value is None for value in record.values()) for record in records):
@@ -38,9 +52,11 @@ def parse_inputs(data: bytes) -> list[dict]:
     rows = []
     seen = set()
     for record in records:
-        values = {field: record[field] for field in PREDICTION_FIELDS if field in record}
-        if values["assignment_unit"] == "":
+        values = {field: record[field] for field in EXTENDED_PREDICTION_FIELDS if field in record}
+        if values.get("assignment_unit") == "":
             values["assignment_unit"] = None
+        if values.get("list_price") == "":
+            values["list_price"] = None
         try:
             row = BusinessPredictionInput.model_validate(values).model_dump(mode="json")
         except ValidationError as exc:
@@ -58,9 +74,10 @@ def parse_inputs(data: bytes) -> list[dict]:
 def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
             ai_feature_files: list[bytes] | None = None, catalog_model_id: str | None = None,
             preregistration_data: bytes | None = None) -> dict:
-    enhanced = model_name.startswith("logistic_plus_")
+    enhanced_prefix = next((p for p in ("logistic_plus_", "catboost_plus_") if model_name.startswith(p)), None)
+    enhanced = enhanced_prefix is not None
     if model_name not in MODELS and not enhanced:
-        raise ValueError(f"模型须为基础模型或训练清单中的 logistic_plus_<AI 特征族>：{', '.join(MODELS)}")
+        raise ValueError(f"模型须为基础模型或训练清单中的 logistic_plus_/catboost_plus_<AI 特征族>：{', '.join(MODELS)}")
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError("预测输出目录必须为空，以免覆盖已冻结的预测")
     rows = parse_inputs(input_data)
@@ -88,10 +105,18 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         raise ValueError("模型特征版本与训练清单不一致")
     feature_files_by_family = {}
     feature_batches = {}
+    extended_features = models["feature_version"] == "business-basic-v3"
+    calibration = None
+    base = model_name
+    if model_name.endswith(("_platt", "_isotonic")):
+        base, calibration = model_name.rsplit("_", 1)
     if enhanced:
-        family_key = model_name.removeprefix("logistic_plus_")
-        if family_key not in models["ablation_logistic"]:
+        family_key = base.removeprefix(enhanced_prefix)
+        store_key = "ablation_catboost" if enhanced_prefix == "catboost_plus_" else "ablation_logistic"
+        if family_key not in models.get(store_key, {}):
             raise ValueError(f"模型文件未包含 {model_name}")
+        if calibration and base not in models.get("calibrators", {}):
+            raise ValueError(f"模型文件未包含 {model_name} 校准器")
         required_families = {"content_embedding", "ssr"} if family_key == "content_embedding_ssr" else {family_key}
         for data in ai_feature_files or []:
             batch = parse_prospective_feature_batch(data, hashlib.sha256(input_data).hexdigest(), rows)
@@ -108,17 +133,13 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         if set(feature_batches) != required_families:
             raise ValueError(f"{model_name} 需要事前 AI 特征族：{', '.join(sorted(required_families))}")
     elif ai_feature_files:
-        raise ValueError("基础模型不接收 AI 特征文件；请选择对应的 logistic_plus 模型")
-    if not enhanced and model_name.endswith(("_platt", "_isotonic")):
-        base, calibration = model_name.rsplit("_", 1)
-        if base not in models["calibrators"]:
-            raise ValueError(f"模型文件未包含 {model_name} 校准器")
-    else:
-        base, calibration = model_name, None
+        raise ValueError("基础模型不接收 AI 特征文件；请选择对应的 logistic_plus 或 catboost_plus 模型")
+    elif calibration and base not in models["calibrators"]:
+        raise ValueError(f"模型文件未包含 {model_name} 校准器")
     if enhanced:
         ordered_batches = [feature_batches[family] for family in ("content_embedding", "ssr") if family in feature_batches]
         ordered_batches += [batch for family, batch in feature_batches.items() if family not in {"content_embedding", "ssr"}]
-        values = models["ablation_logistic"][family_key].predict_proba(_augmented_frame(rows, ordered_batches))[:, 1]
+        values = models[store_key][family_key].predict_proba(_augmented_frame(rows, ordered_batches, extended=extended_features))[:, 1]
     elif base == "historical":
         values = np.full(len(rows), models["global_rate"])
     elif base == "channel_audience_smoothed":
@@ -129,7 +150,7 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
             for row in rows
         ])
     else:
-        frame = feature_frame(rows)
+        frame = feature_frame(rows, extended=extended_features)
         if models["feature_version"] == "business-basic-v1":
             frame = frame.drop(columns="segment_id")
         values = models[base].predict_proba(frame)[:, 1]
@@ -150,10 +171,11 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         writer.writerow(record)
     prediction_data = csv_output.getvalue().encode("utf-8")
     normalized_output = StringIO(newline="")
-    normalized_writer = csv.DictWriter(normalized_output, fieldnames=("id",) + PREDICTION_FIELDS)
+    normalized_fields = EXTENDED_PREDICTION_FIELDS if any(_has_extended_prelaunch(row) for row in rows) else PREDICTION_FIELDS
+    normalized_writer = csv.DictWriter(normalized_output, fieldnames=("id",) + normalized_fields)
     normalized_writer.writeheader()
     for row in rows:
-        normalized_writer.writerow({"id": prediction_row_id(row), **{field: row[field] if row[field] is not None else "" for field in PREDICTION_FIELDS}})
+        normalized_writer.writerow({"id": prediction_row_id(row), **{field: row.get(field, "") if row.get(field) is not None else "" for field in normalized_fields}})
     normalized_data = normalized_output.getvalue().encode("utf-8")
     prediction_at = datetime.now(timezone.utc)
     if preregistration is not None and datetime.fromisoformat(preregistration["frozen_at"]) > prediction_at:

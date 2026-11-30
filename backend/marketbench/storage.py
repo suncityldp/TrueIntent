@@ -9,23 +9,35 @@ from uuid import uuid4
 
 
 DB_PATH = Path(os.environ.get("MARKETBENCH_DB", Path(__file__).resolve().parents[2] / "data" / "marketbench.sqlite3"))
+_INITIALIZED_PATHS: set[Path] = set()
+
+
+def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
+    resolved = db_path.resolve()
+    if resolved in _INITIALIZED_PATHS and db_path.exists():
+        return
+    connection.execute("CREATE TABLE IF NOT EXISTS experiments (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS outcomes (experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (experiment_id, variant_id), FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
+    connection.execute("CREATE TABLE IF NOT EXISTS outcome_versions (sequence INTEGER PRIMARY KEY AUTOINCREMENT, experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, saved_at TEXT, payload TEXT NOT NULL, FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
+    connection.execute("CREATE TABLE IF NOT EXISTS prediction_locks (experiment_id TEXT PRIMARY KEY, locked_at TEXT NOT NULL, snapshot_sha256 TEXT NOT NULL, FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
+    connection.execute("CREATE TABLE IF NOT EXISTS business_imports (sha256 TEXT PRIMARY KEY, imported_at TEXT NOT NULL, filename TEXT NOT NULL, row_count INTEGER NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS business_rows (import_sha256 TEXT NOT NULL, row_number INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (import_sha256, row_number), FOREIGN KEY (import_sha256) REFERENCES business_imports(sha256))")
+    connection.execute("CREATE TABLE IF NOT EXISTS business_raw_files (sha256 TEXT PRIMARY KEY, content BLOB NOT NULL, FOREIGN KEY (sha256) REFERENCES business_imports(sha256))")
+    connection.execute("CREATE TABLE IF NOT EXISTS material_extractions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, sha256 TEXT NOT NULL, filename TEXT NOT NULL, mime TEXT NOT NULL, payload TEXT NOT NULL, content BLOB NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS evaluations (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, report TEXT NOT NULL, predictions BLOB NOT NULL, labels BLOB NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    _INITIALIZED_PATHS.add(resolved)
 
 
 @contextmanager
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    existed = DB_PATH.exists() and DB_PATH.stat().st_size > 0
     connection = sqlite3.connect(DB_PATH)
     try:
-        connection.execute("CREATE TABLE IF NOT EXISTS experiments (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
-        connection.execute("CREATE TABLE IF NOT EXISTS outcomes (experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (experiment_id, variant_id), FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
-        connection.execute("CREATE TABLE IF NOT EXISTS outcome_versions (sequence INTEGER PRIMARY KEY AUTOINCREMENT, experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, saved_at TEXT, payload TEXT NOT NULL, FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
-        connection.execute("CREATE TABLE IF NOT EXISTS prediction_locks (experiment_id TEXT PRIMARY KEY, locked_at TEXT NOT NULL, snapshot_sha256 TEXT NOT NULL, FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
-        connection.execute("CREATE TABLE IF NOT EXISTS business_imports (sha256 TEXT PRIMARY KEY, imported_at TEXT NOT NULL, filename TEXT NOT NULL, row_count INTEGER NOT NULL)")
-        connection.execute("CREATE TABLE IF NOT EXISTS business_rows (import_sha256 TEXT NOT NULL, row_number INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (import_sha256, row_number), FOREIGN KEY (import_sha256) REFERENCES business_imports(sha256))")
-        connection.execute("CREATE TABLE IF NOT EXISTS business_raw_files (sha256 TEXT PRIMARY KEY, content BLOB NOT NULL, FOREIGN KEY (sha256) REFERENCES business_imports(sha256))")
-        connection.execute("CREATE TABLE IF NOT EXISTS material_extractions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, sha256 TEXT NOT NULL, filename TEXT NOT NULL, mime TEXT NOT NULL, payload TEXT NOT NULL, content BLOB NOT NULL)")
-        connection.execute("CREATE TABLE IF NOT EXISTS evaluations (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, report TEXT NOT NULL, predictions BLOB NOT NULL, labels BLOB NOT NULL)")
-        connection.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+        if not existed:
+            _INITIALIZED_PATHS.discard(DB_PATH.resolve())
+        _ensure_schema(connection, DB_PATH)
         with connection:
             yield connection
     finally:

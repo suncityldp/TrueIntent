@@ -24,12 +24,16 @@ class BusinessPredictionInput(BaseModel):
     experiment_id: str = ""
     variant_id: str = Field(min_length=1)
     sku_id: str = Field(min_length=1)
+    brand: str = ""
+    category: str = ""
     product_title: str = Field(min_length=1)
     product_description: str = Field(min_length=1)
     marketing_copy: str = Field(min_length=1)
+    list_price: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     final_price: float = Field(ge=0, allow_inf_nan=False)
     promotion_rules: str
     service_benefits: str
+    competitor_context: str = ""
     channel: str = Field(min_length=1)
     traffic_source: str = Field(min_length=1)
     material_version: str = Field(min_length=1)
@@ -87,7 +91,8 @@ class BusinessRow(BusinessPredictionInput):
 
 
 OPTIONAL_OUTCOME_FIELDS = ("unique_exposed_users", "add_to_cart_users", "paid_order_count", "gmv", "refund_amount", "total_cost")
-REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "segment_id", "experiment_id", "measurement_unit", "currency_code", *OPTIONAL_OUTCOME_FIELDS}
+OPTIONAL_PRELAUNCH_FIELDS = ("brand", "category", "list_price", "competitor_context")
+REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "segment_id", "experiment_id", "measurement_unit", "currency_code", *OPTIONAL_OUTCOME_FIELDS, *OPTIONAL_PRELAUNCH_FIELDS}
 LEGACY_PREDICTION_FIELDS = (
     "campaign_id", "experiment_id", "variant_id", "sku_id", "product_title", "product_description",
     "marketing_copy", "final_price", "promotion_rules", "service_benefits", "channel", "traffic_source",
@@ -95,25 +100,35 @@ LEGACY_PREDICTION_FIELDS = (
     "measurement_unit", "assignment_unit", "audience_id",
 )
 PREDICTION_FIELDS = LEGACY_PREDICTION_FIELDS + ("segment_id",)
+EXTENDED_PREDICTION_FIELDS = PREDICTION_FIELDS + OPTIONAL_PRELAUNCH_FIELDS
+
+
+def _has_extended_prelaunch(row: dict) -> bool:
+    return any(row.get(field) not in (None, "") for field in OPTIONAL_PRELAUNCH_FIELDS)
 
 
 def prediction_row_id(row: dict) -> str:
-    segment_id = row.get("segment_id", "")
-    fields = PREDICTION_FIELDS if segment_id else LEGACY_PREDICTION_FIELDS
-    basis = {"version": "business-stimulus-v2" if segment_id else "business-stimulus-v1",
-             **{field: row[field] for field in fields}}
+    if _has_extended_prelaunch(row):
+        basis = {"version": "business-stimulus-v3", **{field: row.get(field, "" if field != "list_price" else None) for field in EXTENDED_PREDICTION_FIELDS}}
+    else:
+        segment_id = row.get("segment_id", "")
+        fields = PREDICTION_FIELDS if segment_id else LEGACY_PREDICTION_FIELDS
+        basis = {"version": "business-stimulus-v2" if segment_id else "business-stimulus-v1",
+                 **{field: row[field] for field in fields}}
     canonical = json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def prediction_inputs_csv(rows: list[dict]) -> bytes:
+    use_extended = any(_has_extended_prelaunch(row) for row in rows if row["unique_visitors"] > 0)
+    export_fields = EXTENDED_PREDICTION_FIELDS if use_extended else PREDICTION_FIELDS
     output = StringIO(newline="")
-    writer = csv.DictWriter(output, fieldnames=("id",) + PREDICTION_FIELDS)
+    writer = csv.DictWriter(output, fieldnames=("id",) + export_fields)
     writer.writeheader()
     for row in rows:
         if row["unique_visitors"] == 0:
             continue
-        writer.writerow({"id": prediction_row_id(row), **{field: row.get(field, "") if row.get(field) is not None else "" for field in PREDICTION_FIELDS}})
+        writer.writerow({"id": prediction_row_id(row), **{field: row.get(field, "") if row.get(field) is not None else "" for field in export_fields}})
     return output.getvalue().encode("utf-8")
 
 
@@ -225,7 +240,7 @@ def parse(data: bytes, filename: str = "business.csv") -> dict:
             problems.append({"line": line, "error": "列数超过表头"})
             continue
         values = {key: (value.strip() if isinstance(value, str) else value if value is not None else "") for key, value in raw.items()}
-        for optional in ("assigned_users", "assignment_unit", "treatment_assignment", "currency_code", *OPTIONAL_OUTCOME_FIELDS):
+        for optional in ("assigned_users", "assignment_unit", "treatment_assignment", "currency_code", "list_price", *OPTIONAL_OUTCOME_FIELDS):
             if values.get(optional, "") == "":
                 values[optional] = None
         try:

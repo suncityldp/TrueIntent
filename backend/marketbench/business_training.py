@@ -21,12 +21,14 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from . import storage
-from .business_data import aggregate_labels_csv, prediction_row_id
+from .business_data import OPTIONAL_PRELAUNCH_FIELDS, aggregate_labels_csv, prediction_row_id
 from .business_features import parse_feature_batch
 
 
 CATEGORICAL = ("channel", "traffic_source", "audience_id", "segment_id", "attribution_window", "measurement_unit")
 NUMERIC = ("final_price", "title_chars", "description_chars", "copy_chars", "promotion_chars", "benefits_chars", "month")
+EXTENDED_CATEGORICAL = CATEGORICAL + ("brand", "category")
+EXTENDED_NUMERIC = NUMERIC + ("discount_rate", "competitor_chars")
 SPLIT_SEED = 42
 
 
@@ -72,20 +74,37 @@ def split_rows(rows: list[dict], mode: str, test_fraction: float = 0.25) -> tupl
     return train, test, excluded, metadata
 
 
-def feature_frame(rows: list[dict]) -> pd.DataFrame:
-    return pd.DataFrame([{
-        "channel": row["channel"], "traffic_source": row["traffic_source"],
-        "audience_id": row["audience_id"], "segment_id": row.get("segment_id", ""),
-        "attribution_window": row["attribution_window"],
-        "measurement_unit": row["measurement_unit"], "final_price": row["final_price"],
-        "title_chars": len(row["product_title"]), "description_chars": len(row["product_description"]),
-        "copy_chars": len(row["marketing_copy"]), "promotion_chars": len(row["promotion_rules"]),
-        "benefits_chars": len(row["service_benefits"]), "month": int(str(row["measurement_start"])[5:7]),
-    } for row in rows])
+def has_extended_business_features(rows: list[dict]) -> bool:
+    return any(row.get(field) not in (None, "") for row in rows for field in OPTIONAL_PRELAUNCH_FIELDS)
 
 
-def _augmented_frame(rows: list[dict], batches: list[dict]) -> pd.DataFrame:
-    frame = feature_frame(rows)
+def feature_frame(rows: list[dict], *, extended: bool = False) -> pd.DataFrame:
+    records = []
+    for row in rows:
+        item = {
+            "channel": row["channel"], "traffic_source": row["traffic_source"],
+            "audience_id": row["audience_id"], "segment_id": row.get("segment_id", ""),
+            "attribution_window": row["attribution_window"],
+            "measurement_unit": row["measurement_unit"], "final_price": row["final_price"],
+            "title_chars": len(row["product_title"]), "description_chars": len(row["product_description"]),
+            "copy_chars": len(row["marketing_copy"]), "promotion_chars": len(row["promotion_rules"]),
+            "benefits_chars": len(row["service_benefits"]), "month": int(str(row["measurement_start"])[5:7]),
+        }
+        if extended:
+            list_price = row.get("list_price")
+            discount_rate = max(0.0, (float(list_price) - float(row["final_price"])) / float(list_price)) if list_price and float(list_price) > 0 else 0.0
+            item.update({
+                "brand": row.get("brand") or "",
+                "category": row.get("category") or "",
+                "discount_rate": discount_rate,
+                "competitor_chars": len(row.get("competitor_context") or ""),
+            })
+        records.append(item)
+    return pd.DataFrame(records)
+
+
+def _augmented_frame(rows: list[dict], batches: list[dict], *, extended: bool = False) -> pd.DataFrame:
+    frame = feature_frame(rows, extended=extended)
     for batch in batches:
         for column in batch["columns"]:
             frame[column] = [batch["values"][prediction_row_id(row)][column] for row in rows]
@@ -150,21 +169,26 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         fitting, calibration_rows, calibration_excluded, calibration_split = split_rows(model_training, mode, test_fraction)
     else:
         fitting, calibration_rows, calibration_excluded, calibration_split = model_training, [], [], None
-    train_frame = feature_frame(fitting)
-    test_frame = feature_frame(test)
+    extended_features = has_extended_business_features(rows)
+    categorical_cols = EXTENDED_CATEGORICAL if extended_features else CATEGORICAL
+    numeric_cols = EXTENDED_NUMERIC if extended_features else NUMERIC
+    feature_version = "business-basic-v3" if extended_features else "business-basic-v2"
+
+    train_frame = feature_frame(fitting, extended=extended_features)
+    test_frame = feature_frame(test, extended=extended_features)
     expanded, outcomes, weights = _binomial_training(train_frame, fitting)
     global_rate = (sum(row["paid_users"] for row in fitting) + 1) / (sum(row["unique_visitors"] for row in fitting) + 2)
 
     preprocessing = ColumnTransformer([
-        ("categorical", OneHotEncoder(handle_unknown="ignore"), list(CATEGORICAL)),
-        ("numeric", StandardScaler(), list(NUMERIC)),
+        ("categorical", OneHotEncoder(handle_unknown="ignore"), list(categorical_cols)),
+        ("numeric", StandardScaler(), list(numeric_cols)),
     ])
     logistic = Pipeline([("features", preprocessing), ("classifier", LogisticRegression(max_iter=1000))])
     logistic.fit(expanded, outcomes, classifier__sample_weight=weights)
     catboost = CatBoostClassifier(iterations=catboost_iterations, depth=5, learning_rate=0.03,
                                  loss_function="Logloss", random_seed=SPLIT_SEED, thread_count=4,
                                  verbose=False, allow_writing_files=False)
-    catboost.fit(expanded, outcomes, sample_weight=weights, cat_features=list(CATEGORICAL))
+    catboost.fit(expanded, outcomes, sample_weight=weights, cat_features=list(categorical_cols))
 
     segment_totals = defaultdict(lambda: [0, 0])
     for row in fitting:
@@ -182,7 +206,7 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "catboost": catboost.predict_proba(test_frame)[:, 1],
     }
     if interval_rows:
-        interval_frame = feature_frame(interval_rows)
+        interval_frame = feature_frame(interval_rows, extended=extended_features)
         interval_segment = []
         for row in interval_rows:
             paid_count, visitor_count = segment_totals.get((row["channel"], row["audience_id"]), (0, 0))
@@ -197,27 +221,38 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         interval_probabilities = {}
     ai_feature_batches = ai_feature_batches or {}
     ablation_models = {}
+    ablation_catboost = {}
+    ablation_batches_by_name = {}
     variants = [(family, [batch]) for family, batch in sorted(ai_feature_batches.items())]
     if "content_embedding" in ai_feature_batches and "ssr" in ai_feature_batches:
         variants.append(("content_embedding_ssr", [ai_feature_batches["content_embedding"], ai_feature_batches["ssr"]]))
     for name, batches in variants:
-        numeric_columns = list(NUMERIC) + [column for batch in batches for column in batch["columns"]]
-        augmented_train = _augmented_frame(fitting, batches)
-        augmented_test = _augmented_frame(test, batches)
+        ablation_batches_by_name[name] = batches
+        numeric_columns = list(numeric_cols) + [column for batch in batches for column in batch["columns"]]
+        augmented_train = _augmented_frame(fitting, batches, extended=extended_features)
+        augmented_test = _augmented_frame(test, batches, extended=extended_features)
         augmented, augmented_outcomes, augmented_weights = _binomial_training(augmented_train, fitting)
         transform = ColumnTransformer([
-            ("categorical", OneHotEncoder(handle_unknown="ignore"), list(CATEGORICAL)),
+            ("categorical", OneHotEncoder(handle_unknown="ignore"), list(categorical_cols)),
             ("numeric", StandardScaler(), numeric_columns),
         ])
         model = Pipeline([("features", transform), ("classifier", LogisticRegression(max_iter=1000))])
         model.fit(augmented, augmented_outcomes, classifier__sample_weight=augmented_weights)
         ablation_models[name] = model
         probabilities[f"logistic_plus_{name}"] = model.predict_proba(augmented_test)[:, 1]
+        cb_model = CatBoostClassifier(iterations=catboost_iterations, depth=5, learning_rate=0.03,
+                                      loss_function="Logloss", random_seed=SPLIT_SEED, thread_count=4,
+                                      verbose=False, allow_writing_files=False)
+        cb_model.fit(augmented, augmented_outcomes, sample_weight=augmented_weights, cat_features=list(categorical_cols))
+        ablation_catboost[name] = cb_model
+        probabilities[f"catboost_plus_{name}"] = cb_model.predict_proba(augmented_test)[:, 1]
         if interval_rows:
-            interval_probabilities[f"logistic_plus_{name}"] = model.predict_proba(_augmented_frame(interval_rows, batches))[:, 1]
+            aug_interval = _augmented_frame(interval_rows, batches, extended=extended_features)
+            interval_probabilities[f"logistic_plus_{name}"] = model.predict_proba(aug_interval)[:, 1]
+            interval_probabilities[f"catboost_plus_{name}"] = cb_model.predict_proba(aug_interval)[:, 1]
     calibrators = {}
     if calibration_rows:
-        calibration_frame = feature_frame(calibration_rows)
+        calibration_frame = feature_frame(calibration_rows, extended=extended_features)
         for name, model in (("logistic", logistic), ("catboost", catboost)):
             calibration_probabilities = model.predict_proba(calibration_frame)[:, 1]
             platt, isotonic = _fit_calibrators(calibration_probabilities, calibration_rows)
@@ -227,6 +262,18 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
             if interval_rows:
                 interval_probabilities[f"{name}_platt"] = platt.predict_proba(_logit(interval_probabilities[name]))[:, 1]
                 interval_probabilities[f"{name}_isotonic"] = isotonic.predict(interval_probabilities[name])
+        for name, batches in ablation_batches_by_name.items():
+            aug_cal = _augmented_frame(calibration_rows, batches, extended=extended_features)
+            for prefix, model in ((f"logistic_plus_{name}", ablation_models[name]),
+                                  (f"catboost_plus_{name}", ablation_catboost[name])):
+                cal_probs = model.predict_proba(aug_cal)[:, 1]
+                platt, isotonic = _fit_calibrators(cal_probs, calibration_rows)
+                calibrators[prefix] = {"platt": platt, "isotonic": isotonic}
+                probabilities[f"{prefix}_platt"] = platt.predict_proba(_logit(probabilities[prefix]))[:, 1]
+                probabilities[f"{prefix}_isotonic"] = isotonic.predict(probabilities[prefix])
+                if interval_rows:
+                    interval_probabilities[f"{prefix}_platt"] = platt.predict_proba(_logit(interval_probabilities[prefix]))[:, 1]
+                    interval_probabilities[f"{prefix}_isotonic"] = isotonic.predict(interval_probabilities[prefix])
     interval_radii = {}
     if interval_rows:
         for name, values in interval_probabilities.items():
@@ -266,13 +313,13 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
                         "versions": {"platt": "logit-binomial-v1", "isotonic": "aggregate-weighted-v1"} if calibration_rows else {},
                         "data_rule": "独立训练侧分组校准；测试标签不参与拟合或模型选择"},
         "test_ids": [prediction_row_id(row) for row in test],
-        "feature_version": "business-basic-v2", "categorical_features": CATEGORICAL, "numeric_features": NUMERIC,
+        "feature_version": feature_version, "categorical_features": categorical_cols, "numeric_features": numeric_cols,
         "excluded_from_features": ["paid_users", "unique_visitors", "exposure_count", "unique_exposed_users", "click_count", "add_to_cart_users", "paid_order_count", "gmv", "refund_amount", "currency_code", "assigned_users", "treatment_assignment", "data_source", "campaign_id", "experiment_id", "sku_id", "variant_id"],
         "historical_rate_smoothing": "Beta(1,1)", "segment_prior_strength": 20,
         "catboost_iterations": catboost_iterations, "test_label_sha256": hashlib.sha256(labels).hexdigest(),
         "ai_feature_batches": {family: {key: batch[key] for key in ("sha256", "source_sha256", "version", "model_id", "columns", "earliest_available_at", "latest_available_at", "availability_rule", "simulation_run_ids", "simulation_run_id", "frozen_reconciliation_id", "forecast_sha256") if key in batch}
                                for family, batch in sorted(ai_feature_batches.items())},
-        "ablation_rule": "基础与 AI 增强 Logistic 使用相同拟合/测试划分、相同样本与超参数；AI 增强版当前不单独校准",
+        "ablation_rule": "基础与 AI 增强 Logistic/CatBoost 使用相同拟合/测试划分、相同样本与超参数；启用校准时同分区分别校准",
         "prediction_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in prediction_files.items()},
         "scope": "仅训练导入文件的聚合计数；预测时点、访客去重、原始实验独立性与来源真实性需另行核验",
     }
@@ -280,7 +327,8 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
                       "segment_totals": dict(segment_totals), "calibrators": calibrators,
                       "prediction_interval": {"alpha": prediction_interval_alpha, "radius_by_model": interval_radii} if interval_rows else None,
                       "ablation_logistic": ablation_models,
-                      "feature_version": "business-basic-v2"}, labels, prediction_files
+                      "ablation_catboost": ablation_catboost,
+                      "feature_version": feature_version}, labels, prediction_files
 
 
 def export(rows: list[dict], source_sha256: str, mode: str, output: Path, test_fraction: float = 0.25,

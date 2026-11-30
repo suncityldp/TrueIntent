@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import benchmark_runs, business_assembly, business_forecasts, business_models, materials, runs, simulation_features, storage
+from . import benchmark_runs, business_assembly, business_forecasts, business_models, materials, presets, runs, simulation_features, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -28,7 +28,7 @@ from .pricing import QuoteInput, quote
 from .ranking_evaluation import evaluate as evaluate_ranking
 from .runner import CACHE_KEY_VERSION, RetryInputError, input_snapshot_sha256, response_cache_key, retry_failed, run, summarize
 from .sampling import SamplingRequest, sample
-from .ssr import score
+from .ssr import diagnose_ssr_run, score
 from .uplift_evaluation import evaluate as evaluate_uplift
 from .variant_generation import GenerationRequest, generate
 
@@ -45,7 +45,20 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.1.0"}
+    return {"status": "ok", "version": "0.2.0"}
+
+
+@app.get("/api/presets")
+def get_presets():
+    return {"experiments": presets.EXPERIMENT_PRESETS, "audiences": presets.AUDIENCE_TEMPLATES}
+
+
+@app.get("/api/provider/discover")
+async def discover_provider(base_url: str | None = None, api_key: str = ""):
+    try:
+        return await presets.discover_providers(base_url=base_url, api_key=api_key)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/evaluations/run")
@@ -297,6 +310,7 @@ def replay(experiment_id: str):
     provider = Provider.model_validate(original["input"]["provider"])
     result = json.loads(json.dumps(original))
     verified_cache_keys = 0
+    anchor_version = result["input"].get("anchor_version", "zh-v0.1")
     for record in result["records"]:
         if "model_response_cache_key" in record:
             expected = response_cache_key(input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"])
@@ -304,7 +318,10 @@ def replay(experiment_id: str):
                 raise HTTPException(status_code=409, detail="已保存响应的模型请求缓存键不匹配")
             verified_cache_keys += 1
         if record["status"] == "ok":
-            record["ssr"] = score(record["response_embedding"], result["anchor_vectors"])
+            record["ssr"] = score(record["response_embedding"], result["anchor_vectors"], anchor_set_version=anchor_version)
+    if result.get("anchor_vectors"):
+        ok_vectors = [r["response_embedding"] for r in result["records"] if r["status"] == "ok" and "response_embedding" in r]
+        result["ssr_diagnostics"] = diagnose_ssr_run(ok_vectors, result["anchor_vectors"])
     result["summary"] = summarize(result["records"], ExperimentInput.model_validate(result["input"]))
     result["replayed_from"] = experiment_id
     result["replay_execution"] = {"new_chat_calls": 0, "new_embedding_calls": 0,
@@ -444,6 +461,7 @@ def research_report(report_id: str):
         "rees46-new-sku": "rees46-new-sku.json",
         "completejourney-coupon-baseline": "completejourney-coupon-baseline.json",
         "hillstrom-email-rct": "hillstrom-email-rct.json",
+        "ssr-root-cause-audit": "ssr-root-cause-audit.json",
     }
     if report_id not in filenames:
         raise HTTPException(status_code=404, detail="研究报告不存在")

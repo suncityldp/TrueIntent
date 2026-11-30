@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from .models import ExperimentInput, Provider
 from .provider import ModelClient, ModelResponseError
-from .ssr import ALGORITHM_VERSION, ANCHOR_SETS, score
+from .ssr import ALGORITHM_VERSION_BY_ANCHOR, anchor_sets_for, diagnose_ssr_run, score
 
 
 SYSTEM = "你是独立的中国电商消费者。只根据提供的个人需求、预算、商品事实及当前看到的方案作出反应。不要假设未给出的补贴资格或额外优惠。只返回 JSON 对象，字段为 natural_response、selected_action、recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。除 selected_action 和 natural_response 外，其余字段均为字符串数组。selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。natural_response 用第一人称自然表达是否愿意购买及原因，不要直接输出 1～5 分。"
@@ -159,21 +159,24 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
         successful = [r for r in records if r["status"] == "ok"]
         embedding_latency_seconds = 0.0
         embedding_input_count = 0
+        anchor_sets = anchor_sets_for(experiment.anchor_version)
         if successful:
             texts = [r["response"]["natural_response"] for r in successful]
-            embedding_inputs = texts + [anchor for anchor_set in ANCHOR_SETS for anchor in anchor_set]
+            embedding_inputs = texts + [anchor for anchor_set in anchor_sets for anchor in anchor_set]
             started = time.perf_counter()
             vectors = await client.embed(embedding_inputs)
             embedding_latency_seconds = time.perf_counter() - started
             embedding_input_count = len(embedding_inputs)
-            anchor_vectors = [vectors[len(texts) + i * 5:len(texts) + (i + 1) * 5] for i in range(len(ANCHOR_SETS))]
+            anchor_vectors = [vectors[len(texts) + i * 5:len(texts) + (i + 1) * 5] for i in range(len(anchor_sets))]
             for record, vector in zip(successful, vectors[:len(texts)]):
                 record["response_embedding"] = vector
-                record["ssr"] = score(vector, anchor_vectors)
+                record["ssr"] = score(vector, anchor_vectors, anchor_set_version=experiment.anchor_version)
             if cancel_check is not None:
                 await cancel_check()
+            ssr_diagnostics = diagnose_ssr_run(vectors[:len(texts)], anchor_vectors)
         else:
             anchor_vectors = []
+            ssr_diagnostics = None
         return {
             "id": run_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -181,6 +184,7 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
             "input_snapshot_sha256": input_hash,
             "records": records,
             "anchor_vectors": anchor_vectors,
+            "ssr_diagnostics": ssr_diagnostics,
             "summary": summarize(records, experiment),
             "resource_usage": {
                 "chat_calls_attempted": len(records),
@@ -198,7 +202,7 @@ async def run(experiment: ExperimentInput, client: ModelClient | None = None, *,
             "chat_model": experiment.provider.chat_model,
             "embedding_model": experiment.provider.embedding_model,
             "prompt_version": PROMPT_VERSION,
-            "ssr_algorithm_version": ALGORITHM_VERSION,
+            "ssr_algorithm_version": ALGORITHM_VERSION_BY_ANCHOR[experiment.anchor_version],
             "seed": experiment.seed,
         }
     finally:
@@ -259,19 +263,24 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
 
         embedding_latency = 0.0
         embedding_inputs = 0
+        anchor_version = result["input"].get("anchor_version", "zh-v0.1")
+        anchor_sets = anchor_sets_for(anchor_version)
         if recovered:
             texts = [record["response"]["natural_response"] for record in recovered]
             had_anchors = bool(result["anchor_vectors"])
-            inputs = texts if had_anchors else texts + [anchor for anchor_set in ANCHOR_SETS for anchor in anchor_set]
+            inputs = texts if had_anchors else texts + [anchor for anchor_set in anchor_sets for anchor in anchor_set]
             started = time.perf_counter()
             vectors = await client.embed(inputs)
             embedding_latency = time.perf_counter() - started
             embedding_inputs = len(inputs)
             if not had_anchors:
-                result["anchor_vectors"] = [vectors[len(texts) + i * 5:len(texts) + (i + 1) * 5] for i in range(len(ANCHOR_SETS))]
+                result["anchor_vectors"] = [vectors[len(texts) + i * 5:len(texts) + (i + 1) * 5] for i in range(len(anchor_sets))]
             for record, vector in zip(recovered, vectors[:len(texts)]):
                 record["response_embedding"] = vector
-                record["ssr"] = score(vector, result["anchor_vectors"])
+                record["ssr"] = score(vector, result["anchor_vectors"], anchor_set_version=anchor_version)
+        if result["anchor_vectors"]:
+            ok_vectors = [r["response_embedding"] for r in result["records"] if r["status"] == "ok" and "response_embedding" in r]
+            result["ssr_diagnostics"] = diagnose_ssr_run(ok_vectors, result["anchor_vectors"])
 
         result["summary"] = summarize(result["records"], ExperimentInput.model_validate(result["input"]))
         if "resource_usage" in result:

@@ -18,6 +18,14 @@ class OfferFacts(BaseModel):
     benefits: str
 
 
+class BusinessContext(BaseModel):
+    campaign_id: str = ""
+    experiment_id: str = ""
+    sku_id: str = ""
+    material_version: str = ""
+    audience_id: str = ""
+
+
 class Variant(BaseModel):
     id: str = Field(min_length=1)
     name: str = Field(min_length=1)
@@ -77,9 +85,10 @@ class ExperimentInput(BaseModel):
     personas: list[Persona] = Field(min_length=1, max_length=40)
     provider: Provider
     seed: int = 42
-    anchor_version: Literal["zh-v0.1"] = "zh-v0.1"
+    anchor_version: Literal["zh-v0.1", "zh-v0.2"] = "zh-v0.1"
     audience_calibration: AudienceCalibration | None = None
     audience_sampling: AudienceSampling | None = None
+    business_context: BusinessContext | None = None
 
     @model_validator(mode="after")
     def unique_ids(self):

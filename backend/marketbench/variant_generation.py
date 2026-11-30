@@ -1,18 +1,51 @@
-"""Generate reviewable marketing copy drafts from supplied product facts."""
+"""Generate reviewable marketing copy drafts with programmatic fact consistency checks."""
 
 import json
+import re
 import httpx
 from pydantic import BaseModel, Field, model_validator
 
 from .models import Product, Variant
 
 
-PROMPT_VERSION = "zh-marketing-drafts-v1"
+PROMPT_VERSION = "zh-marketing-drafts-v2"
 SYSTEM = (
     "你是电商营销文案编辑。仅依据输入的商品事实、实际到手价、权益及已有方案，生成不同表达角度的中文营销文案草稿。"
     "不得增加输入中没有的功能、价格、优惠资格、承诺、赠品或服务；不确定的资格条件保留原有限定。"
+    "若提供了重点回应的购买障碍，请围绕这些真实障碍优化表达，但严禁虚构不存在的权益。"
     "只返回 JSON 对象，格式为 {\"variants\":[{\"name\":\"简短名称\",\"copy\":\"消费者看到的文案\"}]}。"
 )
+
+_CLAIM_KEYWORDS = (
+    ("国补", ("国补", "政府补贴", "国家补贴")),
+    ("补贴", ("补贴",)),
+    ("立减", ("立减", "直降", "减免")),
+    ("免息", ("免息", "分期")),
+    ("免费安装", ("免费安装", "免费送装", "送装一体", "包安装")),
+    ("免费拆旧", ("免费拆旧", "旧机拆卸", "以旧换新", "拆旧")),
+    ("质保", ("质保", "保修", "延保")),
+    ("赠品", ("赠品", "赠送", "送")),
+)
+
+
+def audit_draft_facts(product: Product, marketing_copy: str) -> dict:
+    """Programmatically check copy price and benefit claims against product facts."""
+    warnings: list[str] = []
+    fact_text = f"{product.title} {product.brand} {product.description} {product.benefits}"
+    price_matches = re.findall(r"(?:到手价?|仅需|低至|现价|售价|直降至?|实付)?\s*([0-9]+(?:\.[0-9]{1,2})?)\s*元", marketing_copy)
+    for raw_num in price_matches:
+        val = float(raw_num)
+        # Flag quoted final/price figures that undercut actual final_price without appearing as a known subsidy/fact number.
+        if val > 0 and product.final_price > 0 and abs(val - product.final_price) > 0.01:
+            if val < product.final_price and raw_num not in fact_text:
+                # Distinguish discount amounts (e.g. "立减 500 元") vs final price claims when nearby text says 到手/仅需/售价.
+                pattern = rf"(?:到手价?|仅需|低至|现价|售价|实付)\s*{re.escape(raw_num)}\s*元"
+                if re.search(pattern, marketing_copy):
+                    warnings.append(f"文案宣称价格 {raw_num} 元低于商品实际到手价 {product.final_price:g} 元，请核对是否虚构优惠")
+    for label, terms in _CLAIM_KEYWORDS:
+        if any(term in marketing_copy for term in terms) and not any(term in fact_text for term in terms):
+            warnings.append(f"文案提及「{label}」，但商品事实与权益中未见对应依据，请人工核实")
+    return {"status": "needs_review" if warnings else "passed", "warnings": warnings}
 
 
 class Draft(BaseModel):
@@ -28,6 +61,7 @@ class GenerationRequest(BaseModel):
     product: Product
     existing_variants: list[Variant] = Field(min_length=2, max_length=7)
     count: int = Field(ge=1, le=6)
+    focus_barriers: list[str] = Field(default_factory=list, max_length=10)
     base_url: str = Field(min_length=1)
     chat_model: str = Field(min_length=1)
     api_key: str = ""
@@ -43,16 +77,19 @@ class GenerationRequest(BaseModel):
 
 
 async def generate(request: GenerationRequest, client: httpx.AsyncClient | None = None) -> dict:
+    user_payload = {
+        "商品事实": request.product.model_dump(),
+        "已有方案": [{"name": item.name, "copy": item.marketing_copy} for item in request.existing_variants],
+        "生成数量": request.count,
+    }
+    if request.focus_barriers:
+        user_payload["重点回应的购买障碍"] = request.focus_barriers
     payload = {
         "model": request.chat_model,
         "temperature": request.temperature,
         "messages": [
             {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": json.dumps({
-                "商品事实": request.product.model_dump(),
-                "已有方案": [{"name": item.name, "copy": item.marketing_copy} for item in request.existing_variants],
-                "生成数量": request.count,
-            }, ensure_ascii=False)},
+            {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
         ],
     }
     headers = {"Authorization": f"Bearer {request.api_key}"} if request.api_key else {}
@@ -79,6 +116,7 @@ async def generate(request: GenerationRequest, client: httpx.AsyncClient | None 
             raise ValueError("模型返回了重复的方案文案")
         return {
             "variants": [item.model_dump(by_alias=True) for item in drafts],
+            "fact_checks": [audit_draft_facts(request.product, item.marketing_copy) for item in drafts],
             "status": "model_generated_unverified",
             "model_id": request.chat_model,
             "prompt_version": PROMPT_VERSION,

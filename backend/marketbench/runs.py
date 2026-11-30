@@ -12,7 +12,7 @@ from uuid import uuid4
 from . import storage
 from .models import ExperimentInput, Provider
 from .runner import PROMPT_VERSION, input_snapshot_sha256, run
-from .ssr import ALGORITHM_VERSION
+from .ssr import ALGORITHM_VERSION_BY_ANCHOR
 
 
 logger = logging.getLogger(__name__)
@@ -75,7 +75,7 @@ def create(experiment: ExperimentInput) -> dict:
         "llm_model": experiment.provider.chat_model,
         "llm_parameters": {"temperature": experiment.provider.temperature},
         "embedding_model": experiment.provider.embedding_model,
-        "ssr_version": ALGORITHM_VERSION,
+        "ssr_version": ALGORITHM_VERSION_BY_ANCHOR[experiment.anchor_version],
         "anchor_set_version": experiment.anchor_version,
         "random_seed": experiment.seed,
         "feature_version": None,

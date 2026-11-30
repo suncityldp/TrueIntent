@@ -94,6 +94,58 @@ def verify(path: Path) -> dict:
     return record
 
 
+def evaluate_verdict(
+    record: dict,
+    improvement_interval: list[float] | tuple[float, float] | None,
+    *,
+    observed_sample_size: int | None = None,
+    external_timing_verified: bool = False,
+) -> dict:
+    """Apply Spec 5.8 acceptance rule: L > delta -> PASS, U <= delta -> FAIL, else INCONCLUSIVE."""
+    protocol = record["protocol"]
+    intent = protocol["protocol_intent"]
+    delta = protocol.get("minimum_meaningful_effect")
+    required_n = protocol.get("required_sample_size")
+    base = {
+        "experiment_id": protocol["experiment_id"],
+        "protocol_intent": intent,
+        "primary_metric": protocol["primary_metric"],
+        "minimum_meaningful_effect": delta,
+        "required_sample_size": required_n,
+        "observed_sample_size": observed_sample_size,
+        "improvement_interval": list(improvement_interval) if improvement_interval is not None else None,
+        "external_timing_verified": external_timing_verified,
+    }
+    if intent != "formal":
+        return base | {
+            "verdict": "EXPLORATORY",
+            "reason": "预注册协议为 exploratory，仅记录探索性结果，不作正式 PASS/FAIL 判定",
+        }
+    if delta is None or required_n is None:
+        return base | {"verdict": "BLOCKED", "reason": "正式协议缺少最小有效改善或所需样本量"}
+    if improvement_interval is None or len(improvement_interval) != 2:
+        return base | {"verdict": "BLOCKED", "reason": "缺少主指标改善值的配对置信区间，无法判定"}
+    lower, upper = float(improvement_interval[0]), float(improvement_interval[1])
+    if lower > upper:
+        raise ValueError("改善值置信区间下界不能高于上界")
+    if observed_sample_size is not None and observed_sample_size < required_n:
+        return base | {
+            "verdict": "INCONCLUSIVE",
+            "reason": f"实际独立样本量 {observed_sample_size} 低于预注册所需样本量 {required_n}",
+        }
+    if lower > delta:
+        if not external_timing_verified:
+            return base | {
+                "verdict": "BLOCKED",
+                "statistical_signal": "interval_exceeds_delta",
+                "reason": "统计区间下界超过最小有效改善，但外部上线时间或随机分组尚未核验，暂不能授予正式 PASS",
+            }
+        return base | {"verdict": "PASS", "reason": f"改善区间下界 {lower:.6g} > 最小有效改善 {delta:.6g} 且外部条件已核验"}
+    if upper <= delta:
+        return base | {"verdict": "FAIL", "reason": f"改善区间上界 {upper:.6g} <= 最小有效改善 {delta:.6g}"}
+    return base | {"verdict": "INCONCLUSIVE", "reason": f"改善区间 [{lower:.6g}, {upper:.6g}] 跨越最小有效改善 {delta:.6g}"}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Freeze or verify a MarketBench preregistration record")
     commands = parser.add_subparsers(dest="command", required=True)
