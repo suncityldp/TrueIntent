@@ -244,5 +244,27 @@ def test_presets_and_provider_discovery_api():
     assert res.status_code == 200
     body = res.json()
     assert len(body["experiments"]) >= 3
-    assert len(body["audiences"]) >= 3
+    assert len(body["audiences"]) >= 4
+    strat24 = next(a for a in body["audiences"] if a["id"] == "appliance-stratified-24")
+    assert len(strat24["personas"]) == 24
+    assert len({p["id"] for p in strat24["personas"]}) == 24
+    assert len({p["segment"] for p in strat24["personas"]}) == 6
+    assert all("city_tier" in p.get("attributes", {}) for p in strat24["personas"])
+    # Verify 100-persona upper bound passes and 101 fails validation
+    from marketbench.models import ExperimentInput
+    from marketbench.sampling import SamplingRequest
+    import pytest
+    base_personas = [
+        {"id": f"p{i}", "segment": "刚需", "need": "换新", "budget": 3000, "concern": "安装", "weight": 1.0}
+        for i in range(100)
+    ]
+    assert SamplingRequest(personas=base_personas, count=100, seed=1).count == 100
+    with pytest.raises(Exception):
+        SamplingRequest(personas=base_personas, count=101, seed=1)
+    assert ExperimentInput(
+        product=body["experiments"][0]["product"],
+        variants=body["experiments"][0]["variants"],
+        personas=base_personas,
+        provider={"base_url": "http://127.0.0.1:1235/v1", "chat_model": "c", "embedding_model": "e"},
+    ).personas.__len__() == 100
     assert client.get("/api/research/ssr-root-cause-audit").status_code == 200

@@ -59,10 +59,10 @@ class AudienceCalibration(BaseModel):
 class AudienceSampling(BaseModel):
     algorithm_version: Literal["weighted-bootstrap-v1"]
     seed: int
-    source_personas: list[Persona] = Field(min_length=1, max_length=40)
+    source_personas: list[Persona] = Field(min_length=1, max_length=100)
     source_calibration: AudienceCalibration | None = None
     source_panel_sha256: str
-    selected_indices: list[int] = Field(min_length=1, max_length=40)
+    selected_indices: list[int] = Field(min_length=1, max_length=100)
 
 
 class Provider(BaseModel):
@@ -82,7 +82,7 @@ class Provider(BaseModel):
 class ExperimentInput(BaseModel):
     product: Product
     variants: list[Variant] = Field(min_length=2, max_length=8)
-    personas: list[Persona] = Field(min_length=1, max_length=40)
+    personas: list[Persona] = Field(min_length=1, max_length=100)
     provider: Provider
     seed: int = 42
     anchor_version: Literal["zh-v0.1", "zh-v0.2"] = "zh-v0.1"

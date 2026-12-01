@@ -10,8 +10,8 @@ from .models import AudienceCalibration, AudienceSampling, Persona
 
 
 class SamplingRequest(BaseModel):
-    personas: list[Persona] = Field(min_length=1, max_length=40)
-    count: int = Field(ge=1, le=40)
+    personas: list[Persona] = Field(min_length=1, max_length=100)
+    count: int = Field(ge=1, le=100)
     seed: int
     audience_calibration: AudienceCalibration | None = None
 

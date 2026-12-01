@@ -4,7 +4,7 @@
 
 ## 方案实验
 
-`ExperimentInput` 保存商品事实、2～8 个营销方案、1～40 位消费者及权重、模型连接参数（密钥除外）、随机种子、SSR 锚点版本（默认 `zh-v0.1`，可选探索候选 `zh-v0.2`）和可选 `business_context`（`campaign_id`、`experiment_id`、`sku_id`、`material_version`、`audience_id`）。每条消费者结果以 `persona_id + variant_id` 定位；只有全部方案均成功的消费者进入配对汇总。原始模型响应、提示、向量、SSR 分布和 `ssr_diagnostics`（锚点几何与余弦跨度健康检查）随实验保存。失败重跑追加旧尝试，并禁止改写已有预测锁定或真实结果的实验。
+`ExperimentInput` 保存商品事实、2～8 个营销方案、1～100 位消费者及权重、模型连接参数（密钥除外）、随机种子、SSR 锚点版本（默认 `zh-v0.1`，可选探索候选 `zh-v0.2`）和可选 `business_context`（`campaign_id`、`experiment_id`、`sku_id`、`material_version`、`audience_id`）。每条消费者结果以 `persona_id + variant_id` 定位；只有全部方案均成功的消费者进入配对汇总。原始模型响应、提示、向量、SSR 分布和 `ssr_diagnostics`（锚点几何与余弦跨度健康检查）随实验保存。失败重跑追加旧尝试，并禁止改写已有预测锁定或真实结果的实验。
 
 商品的 `final_price`、`benefits` 是默认实际条件。方案可选 `offer: {final_price, benefits}` 提供该方案的完整实际条件快照；仅覆盖当前方案提示中的这两个商品事实，规格、画像及其他商品字段仍共用。未设置 `offer` 的旧方案继续使用商品默认值。报价试算与方案条件尚未自动关联，方案输入应依据已确认的价格和资格规则填写；预测锁定包含每套方案保存的 `offer`。
 

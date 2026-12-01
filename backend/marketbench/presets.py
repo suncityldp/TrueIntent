@@ -62,6 +62,43 @@ EXPERIMENT_PRESETS = [
 
 AUDIENCE_TEMPLATES = [
     {
+        "id": "appliance-stratified-24",
+        "name": "标准分层 · 24 人（推荐正式初筛）",
+        "description": "6 类核心中国家电人群 × 4 档预算/城市/渠道决策画像，含结构化属性，支持按店铺比例 IPF 加权",
+        "personas": [
+            # 1. 刚需换新（4人）
+            {"id": "p01", "segment": "刚需换新", "need": "老家电突发故障，三天内急需换新恢复使用", "budget": 2800, "concern": "现货次日达与免费拆旧安装", "weight": 1.2, "attributes": {"city_tier": "新一线", "household": "三口之家", "channel": "京东自营"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p02", "segment": "刚需换新", "need": "出租屋老旧家电耗电大，打算换一台省心实用款", "budget": 2200, "concern": "实际到手价透明且无额外安装辅材费", "weight": 1.1, "attributes": {"city_tier": "一线", "household": "单身租房", "channel": "拼多多比价"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p03", "segment": "刚需换新", "need": "用了八年的旧机噪音太大，准备趁大促换静音一级能效款", "budget": 3600, "concern": "以旧换新补贴资格是否容易核验、旧机能否免费拉走", "weight": 1.2, "attributes": {"city_tier": "二三线", "household": "三口之家", "channel": "天猫官旗"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p04", "segment": "刚需换新", "need": "家里添了新生儿，急需升级更稳定健康的家用主力款", "budget": 4400, "concern": "售后响应速度、核心部件质保和安装规范", "weight": 1.0, "attributes": {"city_tier": "一线", "household": "三口之家", "channel": "京东自营"}, "provenance": "24人标准分层模板（探索性）"},
+            # 2. 价格敏感（4人）
+            {"id": "p05", "segment": "价格敏感", "need": "非急需，专门蹲低价和国补叠券才肯下单", "budget": 2000, "concern": "标价与实际到手价是否有套路、满减门槛是否太高", "weight": 1.4, "attributes": {"city_tier": "县域下沉", "household": "年轻情侣", "channel": "拼多多比价"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p06", "segment": "价格敏感", "need": "多平台全网比价半个月，只买性价比最高且保价的款", "budget": 2500, "concern": "买完会不会马上降价、保价周期和隐藏收费", "weight": 1.4, "attributes": {"city_tier": "二三线", "household": "三口之家", "channel": "抖音直播"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p07", "segment": "价格敏感", "need": "预算严格卡在 3000 以内，超 100 块就会转向竞品", "budget": 2900, "concern": "国补地区限制、抢券难度和最终实付金额", "weight": 1.3, "attributes": {"city_tier": "新一线", "household": "年轻情侣", "channel": "京东自营"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p08", "segment": "价格敏感", "need": "打算替换客厅/卧室老机，追求低价位买到大品牌入门款", "budget": 2300, "concern": "低价款是否减配、安装支架和高空费怎么算", "weight": 1.2, "attributes": {"city_tier": "县域下沉", "household": "三代同堂", "channel": "拼多多比价"}, "provenance": "24人标准分层模板（探索性）"},
+            # 3. 品质升级（4人）
+            {"id": "p09", "segment": "品质升级", "need": "追求超低噪、新一级能效与长期稳定运行", "budget": 4800, "concern": "核心压缩机/电机配置真实性与十年质保细则", "weight": 1.0, "attributes": {"city_tier": "一线", "household": "三口之家", "channel": "京东自营"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p10", "segment": "品质升级", "need": "对外观质感、智能联动和细节做工要求高", "budget": 6000, "concern": "真实用户口碑、静音分贝实测和品牌旗舰服务", "weight": 0.9, "attributes": {"city_tier": "一线", "household": "年轻情侣", "channel": "天猫官旗"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p11", "segment": "品质升级", "need": "家中老人怕冷风直吹或噪音，希望换舒适度更高的中高端机型", "budget": 5200, "concern": "舒适体验是否夸大宣传、售后维修网点覆盖", "weight": 0.9, "attributes": {"city_tier": "新一线", "household": "三代同堂", "channel": "线下体验线上买"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p12", "segment": "品质升级", "need": "愿意为省电耐用多付溢价，希望未来十年不用操心", "budget": 7000, "concern": "整机保修范围、官方原厂安装团队资质", "weight": 0.8, "attributes": {"city_tier": "新一线", "household": "三口之家", "channel": "天猫官旗"}, "provenance": "24人标准分层模板（探索性）"},
+            # 4. 新房装修（4人）
+            {"id": "p13", "segment": "新房装修", "need": "刚需小户型新房软装进场，注重尺寸精准与空间利用率", "budget": 3800, "concern": "预留尺寸是否合适、能否预约延迟发货和上门勘测", "weight": 1.0, "attributes": {"city_tier": "新一线", "household": "年轻情侣", "channel": "天猫官旗"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p14", "segment": "新房装修", "need": "改善型精装房追求零嵌/纯白极简风格统一", "budget": 6200, "concern": "嵌入式散热边距、外观色差和橱柜契合度", "weight": 0.9, "attributes": {"city_tier": "一线", "household": "三口之家", "channel": "线下体验线上买"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p15", "segment": "新房装修", "need": "二线城市婚房集中采购，需要严格按装修工期送装", "budget": 4500, "concern": "送装能否一天完成、安装材料收费标准是否公开", "weight": 1.0, "attributes": {"city_tier": "二三线", "household": "年轻情侣", "channel": "京东自营"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p16", "segment": "新房装修", "need": "翻新老房厨房/阳台，水电条件受限需专业改装评估", "budget": 4000, "concern": "免费上门预勘、老房打孔改管是否额外加价", "weight": 0.9, "attributes": {"city_tier": "一线", "household": "三代同堂", "channel": "线下体验线上买"}, "provenance": "24人标准分层模板（探索性）"},
+            # 5. 多件套购（4人）
+            {"id": "p17", "segment": "多件套购", "need": "同时采购冰洗空三件套，期望品牌套购满减和赠品最大化", "budget": 4200, "concern": "多件叠加满减规则是否冲突、国补能否逐件申领", "weight": 0.9, "attributes": {"city_tier": "新一线", "household": "三口之家", "channel": "天猫官旗"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p18", "segment": "多件套购", "need": "全屋家电一站配齐，图省事希望同一品牌统一送装和维保", "budget": 5500, "concern": "能否一次送齐、后续单一客服对接维修", "weight": 0.8, "attributes": {"city_tier": "二三线", "household": "三代同堂", "channel": "线下体验线上买"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p19", "segment": "多件套购", "need": "直播间看到套购福利动心，正在算拆单买还是合并买更划算", "budget": 3200, "concern": "套购价是否真比单买便宜、赠品价值是否虚标", "weight": 0.9, "attributes": {"city_tier": "二三线", "household": "年轻情侣", "channel": "抖音直播"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p20", "segment": "多件套购", "need": "给两套房同时备置基础家电，注重高性价比和批量配送保障", "budget": 3000, "concern": "多台安装收费透明度和延保政策", "weight": 0.8, "attributes": {"city_tier": "县域下沉", "household": "三代同堂", "channel": "京东自营"}, "provenance": "24人标准分层模板（探索性）"},
+            # 6. 服务优先（4人）
+            {"id": "p21", "segment": "服务优先", "need": "在外地工作，给老家县城父母远程下单换新家电", "budget": 3500, "concern": "父母操作是否简单、上门师傅会不会乱收安装费或推销", "weight": 1.0, "attributes": {"city_tier": "县域下沉", "household": "银发长辈", "channel": "京东自营"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p22", "segment": "服务优先", "need": "工作极忙无暇反复沟通，愿意选送装拆旧全包的一价省心方案", "budget": 4600, "concern": "是否真的一口价包拆包清运、周末能否精准预约上门", "weight": 0.9, "attributes": {"city_tier": "一线", "household": "单身租房", "channel": "京东自营"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p23", "segment": "服务优先", "need": "之前遇到过不良安装体验，现在极度重视售后口碑和无理由退换", "budget": 3900, "concern": "只换不修条款、售后响应时效与官方直营保障", "weight": 0.9, "attributes": {"city_tier": "新一线", "household": "三口之家", "channel": "天猫官旗"}, "provenance": "24人标准分层模板（探索性）"},
+            {"id": "p24", "segment": "服务优先", "need": "长辈独自居住，需要大字体/易操控且当地有实体售后点的品牌", "budget": 3200, "concern": "本地乡镇是否包送包装、故障上门是否免费", "weight": 0.9, "attributes": {"city_tier": "县域下沉", "household": "银发长辈", "channel": "线下体验线上买"}, "provenance": "24人标准分层模板（探索性）"},
+        ],
+    },
+    {
         "id": "quick-3",
         "name": "快速测试 · 3 类核心人群",
         "description": "刚需换新、价格敏感、品质升级，适合低成本快速验证",

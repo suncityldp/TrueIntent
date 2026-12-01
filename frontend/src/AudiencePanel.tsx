@@ -56,7 +56,8 @@ export default function AudiencePanel({
 
   function pickTemplate(template: AudienceTemplate) {
     setActiveTemplateId(template.id)
-    onUpdatePanel(template.personas.map(p => ({ ...p })))
+    onUpdatePanel(template.personas.map(p => ({ ...p, attributes: p.attributes ? { ...p.attributes } : undefined })))
+    setSegmentShares({})
     setCalPreview(null)
     setSamplePreview(null)
   }
@@ -217,20 +218,45 @@ export default function AudiencePanel({
       )}
 
       {!expanded ? (
-        <div className="persona-summary-grid">
-          {personas.map(p => (
-            <div className="persona-summary-item" key={p.id}>
-              <div className="persona-summary-top">
-                <strong>{p.segment}</strong>
-                <span className="num">预算 ¥{p.budget.toLocaleString()}</span>
+        personas.length <= 6 ? (
+          <div className="persona-summary-grid">
+            {personas.map(p => (
+              <div className="persona-summary-item" key={p.id}>
+                <div className="persona-summary-top">
+                  <strong>{p.segment}</strong>
+                  <span className="num">预算 ¥{p.budget.toLocaleString()}</span>
+                </div>
+                <p>{p.need}</p>
+                <span className="muted-inline">
+                  权重 {totalWeight > 0 ? `${Math.round((p.weight / totalWeight) * 100)}%` : '—'} · 顾虑：{p.concern || '无'}
+                </span>
               </div>
-              <p>{p.need}</p>
-              <span className="muted-inline">
-                权重 {totalWeight > 0 ? `${Math.round((p.weight / totalWeight) * 100)}%` : '—'} · 顾虑：{p.concern || '无'}
-              </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="persona-summary-grid">
+            {segments.map(seg => {
+              const group = personas.filter(p => p.segment === seg)
+              const segWeight = group.reduce((sum, p) => sum + p.weight, 0)
+              const budgets = group.map(p => p.budget)
+              const minB = Math.min(...budgets)
+              const maxB = Math.max(...budgets)
+              const sharePct = totalWeight > 0 ? Math.round((segWeight / totalWeight) * 100) : 0
+              return (
+                <div className="persona-summary-item" key={seg}>
+                  <div className="persona-summary-top">
+                    <strong>{seg} · {group.length} 人</strong>
+                    <span className="num">占比 {sharePct}%</span>
+                  </div>
+                  <p>预算区间 ¥{minB.toLocaleString()} – ¥{maxB.toLocaleString()}</p>
+                  <span className="muted-inline">
+                    代表诉求：{group[0]?.need ?? '—'}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )
       ) : (
         <div className="expanded-panel">
           <div className="subtabs">
@@ -247,7 +273,10 @@ export default function AudiencePanel({
 
           {subMode === 'edit' && (
             <>
-              <div className="persona-edit-list">
+              <div
+                className="persona-edit-list"
+                style={personas.length > 8 ? { maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' } : undefined}
+              >
                 {personas.map((persona, i) => (
                   <div className="persona-edit-row" key={persona.id}>
                     <div className="persona-edit-head">
@@ -297,8 +326,8 @@ export default function AudiencePanel({
                   </div>
                 ))}
               </div>
-              <button className="subtle-button" disabled={personas.length >= 40} onClick={addPersona}>
-                + 添加消费者（上限 40）
+              <button className="subtle-button" disabled={personas.length >= 100} onClick={addPersona}>
+                + 添加消费者（上限 100）
               </button>
             </>
           )}
@@ -386,11 +415,11 @@ export default function AudiencePanel({
             <div className="form-stack">
               <div className="grid two">
                 <label>
-                  抽样人数（1–40）
+                  抽样人数（1–100）
                   <input
                     type="number"
                     min="1"
-                    max="40"
+                    max="100"
                     value={sampleCount}
                     onChange={e => {
                       setSampleCount(Number(e.target.value))
@@ -406,7 +435,7 @@ export default function AudiencePanel({
               <div>
                 <button
                   className="subtle-button"
-                  disabled={busy || working || sampleCount < 1 || sampleCount > 40}
+                  disabled={busy || working || sampleCount < 1 || sampleCount > 100}
                   onClick={() => void runSampling()}
                 >
                   {working ? '抽样中…' : '预览抽样面板'}

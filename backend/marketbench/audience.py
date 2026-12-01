@@ -7,7 +7,7 @@ from .models import AudienceCalibration, Persona
 
 
 class CalibrationRequest(BaseModel):
-    personas: list[Persona] = Field(min_length=1, max_length=40)
+    personas: list[Persona] = Field(min_length=1, max_length=100)
     margins: dict[str, dict[str, float]] = Field(min_length=1)
     source: str = Field(min_length=1)
     population_scope: str = Field(min_length=1)
