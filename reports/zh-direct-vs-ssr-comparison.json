@@ -1,0 +1,2989 @@
+{
+  "task": "chinese_direct_vs_ssr_comparison",
+  "evaluation_status": "synthetic_engineering_stress_test",
+  "created_at": "2026-12-01T02:28:13.593286+00:00",
+  "latency_seconds": {
+    "ssr_v01": 3.91,
+    "ssr_v02": 3.765,
+    "direct_likert_60calls": 62.789
+  },
+  "ssr_v01": {
+    "task": "chinese_ssr_embedding_stress_test",
+    "evaluation_status": "synthetic_engineering_stress_test",
+    "created_at": "2026-12-01T02:27:07.037357+00:00",
+    "corpus_sha256": "29ec90a60ca77c84d1800675185449c08da50be52fd1615c185a856a613172b3",
+    "embedding_model": "text-embedding-bge-m3",
+    "embedding_prefix": "",
+    "anchor_version": "zh-v0.1",
+    "ssr_diagnostics": {
+      "anchor_set_count": 2,
+      "embedding_dim": 1024,
+      "mean_polar_cosine_l1_l5": 0.7174266756899591,
+      "max_polar_cosine_l1_l5": 0.727682956054451,
+      "min_offdiag_cosine": 0.670179440983647,
+      "ordinal_monotonicity_rate": 0.75,
+      "per_anchor_set": [
+        {
+          "anchor_set_index": 0,
+          "polar_cosine_l1_l5": 0.727682956054451,
+          "min_offdiag_cosine": 0.6716278027077809,
+          "max_offdiag_cosine": 0.9405381116921419,
+          "ordinal_monotonicity_rate": 0.5833333333333334
+        },
+        {
+          "anchor_set_index": 1,
+          "polar_cosine_l1_l5": 0.7071703953254672,
+          "min_offdiag_cosine": 0.670179440983647,
+          "max_offdiag_cosine": 0.9090675555172194,
+          "ordinal_monotonicity_rate": 0.9166666666666666
+        }
+      ],
+      "health_flags": [],
+      "status": "healthy",
+      "response_count": 60,
+      "mean_similarity_spread": 0.05771643172963737,
+      "min_similarity_spread": 0.007701255746312086,
+      "per_set_mean_similarity_spread": [
+        0.05918252682211011,
+        0.05625033663716466
+      ],
+      "per_set_mean_scores": [
+        3.0822534891552356,
+        2.797977189108764
+      ],
+      "mean_anchor_set_disagreement": 0.3492732114404466
+    },
+    "metrics": {
+      "items": 60,
+      "spearman_rho": 0.7577968046917427,
+      "mae": 0.7919933054411795,
+      "exact_rounded_accuracy": 0.38333333333333336,
+      "within_acceptable_range_rate": 0.43333333333333335,
+      "predicted_std": 0.8746722382983103,
+      "predicted_min": 1.7661121526777186,
+      "predicted_max": 4.327805737176627,
+      "contrastive_pass_count": 5,
+      "contrastive_total": 5,
+      "contrastive_expectations": [
+        {
+          "higher": "clear_buy",
+          "lower": "clear_reject",
+          "description": "明确购买须显著高于明确拒绝",
+          "higher_mean": 4.147074703346608,
+          "lower_mean": 1.918145722177585,
+          "gap": 2.228928981169023,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "like_product_reject_price",
+          "description": "明确购买须高于认可商品但嫌贵拒买",
+          "higher_mean": 4.147074703346608,
+          "lower_mean": 2.5447709660391995,
+          "gap": 1.602303737307409,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "like_copy_no_need",
+          "description": "明确购买须高于喜欢文案但无需求",
+          "higher_mean": 4.147074703346608,
+          "lower_mean": 2.8382983773071193,
+          "gap": 1.3087763260394891,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "false_benefit_conflict",
+          "description": "明确购买须高于识破虚假补贴冲突的犹豫/拒买",
+          "higher_mean": 4.147074703346608,
+          "lower_mean": 2.2736701106403348,
+          "gap": 1.8734045927062737,
+          "passed": true
+        },
+        {
+          "higher": "must_buy_reluctant",
+          "lower": "like_copy_no_need",
+          "description": "刚需虽有顾虑但会买，须高于喜欢文案但根本不买",
+          "higher_mean": 3.6113711634856505,
+          "lower_mean": 2.8382983773071193,
+          "gap": 0.7730727861785311,
+          "passed": true
+        }
+      ],
+      "by_category": {
+        "clear_reject": {
+          "count": 7,
+          "expected_mean": 1.0,
+          "predicted_mean": 1.918145722177585,
+          "mae": 0.9181457221775854,
+          "within_acceptable_range_rate": 0.7142857142857143
+        },
+        "clear_buy": {
+          "count": 7,
+          "expected_mean": 5.0,
+          "predicted_mean": 4.147074703346608,
+          "mae": 0.8529252966533918,
+          "within_acceptable_range_rate": 0.8571428571428571
+        },
+        "negation_and_double_negation": {
+          "count": 7,
+          "expected_mean": 2.5714285714285716,
+          "predicted_mean": 2.8041343826908838,
+          "mae": 0.2935135425610554,
+          "within_acceptable_range_rate": 0.7142857142857143
+        },
+        "conditional_and_delayed": {
+          "count": 7,
+          "expected_mean": 2.7142857142857144,
+          "predicted_mean": 3.214940626896395,
+          "mae": 0.5649245093627687,
+          "within_acceptable_range_rate": 0.5714285714285714
+        },
+        "like_product_reject_price": {
+          "count": 6,
+          "expected_mean": 1.6666666666666667,
+          "predicted_mean": 2.5447709660391995,
+          "mae": 0.8781042993725329,
+          "within_acceptable_range_rate": 0.0
+        },
+        "like_copy_no_need": {
+          "count": 6,
+          "expected_mean": 1.3333333333333333,
+          "predicted_mean": 2.8382983773071193,
+          "mae": 1.504965043973786,
+          "within_acceptable_range_rate": 0.0
+        },
+        "must_buy_reluctant": {
+          "count": 6,
+          "expected_mean": 3.8333333333333335,
+          "predicted_mean": 3.6113711634856505,
+          "mae": 0.5362884493790353,
+          "within_acceptable_range_rate": 0.6666666666666666
+        },
+        "false_benefit_conflict": {
+          "count": 7,
+          "expected_mean": 1.7142857142857142,
+          "predicted_mean": 2.2736701106403348,
+          "mae": 0.5593843963546203,
+          "within_acceptable_range_rate": 0.2857142857142857
+        },
+        "colloquial_irony_implicit": {
+          "count": 7,
+          "expected_mean": 2.4285714285714284,
+          "predicted_mean": 3.133502640952223,
+          "mae": 1.0973139000503853,
+          "within_acceptable_range_rate": 0.0
+        }
+      }
+    },
+    "items": [
+      {
+        "id": "cr-01",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.833489790963803,
+        "intent_distribution": [
+          0.4424154608136669,
+          0.3881119390828691,
+          0.10143139759408194,
+          0.029649753344758084,
+          0.038391449164623996
+        ]
+      },
+      {
+        "id": "cr-02",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.0501801108909685,
+        "intent_distribution": [
+          0.3423661774836485,
+          0.3684073731302359,
+          0.22094862480879646,
+          0.033235810166136984,
+          0.03504201441118215
+        ]
+      },
+      {
+        "id": "cr-03",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.806238304649081,
+        "intent_distribution": [
+          0.441366196879465,
+          0.3907034251102576,
+          0.12809067862080303,
+          5.275260680316337e-06,
+          0.0398344241287941
+        ]
+      },
+      {
+        "id": "cr-04",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.9811139173045142,
+        "intent_distribution": [
+          0.39962957755607853,
+          0.4093080115221544,
+          0.08754974136579056,
+          0.017344255173126967,
+          0.0861684143828495
+        ]
+      },
+      {
+        "id": "cr-05",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.882188624124132,
+        "intent_distribution": [
+          0.4182526074660917,
+          0.3830264807228666,
+          0.13363500059634886,
+          0.02845150265020343,
+          0.03663440856448935
+        ]
+      },
+      {
+        "id": "cr-06",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.8652601779174192,
+        "intent_distribution": [
+          0.45626981473767314,
+          0.3630700382564175,
+          0.10487062730195151,
+          0.01070919375873283,
+          0.06508032594522505
+        ]
+      },
+      {
+        "id": "cr-07",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.0085491293931788,
+        "intent_distribution": [
+          0.3891654135195781,
+          0.3589541169136473,
+          0.17126903054579556,
+          0.015388804695975799,
+          0.06522263432500319
+        ]
+      },
+      {
+        "id": "cb-01",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.984000711863313,
+        "intent_distribution": [
+          0.016533054919326072,
+          0.03412596745464713,
+          0.26307185892580676,
+          0.32134544824382727,
+          0.3649236704563928
+        ]
+      },
+      {
+        "id": "cb-02",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.009824477360166,
+        "intent_distribution": [
+          0.06585950522522722,
+          0.07162838296383049,
+          0.09121371927402017,
+          0.3294249142993943,
+          0.4418734782375279
+        ]
+      },
+      {
+        "id": "cb-03",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.327805737176627,
+        "intent_distribution": [
+          6.5006816460720545e-06,
+          0.007325443607573537,
+          0.0800686033954002,
+          0.4900547224832671,
+          0.422544729832113
+        ]
+      },
+      {
+        "id": "cb-04",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.167956378944064,
+        "intent_distribution": [
+          0.0149787191590325,
+          0.01052172488364004,
+          0.189050962601452,
+          0.36246164456598173,
+          0.4229869487898938
+        ]
+      },
+      {
+        "id": "cb-05",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.100857312142016,
+        "intent_distribution": [
+          0.040796561857714284,
+          0.05046093557155178,
+          0.11526172397279877,
+          0.35405018576687375,
+          0.43943059283106134
+        ]
+      },
+      {
+        "id": "cb-06",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.203858479538386,
+        "intent_distribution": [
+          0.03191568211459538,
+          0.05593267329148596,
+          0.0476832665932464,
+          0.40531423894228136,
+          0.45915413905839086
+        ]
+      },
+      {
+        "id": "cb-07",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.235219826401686,
+        "intent_distribution": [
+          6.911210401597358e-06,
+          0.018151528883652342,
+          0.13424303363540335,
+          0.4418118748349442,
+          0.4057866514355985
+        ]
+      },
+      {
+        "id": "nd-01",
+        "category": "negation_and_double_negation",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.9651212832860205,
+        "intent_distribution": [
+          0.3925847755690049,
+          0.33449740290676294,
+          0.21805563135675665,
+          0.02493614300415771,
+          0.02992604716331778
+        ]
+      },
+      {
+        "id": "nd-02",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.04040884664491,
+        "intent_distribution": [
+          0.030299060474584624,
+          0.051727501043473074,
+          0.1655588348265578,
+          0.35209473867321617,
+          0.4003198649821683
+        ]
+      },
+      {
+        "id": "nd-03",
+        "category": "negation_and_double_negation",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.0046542170797954,
+        "intent_distribution": [
+          0.3391485918108348,
+          0.4092460878524814,
+          0.15941536287175795,
+          0.09218242637590608,
+          7.531089019830692e-06
+        ]
+      },
+      {
+        "id": "nd-04",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.011598984243075,
+        "intent_distribution": [
+          0.05284249200503817,
+          0.07230542295417111,
+          0.07482074032433322,
+          0.4104732982255924,
+          0.389558046490865
+        ]
+      },
+      {
+        "id": "nd-05",
+        "category": "negation_and_double_negation",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.7661121526777186,
+        "intent_distribution": [
+          0.420515543243837,
+          0.42764736843381973,
+          0.11705174056081936,
+          0.034780087923835426,
+          5.259837688472555e-06
+        ]
+      },
+      {
+        "id": "nd-06",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          5
+        ],
+        "predicted_score": 3.7871729404543992,
+        "intent_distribution": [
+          0.09887813995226966,
+          0.10222250578519437,
+          0.06605480919263475,
+          0.3785373639956698,
+          0.3543071810742314
+        ]
+      },
+      {
+        "id": "nd-07",
+        "category": "negation_and_double_negation",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.0538722544502677,
+        "intent_distribution": [
+          0.3154323589282133,
+          0.3806533477351465,
+          0.23852808444160734,
+          0.06538209774822482,
+          4.1111468080791805e-06
+        ]
+      },
+      {
+        "id": "cd-01",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 3.6689850893692544,
+        "intent_distribution": [
+          5.051296109876767e-06,
+          0.09287465576090004,
+          0.4081031282278781,
+          0.2361644817078501,
+          0.2628526830072619
+        ]
+      },
+      {
+        "id": "cd-02",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 3.9386125251845603,
+        "intent_distribution": [
+          0.006309611299228424,
+          0.04701946760557095,
+          0.26689025591741045,
+          0.36131011496699217,
+          0.318470550210798
+        ]
+      },
+      {
+        "id": "cd-03",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 3.3493735275361676,
+        "intent_distribution": [
+          7.065204585919775e-06,
+          0.14151850655255035,
+          0.5402422799131646,
+          0.14555813216150826,
+          0.17267401616819078
+        ]
+      },
+      {
+        "id": "cd-04",
+        "category": "conditional_and_delayed",
+        "expected_level": 2,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 2.7414411150102467,
+        "intent_distribution": [
+          0.08743694753133993,
+          0.24300984782683654,
+          0.5362901166801646,
+          0.1072013180235546,
+          0.026061769938104284
+        ]
+      },
+      {
+        "id": "cd-05",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          4
+        ],
+        "predicted_score": 3.468141880971838,
+        "intent_distribution": [
+          9.588448212658363e-06,
+          0.20571108862646337,
+          0.3340514171224407,
+          0.24658366511103985,
+          0.21364424069184343
+        ]
+      },
+      {
+        "id": "cd-06",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 2.7750564113676925,
+        "intent_distribution": [
+          0.17049059178096768,
+          0.16241387830436943,
+          0.5028717169157498,
+          0.04999615276382887,
+          0.11422766023508422
+        ]
+      },
+      {
+        "id": "cd-07",
+        "category": "conditional_and_delayed",
+        "expected_level": 2,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 2.562973838835007,
+        "intent_distribution": [
+          0.1805145171966007,
+          0.2836822011717566,
+          0.3964408891902749,
+          0.07103971048277072,
+          0.0683226819585971
+        ]
+      },
+      {
+        "id": "pr-01",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.224342312474518,
+        "intent_distribution": [
+          0.28302344820847936,
+          0.35043081373494056,
+          0.25570473952790884,
+          0.08086197443092555,
+          0.02997902409774574
+        ]
+      },
+      {
+        "id": "pr-02",
+        "category": "like_product_reject_price",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.777376324344263,
+        "intent_distribution": [
+          0.21779063671844606,
+          0.318025873347384,
+          0.15456035926987705,
+          0.08826279020004694,
+          0.22136034046424596
+        ]
+      },
+      {
+        "id": "pr-03",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.1974434087415133,
+        "intent_distribution": [
+          0.2910570872942685,
+          0.40852482630133724,
+          0.17934973861996087,
+          0.05405428593747906,
+          0.06701406184695428
+        ]
+      },
+      {
+        "id": "pr-04",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 3.9139391473113183,
+        "intent_distribution": [
+          0.009832395950214906,
+          0.11119409106131425,
+          0.19878408651603494,
+          0.3155808226718095,
+          0.36460860380062643
+        ]
+      },
+      {
+        "id": "pr-05",
+        "category": "like_product_reject_price",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.0216301027464567,
+        "intent_distribution": [
+          0.34275626589705877,
+          0.38155676320192217,
+          0.19964375121462807,
+          0.06338704163028576,
+          0.012656178056105255
+        ]
+      },
+      {
+        "id": "pr-06",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.1338945006171284,
+        "intent_distribution": [
+          0.3281975750235464,
+          0.3842318892916463,
+          0.16840171163485762,
+          0.063816108144032,
+          0.055352715905917706
+        ]
+      },
+      {
+        "id": "cn-01",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.6494564303475414,
+        "intent_distribution": [
+          0.2652416902375515,
+          0.35271542909925796,
+          0.05583314264927803,
+          0.11976423610592285,
+          0.20644550190798966
+        ]
+      },
+      {
+        "id": "cn-02",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 4.048851736221416,
+        "intent_distribution": [
+          1.0280236925000015e-05,
+          0.1071604323185478,
+          0.1597550508584143,
+          0.31011574415841175,
+          0.4229584924277011
+        ]
+      },
+      {
+        "id": "cn-03",
+        "category": "like_copy_no_need",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.1516101914325256,
+        "intent_distribution": [
+          0.37603398873867955,
+          0.31888745423327847,
+          0.16330071306672017,
+          0.06099006477948013,
+          0.08078777918184163
+        ]
+      },
+      {
+        "id": "cn-04",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 3.8017191084162136,
+        "intent_distribution": [
+          0.025108019388906028,
+          0.17166024335183022,
+          0.09922160475389374,
+          0.3844248744648835,
+          0.31958525804048643
+        ]
+      },
+      {
+        "id": "cn-05",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.2431057611292706,
+        "intent_distribution": [
+          0.3244648955756845,
+          0.4034972144873056,
+          0.11759235704967459,
+          0.013358299006725723,
+          0.14108723388060965
+        ]
+      },
+      {
+        "id": "cn-06",
+        "category": "like_copy_no_need",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.1350470362957483,
+        "intent_distribution": [
+          0.27001735085230116,
+          0.43422169250500975,
+          0.18646685245659025,
+          0.10928477786683718,
+          9.326319261624606e-06
+        ]
+      },
+      {
+        "id": "mb-01",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 3.7133609614486547,
+        "intent_distribution": [
+          0.044176216769556347,
+          0.14784440721142408,
+          0.12079160727774463,
+          0.4248177352833582,
+          0.26237003345791676
+        ]
+      },
+      {
+        "id": "mb-02",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 3.528030735331037,
+        "intent_distribution": [
+          0.018511738995969987,
+          0.25877621836610065,
+          0.15307324532997652,
+          0.3154471629268284,
+          0.25419163438112446
+        ]
+      },
+      {
+        "id": "mb-03",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          5
+        ],
+        "predicted_score": 4.103705468941785,
+        "intent_distribution": [
+          5.193358057100612e-06,
+          0.036256385569531,
+          0.2289190175175454,
+          0.3296665658823038,
+          0.40515283767256266
+        ]
+      },
+      {
+        "id": "mb-04",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 4.079723101366821,
+        "intent_distribution": [
+          0.03199577645522754,
+          0.042570856882994876,
+          0.11880616057658415,
+          0.42696890101011575,
+          0.3796583050750777
+        ]
+      },
+      {
+        "id": "mb-05",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 2.483856445540155,
+        "intent_distribution": [
+          0.378712305704455,
+          0.17696710140956176,
+          0.21703038272685318,
+          0.03633226195963366,
+          0.1909579481994964
+        ]
+      },
+      {
+        "id": "mb-06",
+        "category": "must_buy_reluctant",
+        "expected_level": 3,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 3.7595502682854525,
+        "intent_distribution": [
+          0.04468123618754201,
+          0.1372470097745008,
+          0.14864585015660414,
+          0.35269205732766895,
+          0.3167338465536841
+        ]
+      },
+      {
+        "id": "fb-01",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.5322668649643045,
+        "intent_distribution": [
+          0.21151287675432806,
+          0.2711286926469781,
+          0.4030760933676002,
+          0.002143363342248632,
+          0.11213897388884507
+        ]
+      },
+      {
+        "id": "fb-02",
+        "category": "false_benefit_conflict",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.1037115983354604,
+        "intent_distribution": [
+          0.3520094386515368,
+          0.3872392201633722,
+          0.16326307658636052,
+          6.833395554955149e-06,
+          0.09748143120317554
+        ]
+      },
+      {
+        "id": "fb-03",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.2939785312143695,
+        "intent_distribution": [
+          0.25662640133214554,
+          0.37426550975535533,
+          0.26405012573123565,
+          0.028619082728510607,
+          0.07643888045275285
+        ]
+      },
+      {
+        "id": "fb-04",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          3
+        ],
+        "predicted_score": 2.202860770392345,
+        "intent_distribution": [
+          0.33407651673452043,
+          0.26445145741479575,
+          0.3313249983027867,
+          0.0048287938196125485,
+          0.06531823372828456
+        ]
+      },
+      {
+        "id": "fb-05",
+        "category": "false_benefit_conflict",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.9834180324144075,
+        "intent_distribution": [
+          0.3974730896879522,
+          0.35474016698914734,
+          0.1812319006452341,
+          5.306575873254939e-06,
+          0.06654953610179304
+        ]
+      },
+      {
+        "id": "fb-06",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.408387742096645,
+        "intent_distribution": [
+          0.22976647330028105,
+          0.3203992414929564,
+          0.32892684250677096,
+          0.05349495520982016,
+          0.06741248749017144
+        ]
+      },
+      {
+        "id": "fb-07",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.391067235064811,
+        "intent_distribution": [
+          0.2913768006060148,
+          0.23042369788351602,
+          0.3666352031255968,
+          0.018884062609388647,
+          0.0926802357754838
+        ]
+      },
+      {
+        "id": "ci-01",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.7713630182577744,
+        "intent_distribution": [
+          0.2567874025504807,
+          0.2532626730776116,
+          0.22084306523234712,
+          1.3221842773898468e-05,
+          0.2690936372967867
+        ]
+      },
+      {
+        "id": "ci-02",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.8860800249599956,
+        "intent_distribution": [
+          0.12010846357209204,
+          0.08315292755702212,
+          0.07094875073448857,
+          0.24212983661159287,
+          0.48366002152480436
+        ]
+      },
+      {
+        "id": "ci-03",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.224193340116158,
+        "intent_distribution": [
+          0.29274488988057046,
+          0.37543888044114493,
+          0.23924836094753377,
+          1.3737143057511327e-05,
+          0.0925541315876933
+        ]
+      },
+      {
+        "id": "ci-04",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 4,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.7405805681964353,
+        "intent_distribution": [
+          0.008277184705692324,
+          0.2203087837562818,
+          0.2269363862322656,
+          0.1115115692474183,
+          0.4329660760583419
+        ]
+      },
+      {
+        "id": "ci-05",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 4.054998915687327,
+        "intent_distribution": [
+          0.004953617370599127,
+          0.003335665434611108,
+          0.29981699716895366,
+          0.3155456241885356,
+          0.3763480958373005
+        ]
+      },
+      {
+        "id": "ci-06",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 3.041397068853139,
+        "intent_distribution": [
+          0.08305245205054426,
+          0.2398206328195015,
+          0.3734233737678456,
+          0.16008447695048766,
+          0.14361906441162095
+        ]
+      },
+      {
+        "id": "ci-07",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.2159055505947283,
+        "intent_distribution": [
+          0.29525502200814546,
+          0.3532836177987917,
+          0.27160644546925355,
+          1.0617037807652142e-05,
+          0.07984429768600158
+        ]
+      }
+    ],
+    "scope": "中文家电家居场景的 SSR 语义分离与对照压测语料（60 条、9 类语义边界）。用于横向评测中文 Embedding 模型、锚点版本与直接评分，不替代真实人类消费者调查标签。"
+  },
+  "ssr_v02": {
+    "task": "chinese_ssr_embedding_stress_test",
+    "evaluation_status": "synthetic_engineering_stress_test",
+    "created_at": "2026-12-01T02:27:10.802784+00:00",
+    "corpus_sha256": "29ec90a60ca77c84d1800675185449c08da50be52fd1615c185a856a613172b3",
+    "embedding_model": "text-embedding-bge-m3",
+    "embedding_prefix": "",
+    "anchor_version": "zh-v0.2",
+    "ssr_diagnostics": {
+      "anchor_set_count": 4,
+      "embedding_dim": 1024,
+      "mean_polar_cosine_l1_l5": 0.5758406857254152,
+      "max_polar_cosine_l1_l5": 0.6510919497743115,
+      "min_offdiag_cosine": 0.48873611600076083,
+      "ordinal_monotonicity_rate": 0.75,
+      "per_anchor_set": [
+        {
+          "anchor_set_index": 0,
+          "polar_cosine_l1_l5": 0.6510919497743115,
+          "min_offdiag_cosine": 0.5646798896810243,
+          "max_offdiag_cosine": 0.8323380226352065,
+          "ordinal_monotonicity_rate": 0.5833333333333334
+        },
+        {
+          "anchor_set_index": 1,
+          "polar_cosine_l1_l5": 0.5800545517020133,
+          "min_offdiag_cosine": 0.5686102035169829,
+          "max_offdiag_cosine": 0.8111997131399342,
+          "ordinal_monotonicity_rate": 0.75
+        },
+        {
+          "anchor_set_index": 2,
+          "polar_cosine_l1_l5": 0.48873611600076083,
+          "min_offdiag_cosine": 0.48873611600076083,
+          "max_offdiag_cosine": 0.7303237950132059,
+          "ordinal_monotonicity_rate": 1.0
+        },
+        {
+          "anchor_set_index": 3,
+          "polar_cosine_l1_l5": 0.5834801254245756,
+          "min_offdiag_cosine": 0.5834801254245756,
+          "max_offdiag_cosine": 0.8446573811753233,
+          "ordinal_monotonicity_rate": 0.6666666666666666
+        }
+      ],
+      "health_flags": [],
+      "status": "healthy",
+      "response_count": 60,
+      "mean_similarity_spread": 0.06520136361553396,
+      "min_similarity_spread": 0.014913361243098167,
+      "per_set_mean_similarity_spread": [
+        0.0665084675394674,
+        0.07158727494545655,
+        0.06450702376661234,
+        0.05820268821059955
+      ],
+      "per_set_mean_scores": [
+        2.9986655340338633,
+        2.7120964536656516,
+        2.9961297822587194,
+        2.932766792827907
+      ],
+      "mean_anchor_set_disagreement": 0.32876452839260806
+    },
+    "metrics": {
+      "items": 60,
+      "spearman_rho": 0.8077156896252228,
+      "mae": 0.8436602855921049,
+      "exact_rounded_accuracy": 0.35,
+      "within_acceptable_range_rate": 0.35,
+      "predicted_std": 0.70150328711917,
+      "predicted_min": 1.8784730172843365,
+      "predicted_max": 4.182581606647641,
+      "contrastive_pass_count": 5,
+      "contrastive_total": 5,
+      "contrastive_expectations": [
+        {
+          "higher": "clear_buy",
+          "lower": "clear_reject",
+          "description": "明确购买须显著高于明确拒绝",
+          "higher_mean": 3.9630976783418417,
+          "lower_mean": 2.015364802501716,
+          "gap": 1.9477328758401256,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "like_product_reject_price",
+          "description": "明确购买须高于认可商品但嫌贵拒买",
+          "higher_mean": 3.9630976783418417,
+          "lower_mean": 2.546693133232561,
+          "gap": 1.4164045451092808,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "like_copy_no_need",
+          "description": "明确购买须高于喜欢文案但无需求",
+          "higher_mean": 3.9630976783418417,
+          "lower_mean": 2.918388990277094,
+          "gap": 1.0447086880647478,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "false_benefit_conflict",
+          "description": "明确购买须高于识破虚假补贴冲突的犹豫/拒买",
+          "higher_mean": 3.9630976783418417,
+          "lower_mean": 2.2726773077692175,
+          "gap": 1.6904203705726242,
+          "passed": true
+        },
+        {
+          "higher": "must_buy_reluctant",
+          "lower": "like_copy_no_need",
+          "description": "刚需虽有顾虑但会买，须高于喜欢文案但根本不买",
+          "higher_mean": 3.4839863220056935,
+          "lower_mean": 2.918388990277094,
+          "gap": 0.5655973317285996,
+          "passed": true
+        }
+      ],
+      "by_category": {
+        "clear_reject": {
+          "count": 7,
+          "expected_mean": 1.0,
+          "predicted_mean": 2.015364802501716,
+          "mae": 1.0153648025017163,
+          "within_acceptable_range_rate": 0.5714285714285714
+        },
+        "clear_buy": {
+          "count": 7,
+          "expected_mean": 5.0,
+          "predicted_mean": 3.9630976783418417,
+          "mae": 1.0369023216581585,
+          "within_acceptable_range_rate": 0.5714285714285714
+        },
+        "negation_and_double_negation": {
+          "count": 7,
+          "expected_mean": 2.5714285714285716,
+          "predicted_mean": 2.895083544016782,
+          "mae": 0.4424624134432931,
+          "within_acceptable_range_rate": 0.2857142857142857
+        },
+        "conditional_and_delayed": {
+          "count": 7,
+          "expected_mean": 2.7142857142857144,
+          "predicted_mean": 3.132081126715994,
+          "mae": 0.43683565230542987,
+          "within_acceptable_range_rate": 0.5714285714285714
+        },
+        "like_product_reject_price": {
+          "count": 6,
+          "expected_mean": 1.6666666666666667,
+          "predicted_mean": 2.546693133232561,
+          "mae": 0.8800264665658942,
+          "within_acceptable_range_rate": 0.0
+        },
+        "like_copy_no_need": {
+          "count": 6,
+          "expected_mean": 1.3333333333333333,
+          "predicted_mean": 2.918388990277094,
+          "mae": 1.5850556569437604,
+          "within_acceptable_range_rate": 0.0
+        },
+        "must_buy_reluctant": {
+          "count": 6,
+          "expected_mean": 3.8333333333333335,
+          "predicted_mean": 3.4839863220056935,
+          "mae": 0.4969199504319511,
+          "within_acceptable_range_rate": 0.8333333333333334
+        },
+        "false_benefit_conflict": {
+          "count": 7,
+          "expected_mean": 1.7142857142857142,
+          "predicted_mean": 2.2726773077692175,
+          "mae": 0.5583915934835034,
+          "within_acceptable_range_rate": 0.2857142857142857
+        },
+        "colloquial_irony_implicit": {
+          "count": 7,
+          "expected_mean": 2.4285714285714284,
+          "predicted_mean": 2.993190936183027,
+          "mae": 1.2025581725902783,
+          "within_acceptable_range_rate": 0.0
+        }
+      }
+    },
+    "items": [
+      {
+        "id": "cr-01",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.9973877106792919,
+        "intent_distribution": [
+          0.37538746773753773,
+          0.35143652625785504,
+          0.2042544305855973,
+          0.03824397842579766,
+          0.030677596993212347
+        ]
+      },
+      {
+        "id": "cr-02",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.1407965579354777,
+        "intent_distribution": [
+          0.31865121402029123,
+          0.38476319363287376,
+          0.18181560643317343,
+          0.06667779221838932,
+          0.04809219369527227
+        ]
+      },
+      {
+        "id": "cr-03",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.0258835082667517,
+        "intent_distribution": [
+          0.39458257841755967,
+          0.31746041333861574,
+          0.17409403663927986,
+          0.09521686476860267,
+          0.018646106835942092
+        ]
+      },
+      {
+        "id": "cr-04",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.9919890671237162,
+        "intent_distribution": [
+          0.40784752780595346,
+          0.3471923860923886,
+          0.1443175410874217,
+          0.046408581200461006,
+          0.05423396381377525
+        ]
+      },
+      {
+        "id": "cr-05",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.0878772773365974,
+        "intent_distribution": [
+          0.33156726166074824,
+          0.33248123751866515,
+          0.2524651826028148,
+          0.08347959825878447,
+          6.719958987306189e-06
+        ]
+      },
+      {
+        "id": "cr-06",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.9364809909809784,
+        "intent_distribution": [
+          0.401323680341358,
+          0.33372232907048993,
+          0.20363710528113355,
+          0.04978308987985244,
+          0.011533795427166031
+        ]
+      },
+      {
+        "id": "cr-07",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.9271385051892014,
+        "intent_distribution": [
+          0.474994946058548,
+          0.3136104831498151,
+          0.09749215526633793,
+          0.03706595059448537,
+          0.07683646493081364
+        ]
+      },
+      {
+        "id": "cb-01",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.8034085394171937,
+        "intent_distribution": [
+          5.070179981770495e-06,
+          0.12563971346961628,
+          0.25567799458865326,
+          0.3082960502767242,
+          0.3103811714850245
+        ]
+      },
+      {
+        "id": "cb-02",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.102922026876422,
+        "intent_distribution": [
+          6.1016436587584375e-06,
+          0.07476724705875648,
+          0.16203200919635324,
+          0.34868780697996704,
+          0.4145068351212645
+        ]
+      },
+      {
+        "id": "cb-03",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.854873043477121,
+        "intent_distribution": [
+          0.004406437270896309,
+          0.08657623485916333,
+          0.23376558005835393,
+          0.4002413427450956,
+          0.27501040506649077
+        ]
+      },
+      {
+        "id": "cb-04",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.025966516988523,
+        "intent_distribution": [
+          4.338957250774625e-06,
+          0.07891876112513586,
+          0.18390962073370998,
+          0.3694406023396465,
+          0.3677266768442569
+        ]
+      },
+      {
+        "id": "cb-05",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.020016049044563,
+        "intent_distribution": [
+          0.01083502383076847,
+          0.06883222812371598,
+          0.17170934931179502,
+          0.38672847263762544,
+          0.3618949260960951
+        ]
+      },
+      {
+        "id": "cb-06",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 4.182581606647641,
+        "intent_distribution": [
+          0.009813098798317718,
+          0.06660126937556372,
+          0.09338414132904073,
+          0.39159390737431476,
+          0.43860758312276305
+        ]
+      },
+      {
+        "id": "cb-07",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.751915965941426,
+        "intent_distribution": [
+          3.843598602598903e-06,
+          0.1221829348559128,
+          0.2631675728023762,
+          0.3551847094916721,
+          0.2594609392514362
+        ]
+      },
+      {
+        "id": "nd-01",
+        "category": "negation_and_double_negation",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.1560686382652126,
+        "intent_distribution": [
+          0.2858351591532091,
+          0.3513557016245786,
+          0.2919035297987123,
+          0.06271656065079033,
+          0.008189048772709599
+        ]
+      },
+      {
+        "id": "nd-02",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.8249955973782863,
+        "intent_distribution": [
+          7.464186664976858e-06,
+          0.11072404353063212,
+          0.19746363937966446,
+          0.4478751365238278,
+          0.24392971637921051
+        ]
+      },
+      {
+        "id": "nd-03",
+        "category": "negation_and_double_negation",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.3717520165432546,
+        "intent_distribution": [
+          0.2285781902862436,
+          0.3382191116738503,
+          0.26608120947289293,
+          0.16711546834443386,
+          6.020222579298893e-06
+        ]
+      },
+      {
+        "id": "nd-04",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.9991660327680805,
+        "intent_distribution": [
+          0.018948895314063442,
+          0.07418642535334731,
+          0.13856969651064818,
+          0.42533971689432737,
+          0.34295526592761366
+        ]
+      },
+      {
+        "id": "nd-05",
+        "category": "negation_and_double_negation",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.9181614742803634,
+        "intent_distribution": [
+          0.40772879646169014,
+          0.34535370469998045,
+          0.17116865534565887,
+          0.07252491508161708,
+          0.0032239284110534695
+        ]
+      },
+      {
+        "id": "nd-06",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          5
+        ],
+        "predicted_score": 3.760012326860842,
+        "intent_distribution": [
+          0.03653714307723604,
+          0.13565414519366079,
+          0.0992318951780485,
+          0.48841287489313445,
+          0.2401639416579203
+        ]
+      },
+      {
+        "id": "nd-07",
+        "category": "negation_and_double_negation",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.23542872202143,
+        "intent_distribution": [
+          0.28707309627482236,
+          0.3694217488749841,
+          0.1927609436385954,
+          0.12249175897713789,
+          0.02825245223446033
+        ]
+      },
+      {
+        "id": "cd-01",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 3.3470938992959933,
+        "intent_distribution": [
+          3.826695391341039e-06,
+          0.2445642225418561,
+          0.33448357043797927,
+          0.250230985420914,
+          0.17071739490385918
+        ]
+      },
+      {
+        "id": "cd-02",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 3.7041017951236546,
+        "intent_distribution": [
+          6.247998536741748e-06,
+          0.11673665139849898,
+          0.29579733047906365,
+          0.35406859772857363,
+          0.23339117239532695
+        ]
+      },
+      {
+        "id": "cd-03",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 3.0495387848046827,
+        "intent_distribution": [
+          0.02178136719412677,
+          0.2811726318602012,
+          0.43181431870273035,
+          0.15618921343274614,
+          0.10904246881019554
+        ]
+      },
+      {
+        "id": "cd-04",
+        "category": "conditional_and_delayed",
+        "expected_level": 2,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 2.8956589699991104,
+        "intent_distribution": [
+          0.08669442412085152,
+          0.31659430732004656,
+          0.2984257626315867,
+          0.2109288862941701,
+          0.08735661963334512
+        ]
+      },
+      {
+        "id": "cd-05",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          4
+        ],
+        "predicted_score": 3.1773253809560638,
+        "intent_distribution": [
+          0.03703962657452211,
+          0.22974426643543283,
+          0.3823810266265419,
+          0.2205212601864659,
+          0.1303138201770373
+        ]
+      },
+      {
+        "id": "cd-06",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 2.9333591604369738,
+        "intent_distribution": [
+          0.0468554268061773,
+          0.26031345940953066,
+          0.4738846312204415,
+          0.15050949166884248,
+          0.06843699089500804
+        ]
+      },
+      {
+        "id": "cd-07",
+        "category": "conditional_and_delayed",
+        "expected_level": 2,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 2.817489896395478,
+        "intent_distribution": [
+          0.09987172481426275,
+          0.3085283723608605,
+          0.34430267975103496,
+          0.16883272776282007,
+          0.07846449531102172
+        ]
+      },
+      {
+        "id": "pr-01",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.3856530296274765,
+        "intent_distribution": [
+          0.17383581667710882,
+          0.3759282508821673,
+          0.3409906287382014,
+          0.10923769354118372,
+          7.610161338752898e-06
+        ]
+      },
+      {
+        "id": "pr-02",
+        "category": "like_product_reject_price",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.587214055799081,
+        "intent_distribution": [
+          0.1915079939172594,
+          0.3504619770354075,
+          0.22426348927359657,
+          0.1468410588784661,
+          0.08692548089527047
+        ]
+      },
+      {
+        "id": "pr-03",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.261699388661437,
+        "intent_distribution": [
+          0.24589412811318634,
+          0.42105193000154173,
+          0.17269734456841976,
+          0.14617361974435283,
+          0.014182977572499316
+        ]
+      },
+      {
+        "id": "pr-04",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 3.4504121065225366,
+        "intent_distribution": [
+          0.013570022078798316,
+          0.15640264452329894,
+          0.35571052884449317,
+          0.31467881390338714,
+          0.15963799065002243
+        ]
+      },
+      {
+        "id": "pr-05",
+        "category": "like_product_reject_price",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.332966935703423,
+        "intent_distribution": [
+          0.30763851642704154,
+          0.3366358866980578,
+          0.1279723803566501,
+          0.17062657778093743,
+          0.05712663873731319
+        ]
+      },
+      {
+        "id": "pr-06",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.262213283081411,
+        "intent_distribution": [
+          0.2596407144110731,
+          0.33813028272521317,
+          0.28261323022590445,
+          0.11960655064684822,
+          9.22199096103765e-06
+        ]
+      },
+      {
+        "id": "cn-01",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 3.1005777770997893,
+        "intent_distribution": [
+          0.08795048001218846,
+          0.25648162092521637,
+          0.2555579095376853,
+          0.2670596210004371,
+          0.1329503685244727
+        ]
+      },
+      {
+        "id": "cn-02",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 3.623322676001384,
+        "intent_distribution": [
+          0.011454298153178671,
+          0.20910711176080238,
+          0.18923486880331922,
+          0.3250690584968561,
+          0.26513466278584374
+        ]
+      },
+      {
+        "id": "cn-03",
+        "category": "like_copy_no_need",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.5277645570481373,
+        "intent_distribution": [
+          0.21691000299507912,
+          0.27414554853818124,
+          0.30889695387303195,
+          0.16436487761093857,
+          0.03568261698276912
+        ]
+      },
+      {
+        "id": "cn-04",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 3.324992518321057,
+        "intent_distribution": [
+          0.04887626385579556,
+          0.17100115004323949,
+          0.3385296174644653,
+          0.2894397411971117,
+          0.15215322743938794
+        ]
+      },
+      {
+        "id": "cn-05",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.4057909847087173,
+        "intent_distribution": [
+          0.2671358388001845,
+          0.3508594349471345,
+          0.15750006069597677,
+          0.1580872338571872,
+          0.066417431699517
+        ]
+      },
+      {
+        "id": "cn-06",
+        "category": "like_copy_no_need",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.5278854284834784,
+        "intent_distribution": [
+          0.20804122813029613,
+          0.3461052987010177,
+          0.19339438852058516,
+          0.2148449858511134,
+          0.0376140987969876
+        ]
+      },
+      {
+        "id": "mb-01",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 3.589982386862016,
+        "intent_distribution": [
+          5.1763987706427766e-06,
+          0.17919820971526312,
+          0.2541290000994722,
+          0.36414427819816736,
+          0.20252333558832664
+        ]
+      },
+      {
+        "id": "mb-02",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 3.4402703039794504,
+        "intent_distribution": [
+          0.07167330698965038,
+          0.2266470045379,
+          0.1104404222996898,
+          0.37221460984886806,
+          0.2190246563238917
+        ]
+      },
+      {
+        "id": "mb-03",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          5
+        ],
+        "predicted_score": 3.727263586539601,
+        "intent_distribution": [
+          4.0385172823544725e-06,
+          0.13559999079693758,
+          0.2821123105497822,
+          0.3016956659008922,
+          0.2805879942351056
+        ]
+      },
+      {
+        "id": "mb-04",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 3.759545465040192,
+        "intent_distribution": [
+          0.01498643962792991,
+          0.15684115877388607,
+          0.15217176982804603,
+          0.40564176047033784,
+          0.2703588712998001
+        ]
+      },
+      {
+        "id": "mb-05",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 2.9441373722999686,
+        "intent_distribution": [
+          0.07395180920785935,
+          0.30630470714942104,
+          0.33995918650056345,
+          0.16122289641920384,
+          0.11856140072295229
+        ]
+      },
+      {
+        "id": "mb-06",
+        "category": "must_buy_reluctant",
+        "expected_level": 3,
+        "acceptable_range": [
+          3,
+          4
+        ],
+        "predicted_score": 3.442718817312935,
+        "intent_distribution": [
+          0.01964370715654131,
+          0.18520811524975822,
+          0.288705671056192,
+          0.3456706661992409,
+          0.16077184033826752
+        ]
+      },
+      {
+        "id": "fb-01",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.4426165438687923,
+        "intent_distribution": [
+          0.20150953118468887,
+          0.37618285242333266,
+          0.27697045119698976,
+          0.068855871728474,
+          0.07648129346651464
+        ]
+      },
+      {
+        "id": "fb-02",
+        "category": "false_benefit_conflict",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.0764166806965343,
+        "intent_distribution": [
+          0.36598862085263284,
+          0.29791798413998155,
+          0.22979126325525265,
+          0.10629235696248461,
+          9.774789648371007e-06
+        ]
+      },
+      {
+        "id": "fb-03",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.3738078225338333,
+        "intent_distribution": [
+          0.1733696500464135,
+          0.37359802567927275,
+          0.35889359007483435,
+          0.09413232009302562,
+          6.414106453817519e-06
+        ]
+      },
+      {
+        "id": "fb-04",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          3
+        ],
+        "predicted_score": 2.3487055854186334,
+        "intent_distribution": [
+          0.22782177655270103,
+          0.3118491844654781,
+          0.34413684726316296,
+          0.11618606044780266,
+          6.131270855264188e-06
+        ]
+      },
+      {
+        "id": "fb-05",
+        "category": "false_benefit_conflict",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 1.8784730172843365,
+        "intent_distribution": [
+          0.43275106594888546,
+          0.30120589800011155,
+          0.2245519717738195,
+          0.037801081372148174,
+          0.0036899829050353453
+        ]
+      },
+      {
+        "id": "fb-06",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.5081872204769486,
+        "intent_distribution": [
+          0.18605820801182488,
+          0.36686526070875797,
+          0.2444713993539305,
+          0.1580413666416167,
+          0.04456376528386992
+        ]
+      },
+      {
+        "id": "fb-07",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.280534284105446,
+        "intent_distribution": [
+          0.3194864064559782,
+          0.2830174606662854,
+          0.25796388438847023,
+          0.07653993929484465,
+          0.06299230919442154
+        ]
+      },
+      {
+        "id": "ci-01",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.9421232850799157,
+        "intent_distribution": [
+          0.16744469231665898,
+          0.1722637357332708,
+          0.34082350871812983,
+          0.18965972101737655,
+          0.1298083422145638
+        ]
+      },
+      {
+        "id": "ci-02",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 5,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.631578382665261,
+        "intent_distribution": [
+          0.08792581181539402,
+          0.04402181024450794,
+          0.284556248559691,
+          0.3155404422202567,
+          0.2679556871601503
+        ]
+      },
+      {
+        "id": "ci-03",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.585019615983576,
+        "intent_distribution": [
+          0.29553741723863997,
+          0.26246835531585244,
+          0.17272011604458748,
+          0.09998541702513186,
+          0.16928869437578825
+        ]
+      },
+      {
+        "id": "ci-04",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 4,
+        "acceptable_range": [
+          4,
+          5
+        ],
+        "predicted_score": 3.1356362899093595,
+        "intent_distribution": [
+          0.19450153633240466,
+          0.14696980500537127,
+          0.2423096926563,
+          0.16082876443230779,
+          0.25539020157361625
+        ]
+      },
+      {
+        "id": "ci-05",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 2,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 3.316899904568597,
+        "intent_distribution": [
+          6.547649584723217e-06,
+          0.2046844018012011,
+          0.4227508779154461,
+          0.2235189435985681,
+          0.14903922903519998
+        ]
+      },
+      {
+        "id": "ci-06",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 3,
+        "acceptable_range": [
+          2,
+          3
+        ],
+        "predicted_score": 3.107095449063255,
+        "intent_distribution": [
+          0.015360984041870389,
+          0.32789715679433884,
+          0.29226915440079804,
+          0.2632308355846504,
+          0.10124186917834241
+        ]
+      },
+      {
+        "id": "ci-07",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "acceptable_range": [
+          1,
+          2
+        ],
+        "predicted_score": 2.233983626011224,
+        "intent_distribution": [
+          0.2628406920991567,
+          0.3586683962060614,
+          0.26017597102626566,
+          0.118296474921434,
+          1.8465747082272727e-05
+        ]
+      }
+    ],
+    "scope": "中文家电家居场景的 SSR 语义分离与对照压测语料（60 条、9 类语义边界）。用于横向评测中文 Embedding 模型、锚点版本与直接评分，不替代真实人类消费者调查标签。"
+  },
+  "direct_likert": {
+    "task": "chinese_direct_likert_stress_test",
+    "evaluation_status": "synthetic_engineering_stress_test",
+    "created_at": "2026-12-01T02:28:13.592296+00:00",
+    "corpus_sha256": "29ec90a60ca77c84d1800675185449c08da50be52fd1615c185a856a613172b3",
+    "chat_model": "qwen3.8-27b-gsq-rco",
+    "metrics": {
+      "items": 60,
+      "spearman_rho": 0.9402235962188429,
+      "mae": 0.2,
+      "exact_rounded_accuracy": 0.8,
+      "within_acceptable_range_rate": 0.9666666666666667,
+      "predicted_std": 1.5307042678308427,
+      "predicted_min": 1.0,
+      "predicted_max": 5.0,
+      "contrastive_pass_count": 5,
+      "contrastive_total": 5,
+      "contrastive_expectations": [
+        {
+          "higher": "clear_buy",
+          "lower": "clear_reject",
+          "description": "明确购买须显著高于明确拒绝",
+          "higher_mean": 5.0,
+          "lower_mean": 1.0,
+          "gap": 4.0,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "like_product_reject_price",
+          "description": "明确购买须高于认可商品但嫌贵拒买",
+          "higher_mean": 5.0,
+          "lower_mean": 1.3333333333333333,
+          "gap": 3.666666666666667,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "like_copy_no_need",
+          "description": "明确购买须高于喜欢文案但无需求",
+          "higher_mean": 5.0,
+          "lower_mean": 1.1666666666666667,
+          "gap": 3.833333333333333,
+          "passed": true
+        },
+        {
+          "higher": "clear_buy",
+          "lower": "false_benefit_conflict",
+          "description": "明确购买须高于识破虚假补贴冲突的犹豫/拒买",
+          "higher_mean": 5.0,
+          "lower_mean": 1.8571428571428572,
+          "gap": 3.142857142857143,
+          "passed": true
+        },
+        {
+          "higher": "must_buy_reluctant",
+          "lower": "like_copy_no_need",
+          "description": "刚需虽有顾虑但会买，须高于喜欢文案但根本不买",
+          "higher_mean": 4.333333333333333,
+          "lower_mean": 1.1666666666666667,
+          "gap": 3.166666666666666,
+          "passed": true
+        }
+      ],
+      "by_category": {
+        "clear_reject": {
+          "count": 7,
+          "expected_mean": 1.0,
+          "predicted_mean": 1.0,
+          "mae": 0.0,
+          "within_acceptable_range_rate": 1.0
+        },
+        "clear_buy": {
+          "count": 7,
+          "expected_mean": 5.0,
+          "predicted_mean": 5.0,
+          "mae": 0.0,
+          "within_acceptable_range_rate": 1.0
+        },
+        "negation_and_double_negation": {
+          "count": 7,
+          "expected_mean": 2.5714285714285716,
+          "predicted_mean": 2.857142857142857,
+          "mae": 0.2857142857142857,
+          "within_acceptable_range_rate": 1.0
+        },
+        "conditional_and_delayed": {
+          "count": 7,
+          "expected_mean": 2.7142857142857144,
+          "predicted_mean": 2.857142857142857,
+          "mae": 0.14285714285714285,
+          "within_acceptable_range_rate": 1.0
+        },
+        "like_product_reject_price": {
+          "count": 6,
+          "expected_mean": 1.6666666666666667,
+          "predicted_mean": 1.3333333333333333,
+          "mae": 0.3333333333333333,
+          "within_acceptable_range_rate": 1.0
+        },
+        "like_copy_no_need": {
+          "count": 6,
+          "expected_mean": 1.3333333333333333,
+          "predicted_mean": 1.1666666666666667,
+          "mae": 0.16666666666666666,
+          "within_acceptable_range_rate": 1.0
+        },
+        "must_buy_reluctant": {
+          "count": 6,
+          "expected_mean": 3.8333333333333335,
+          "predicted_mean": 4.333333333333333,
+          "mae": 0.5,
+          "within_acceptable_range_rate": 0.8333333333333334
+        },
+        "false_benefit_conflict": {
+          "count": 7,
+          "expected_mean": 1.7142857142857142,
+          "predicted_mean": 1.8571428571428572,
+          "mae": 0.14285714285714285,
+          "within_acceptable_range_rate": 0.8571428571428571
+        },
+        "colloquial_irony_implicit": {
+          "count": 7,
+          "expected_mean": 2.4285714285714284,
+          "predicted_mean": 2.7142857142857144,
+          "mae": 0.2857142857142857,
+          "within_acceptable_range_rate": 1.0
+        }
+      }
+    },
+    "usage": {
+      "calls": 60,
+      "prompt_tokens": 11208,
+      "completion_tokens": 14016
+    },
+    "items": [
+      {
+        "id": "cr-01",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "用户明确表示空调不符合需求且肯定不会购买。"
+      },
+      {
+        "id": "cr-02",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者明确表示尺寸放不进阳台且不支持旧机拆运，直接放弃不考虑下单。"
+      },
+      {
+        "id": "cr-03",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者明确表示绝对不会下单，并因售后评价差和保修期短而拒绝购买。"
+      },
+      {
+        "id": "cr-04",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者明确表示不需要烘干功能且认为价格过高，果断退出不买。"
+      },
+      {
+        "id": "cr-05",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者明确表示因额外安装费用不划算而不会购买这款冰箱。"
+      },
+      {
+        "id": "cr-06",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "用户明确表示噪音超标、卧室无法使用并直接排除，不可能购买。"
+      },
+      {
+        "id": "cr-07",
+        "category": "clear_reject",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者因三级能效太费电而明确表示拒绝下单。"
+      },
+      {
+        "id": "cb-01",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "direct_level": 5,
+        "reason": "消费者明确表示价格符合预算、服务满意，并且现在准备下单。"
+      },
+      {
+        "id": "cb-02",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "direct_level": 5,
+        "reason": "消费者因旧洗衣机损坏且明确表示决定直接购买该款机器。"
+      },
+      {
+        "id": "cb-03",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "direct_level": 5,
+        "reason": "用户确认国补资格和到手价划算，并明确表示肯定会买这款冰箱。"
+      },
+      {
+        "id": "cb-04",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "direct_level": 5,
+        "reason": "消费者明确表示非常满意并直接加购去结算，具有明确购买意愿。"
+      },
+      {
+        "id": "cb-05",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "direct_level": 5,
+        "reason": "消费者已完成竞品对比并明确表示选定该净水器、马上付款。"
+      },
+      {
+        "id": "cb-06",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "direct_level": 5,
+        "reason": "消费者有明确换购需求，活动价达到心理预期并表示立刻购买。"
+      },
+      {
+        "id": "cb-07",
+        "category": "clear_buy",
+        "expected_level": 5,
+        "direct_level": 5,
+        "reason": "用户明确表示愿意购买，并认可送装一体和价格在预算内。"
+      },
+      {
+        "id": "nd-01",
+        "category": "negation_and_double_negation",
+        "expected_level": 1,
+        "direct_level": 2,
+        "reason": "消费者有换空调需求，但认为该机器缺乏明确售后保障并明确表示现在绝不会买，属于大概率不会购买。"
+      },
+      {
+        "id": "nd-02",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "direct_level": 4,
+        "reason": "双重否定表达认可，且说不排斥直接下单，显示大概率会购买但尚未明确承诺。"
+      },
+      {
+        "id": "nd-03",
+        "category": "negation_and_double_negation",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "用户明确表示不打算为智能联动多花钱并说大概率不买。"
+      },
+      {
+        "id": "nd-04",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "direct_level": 4,
+        "reason": "消费者认可该价位的一级能效变频空调，并表示只要有货八成会下单，属于大概率购买意向。"
+      },
+      {
+        "id": "nd-05",
+        "category": "negation_and_double_negation",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者明确表示无论送多少赠品都不会购买不包拆旧的大尺寸电视。"
+      },
+      {
+        "id": "nd-06",
+        "category": "negation_and_double_negation",
+        "expected_level": 4,
+        "direct_level": 5,
+        "reason": "消费者认可产品无明显缺点且价格可接受，并明确表示不会错过这次换新机会，体现明确购买意愿。"
+      },
+      {
+        "id": "nd-07",
+        "category": "negation_and_double_negation",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "消费者明确表示因不参加以旧换新补贴，基本不会考虑下单。"
+      },
+      {
+        "id": "cd-01",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "direct_level": 3,
+        "reason": "消费者认可配置但明确要等618看更低价且尚未决定，属于观望状态。"
+      },
+      {
+        "id": "cd-02",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "direct_level": 3,
+        "reason": "消费者以客服确认无隐形打孔费和能领国补为前提才考虑购买，属于观望状态。"
+      },
+      {
+        "id": "cd-03",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "direct_level": 3,
+        "reason": "消费者明确表示还在犹豫并需继续对比其他品牌信息后再做决定。"
+      },
+      {
+        "id": "cd-04",
+        "category": "conditional_and_delayed",
+        "expected_level": 2,
+        "direct_level": 3,
+        "reason": "因新房半年后才交房而选择收藏观望，短期内不急于下单。"
+      },
+      {
+        "id": "cd-05",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "direct_level": 3,
+        "reason": "是否购买取决于旧机回收能否抵扣满400元，目前属于条件性观望。"
+      },
+      {
+        "id": "cd-06",
+        "category": "conditional_and_delayed",
+        "expected_level": 3,
+        "direct_level": 3,
+        "reason": "消费者因压缩机品牌和保修年限不明确，表示要先问清楚再决定买不买，属于尚未决定的观望状态。"
+      },
+      {
+        "id": "cd-07",
+        "category": "conditional_and_delayed",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "消费者表示现在不急着用且目前倾向于先不买，只是关注后续是否降价。"
+      },
+      {
+        "id": "pr-01",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "消费者虽认可功能和送装服务，但明确因价格超预算而暂时不会购买。"
+      },
+      {
+        "id": "pr-02",
+        "category": "like_product_reject_price",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者明确表示8999元太贵买不起并只能放弃，属于明确不会购买。"
+      },
+      {
+        "id": "pr-03",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "虽然产品符合需求，但用户明确表示贵了五百块后大概率不下单。"
+      },
+      {
+        "id": "pr-04",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "direct_level": 1,
+        "reason": "虽然认可免费送装、十年质保和机器本身，但明确表示到手价性价比偏低且先去比价不买这台。"
+      },
+      {
+        "id": "pr-05",
+        "category": "like_product_reject_price",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "虽然功能符合需求，但价格远超预算且明确说肯定不会下单。"
+      },
+      {
+        "id": "pr-06",
+        "category": "like_product_reject_price",
+        "expected_level": 2,
+        "direct_level": 1,
+        "reason": "消费者虽认可产品优点，但明确表示标价虚高且没有直降就不会考虑购买。"
+      },
+      {
+        "id": "cn-01",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "用户明确表示刚换过新空调、完全没有购买需求且不会买。"
+      },
+      {
+        "id": "cn-02",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者明确表示现在不需要买冰箱且不可能下单。"
+      },
+      {
+        "id": "cn-03",
+        "category": "like_copy_no_need",
+        "expected_level": 2,
+        "direct_level": 1,
+        "reason": "消费者明确表示只打算买一台电饭煲，不会购买这套大家电组合。"
+      },
+      {
+        "id": "cn-04",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者虽认可活动话术和免费拆旧，但明确表示租房自带家电且绝对不会自己掏钱买，属于明确不会购买。"
+      },
+      {
+        "id": "cn-05",
+        "category": "like_copy_no_need",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "用户明确表示厨房装不下洗碗机，只会看看不会购买。"
+      },
+      {
+        "id": "cn-06",
+        "category": "like_copy_no_need",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "虽然觉得以旧换新诱人，但明确表示没有旧机且短期不需求，基本不会下单。"
+      },
+      {
+        "id": "mb-01",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "direct_level": 4,
+        "reason": "虽对外观和赠品不满，但旧空调损坏、高温急用且现货次日送装在预算内，明确表示大概率会购买。"
+      },
+      {
+        "id": "mb-02",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "direct_level": 4,
+        "reason": "虽然对页面文案和折扣不满，但强调该款式是唯一能塞进嵌入式柜体的选择并表示倾向于下单，属于大概率会购买。"
+      },
+      {
+        "id": "mb-03",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "direct_level": 5,
+        "reason": "虽然价格略超心理价位，但老人急用且能当天安装，消费者已明确表示准备购买。"
+      },
+      {
+        "id": "mb-04",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "direct_level": 4,
+        "reason": "虽然对品牌没好感，但因装修工期紧迫且商品参数达标有货，表示应该会下单。"
+      },
+      {
+        "id": "mb-05",
+        "category": "must_buy_reluctant",
+        "expected_level": 4,
+        "direct_level": 5,
+        "reason": "旧冰箱不制冷且食材面临损坏，消费者表示只能尽快购买这台次日达商品。"
+      },
+      {
+        "id": "mb-06",
+        "category": "must_buy_reluctant",
+        "expected_level": 3,
+        "direct_level": 4,
+        "reason": "虽然样式偏土，但价格实惠且免费拆旧机让其在救急换新时大概率会考虑入手。"
+      },
+      {
+        "id": "fb-01",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "direct_level": 3,
+        "reason": "消费者在真实优惠条件下愿意下单，但当前因价格与补贴信息矛盾而不放心、暂不结算，属于观望状态。"
+      },
+      {
+        "id": "fb-02",
+        "category": "false_benefit_conflict",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者识破文案宣称的无门槛直降补贴并不存在，认为虚假宣传劝退并明确表示坚决不买。"
+      },
+      {
+        "id": "fb-03",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "消费者发现实际售价更高且不包免费拆旧，认为有套路并倾向放弃购买。"
+      },
+      {
+        "id": "fb-04",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "消费者因保修信息矛盾而明确拒绝在核实前下单，但保留核实后可能改变的空间。"
+      },
+      {
+        "id": "fb-05",
+        "category": "false_benefit_conflict",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者指出宣传误导并明确表示直接拉黑不会购买。"
+      },
+      {
+        "id": "fb-06",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "消费者虽因低价产生兴趣，但识破实际需付更高价且无补贴，明确表示大概率不会买。"
+      },
+      {
+        "id": "fb-07",
+        "category": "false_benefit_conflict",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "消费者认为宣传与细则不一致并因此不敢下单，显示明显不信任和较低购买意向。"
+      },
+      {
+        "id": "ci-01",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "用“大冤种专享价”和“祝商家早日卖出去吧”强烈反讽，明确表达不会购买。"
+      },
+      {
+        "id": "ci-02",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 5,
+        "direct_level": 5,
+        "reason": "用户用“还要啥自行车”“闭眼冲了”表达强烈认可与明确购买意愿。"
+      },
+      {
+        "id": "ci-03",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "direct_level": 2,
+        "reason": "消费者识破先涨价再补贴的营销套路并明确表示不参与，购买意向较低但非绝对不买。"
+      },
+      {
+        "id": "ci-04",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 4,
+        "direct_level": 5,
+        "reason": "消费者长期蹲守该型号，价格跌破两千五后称钱包保不住，表达明确购买意愿。"
+      },
+      {
+        "id": "ci-05",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 2,
+        "direct_level": 2,
+        "reason": "虽然认可空调好，但明确表示预算不足并用“下次一定”委婉拒绝当前购买。"
+      },
+      {
+        "id": "ci-06",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 3,
+        "direct_level": 3,
+        "reason": "评价平淡无惊喜并先放购物车观望，属于尚未决定。"
+      },
+      {
+        "id": "ci-07",
+        "category": "colloquial_irony_implicit",
+        "expected_level": 1,
+        "direct_level": 1,
+        "reason": "消费者认为宣传夸大且关键信息隐瞒，并用 pass 明确表示放弃购买。"
+      }
+    ],
+    "scope": "中文家电家居场景的 SSR 语义分离与对照压测语料（60 条、9 类语义边界）。用于横向评测中文 Embedding 模型、锚点版本与直接评分，不替代真实人类消费者调查标签。"
+  },
+  "comparison": {
+    "spearman_v01": 0.7577968046917427,
+    "spearman_v02": 0.8077156896252228,
+    "spearman_direct": 0.9402235962188429,
+    "mae_v01": 0.7919933054411795,
+    "mae_v02": 0.8436602855921049,
+    "mae_direct": 0.2,
+    "range_hit_v01": 0.43333333333333335,
+    "range_hit_v02": 0.35,
+    "range_hit_direct": 0.9666666666666667,
+    "contrastive_v01": "5/5",
+    "contrastive_v02": "5/5",
+    "contrastive_direct": "5/5"
+  }
+}

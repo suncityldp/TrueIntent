@@ -338,34 +338,58 @@ async def score_direct_likert(
     scores_by_id: dict[str, float] = {}
     prompt_tokens = 0
     completion_tokens = 0
-    details = []
-    try:
-        for item in corpus["items"]:
-            payload = {
-                "model": provider.chat_model,
-                "temperature": 0,
-                "messages": [
-                    {"role": "system", "content": DIRECT_LIKERT_SYSTEM},
-                    {"role": "user", "content": item["text"]},
-                ],
-            }
+    sem = asyncio.Semaphore(max(1, provider.max_concurrency))
+
+    async def score_one(item: dict[str, Any]) -> tuple[dict[str, Any], int, int]:
+        payload = {
+            "model": provider.chat_model,
+            "temperature": 0,
+            "messages": [
+                {"role": "system", "content": DIRECT_LIKERT_SYSTEM},
+                {"role": "user", "content": item["text"]},
+            ],
+        }
+        async with sem:
             response = await http_client.post(f"{url}/chat/completions", json=payload, headers=headers)
-            response.raise_for_status()
-            raw = response.json()
-            usage = raw.get("usage") or {}
-            prompt_tokens += int(usage.get("prompt_tokens", 0))
-            completion_tokens += int(usage.get("completion_tokens", 0))
-            content = raw["choices"][0]["message"]["content"].strip()
-            if content.startswith("```json"):
-                content = content[7:].removesuffix("```").strip()
-            elif content.startswith("```"):
-                content = content[3:].removesuffix("```").strip()
-            parsed = json.loads(content)
-            level = int(parsed["level"])
-            if level not in (1, 2, 3, 4, 5):
-                raise ValueError(f"直接评分超出 1～5：{level}")
-            scores_by_id[item["id"]] = float(level)
-            details.append({"id": item["id"], "category": item["category"], "expected_level": item["expected_level"], "direct_level": level, "reason": parsed.get("reason", "")})
+        response.raise_for_status()
+        raw = response.json()
+        usage = raw.get("usage") or {}
+        pt = int(usage.get("prompt_tokens", 0))
+        ct = int(usage.get("completion_tokens", 0))
+        content = raw["choices"][0]["message"]["content"].strip()
+        if "</think>" in content:
+            content = content.split("</think>")[-1].strip()
+        if content.startswith("```json"):
+            content = content[7:].removesuffix("```").strip()
+        elif content.startswith("```"):
+            content = content[3:].removesuffix("```").strip()
+        start, end = content.find("{"), content.rfind("}")
+        if start != -1 and end > start:
+            content = content[start:end + 1]
+        parsed = json.loads(content)
+        level = int(parsed["level"])
+        if level not in (1, 2, 3, 4, 5):
+            raise ValueError(f"直接评分超出 1～5：{level}")
+        return (
+            {
+                "id": item["id"],
+                "category": item["category"],
+                "expected_level": item["expected_level"],
+                "direct_level": level,
+                "reason": parsed.get("reason", ""),
+            },
+            pt,
+            ct,
+        )
+
+    try:
+        results = await asyncio.gather(*(score_one(item) for item in corpus["items"]))
+        details = []
+        for detail, pt, ct in results:
+            scores_by_id[detail["id"]] = float(detail["direct_level"])
+            prompt_tokens += pt
+            completion_tokens += ct
+            details.append(detail)
     finally:
         if owned:
             await http_client.aclose()

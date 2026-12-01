@@ -1,0 +1,129 @@
+{
+  "task": "panel_24_stratified_aa_stability_and_throughput",
+  "evaluation_status": "synthetic_engineering_control",
+  "created_at": "2026-12-01T02:36:25.482587+00:00",
+  "chat_model": "qwen3.8-27b-gsq-rco",
+  "embedding_model": "text-embedding-bge-m3",
+  "anchor_version": "zh-v0.2",
+  "max_concurrency": 4,
+  "persona_count": 24,
+  "paired_persona_count": 24,
+  "elapsed_seconds": 292.58,
+  "calls_per_minute": 9.8,
+  "weighted_mean_a": 3.293929469700693,
+  "weighted_mean_b": 3.306140956670512,
+  "abs_weighted_diff": 0.01221148696981933,
+  "paired_diff_std": 0.334673658337295,
+  "paired_diff_se": 0.06831497443974384,
+  "action_agreement_rate": 0.875,
+  "ssr_diagnostics": {
+    "anchor_set_count": 4,
+    "embedding_dim": 1024,
+    "mean_polar_cosine_l1_l5": 0.5758406857254152,
+    "max_polar_cosine_l1_l5": 0.6510919497743115,
+    "min_offdiag_cosine": 0.48873611600076083,
+    "ordinal_monotonicity_rate": 0.75,
+    "per_anchor_set": [
+      {
+        "anchor_set_index": 0,
+        "polar_cosine_l1_l5": 0.6510919497743115,
+        "min_offdiag_cosine": 0.5646798896810243,
+        "max_offdiag_cosine": 0.8323380226352065,
+        "ordinal_monotonicity_rate": 0.5833333333333334
+      },
+      {
+        "anchor_set_index": 1,
+        "polar_cosine_l1_l5": 0.5800545517020133,
+        "min_offdiag_cosine": 0.5686102035169829,
+        "max_offdiag_cosine": 0.8111997131399342,
+        "ordinal_monotonicity_rate": 0.75
+      },
+      {
+        "anchor_set_index": 2,
+        "polar_cosine_l1_l5": 0.48873611600076083,
+        "min_offdiag_cosine": 0.48873611600076083,
+        "max_offdiag_cosine": 0.7303237950132059,
+        "ordinal_monotonicity_rate": 1.0
+      },
+      {
+        "anchor_set_index": 3,
+        "polar_cosine_l1_l5": 0.5834801254245756,
+        "min_offdiag_cosine": 0.5834801254245756,
+        "max_offdiag_cosine": 0.8446573811753233,
+        "ordinal_monotonicity_rate": 0.6666666666666666
+      }
+    ],
+    "health_flags": [],
+    "status": "healthy",
+    "response_count": 48,
+    "mean_similarity_spread": 0.06727976630031497,
+    "min_similarity_spread": 0.017839443274084266,
+    "per_set_mean_similarity_spread": [
+      0.07760146696138541,
+      0.0778760187293128,
+      0.06807393217003686,
+      0.04556764734052484
+    ],
+    "per_set_mean_scores": [
+      3.458404360784907,
+      3.033134420137815,
+      3.468881642412601,
+      3.328418550795107
+    ],
+    "mean_anchor_set_disagreement": 0.3234947036238918
+  },
+  "resource_usage": {
+    "chat_calls_attempted": 48,
+    "chat_calls_succeeded": 48,
+    "chat_usage_reported_calls": 48,
+    "chat_prompt_tokens_reported": 19036,
+    "chat_completion_tokens_reported": 76674,
+    "chat_latency_seconds": 952.3642727003898,
+    "embedding_calls": 1,
+    "embedding_input_count": 68,
+    "embedding_latency_seconds": 0.7449113000184298
+  },
+  "by_segment": {
+    "新房装修": {
+      "n": 4,
+      "mean_a": 3.5166858165525063,
+      "mean_b": 3.506329331783077,
+      "diff_b_minus_a": -0.010356484769429741
+    },
+    "服务优先": {
+      "n": 4,
+      "mean_a": 3.5797404624180764,
+      "mean_b": 3.379103233178323,
+      "diff_b_minus_a": -0.2006372292397537
+    },
+    "品质升级": {
+      "n": 4,
+      "mean_a": 3.442468362107367,
+      "mean_b": 3.4545860657374847,
+      "diff_b_minus_a": 0.012117703630117993
+    },
+    "刚需换新": {
+      "n": 4,
+      "mean_a": 3.3223593262374327,
+      "mean_b": 3.430789563937493,
+      "diff_b_minus_a": 0.10843023770006022
+    },
+    "价格敏感": {
+      "n": 4,
+      "mean_a": 2.810867756485834,
+      "mean_b": 3.0431740404861625,
+      "diff_b_minus_a": 0.23230628400032827
+    },
+    "多件套购": {
+      "n": 4,
+      "mean_a": 3.28535648340913,
+      "mean_b": 3.0950564800584024,
+      "diff_b_minus_a": -0.19030000335072728
+    }
+  },
+  "comparison_to_3_persona_aa_baseline": {
+    "baseline_3_persona_mean_abs_diff": 0.186,
+    "panel_24_abs_diff": 0.01221148696981933,
+    "noise_reduction_ratio": 15.23
+  }
+}
