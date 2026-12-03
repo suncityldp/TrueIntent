@@ -2,11 +2,11 @@ param([int]$Port = 0)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$settings = @{ MARKETBENCH_PORT = '8000'; MARKETBENCH_DB = 'data/marketbench.sqlite3' }
+$settings = @{ MARKETBENCH_PORT = '8000'; TRUEINTENT_DB = 'data/trueintent.sqlite3' }
 $envFile = Join-Path $projectRoot '.env'
 if (Test-Path -LiteralPath $envFile) {
     foreach ($line in Get-Content -LiteralPath $envFile -Encoding UTF8) {
-        if ($line -match '^\s*(MARKETBENCH_PORT|MARKETBENCH_DB)=(.*)$') {
+        if ($line -match '^\s*(MARKETBENCH_PORT|TRUEINTENT_DB)=(.*)$') {
             $settings[$Matches[1]] = $Matches[2].Trim()
         }
     }
@@ -26,13 +26,13 @@ if (-not (Test-Path -LiteralPath $python) -or -not (Test-Path -LiteralPath $fron
     throw '依赖或前端构建不存在；先按 README 的“启动”章节安装并运行 npm run build'
 }
 
-$database = $settings.MARKETBENCH_DB
+$database = $settings.TRUEINTENT_DB
 if (-not [System.IO.Path]::IsPathRooted($database)) {
     $database = Join-Path $projectRoot $database
 }
-$env:MARKETBENCH_DB = [System.IO.Path]::GetFullPath($database)
+$env:TRUEINTENT_DB = [System.IO.Path]::GetFullPath($database)
 $env:PYTHONPATH = Join-Path $projectRoot 'backend'
 Set-Location -LiteralPath $projectRoot
-Write-Host "MarketBench: http://127.0.0.1:$portNumber"
-& $python -m uvicorn marketbench.api:app --host 127.0.0.1 --port $portNumber
-if ($LASTEXITCODE -ne 0) { throw "MarketBench 服务启动失败，退出码 $LASTEXITCODE" }
+Write-Host "TrueIntent: http://127.0.0.1:$portNumber"
+& $python -m uvicorn trueintent.api:app --host 127.0.0.1 --port $portNumber
+if ($LASTEXITCODE -ne 0) { throw "TrueIntent 服务启动失败，退出码 $LASTEXITCODE" }

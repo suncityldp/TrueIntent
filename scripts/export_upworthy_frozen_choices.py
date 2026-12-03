@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from marketbench.creative import fit_text_baseline, prepare_pairs, split_pairs  # noqa: E402
+from trueintent.creative import fit_text_baseline, prepare_pairs, split_pairs  # noqa: E402
 
 
 def main():

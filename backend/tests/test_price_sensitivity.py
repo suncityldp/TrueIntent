@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from marketbench.models import SimulationResponse
-from marketbench.runner import run as real_run
+from trueintent.models import SimulationResponse
+from trueintent.runner import run as real_run
 from scripts import evaluate_price_sensitivity as price_control
 
 

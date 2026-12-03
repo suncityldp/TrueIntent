@@ -9,18 +9,18 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi.testclient import TestClient
 
-from marketbench import storage
-from marketbench.api import app
-from marketbench.business_data import BusinessRow, parse as parse_business_data, prediction_inputs_csv
-from marketbench.business_predict import parse_inputs
-from marketbench.preregistration import digest as protocol_digest, freeze as freeze_preregistration
+from trueintent import storage
+from trueintent.api import app
+from trueintent.business_data import BusinessRow, parse as parse_business_data, prediction_inputs_csv
+from trueintent.business_predict import parse_inputs
+from trueintent.preregistration import digest as protocol_digest, freeze as freeze_preregistration
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
 from test_assignment_audit import assignment_log
 
 
 def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "marketbench.sqlite3")
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "trueintent.sqlite3")
     rows = synthetic_rows()
     output = StringIO(newline="")
     writer = csv.DictWriter(output, fieldnames=list(rows[0]))
@@ -227,7 +227,7 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
 
 
 def test_frozen_ai_features_feed_next_model_with_outcome_lineage(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "marketbench.sqlite3")
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "trueintent.sqlite3")
     original_rows = synthetic_rows()
     source = StringIO(newline="")
     writer = csv.DictWriter(source, fieldnames=list(BusinessRow.model_fields))

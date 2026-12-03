@@ -132,7 +132,7 @@ REGISTRY = {
         "preprocessing_version": "filtered-next-action-category-v1",
         "report_filename": "opera-behavior-baseline.json",
         "access_status": "multi_file_local",
-        "upload_message": "OPeRA 使用七个原文件本地复算；运行 python -m marketbench.behavior --output data/opera-behavior-baseline.json",
+        "upload_message": "OPeRA 使用七个原文件本地复算；运行 python -m trueintent.behavior --output data/opera-behavior-baseline.json",
         "evaluate": None,
     },
     "rees46-electronics": {
@@ -169,7 +169,7 @@ REGISTRY = {
         "report_filename": "completejourney-coupon-baseline.json",
         "exploratory_report_url": "/api/research/completejourney-coupon-baseline",
         "access_status": "multi_file_local",
-        "upload_message": "completejourney 使用四个 R 原文件本地复算；运行 python -m marketbench.completejourney --output reports/completejourney-coupon-baseline.json --artifacts-dir data/completejourney/evaluation",
+        "upload_message": "completejourney 使用四个 R 原文件本地复算；运行 python -m trueintent.completejourney --output reports/completejourney-coupon-baseline.json --artifacts-dir data/completejourney/evaluation",
         "evaluate": None,
     },
 }

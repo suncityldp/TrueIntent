@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from . import storage
 from .models import ExperimentInput, Provider
-from .runner import PROMPT_VERSION, input_snapshot_sha256, run
+from .runner import PROMPT_VERSION, input_snapshot_sha256, provider_public_fingerprint, run, sanitize_public_input
 from .ssr import ALGORITHM_VERSION_BY_ANCHOR
 
 
@@ -38,7 +38,7 @@ class RunCancelled(Exception):
 
 def create(experiment: ExperimentInput) -> dict:
     run_id = str(uuid4())
-    public_input = experiment.model_dump(exclude={"provider": {"api_key", "embedding_api_key"}}, by_alias=True)
+    public_input = sanitize_public_input(experiment)
     product_snapshot = json.dumps(public_input["product"], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     effective_offers = {
         variant.id: (variant.offer.model_dump() if variant.offer is not None else {
@@ -105,7 +105,7 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
     if "input_snapshot_sha256" in snapshot and snapshot["input_snapshot_sha256"] != input_snapshot_sha256(snapshot["input"]):
         raise ValueError("已保存任务输入与版本哈希不一致")
     saved_provider = Provider.model_validate(snapshot["input"]["provider"])
-    if saved_provider.model_dump(exclude={"api_key", "embedding_api_key"}) != provider.model_dump(exclude={"api_key", "embedding_api_key"}):
+    if provider_public_fingerprint(saved_provider) != provider_public_fingerprint(provider):
         raise ValueError("恢复任务须使用原实验的模型、接口及采样参数")
     if not claimed:
         snapshot = storage.claim_run(run_id)
@@ -144,7 +144,7 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
                 status="failed", finished_at=datetime.now(timezone.utc).isoformat(), error=str(exc),
                 failure_summary={**payload.get("failure_summary", {"failed_chat_records": 0}), "run_error": str(exc)}
             ))
-            logger.exception("MarketBench run %s failed", run_id)
+            logger.exception("TrueIntent run %s failed", run_id)
 
 
 def resume(run_id: str, provider: Provider) -> dict:
@@ -154,7 +154,7 @@ def resume(run_id: str, provider: Provider) -> dict:
     if snapshot["status"] not in {"interrupted", "failed"}:
         raise ValueError("只有中断或失败的任务可以恢复")
     saved_provider = Provider.model_validate(snapshot["input"]["provider"])
-    if saved_provider.model_dump(exclude={"api_key", "embedding_api_key"}) != provider.model_dump(exclude={"api_key", "embedding_api_key"}):
+    if provider_public_fingerprint(saved_provider) != provider_public_fingerprint(provider):
         raise ValueError("恢复任务须使用原实验的模型、接口及采样参数")
     claimed = storage.claim_run(run_id)
     launch(run_id, provider, claimed=True)

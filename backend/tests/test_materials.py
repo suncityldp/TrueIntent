@@ -3,8 +3,8 @@ from io import BytesIO
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from marketbench import materials, storage
-from marketbench.api import app
+from trueintent import materials, storage
+from trueintent.api import app
 
 
 def test_image_extraction_preserves_source_and_model_evidence(tmp_path, monkeypatch):

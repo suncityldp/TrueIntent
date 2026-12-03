@@ -8,7 +8,11 @@ from pathlib import Path
 from uuid import uuid4
 
 
-DB_PATH = Path(os.environ.get("MARKETBENCH_DB", Path(__file__).resolve().parents[2] / "data" / "marketbench.sqlite3"))
+DB_PATH = Path(
+    os.environ.get("TRUEINTENT_DB")
+    or os.environ.get("MARKETBENCH_DB")
+    or (Path(__file__).resolve().parents[2] / "data" / "trueintent.sqlite3")
+)
 _INITIALIZED_PATHS: set[Path] = set()
 
 
@@ -26,6 +30,8 @@ def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
     connection.execute("CREATE TABLE IF NOT EXISTS material_extractions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, sha256 TEXT NOT NULL, filename TEXT NOT NULL, mime TEXT NOT NULL, payload TEXT NOT NULL, content BLOB NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS evaluations (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, report TEXT NOT NULL, predictions BLOB NOT NULL, labels BLOB NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS model_cache (cache_key TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS followups (id TEXT PRIMARY KEY, experiment_id TEXT NOT NULL, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     _INITIALIZED_PATHS.add(resolved)
 
 
@@ -313,3 +319,51 @@ def get_material_raw(material_id: str) -> tuple[bytes, str] | None:
     with connect() as db:
         row = db.execute("SELECT content, mime FROM material_extractions WHERE id = ?", (material_id,)).fetchone()
     return (row[0], row[1]) if row else None
+
+
+def get_model_cache(cache_key: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT payload FROM model_cache WHERE cache_key = ?", (cache_key,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def set_model_cache(cache_key: str, kind: str, payload: dict):
+    with connect() as db:
+        db.execute(
+            "INSERT INTO model_cache VALUES (?, ?, ?, ?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload, created_at=excluded.created_at",
+            (cache_key, kind, datetime.now(timezone.utc).isoformat(), json.dumps(payload, ensure_ascii=False)),
+        )
+
+
+def model_cache_stats() -> dict:
+    with connect() as db:
+        rows = db.execute("SELECT kind, COUNT(*) FROM model_cache GROUP BY kind").fetchall()
+    counts = {kind: int(count) for kind, count in rows}
+    return {
+        "total_entries": sum(counts.values()),
+        "chat_entries": counts.get("chat", 0),
+        "embedding_entries": counts.get("embedding", 0),
+    }
+
+
+def clear_model_cache() -> int:
+    with connect() as db:
+        cursor = db.execute("DELETE FROM model_cache")
+        return int(cursor.rowcount)
+
+
+def save_followup(record: dict):
+    with connect() as db:
+        db.execute(
+            "INSERT INTO followups VALUES (?, ?, ?, ?)",
+            (record["id"], record["experiment_id"], record["created_at"], json.dumps(record, ensure_ascii=False)),
+        )
+
+
+def list_followups(experiment_id: str) -> list[dict]:
+    with connect() as db:
+        rows = db.execute(
+            "SELECT payload FROM followups WHERE experiment_id = ? ORDER BY created_at DESC",
+            (experiment_id,),
+        ).fetchall()
+    return [json.loads(row[0]) for row in rows]

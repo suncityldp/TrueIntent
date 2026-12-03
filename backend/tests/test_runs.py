@@ -4,8 +4,8 @@ import json
 
 from fastapi.testclient import TestClient
 
-from marketbench import runs, storage
-from marketbench.api import app
+from trueintent import runs, storage
+from trueintent.api import app
 
 from test_retry import SelectiveClient
 from test_workflow import experiment

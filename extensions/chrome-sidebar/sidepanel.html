@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TrueIntent 侧边栏</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="head">
+      <div>
+        <h1>TrueIntent</h1>
+        <p class="sub">网页现场一键挑刺 · 探索性初筛（非真实转化承诺）</p>
+      </div>
+      <span id="healthBadge" class="badge">检测中…</span>
+    </header>
+
+    <section class="card">
+      <div class="row-between">
+        <strong>1. 连接设置</strong>
+        <button id="detectBtn" class="btn subtle">探测本地模型</button>
+      </div>
+      <label>后端地址
+        <input id="serverUrl" value="http://127.0.0.1:8000" />
+      </label>
+      <label>聊天接口 Base URL
+        <input id="baseUrl" value="http://127.0.0.1:1234/v1" />
+      </label>
+      <div class="grid-2">
+        <label>聊天模型
+          <input id="chatModel" placeholder="如 qwen3-14b / deepseek-chat" />
+        </label>
+        <label>向量模型（留空自动免向量 Direct 模式）
+          <input id="embedModel" placeholder="选填 bge-m3" />
+        </label>
+      </div>
+      <label>API Key（本地模型留空，仅存内存不落库）
+        <input id="apiKey" type="password" placeholder="可选" />
+      </label>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <strong>2. 抓取当前网页并设置 A/B</strong>
+        <button id="grabBtn" class="btn subtle">一键抓取当前页面</button>
+      </div>
+      <div class="grid-2">
+        <label>场景锚点包
+          <select id="anchorPack">
+            <option value="ecommerce_zh_v2">电商下单 / 防坑对比</option>
+            <option value="content_click_zh_v1">内容标题点击（小红书/B站）</option>
+            <option value="saas_trial_zh_v1">SaaS / 软件试用付费</option>
+            <option value="event_signup_zh_v1">活动 / 课程报名</option>
+            <option value="resume_interview_zh_v1">简历 / 岗位 JD 匹配</option>
+          </select>
+        </label>
+        <label>参考价格（元）
+          <input id="price" type="number" min="0" value="199" />
+        </label>
+      </div>
+      <label>商品 / 主题标题
+        <input id="title" placeholder="点「一键抓取当前页面」或手动输入" />
+      </label>
+      <label>方案 A（页面原文 / 基线文案）
+        <textarea id="copyA" rows="3" placeholder="当前页面主卖点或原版文案"></textarea>
+      </label>
+      <label>方案 B（改写对照文案 / 备选标题）
+        <textarea id="copyB" rows="3" placeholder="输入你想对比的新文案或新优惠承诺"></textarea>
+      </label>
+      <button id="runBtn" class="btn primary full">生成 6 人分层挑刺团并运行对比</button>
+      <p id="statusMsg" class="muted"></p>
+    </section>
+
+    <section id="resultCard" class="card hidden">
+      <strong>3. 对比结果</strong>
+      <div id="essBox" class="notice"></div>
+      <div id="variantsBox" class="variants"></div>
+      <div class="divider"></div>
+      <label>针对犹豫顾客发起 1 轮假设追问（What-if）
+        <input id="followupInput" value="如果明确承诺 7 天无理由包运费退换且无隐形收费，你现在会选择吗？" />
+      </label>
+      <button id="followupBtn" class="btn subtle full">追问最犹豫的 3 位顾客</button>
+      <div id="followupBox"></div>
+    </section>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

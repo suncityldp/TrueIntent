@@ -3,9 +3,9 @@ import asyncio
 from fastapi.testclient import TestClient
 import pytest
 
-from marketbench import runs, storage
-from marketbench.api import app
-from marketbench.models import ExperimentInput
+from trueintent import runs, storage
+from trueintent.api import app
+from trueintent.models import ExperimentInput
 from test_retry import SelectiveClient
 
 

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from marketbench.completejourney import prepare
+from trueintent.completejourney import prepare
 
 
 def test_coupon_outcome_uses_positive_sale_in_campaign_window_and_prior_history():

@@ -8,6 +8,8 @@ import ResultsView from './ResultsView'
 import {
   api,
   runStatusLabel,
+  type AnchorPack,
+  type AnchorVersion,
   type AudienceCalibration,
   type AudienceSampling,
   type AudienceTemplate,
@@ -28,7 +30,8 @@ import {
   type Variant,
 } from './types'
 
-const STORAGE_KEY_PROVIDER = 'marketbench-provider-v2'
+const STORAGE_KEY_PROVIDER = 'trueintent-provider-v2'
+const LEGACY_STORAGE_KEY_PROVIDER = 'marketbench-provider-v2'
 
 const defaultProduct: Product = {
   title: '家用新一级能效变频空调',
@@ -61,14 +64,20 @@ const defaultProvider: ProviderConfig = {
   max_concurrency: 1,
   request_timeout_seconds: 120,
   call_budget: null,
+  use_cache: true,
+  scoring_mode: 'auto',
+  enable_vision: false,
+  committee_chat_models: [],
+  committee_endpoints: [],
 }
 
 function loadSavedProvider(): ProviderConfig {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_PROVIDER)
+    const raw = localStorage.getItem(STORAGE_KEY_PROVIDER) || localStorage.getItem(LEGACY_STORAGE_KEY_PROVIDER)
     if (!raw) return defaultProvider
     const parsed = JSON.parse(raw) as Partial<ProviderConfig>
-    return { ...defaultProvider, ...parsed, api_key: '', embedding_api_key: '' }
+    const endpoints = (parsed.committee_endpoints ?? []).map(ep => ({ ...ep, api_key: '' }))
+    return { ...defaultProvider, ...parsed, api_key: '', embedding_api_key: '', committee_endpoints: endpoints }
   } catch {
     return defaultProvider
   }
@@ -92,6 +101,7 @@ export default function App() {
 
   const [presets, setPresets] = useState<ExperimentPreset[]>([])
   const [audienceTemplates, setAudienceTemplates] = useState<AudienceTemplate[]>([])
+  const [anchorPacks, setAnchorPacks] = useState<AnchorPack[]>([])
   const [activePresetId, setActivePresetId] = useState<string>('ac-subsidy-vs-service')
 
   const [product, setProduct] = useState<Product>(defaultProduct)
@@ -108,7 +118,8 @@ export default function App() {
 
   const [provider, setProvider] = useState<ProviderConfig>(loadSavedProvider)
   const [seed, setSeed] = useState(42)
-  const [anchorVersion, setAnchorVersion] = useState<'zh-v0.1' | 'zh-v0.2'>('zh-v0.1')
+  const [anchorVersion, setAnchorVersion] = useState<AnchorVersion>('zh-v0.1')
+  const [ssrTemperature, setSsrTemperature] = useState(1.0)
 
   const [activeRun, setActiveRun] = useState<RunState | null>(null)
   const [result, setResult] = useState<ExperimentResult | null>(null)
@@ -129,8 +140,9 @@ export default function App() {
   function updateProvider(next: ProviderConfig) {
     setProvider(next)
     try {
-      const { api_key: _a, embedding_api_key: _b, ...safe } = next
-      localStorage.setItem(STORAGE_KEY_PROVIDER, JSON.stringify(safe))
+      const { api_key: _a, embedding_api_key: _b, committee_endpoints, ...safe } = next
+      const safeEndpoints = (committee_endpoints ?? []).map(ep => ({ ...ep, api_key: '' }))
+      localStorage.setItem(STORAGE_KEY_PROVIDER, JSON.stringify({ ...safe, committee_endpoints: safeEndpoints }))
     } catch {
       // ignore storage quota errors
     }
@@ -144,27 +156,29 @@ export default function App() {
     setPersonas(run.input.personas)
     setSeed(run.input.seed)
     setAnchorVersion(run.input.anchor_version ?? 'zh-v0.1')
+    setSsrTemperature(run.input.ssr_temperature ?? 1.0)
     setAudienceCalibration(run.input.audience_calibration)
     setAudienceSampling(run.input.audience_sampling ?? null)
     setProvider(current => ({ ...current, ...run.input.provider, api_key: current.api_key, embedding_api_key: current.embedding_api_key }))
   }
 
   useEffect(() => {
-    api<{ experiments: ExperimentPreset[]; audiences: AudienceTemplate[] }>('/api/presets')
+    api<{ experiments: ExperimentPreset[]; audiences: AudienceTemplate[]; anchor_packs?: AnchorPack[] }>('/api/presets')
       .then(data => {
         setPresets(data.experiments)
         setAudienceTemplates(data.audiences)
+        if (data.anchor_packs) setAnchorPacks(data.anchor_packs)
       })
       .catch(() => {})
     api<PastExperiment[]>('/api/experiments').then(setPast).catch(() => {})
     api<BusinessImport[]>('/api/business-data/imports').then(setBusinessImports).catch(() => {})
 
-    const savedRun = localStorage.getItem('marketbench-active-run')
+    const savedRun = localStorage.getItem('trueintent-active-run')
     if (savedRun) {
       fetch(`/api/runs/${savedRun}`)
         .then(async response => {
           if (response.status === 404) {
-            localStorage.removeItem('marketbench-active-run')
+            localStorage.removeItem('trueintent-active-run')
             return null
           }
           if (!response.ok) throw new Error(`恢复运行任务失败：HTTP ${response.status}`)
@@ -176,7 +190,7 @@ export default function App() {
             const finished = await api<ExperimentResult>(`/api/runs/${run.id}/results`)
             setResult(finished)
             setPast(await api<PastExperiment[]>('/api/experiments'))
-            localStorage.removeItem('marketbench-active-run')
+            localStorage.removeItem('trueintent-active-run')
           } else {
             showRun(run)
           }
@@ -196,7 +210,7 @@ export default function App() {
           setResult(finished)
           setOutcome(prev => ({ ...prev, variant_id: finished.input.variants[0].id }))
           setPast(await api<PastExperiment[]>('/api/experiments'))
-          localStorage.removeItem('marketbench-active-run')
+          localStorage.removeItem('trueintent-active-run')
           setActiveRun(null)
           document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' })
         }
@@ -283,10 +297,38 @@ export default function App() {
     })
   }
 
+  async function uploadVariantPoster(index: number, file: File) {
+    setBusy(true)
+    setError('')
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const response = await fetch('/api/materials/upload', { method: 'POST', body: form })
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({ detail: `HTTP ${response.status}` }))
+        throw new Error(body.detail)
+      }
+      const saved = (await response.json()) as { id: string }
+      updateVariant(index, { image_material_id: saved.id })
+      if (!provider.enable_vision) {
+        updateProvider({ ...provider, enable_vision: true })
+      }
+    } catch (cause) {
+      setError(String(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function execute() {
-    if (!provider.chat_model || !provider.embedding_model) {
+    if (!provider.chat_model) {
       setModelDrawerOpen(true)
-      setError('运行前请先配置聊天模型与向量模型（支持一键自动检测本地服务）。')
+      setError('运行前请先配置聊天模型（向量模型可留空，留空将自动启用免向量 Direct Likert 模式）。')
+      return
+    }
+    if (provider.scoring_mode === 'ssr' && !provider.embedding_model) {
+      setModelDrawerOpen(true)
+      setError('当前已强制指定中文 SSR 模式，请填写语义向量模型，或改回「自动 / Direct Likert」模式。')
       return
     }
     setBusy(true)
@@ -303,12 +345,13 @@ export default function App() {
           provider,
           seed,
           anchor_version: anchorVersion,
+          ssr_temperature: ssrTemperature,
           audience_calibration: audienceCalibration,
           audience_sampling: audienceSampling,
           business_context: hasBizCtx ? businessContext : null,
         }),
       })
-      localStorage.setItem('marketbench-active-run', started.id)
+      localStorage.setItem('trueintent-active-run', started.id)
       setActiveRun(started)
       setResult(null)
     } catch (cause) {
@@ -324,7 +367,7 @@ export default function App() {
     setError('')
     try {
       setActiveRun(await api<RunState>(`/api/runs/${activeRun.id}/cancel`, { method: 'POST' }))
-      localStorage.removeItem('marketbench-active-run')
+      localStorage.removeItem('trueintent-active-run')
     } catch (cause) {
       setError(String(cause))
     } finally {
@@ -346,7 +389,7 @@ export default function App() {
           embedding_api_key: provider.embedding_api_key,
         }),
       })
-      localStorage.setItem('marketbench-active-run', resumed.id)
+      localStorage.setItem('trueintent-active-run', resumed.id)
       setActiveRun(resumed)
     } catch (cause) {
       setError(String(cause))
@@ -365,7 +408,7 @@ export default function App() {
         return
       }
       showRun(run)
-      localStorage.setItem('marketbench-active-run', id)
+      localStorage.setItem('trueintent-active-run', id)
       setWorkspace('studio')
     } catch (cause) {
       setError(String(cause))
@@ -477,16 +520,21 @@ export default function App() {
     }
   }
 
-  const modelConfigured = Boolean(provider.chat_model && provider.embedding_model)
-  const plannedCalls = personas.length * variants.length
+  const modelConfigured = Boolean(
+    provider.chat_model && (provider.scoring_mode !== 'ssr' || provider.embedding_model),
+  )
+  const extraCommitteeCount =
+    (provider.committee_chat_models ?? []).filter(m => m.trim() && m.trim() !== provider.chat_model.trim()).length +
+    (provider.committee_endpoints ?? []).filter(ep => ep.base_url.trim() && ep.chat_model.trim()).length
+  const plannedCalls = personas.length * variants.length * (1 + extraCommitteeCount)
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand-title">
-            <span className="brand-mark" aria-hidden="true">M</span>
-            <strong>MarketBench</strong>
+            <span className="brand-mark" aria-hidden="true">T</span>
+            <strong>TrueIntent · 真意</strong>
           </div>
 
           <nav className="top-nav" aria-label="主工作区">
@@ -718,6 +766,29 @@ export default function App() {
                         </label>
                       </div>
                     )}
+                    <div className="row-between" style={{ marginTop: 6 }}>
+                      <label className="upload" style={{ fontSize: 12 }}>
+                        {variant.image_material_id ? '已挂载方案海报（更换）' : '+ 附带方案海报图（VLM 视觉评测）'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          disabled={busy}
+                          onChange={e => {
+                            const f = e.target.files?.[0]
+                            if (f) void uploadVariantPoster(i, f)
+                          }}
+                        />
+                      </label>
+                      {variant.image_material_id && (
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => updateVariant(i, { image_material_id: null })}
+                        >
+                          移除图片
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -752,6 +823,9 @@ export default function App() {
               calibration={audienceCalibration}
               sampling={audienceSampling}
               seed={seed}
+              productPrice={product.final_price}
+              productTitle={product.title}
+              provider={provider}
               busy={busy}
               onUpdatePanel={editPanel}
               onApplyCalibration={(res: CalibrationResult) => {
@@ -778,7 +852,7 @@ export default function App() {
                   {activeRun
                     ? activeRun.error || `任务 ID ${activeRun.id}`
                     : modelConfigured
-                      ? `聊天：${provider.chat_model} · 向量：${provider.embedding_model} · 锚点：${anchorVersion}`
+                      ? `聊天：${provider.chat_model} · ${provider.embedding_model ? `向量：${provider.embedding_model}` : '免向量 Direct Likert'}${provider.enable_vision ? ' · VLM 读图' : ''} · 锚点：${anchorVersion}`
                       : '尚未配置模型连接，点击右侧按钮或顶栏「配置模型连接」快速检测本机服务'}
                 </span>
               </div>
@@ -806,6 +880,7 @@ export default function App() {
             {result && (
               <ResultsView
                 result={result}
+                provider={provider}
                 busy={busy}
                 outcome={outcome}
                 onOutcomeChange={setOutcome}
@@ -886,6 +961,9 @@ export default function App() {
         onSeedChange={setSeed}
         anchorVersion={anchorVersion}
         onAnchorVersionChange={setAnchorVersion}
+        anchorPacks={anchorPacks}
+        ssrTemperature={ssrTemperature}
+        onSsrTemperatureChange={setSsrTemperature}
         plannedCalls={plannedCalls}
       />
 

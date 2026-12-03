@@ -1,4 +1,4 @@
-"""Compare MarketBench SSR numerics with the official PyMC Labs implementation."""
+"""Compare TrueIntent SSR numerics with the official PyMC Labs implementation."""
 
 import argparse
 import hashlib
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from marketbench.ssr import score
+from trueintent.ssr import score
 
 
 CASES = [
@@ -39,7 +39,7 @@ def verify(reference_path: Path) -> dict:
         expected = official["scale_pmf"](np.mean(pmfs, axis=0), case["temperature"])
         actual = np.asarray(score(case["response"], case["anchors"], temperature=case["temperature"])["intent_distribution"])
         np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-12)
-        results.append({"name": case["name"], "official_pmf": expected.tolist(), "marketbench_pmf": actual.tolist(), "maximum_absolute_difference": float(np.max(np.abs(actual - expected)))})
+        results.append({"name": case["name"], "official_pmf": expected.tolist(), "trueintent_pmf": actual.tolist(), "maximum_absolute_difference": float(np.max(np.abs(actual - expected)))})
     return {"source": "https://github.com/pymc-labs/semantic-similarity-rating/blob/main/semantic_similarity_rating/compute.py", "official_source_sha256": hashlib.sha256(reference_path.read_bytes()).hexdigest(), "epsilon": 1e-6, "cases": results, "status": "pass"}
 
 

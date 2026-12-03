@@ -8,14 +8,14 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 
-from marketbench import storage
-from marketbench.api import app
-from marketbench.business_assembly import assemble, verify
-from marketbench.business_data import parse as parse_business_data, prediction_inputs_csv
-from marketbench.business_features import parse_feature_batch, parse_prospective_feature_batch
-from marketbench.business_predict import parse_inputs
-from marketbench.models import ExperimentInput
-from marketbench.runner import run
+from trueintent import storage
+from trueintent.api import app
+from trueintent.business_assembly import assemble, verify
+from trueintent.business_data import parse as parse_business_data, prediction_inputs_csv
+from trueintent.business_features import parse_feature_batch, parse_prospective_feature_batch
+from trueintent.business_predict import parse_inputs
+from trueintent.models import ExperimentInput
+from trueintent.runner import run
 
 from test_workflow import FakeClient, experiment
 from test_business_features import feature_csv

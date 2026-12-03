@@ -147,7 +147,7 @@ def evaluate_verdict(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Freeze or verify a MarketBench preregistration record")
+    parser = argparse.ArgumentParser(description="Freeze or verify a TrueIntent preregistration record")
     commands = parser.add_subparsers(dest="command", required=True)
     freeze_parser = commands.add_parser("freeze")
     freeze_parser.add_argument("source", type=Path)

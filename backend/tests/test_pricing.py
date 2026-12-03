@@ -2,8 +2,8 @@ from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
-from marketbench.api import app
-from marketbench.pricing import QuoteInput, quote
+from trueintent.api import app
+from trueintent.pricing import QuoteInput, quote
 
 
 def test_threshold_does_not_apply_below_current_subtotal():

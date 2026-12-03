@@ -171,7 +171,7 @@ def fetch(dataset: str, root: Path = ROOT, verify_only: bool = False) -> dict:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Fetch or verify pinned public MarketBench datasets")
+    parser = argparse.ArgumentParser(description="Fetch or verify pinned public TrueIntent datasets")
     parser.add_argument("dataset", choices=sorted(SOURCES))
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--verify-only", action="store_true")

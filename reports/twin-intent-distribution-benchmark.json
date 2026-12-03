@@ -1,0 +1,569 @@
+{
+  "task": "twin_2k_500_public_human_intent_benchmark",
+  "evaluation_status": "public_human_survey_benchmark",
+  "created_at": "2026-12-01T04:05:51.299874+00:00",
+  "dataset": "LLM-Digital-Twin/Twin-2K-500 (Hugging Face Public)",
+  "source_sha256": {
+    "question_catalog.json": "e72e305f0c7c83bb990e97de4c0cf2c718ead18cc197239b7feeb354c9ac1bef",
+    "wave1_3_response.csv": "fc227b1682e2654fd4b2a8152294b68118c0e3be4d83f4a9af5f3e96df56d3f0",
+    "wave4_response.csv": "09ec1a88bdd48fec95963da3102df0ca467378bf729cbc1c0b869b0f1e4fb942"
+  },
+  "chat_model": "qwen3.8-27b-gsq-rco",
+  "embedding_model": "text-embedding-bge-m3",
+  "part_a_40_products_purchase_rate": {
+    "products_count": 40,
+    "human_respondents_per_product": 2058,
+    "total_human_wave4_ratings": 82320,
+    "personas_per_product": 3,
+    "chat_calls": 120,
+    "chat_elapsed_seconds": 352.82,
+    "ssr_diagnostics": {
+      "anchor_set_count": 2,
+      "embedding_dim": 1024,
+      "mean_polar_cosine_l1_l5": 0.7124771915335852,
+      "max_polar_cosine_l1_l5": 0.7278259652309768,
+      "min_offdiag_cosine": 0.6043832219041668,
+      "ordinal_monotonicity_rate": 0.75,
+      "per_anchor_set": [
+        {
+          "anchor_set_index": 0,
+          "polar_cosine_l1_l5": 0.6971284178361936,
+          "min_offdiag_cosine": 0.6043832219041668,
+          "max_offdiag_cosine": 0.9385196753962282,
+          "ordinal_monotonicity_rate": 0.6666666666666666
+        },
+        {
+          "anchor_set_index": 1,
+          "polar_cosine_l1_l5": 0.7278259652309768,
+          "min_offdiag_cosine": 0.6750267120345603,
+          "max_offdiag_cosine": 0.9513437920531855,
+          "ordinal_monotonicity_rate": 0.8333333333333334
+        }
+      ],
+      "health_flags": [],
+      "status": "healthy",
+      "response_count": 120,
+      "mean_similarity_spread": 0.09602744401154117,
+      "min_similarity_spread": 0.02700155978078389,
+      "per_set_mean_similarity_spread": [
+        0.08760325859374697,
+        0.1044516294293354
+      ],
+      "per_set_mean_scores": [
+        3.3173637679808925,
+        3.294457840045831
+      ],
+      "mean_anchor_set_disagreement": 0.30840039840816313
+    },
+    "metrics": {
+      "human_wave1_3_retest_ceiling": {
+        "spearman_rho": 0.7347015524007735,
+        "pearson_r": 0.7175716437750022,
+        "pairwise_ranking_accuracy": 0.7815344603381015
+      },
+      "bge_m3_ssr_expected_intent": {
+        "spearman_rho": -0.10221514667666107,
+        "pearson_r": -0.11426374698610038,
+        "pairwise_ranking_accuracy": 0.46293888166449937
+      },
+      "bge_m3_ssr_top2_probability": {
+        "spearman_rho": -0.12079971879969034,
+        "pearson_r": -0.13210689260509065,
+        "pairwise_ranking_accuracy": 0.4538361508452536
+      },
+      "direct_likert_mean": {
+        "spearman_rho": -0.11180170583872062,
+        "pearson_r": -0.10169944427479635,
+        "pairwise_ranking_accuracy": 0.4609882964889467
+      }
+    },
+    "items": [
+      {
+        "qid": "QID9_1",
+        "human_wave4_purchase_rate": 0.44363459669582117,
+        "human_wave1_3_purchase_rate": 0.4329446064139942,
+        "bge_m3_ssr_score": 3.567304937244423,
+        "direct_likert_mean": 3.3333333333333335,
+        "snippet": "Please consider the following product category: Dairy Products. Suppose you are in a grocery store, and you see the foll"
+      },
+      {
+        "qid": "QID9_2",
+        "human_wave4_purchase_rate": 0.4426627793974733,
+        "human_wave1_3_purchase_rate": 0.43100097181729835,
+        "bge_m3_ssr_score": 4.142776582051121,
+        "direct_likert_mean": 5.0,
+        "snippet": "Please consider the following product category: Pain Remedies - Headache. Suppose you are in a grocery store, and you se"
+      },
+      {
+        "qid": "QID9_3",
+        "human_wave4_purchase_rate": 0.45675413022351796,
+        "human_wave1_3_purchase_rate": 0.4518950437317784,
+        "bge_m3_ssr_score": 2.789547535972637,
+        "direct_likert_mean": 2.3333333333333335,
+        "snippet": "Please consider the following product category: Cat Food - Wet Type. Suppose you are in a grocery store, and you see the"
+      },
+      {
+        "qid": "QID9_4",
+        "human_wave4_purchase_rate": 0.4582118561710398,
+        "human_wave1_3_purchase_rate": 0.4412050534499514,
+        "bge_m3_ssr_score": 3.420056016557726,
+        "direct_likert_mean": 3.3333333333333335,
+        "snippet": "Please consider the following product category: Frozen Italian Entrees. Suppose you are in a grocery store, and you see "
+      },
+      {
+        "qid": "QID9_5",
+        "human_wave4_purchase_rate": 0.45481049562682213,
+        "human_wave1_3_purchase_rate": 0.4509232264334305,
+        "bge_m3_ssr_score": 1.952118863592865,
+        "direct_likert_mean": 1.0,
+        "snippet": "Please consider the following product category: Refrigerated Deli Meats. Suppose you are in a grocery store, and you see"
+      },
+      {
+        "qid": "QID9_6",
+        "human_wave4_purchase_rate": 0.44946550048590866,
+        "human_wave1_3_purchase_rate": 0.43100097181729835,
+        "bge_m3_ssr_score": 2.6609651668525367,
+        "direct_likert_mean": 2.3333333333333335,
+        "snippet": "Please consider the following product category: Snacks - Potato Chips. Suppose you are in a grocery store, and you see t"
+      },
+      {
+        "qid": "QID9_7",
+        "human_wave4_purchase_rate": 0.45286686103012636,
+        "human_wave1_3_purchase_rate": 0.445578231292517,
+        "bge_m3_ssr_score": 3.9831886464326836,
+        "direct_likert_mean": 3.6666666666666665,
+        "snippet": "Please consider the following product category: Bottled Water. Suppose you are in a grocery store, and you see the follo"
+      },
+      {
+        "qid": "QID9_8",
+        "human_wave4_purchase_rate": 0.4358600583090379,
+        "human_wave1_3_purchase_rate": 0.4392614188532556,
+        "bge_m3_ssr_score": 4.233059357881481,
+        "direct_likert_mean": 5.0,
+        "snippet": "Please consider the following product category: Pet Supplies - Dog Food. Suppose you are in a grocery store, and you see"
+      },
+      {
+        "qid": "QID9_9",
+        "human_wave4_purchase_rate": 0.42857142857142855,
+        "human_wave1_3_purchase_rate": 0.4314868804664723,
+        "bge_m3_ssr_score": 4.0615600218433165,
+        "direct_likert_mean": 4.333333333333333,
+        "snippet": "Please consider the following product category: Fresh Fruit. Suppose you are in a grocery store, and you see the followi"
+      },
+      {
+        "qid": "QID9_10",
+        "human_wave4_purchase_rate": 0.4514091350826045,
+        "human_wave1_3_purchase_rate": 0.44509232264334303,
+        "bge_m3_ssr_score": 4.076624891646003,
+        "direct_likert_mean": 5.0,
+        "snippet": "Please consider the following product category: Lunchmeat - Sliced - Refrigerated. Suppose you are in a grocery store, a"
+      },
+      {
+        "qid": "QID9_11",
+        "human_wave4_purchase_rate": 0.4421768707482993,
+        "human_wave1_3_purchase_rate": 0.4329446064139942,
+        "bge_m3_ssr_score": 3.4398157169803483,
+        "direct_likert_mean": 3.6666666666666665,
+        "snippet": "Please consider the following product category: Refrigerated Entrees. Suppose you are in a grocery store, and you see th"
+      },
+      {
+        "qid": "QID9_12",
+        "human_wave4_purchase_rate": 0.43780369290573373,
+        "human_wave1_3_purchase_rate": 0.42419825072886297,
+        "bge_m3_ssr_score": 3.4750895446665235,
+        "direct_likert_mean": 3.0,
+        "snippet": "Please consider the following product category: Beer. Suppose you are in a grocery store, and you see the following prod"
+      },
+      {
+        "qid": "QID9_13",
+        "human_wave4_purchase_rate": 0.4358600583090379,
+        "human_wave1_3_purchase_rate": 0.4295432458697765,
+        "bge_m3_ssr_score": 2.1211853038896042,
+        "direct_likert_mean": 1.6666666666666667,
+        "snippet": "Please consider the following product category: Cereal - Ready to Eat. Suppose you are in a grocery store, and you see t"
+      },
+      {
+        "qid": "QID9_14",
+        "human_wave4_purchase_rate": 0.42468415937803694,
+        "human_wave1_3_purchase_rate": 0.4101068999028183,
+        "bge_m3_ssr_score": 3.589274644138331,
+        "direct_likert_mean": 4.0,
+        "snippet": "Please consider the following product category: Cleaning Supplies. Suppose you are in a grocery store, and you see the f"
+      },
+      {
+        "qid": "QID9_15",
+        "human_wave4_purchase_rate": 0.44752186588921283,
+        "human_wave1_3_purchase_rate": 0.445578231292517,
+        "bge_m3_ssr_score": 4.077659065234743,
+        "direct_likert_mean": 4.333333333333333,
+        "snippet": "Please consider the following product category: Frozen Novelties. Suppose you are in a grocery store, and you see the fo"
+      },
+      {
+        "qid": "QID9_16",
+        "human_wave4_purchase_rate": 0.4489795918367347,
+        "human_wave1_3_purchase_rate": 0.42468415937803694,
+        "bge_m3_ssr_score": 2.8492214135836567,
+        "direct_likert_mean": 2.6666666666666665,
+        "snippet": "Please consider the following product category: Soft Drinks - Carbonated. Suppose you are in a grocery store, and you se"
+      },
+      {
+        "qid": "QID9_17",
+        "human_wave4_purchase_rate": 0.44509232264334303,
+        "human_wave1_3_purchase_rate": 0.43537414965986393,
+        "bge_m3_ssr_score": 4.147487854634217,
+        "direct_likert_mean": 5.0,
+        "snippet": "Please consider the following product category: Toilet Tissue. Suppose you are in a grocery store, and you see the follo"
+      },
+      {
+        "qid": "QID9_18",
+        "human_wave4_purchase_rate": 0.4577259475218659,
+        "human_wave1_3_purchase_rate": 0.4402332361516035,
+        "bge_m3_ssr_score": 2.6888302729566242,
+        "direct_likert_mean": 2.6666666666666665,
+        "snippet": "Please consider the following product category: Baby Milk and Milk Flavoring. Suppose you are in a grocery store, and yo"
+      },
+      {
+        "qid": "QID9_19",
+        "human_wave4_purchase_rate": 0.4499514091350826,
+        "human_wave1_3_purchase_rate": 0.4392614188532556,
+        "bge_m3_ssr_score": 2.8055039485529902,
+        "direct_likert_mean": 2.6666666666666665,
+        "snippet": "Please consider the following product category: Ground and Whole Bean Coffee. Suppose you are in a grocery store, and yo"
+      },
+      {
+        "qid": "QID9_20",
+        "human_wave4_purchase_rate": 0.4261418853255588,
+        "human_wave1_3_purchase_rate": 0.42808551992225463,
+        "bge_m3_ssr_score": 4.10086223026357,
+        "direct_likert_mean": 4.333333333333333,
+        "snippet": "Please consider the following product category: Frozen Foods. Suppose you are in a grocery store, and you see the follow"
+      },
+      {
+        "qid": "QID9_21",
+        "human_wave4_purchase_rate": 0.4557823129251701,
+        "human_wave1_3_purchase_rate": 0.45335276967930027,
+        "bge_m3_ssr_score": 4.20005668533938,
+        "direct_likert_mean": 5.0,
+        "snippet": "Please consider the following product category: Yogurt - Refrigerated. Suppose you are in a grocery store, and you see t"
+      },
+      {
+        "qid": "QID9_22",
+        "human_wave4_purchase_rate": 0.4509232264334305,
+        "human_wave1_3_purchase_rate": 0.43537414965986393,
+        "bge_m3_ssr_score": 2.776935780465078,
+        "direct_likert_mean": 2.6666666666666665,
+        "snippet": "Please consider the following product category: Dairy - Milk - Refrigerated. Suppose you are in a grocery store, and you"
+      },
+      {
+        "qid": "QID9_23",
+        "human_wave4_purchase_rate": 0.41496598639455784,
+        "human_wave1_3_purchase_rate": 0.42128279883381925,
+        "bge_m3_ssr_score": 2.625928425683577,
+        "direct_likert_mean": 2.3333333333333335,
+        "snippet": "Please consider the following product category: Soft Drinks - Low Calorie. Suppose you are in a grocery store, and you s"
+      },
+      {
+        "qid": "QID9_24",
+        "human_wave4_purchase_rate": 0.4489795918367347,
+        "human_wave1_3_purchase_rate": 0.43197278911564624,
+        "bge_m3_ssr_score": 3.4852237947771414,
+        "direct_likert_mean": 3.6666666666666665,
+        "snippet": "Please consider the following product category: Paper Towels. Suppose you are in a grocery store, and you see the follow"
+      },
+      {
+        "qid": "QID9_25",
+        "human_wave4_purchase_rate": 0.4421768707482993,
+        "human_wave1_3_purchase_rate": 0.4305150631681244,
+        "bge_m3_ssr_score": 3.2916595411744454,
+        "direct_likert_mean": 3.0,
+        "snippet": "Please consider the following product category: Candy - Non-Chocolate. Suppose you are in a grocery store, and you see t"
+      },
+      {
+        "qid": "QID9_26",
+        "human_wave4_purchase_rate": 0.4426627793974733,
+        "human_wave1_3_purchase_rate": 0.4314868804664723,
+        "bge_m3_ssr_score": 2.741647804333223,
+        "direct_likert_mean": 2.6666666666666665,
+        "snippet": "Please consider the following product category: Bakery - Fresh Cakes. Suppose you are in a grocery store, and you see th"
+      },
+      {
+        "qid": "QID9_27",
+        "human_wave4_purchase_rate": 0.4329446064139942,
+        "human_wave1_3_purchase_rate": 0.4295432458697765,
+        "bge_m3_ssr_score": 3.45596739204681,
+        "direct_likert_mean": 3.6666666666666665,
+        "snippet": "Please consider the following product category: Fruit Drinks. Suppose you are in a grocery store, and you see the follow"
+      },
+      {
+        "qid": "QID9_28",
+        "human_wave4_purchase_rate": 0.42759961127308066,
+        "human_wave1_3_purchase_rate": 0.4227405247813411,
+        "bge_m3_ssr_score": 2.699540904738542,
+        "direct_likert_mean": 2.3333333333333335,
+        "snippet": "Please consider the following product category: Snacks - Tortilla Chips. Suppose you are in a grocery store, and you see"
+      },
+      {
+        "qid": "QID9_29",
+        "human_wave4_purchase_rate": 0.43974732750242956,
+        "human_wave1_3_purchase_rate": 0.43488824101069,
+        "bge_m3_ssr_score": 2.7796941750221236,
+        "direct_likert_mean": 2.3333333333333335,
+        "snippet": "Please consider the following product category: Refrigerated Bacon. Suppose you are in a grocery store, and you see the "
+      },
+      {
+        "qid": "QID9_30",
+        "human_wave4_purchase_rate": 0.44703595724003886,
+        "human_wave1_3_purchase_rate": 0.43002915451895046,
+        "bge_m3_ssr_score": 2.0586002198760647,
+        "direct_likert_mean": 1.0,
+        "snippet": "Please consider the following product category: Soup. Suppose you are in a grocery store, and you see the following prod"
+      },
+      {
+        "qid": "QID9_31",
+        "human_wave4_purchase_rate": 0.4314868804664723,
+        "human_wave1_3_purchase_rate": 0.40864917395529643,
+        "bge_m3_ssr_score": 3.4958241685236744,
+        "direct_likert_mean": 3.3333333333333335,
+        "snippet": "Please consider the following product category: Light Beer (Low Calorie/Alcohol). Suppose you are in a grocery store, an"
+      },
+      {
+        "qid": "QID9_32",
+        "human_wave4_purchase_rate": 0.4480077745383868,
+        "human_wave1_3_purchase_rate": 0.4295432458697765,
+        "bge_m3_ssr_score": 2.0133164438291042,
+        "direct_likert_mean": 1.0,
+        "snippet": "Please consider the following product category: Candy - Chocolate. Suppose you are in a grocery store, and you see the f"
+      },
+      {
+        "qid": "QID9_33",
+        "human_wave4_purchase_rate": 0.42662779397473277,
+        "human_wave1_3_purchase_rate": 0.4193391642371234,
+        "bge_m3_ssr_score": 2.6624590693487344,
+        "direct_likert_mean": 2.3333333333333335,
+        "snippet": "Please consider the following product category: Batteries. Suppose you are in a grocery store, and you see the following"
+      },
+      {
+        "qid": "QID9_34",
+        "human_wave4_purchase_rate": 0.42857142857142855,
+        "human_wave1_3_purchase_rate": 0.4314868804664723,
+        "bge_m3_ssr_score": 3.5245588533617283,
+        "direct_likert_mean": 3.6666666666666665,
+        "snippet": "Please consider the following product category: Fresh Eggs. Suppose you are in a grocery store, and you see the followin"
+      },
+      {
+        "qid": "QID9_35",
+        "human_wave4_purchase_rate": 0.43974732750242956,
+        "human_wave1_3_purchase_rate": 0.41885325558794945,
+        "bge_m3_ssr_score": 3.456682638268506,
+        "direct_likert_mean": 3.0,
+        "snippet": "Please consider the following product category: Fruit Juice. Suppose you are in a grocery store, and you see the followi"
+      },
+      {
+        "qid": "QID9_36",
+        "human_wave4_purchase_rate": 0.4261418853255588,
+        "human_wave1_3_purchase_rate": 0.41205053449951407,
+        "bge_m3_ssr_score": 4.012712834877726,
+        "direct_likert_mean": 4.0,
+        "snippet": "Please consider the following product category: Cold Remedies - Adult. Suppose you are in a grocery store, and you see t"
+      },
+      {
+        "qid": "QID9_37",
+        "human_wave4_purchase_rate": 0.4421768707482993,
+        "human_wave1_3_purchase_rate": 0.42128279883381925,
+        "bge_m3_ssr_score": 3.6346074719795958,
+        "direct_likert_mean": 3.6666666666666665,
+        "snippet": "Please consider the following product category: Cookies. Suppose you are in a grocery store, and you see the following p"
+      },
+      {
+        "qid": "QID9_38",
+        "human_wave4_purchase_rate": 0.43780369290573373,
+        "human_wave1_3_purchase_rate": 0.4305150631681244,
+        "bge_m3_ssr_score": 3.589812740760068,
+        "direct_likert_mean": 3.3333333333333335,
+        "snippet": "Please consider the following product category: Frankfurters - Refrigerated. Suppose you are in a grocery store, and you"
+      },
+      {
+        "qid": "QID9_39",
+        "human_wave4_purchase_rate": 0.41836734693877553,
+        "human_wave1_3_purchase_rate": 0.4042759961127308,
+        "bge_m3_ssr_score": 3.4224696370409706,
+        "direct_likert_mean": 3.6666666666666665,
+        "snippet": "Please consider the following product category: Ice Cream. Suppose you are in a grocery store, and you see the following"
+      },
+      {
+        "qid": "QID9_40",
+        "human_wave4_purchase_rate": 0.44752186588921283,
+        "human_wave1_3_purchase_rate": 0.413508260447036,
+        "bge_m3_ssr_score": 4.1266015641125815,
+        "direct_likert_mean": 4.666666666666667,
+        "snippet": "Please consider the following product category: Detergents - Heavy Duty - Liquid. Suppose you are in a grocery store, an"
+      }
+    ]
+  },
+  "part_b_6_likert_5level_distribution": {
+    "stimuli_count": 6,
+    "personas_per_stimulus": 6,
+    "total_human_wave4_ratings": 4116,
+    "chat_calls": 36,
+    "chat_elapsed_seconds": 126.47,
+    "ssr_diagnostics": {
+      "anchor_set_count": 2,
+      "embedding_dim": 1024,
+      "mean_polar_cosine_l1_l5": 0.7828074696837306,
+      "max_polar_cosine_l1_l5": 0.7886135010033005,
+      "min_offdiag_cosine": 0.6084820106046398,
+      "ordinal_monotonicity_rate": 0.5,
+      "per_anchor_set": [
+        {
+          "anchor_set_index": 0,
+          "polar_cosine_l1_l5": 0.7886135010033005,
+          "min_offdiag_cosine": 0.6302616600666446,
+          "max_offdiag_cosine": 0.8763021050318281,
+          "ordinal_monotonicity_rate": 0.4166666666666667
+        },
+        {
+          "anchor_set_index": 1,
+          "polar_cosine_l1_l5": 0.7770014383641608,
+          "min_offdiag_cosine": 0.6084820106046398,
+          "max_offdiag_cosine": 0.8391151378175232,
+          "ordinal_monotonicity_rate": 0.5833333333333334
+        }
+      ],
+      "health_flags": [
+        "non_monotonic_anchor_geometry"
+      ],
+      "status": "degraded_embedding_separation",
+      "response_count": 36,
+      "mean_similarity_spread": 0.08912820855234332,
+      "min_similarity_spread": 0.03734877765822009,
+      "per_set_mean_similarity_spread": [
+        0.08700737765350704,
+        0.09124903945117958
+      ],
+      "per_set_mean_scores": [
+        3.222981171215394,
+        3.287317487406251
+      ],
+      "mean_anchor_set_disagreement": 0.15029037295310976
+    },
+    "independent_intent_evaluator_results": {
+      "human_wave1_3_retest_ceiling": {
+        "macro_wasserstein_1_to_5": 0.10943396958525355,
+        "macro_ks_similarity": 0.9601912810935556
+      },
+      "uniform_baseline": {
+        "macro_wasserstein_1_to_5": 0.7587941628264211,
+        "macro_ks_similarity": 0.7257989082729867
+      },
+      "bge_m3_ssr": {
+        "macro_wasserstein_1_to_5": 0.3646531672083242,
+        "macro_ks_similarity": 0.8377808325330993,
+        "items": [
+          {
+            "id": "QID171",
+            "human_rating_count": 735,
+            "wasserstein_1_to_5": 0.36477465707482987,
+            "ks_similarity": 0.8063242120408163,
+            "predicted_mean_level": 2.4672045199999997,
+            "human_mean_level": 2.1537414965986392
+          },
+          {
+            "id": "QID172",
+            "human_rating_count": 672,
+            "wasserstein_1_to_5": 0.29863703,
+            "ks_similarity": 0.8949800880952381,
+            "predicted_mean_level": 2.9971082299999994,
+            "human_mean_level": 3.1532738095238093
+          },
+          {
+            "id": "QID173",
+            "human_rating_count": 651,
+            "wasserstein_1_to_5": 0.23209965884792633,
+            "ks_similarity": 0.9082933306758834,
+            "predicted_mean_level": 2.86179824,
+            "human_mean_level": 3.010752688172043
+          },
+          {
+            "id": "QID174",
+            "human_rating_count": 735,
+            "wasserstein_1_to_5": 0.28329748619047623,
+            "ks_similarity": 0.8930324265986395,
+            "predicted_mean_level": 3.7071496,
+            "human_mean_level": 3.9727891156462585
+          },
+          {
+            "id": "QID175",
+            "human_rating_count": 672,
+            "wasserstein_1_to_5": 0.4703544919047619,
+            "ks_similarity": 0.7847268842857142,
+            "predicted_mean_level": 3.76296556,
+            "human_mean_level": 4.215773809523809
+          },
+          {
+            "id": "QID176",
+            "human_rating_count": 651,
+            "wasserstein_1_to_5": 0.5387556792319509,
+            "ks_similarity": 0.7393280535023041,
+            "predicted_mean_level": 3.7346698700000003,
+            "human_mean_level": 4.2734254992319505
+          }
+        ]
+      },
+      "direct_likert": {
+        "macro_wasserstein_1_to_5": 0.42703853657706087,
+        "macro_ks_similarity": 0.7802007894378612,
+        "items": [
+          {
+            "id": "QID171",
+            "human_rating_count": 735,
+            "wasserstein_1_to_5": 0.4782313125170069,
+            "ks_similarity": 0.7544217720408163,
+            "predicted_mean_level": 2.16666669,
+            "human_mean_level": 2.1537414965986392
+          },
+          {
+            "id": "QID172",
+            "human_rating_count": 672,
+            "wasserstein_1_to_5": 0.6979166800000001,
+            "ks_similarity": 0.7142857109523809,
+            "predicted_mean_level": 2.83333337,
+            "human_mean_level": 3.1532738095238093
+          },
+          {
+            "id": "QID173",
+            "human_rating_count": 651,
+            "wasserstein_1_to_5": 0.5245775596313363,
+            "ks_similarity": 0.7327189006758833,
+            "predicted_mean_level": 2.50000002,
+            "human_mean_level": 3.010752688172043
+          },
+          {
+            "id": "QID174",
+            "human_rating_count": 735,
+            "wasserstein_1_to_5": 0.22176871081632651,
+            "ks_similarity": 0.915646255170068,
+            "predicted_mean_level": 3.9999999899999996,
+            "human_mean_level": 3.9727891156462585
+          },
+          {
+            "id": "QID175",
+            "human_rating_count": 672,
+            "wasserstein_1_to_5": 0.31101190809523815,
+            "ks_similarity": 0.7976190442857143,
+            "predicted_mean_level": 3.9999999899999996,
+            "human_mean_level": 4.215773809523809
+          },
+          {
+            "id": "QID176",
+            "human_rating_count": 651,
+            "wasserstein_1_to_5": 0.3287250484024577,
+            "ks_similarity": 0.7665130535023041,
+            "predicted_mean_level": 3.9999999899999996,
+            "human_mean_level": 4.2734254992319505
+          }
+        ]
+      }
+    }
+  },
+  "scope": "美国公开消费者问卷基准，验证群体购买率排序与五级分布还原能力；不能直接外推中国家电真实支付率。"
+}

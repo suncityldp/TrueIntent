@@ -5,8 +5,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from marketbench import api
-from marketbench.variant_generation import GenerationRequest, generate
+from trueintent import api
+from trueintent.variant_generation import GenerationRequest, generate
 
 
 def request_payload():

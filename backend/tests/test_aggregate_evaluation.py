@@ -5,9 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sklearn.metrics import brier_score_loss, log_loss
 
-from marketbench import storage
-from marketbench.aggregate_evaluation import evaluate
-from marketbench.api import app
+from trueintent import storage
+from trueintent.aggregate_evaluation import evaluate
+from trueintent.api import app
 from test_business_data import sample_csv
 
 

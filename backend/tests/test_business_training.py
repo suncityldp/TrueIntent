@@ -14,10 +14,10 @@ import pytest
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 
-from marketbench.aggregate_evaluation import evaluate
-from marketbench import storage
-from marketbench.business_data import parse, prediction_row_id
-from marketbench.business_training import _binomial_training, _fit_calibrators, _group_residual_radius, _logit, export, feature_frame, split_rows, train
+from trueintent.aggregate_evaluation import evaluate
+from trueintent import storage
+from trueintent.business_data import parse, prediction_row_id
+from trueintent.business_training import _binomial_training, _fit_calibrators, _group_residual_radius, _logit, export, feature_frame, split_rows, train
 from test_business_data import sample_csv
 
 
@@ -202,8 +202,8 @@ def test_training_cli_loads_imported_batch_and_writes_manifest(tmp_path, monkeyp
     checksum = hashlib.sha256(raw).hexdigest()
     storage.save_business_import(checksum, "synthetic.json", rows, raw)
     output = tmp_path / "sku-model"
-    environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1]), "MARKETBENCH_DB": str(database)}
-    subprocess.run([sys.executable, "-m", "marketbench.business_training", checksum,
+    environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1]), "TRUEINTENT_DB": str(database)}
+    subprocess.run([sys.executable, "-m", "trueintent.business_training", checksum,
                     "--split", "sku", "--calibration", "both", "--prediction-interval-alpha", "0.25",
                     "--output", str(output)], env=environment, check=True,
                    capture_output=True, text=True, timeout=30)

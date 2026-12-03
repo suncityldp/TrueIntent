@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from marketbench.assignment_audit import SCOPE_FIELDS, audit_assignment_counts
-from marketbench.business_data import parse as parse_business_data
+from trueintent.assignment_audit import SCOPE_FIELDS, audit_assignment_counts
+from trueintent.business_data import parse as parse_business_data
 
 
 def example_rows():

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from marketbench.uplift import evaluate
+from trueintent.uplift import evaluate
 
 
 @pytest.mark.slow

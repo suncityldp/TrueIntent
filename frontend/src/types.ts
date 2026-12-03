@@ -4,6 +4,7 @@ export type Product = {
   description: string
   final_price: number
   benefits: string
+  image_material_id?: string | null
 }
 
 export type OfferFacts = {
@@ -25,6 +26,7 @@ export type Variant = {
   copy: string
   provenance?: '用户输入' | 'AI 草稿（已选用）'
   offer?: OfferFacts | null
+  image_material_id?: string | null
 }
 
 export type DraftFactCheck = {
@@ -46,6 +48,32 @@ export type GenerationResult = {
   usage?: { prompt_tokens?: number; completion_tokens?: number }
 }
 
+export type AnchorVersion =
+  | 'zh-v0.1'
+  | 'zh-v0.2'
+  | 'ecommerce_zh_v2'
+  | 'content_click_zh_v1'
+  | 'saas_trial_zh_v1'
+  | 'event_signup_zh_v1'
+  | 'resume_interview_zh_v1'
+
+export type AnchorPack = {
+  id: AnchorVersion
+  name: string
+  scenario: string
+  measurement_target: string
+  description: string
+  anchor_set_count: number
+}
+
+export type CommitteeEndpoint = {
+  base_url: string
+  chat_model: string
+  api_key: string
+  temperature?: number | null
+  label?: string
+}
+
 export type ProviderConfig = {
   base_url: string
   chat_model: string
@@ -58,6 +86,123 @@ export type ProviderConfig = {
   max_concurrency: number
   request_timeout_seconds: number
   call_budget: number | null
+  use_cache?: boolean
+  scoring_mode?: 'auto' | 'ssr' | 'direct_likert'
+  enable_vision?: boolean
+  committee_chat_models?: string[]
+  committee_endpoints?: CommitteeEndpoint[]
+}
+
+export type PersonaValidationIssue = {
+  severity: 'error' | 'warning'
+  persona_id: string | null
+  code: string
+  message: string
+  suggestion: string
+}
+
+export type PersonaValidation = {
+  health_score: number
+  status: 'healthy' | 'needs_attention' | 'high_risk'
+  issue_count: number
+  issues: PersonaValidationIssue[]
+  metrics: {
+    persona_count: number
+    unique_segments: number
+    budget_min: number
+    budget_max: number
+    kish_effective_sample_size: number
+    duplicate_pairs: number
+  }
+}
+
+export type PersonaGenerateResult = {
+  source: 'llm' | 'offline_template'
+  domain?: string
+  model_id?: string
+  cache_hit?: boolean
+  reference_price: number
+  personas: Persona[]
+  validation: PersonaValidation
+}
+
+export type PanelUncertainty = {
+  paired_persona_count: number
+  kish_effective_sample_size: number
+  equivalent_human_sample_size: number
+  assumed_intra_model_correlation: number
+  rho_source?: 'empirical_reconciled' | 'conservative_default' | 'manual_override'
+  rho_calibrated_pairs?: number
+  top_pair: {
+    leader_id: string
+    leader_name: string
+    runner_up_id: string
+    runner_up_name: string
+  } | null
+  paired_delta: number | null
+  paired_se: number | null
+  ci95_low: number | null
+  ci95_high: number | null
+  mde_80_power: number | null
+  confidence_level: 'high_separation' | 'moderate_signal' | 'noisy_indeterminate' | 'insufficient_sample'
+  verdict_text: string
+}
+
+export type CommitteeMemberSummary = {
+  chat_model: string
+  label?: string
+  base_url?: string
+  paired_persona_count: number
+  leader_variant_id: string | null
+  leader_variant_name: string | null
+  leader_score: number | null
+  top_delta: number | null
+  variant_scores: Record<string, number | null>
+  chat_cache_hits: number
+}
+
+export type CommitteeReport = {
+  model_count: number
+  models: string[]
+  consensus_status: 'high_consensus' | 'mixed' | 'conflict' | 'insufficient'
+  agreement_rate: number
+  majority_winner_id: string | null
+  winner_votes: Record<string, number>
+  per_model: CommitteeMemberSummary[]
+  consensus_summary: string
+}
+
+export type FollowupItem = {
+  persona_id: string
+  segment: string
+  previous_score: number | null
+  previous_action: string | null
+  previous_barriers: string[]
+  followup_score: number | null
+  delta: number | null
+  reconsidered: boolean
+  cache_hit: boolean
+  followup_response: {
+    natural_response: string
+    selected_action: string
+    purchase_barriers: string[]
+    recognized_benefits: string[]
+  }
+}
+
+export type FollowupRecord = {
+  id: string
+  experiment_id: string
+  created_at: string
+  variant_id: string
+  variant_name: string
+  question: string
+  chat_model: string
+  scoring_mode: string
+  probed_count: number
+  reconsidered_count: number
+  mean_delta: number | null
+  items: FollowupItem[]
 }
 
 export type DiscoveredEndpoint = {
@@ -139,7 +284,7 @@ export type PredictionLock = {
 }
 
 export type SsrDiagnostics = {
-  status: 'healthy' | 'degraded_embedding_separation'
+  status: 'healthy' | 'degraded_embedding_separation' | 'direct_likert_mode'
   anchor_set_count: number
   embedding_dim: number
   mean_polar_cosine_l1_l5: number
@@ -149,16 +294,22 @@ export type SsrDiagnostics = {
   mean_similarity_spread: number | null
   mean_anchor_set_disagreement: number | null
   health_flags: string[]
+  note?: string
 }
 
 export type ExperimentResult = {
   id: string
   created_at: string
+  scoring_mode?: 'ssr' | 'direct_likert'
   ssr_diagnostics?: SsrDiagnostics | null
+  committee?: CommitteeReport | null
   summary: {
     status: string
+    scoring_mode?: 'ssr' | 'direct_likert'
+    measurement_target?: string
     paired_persona_count: number
     total_persona_count: number
+    uncertainty?: PanelUncertainty | null
     pairing_diagnostics?: {
       total_weight: number
       paired_weight_fraction: number
@@ -185,6 +336,7 @@ export type ExperimentResult = {
     persona_id: string
     variant_id: string
     status: string
+    cache_hit?: boolean
     response?: {
       natural_response: string
       selected_action: string
@@ -199,12 +351,17 @@ export type ExperimentResult = {
   resource_usage?: {
     chat_calls_attempted: number
     chat_calls_succeeded: number
+    chat_cache_hits?: number
+    chat_cache_misses?: number
     chat_usage_reported_calls: number
     chat_prompt_tokens_reported: number
     chat_completion_tokens_reported: number
     chat_latency_seconds: number
+    vision_images_sent?: number
     embedding_calls: number
     embedding_input_count: number
+    embedding_cache_hits?: number
+    embedding_cache_misses?: number
     embedding_latency_seconds: number
   }
   cost?: { amount: number | null; currency: string | null; status: string }
@@ -219,7 +376,8 @@ export type ExperimentResult = {
     variants: Variant[]
     personas: Persona[]
     provider: ProviderConfig
-    anchor_version?: 'zh-v0.1' | 'zh-v0.2'
+    anchor_version?: AnchorVersion
+    ssr_temperature?: number
     business_context?: BusinessContext | null
   }
   replayed_from?: string
@@ -243,7 +401,8 @@ export type RunState = {
     personas: Persona[]
     provider: ProviderConfig
     seed: number
-    anchor_version?: 'zh-v0.1' | 'zh-v0.2'
+    anchor_version?: AnchorVersion
+    ssr_temperature?: number
     audience_calibration: AudienceCalibration | null
     audience_sampling?: AudienceSampling | null
     business_context?: BusinessContext | null

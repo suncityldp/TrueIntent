@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import benchmark_runs, business_assembly, business_forecasts, business_models, materials, presets, runs, simulation_features, storage
+from . import benchmark_runs, business_assembly, business_forecasts, business_models, materials, persona_tools, presets, runs, simulation_features, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -24,11 +24,24 @@ from .evaluation import evaluate as evaluate_predictions
 from .intent_evaluation import evaluate as evaluate_intent
 from .models import ExperimentInput, Outcome, Provider
 from .outcome_analysis import analyze as analyze_outcomes
+from .persona_tools import FollowupRequest, PersonaGenerateRequest, PersonaValidateRequest
 from .pricing import QuoteInput, quote
 from .ranking_evaluation import evaluate as evaluate_ranking
-from .runner import CACHE_KEY_VERSION, RetryInputError, input_snapshot_sha256, response_cache_key, retry_failed, run, summarize
+from .runner import (
+    CACHE_KEY_VERSION,
+    RetryInputError,
+    direct_likert_ssr,
+    effective_scoring_mode,
+    input_snapshot_sha256,
+    response_cache_key,
+    retry_failed,
+    run,
+    summarize,
+    system_prompt_for,
+)
 from .sampling import SamplingRequest, sample
-from .ssr import diagnose_ssr_run, score
+from .ssr import diagnose_ssr_run, list_anchor_packs, optimize_ssr_temperature, score
+from .uncertainty import estimate_empirical_rho_from_storage
 from .uplift_evaluation import evaluate as evaluate_uplift
 from .variant_generation import GenerationRequest, generate
 
@@ -39,8 +52,14 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="MarketBench", version="0.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["GET", "POST"], allow_headers=["*"])
+app = FastAPI(title="TrueIntent", version="0.4.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|chrome-extension://.*|edge-extension://.*)$",
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/api/health")
@@ -50,7 +69,87 @@ def health():
 
 @app.get("/api/presets")
 def get_presets():
-    return {"experiments": presets.EXPERIMENT_PRESETS, "audiences": presets.AUDIENCE_TEMPLATES}
+    return {
+        "experiments": presets.EXPERIMENT_PRESETS,
+        "audiences": presets.AUDIENCE_TEMPLATES,
+        "anchor_packs": list_anchor_packs(),
+    }
+
+
+@app.get("/api/anchor-packs")
+def get_anchor_packs():
+    return {"anchor_packs": list_anchor_packs()}
+
+
+@app.get("/api/cache/stats")
+def get_cache_stats():
+    return storage.model_cache_stats()
+
+
+@app.post("/api/cache/clear")
+def clear_cache():
+    return {"deleted": storage.clear_model_cache()}
+
+
+@app.post("/api/personas/validate")
+def validate_persona_panel(request: PersonaValidateRequest):
+    return persona_tools.validate_personas(request.personas, product_price=request.product_price)
+
+
+@app.post("/api/personas/generate")
+async def generate_persona_panel(request: PersonaGenerateRequest):
+    try:
+        return await persona_tools.generate_personas(
+            scenario=request.scenario,
+            count=request.count,
+            product_price=request.product_price,
+            provider=request.provider,
+            use_llm=request.use_llm,
+        )
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"行业分层画像生成失败：{exc}") from exc
+
+
+@app.get("/api/uncertainty/calibration")
+def get_uncertainty_calibration():
+    return estimate_empirical_rho_from_storage()
+
+
+@app.post("/api/materials/upload")
+async def upload_material_image(file: UploadFile = File(...)):
+    content = await file.read()
+    try:
+        mime, width, height = materials.inspect_image(content)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=f"图片校验失败：{exc}") from exc
+    record = {
+        "id": str(uuid4()),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "filename": file.filename or "image",
+        "mime": mime,
+        "width": width,
+        "height": height,
+        "model_id": "raw_upload",
+        "extracted": None,
+    }
+    storage.save_material(record, content)
+    return record
+
+
+@app.post("/api/ssr/optimize-temperature")
+def optimize_temperature(payload: dict):
+    try:
+        return optimize_ssr_temperature(
+            response_vectors=payload["response_vectors"],
+            anchor_vectors=payload["anchor_vectors"],
+            target_distributions=payload.get("target_distributions"),
+            target_scores=payload.get("target_scores"),
+            candidate_temperatures=payload.get("candidate_temperatures"),
+            anchor_set_version=payload.get("anchor_set_version", "zh-v0.2"),
+        )
+    except (KeyError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"SSR 温度寻优参数无效：{exc}") from exc
 
 
 @app.get("/api/provider/discover")
@@ -299,6 +398,33 @@ def outcome_analysis(experiment_id: str):
     return analyze_outcomes(result, storage.get_outcomes(experiment_id), storage.get_prediction_lock(experiment_id))
 
 
+@app.post("/api/experiments/{experiment_id}/followup")
+async def followup_experiment(experiment_id: str, request: FollowupRequest):
+    result = storage.get(experiment_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    try:
+        return await persona_tools.run_followup(
+            result,
+            request.question,
+            request.provider,
+            variant_id=request.variant_id,
+            persona_ids=request.persona_ids,
+            max_personas=request.max_personas,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"定向追问执行失败：{exc}") from exc
+
+
+@app.get("/api/experiments/{experiment_id}/followups")
+def get_experiment_followups(experiment_id: str):
+    if storage.get(experiment_id) is None:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    return {"followups": storage.list_followups(experiment_id)}
+
+
 @app.post("/api/experiments/{experiment_id}/replay")
 def replay(experiment_id: str):
     original = storage.get(experiment_id)
@@ -311,15 +437,29 @@ def replay(experiment_id: str):
     result = json.loads(json.dumps(original))
     verified_cache_keys = 0
     anchor_version = result["input"].get("anchor_version", "zh-v0.1")
+    ssr_temperature = float(result["input"].get("ssr_temperature", 1.0))
+    use_direct = effective_scoring_mode(provider) == "direct_likert"
+    sys_prompt = system_prompt_for(anchor_version, direct_likert=use_direct, enable_vision=provider.enable_vision)
     for record in result["records"]:
         if "model_response_cache_key" in record:
-            expected = response_cache_key(input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"])
+            expected = response_cache_key(
+                input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"],
+                system_prompt=sys_prompt,
+            )
             if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
                 raise HTTPException(status_code=409, detail="已保存响应的模型请求缓存键不匹配")
             verified_cache_keys += 1
         if record["status"] == "ok":
-            record["ssr"] = score(record["response_embedding"], result["anchor_vectors"], anchor_set_version=anchor_version)
-    if result.get("anchor_vectors"):
+            if use_direct or not result.get("anchor_vectors"):
+                record["ssr"] = direct_likert_ssr(record["response"], anchor_version)
+            else:
+                record["ssr"] = score(
+                    record["response_embedding"],
+                    result["anchor_vectors"],
+                    temperature=ssr_temperature,
+                    anchor_set_version=anchor_version,
+                )
+    if not use_direct and result.get("anchor_vectors"):
         ok_vectors = [r["response_embedding"] for r in result["records"] if r["status"] == "ok" and "response_embedding" in r]
         result["ssr_diagnostics"] = diagnose_ssr_run(ok_vectors, result["anchor_vectors"])
     result["summary"] = summarize(result["records"], ExperimentInput.model_validate(result["input"]))

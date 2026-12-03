@@ -8,8 +8,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from marketbench import runs, storage
-from marketbench.models import ExperimentInput, SimulationResponse
+from trueintent import runs, storage
+from trueintent.models import ExperimentInput, SimulationResponse
 
 
 REPORT = Path("reports/panel-capacity-40x8.json")

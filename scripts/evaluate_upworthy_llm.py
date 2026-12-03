@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
-from marketbench.creative import _metrics, fit_text_baseline, prepare_pairs, split_pairs
+from trueintent.creative import _metrics, fit_text_baseline, prepare_pairs, split_pairs
 
 
 SOURCE = Path("data/upworthy/exploratory.csv")

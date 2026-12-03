@@ -2,7 +2,7 @@ import gzip
 
 import pytest
 
-from marketbench.rees46 import evaluate_source, prepare
+from trueintent.rees46 import evaluate_source, prepare
 
 
 def test_first_view_label_uses_composite_user_session_and_idle_visit():

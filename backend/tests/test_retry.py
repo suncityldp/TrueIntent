@@ -5,9 +5,9 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from marketbench import api, storage
-from marketbench.models import SimulationResponse
-from marketbench.runner import RetryInputError, retry_failed, run
+from trueintent import api, storage
+from trueintent.models import SimulationResponse
+from trueintent.runner import RetryInputError, retry_failed, run
 
 from test_workflow import experiment
 

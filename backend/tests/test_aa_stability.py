@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from marketbench.models import SimulationResponse
-from marketbench.runner import run as real_run
+from trueintent.models import SimulationResponse
+from trueintent.runner import run as real_run
 from scripts import evaluate_aa_stability as aa
 
 

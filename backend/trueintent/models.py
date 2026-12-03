@@ -11,6 +11,7 @@ class Product(BaseModel):
     description: str = Field(min_length=1)
     final_price: float = Field(ge=0, allow_inf_nan=False)
     benefits: str = ""
+    image_material_id: str | None = None
 
 
 class OfferFacts(BaseModel):
@@ -32,6 +33,7 @@ class Variant(BaseModel):
     marketing_copy: str = Field(alias="copy", min_length=1)
     provenance: Literal["用户输入", "AI 草稿（已选用）"] = "用户输入"
     offer: OfferFacts | None = None
+    image_material_id: str | None = None
 
 
 class Persona(BaseModel):
@@ -65,10 +67,18 @@ class AudienceSampling(BaseModel):
     selected_indices: list[int] = Field(min_length=1, max_length=100)
 
 
+class CommitteeEndpoint(BaseModel):
+    base_url: str = Field(min_length=1)
+    chat_model: str = Field(min_length=1)
+    api_key: str = ""
+    temperature: float | None = Field(default=None, ge=0, le=2)
+    label: str = ""
+
+
 class Provider(BaseModel):
     base_url: str = Field(min_length=1)
     chat_model: str = Field(min_length=1)
-    embedding_model: str = Field(min_length=1)
+    embedding_model: str = ""
     api_key: str = ""
     embedding_base_url: str = ""
     embedding_api_key: str = ""
@@ -77,6 +87,22 @@ class Provider(BaseModel):
     max_concurrency: int = Field(default=1, ge=1, le=8)
     request_timeout_seconds: float = Field(default=120.0, ge=1, le=600)
     call_budget: int | None = Field(default=None, ge=1)
+    use_cache: bool = False
+    scoring_mode: Literal["auto", "ssr", "direct_likert"] = "auto"
+    enable_vision: bool = False
+    committee_chat_models: list[str] = Field(default_factory=list, max_length=4)
+    committee_endpoints: list[CommitteeEndpoint] = Field(default_factory=list, max_length=4)
+
+
+AnchorVersion = Literal[
+    "zh-v0.1",
+    "zh-v0.2",
+    "ecommerce_zh_v2",
+    "content_click_zh_v1",
+    "saas_trial_zh_v1",
+    "event_signup_zh_v1",
+    "resume_interview_zh_v1",
+]
 
 
 class ExperimentInput(BaseModel):
@@ -85,7 +111,8 @@ class ExperimentInput(BaseModel):
     personas: list[Persona] = Field(min_length=1, max_length=100)
     provider: Provider
     seed: int = 42
-    anchor_version: Literal["zh-v0.1", "zh-v0.2"] = "zh-v0.1"
+    anchor_version: AnchorVersion = "zh-v0.1"
+    ssr_temperature: float = Field(default=1.0, gt=0, le=10.0)
     audience_calibration: AudienceCalibration | None = None
     audience_sampling: AudienceSampling | None = None
     business_context: BusinessContext | None = None
@@ -96,7 +123,22 @@ class ExperimentInput(BaseModel):
             raise ValueError("方案 ID 必须唯一")
         if len({p.id for p in self.personas}) != len(self.personas):
             raise ValueError("消费者 ID 必须唯一")
-        planned_calls = len(self.personas) * len(self.variants)
+        if self.provider.scoring_mode == "ssr" and not self.provider.embedding_model.strip():
+            raise ValueError("已显式指定 SSR 模式，请填写语义向量模型，或切换为 auto / direct_likert 模式")
+        primary_pair = (self.provider.base_url.rstrip("/"), self.provider.chat_model.strip())
+        extra_pairs = {
+            (self.provider.base_url.rstrip("/"), model.strip())
+            for model in self.provider.committee_chat_models
+            if model.strip()
+        }
+        extra_pairs.update(
+            (ep.base_url.rstrip("/"), ep.chat_model.strip())
+            for ep in self.provider.committee_endpoints
+            if ep.base_url.strip() and ep.chat_model.strip()
+        )
+        extra_pairs.discard(primary_pair)
+        model_count = 1 + len(extra_pairs)
+        planned_calls = len(self.personas) * len(self.variants) * model_count
         if self.provider.call_budget is not None and planned_calls > self.provider.call_budget:
             raise ValueError(f"预计 {planned_calls} 次聊天调用超过预算 {self.provider.call_budget} 次")
         if self.audience_calibration is not None:
@@ -135,6 +177,7 @@ class SimulationResponse(BaseModel):
     purchase_motives: list[str]
     purchase_barriers: list[str]
     additional_information_needed: list[str]
+    direct_intent_score: int | None = Field(default=None, ge=1, le=5)
 
 
 class Outcome(BaseModel):

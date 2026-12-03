@@ -6,15 +6,15 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from marketbench import storage
-from marketbench.aggregate_evaluation import evaluate
-from marketbench.api import app
+from trueintent import storage
+from trueintent.aggregate_evaluation import evaluate
+from trueintent.api import app
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
 
 
 def test_business_model_workbench_trains_lists_and_verifies_frozen_holdout(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "marketbench.sqlite3")
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "trueintent.sqlite3")
     rows = synthetic_rows()
     output = StringIO(newline="")
     writer = csv.DictWriter(output, fieldnames=list(rows[0]))

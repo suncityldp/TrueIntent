@@ -7,6 +7,9 @@ import {
   type AudienceTemplate,
   type CalibrationResult,
   type Persona,
+  type PersonaGenerateResult,
+  type PersonaValidation,
+  type ProviderConfig,
   type SamplingResult,
 } from './types'
 
@@ -16,6 +19,9 @@ type Props = {
   calibration: AudienceCalibration | null
   sampling: AudienceSampling | null
   seed: number
+  productPrice: number
+  productTitle: string
+  provider: ProviderConfig
   busy: boolean
   onUpdatePanel: (next: Persona[]) => void
   onApplyCalibration: (result: CalibrationResult) => void
@@ -29,6 +35,9 @@ export default function AudiencePanel({
   calibration,
   sampling,
   seed,
+  productPrice,
+  productTitle,
+  provider,
   busy,
   onUpdatePanel,
   onApplyCalibration,
@@ -36,8 +45,12 @@ export default function AudiencePanel({
   onError,
 }: Props) {
   const [expanded, setExpanded] = useState(false)
-  const [subMode, setSubMode] = useState<'edit' | 'calibrate' | 'sample'>('edit')
+  const [subMode, setSubMode] = useState<'edit' | 'generate' | 'calibrate' | 'sample'>('edit')
   const [activeTemplateId, setActiveTemplateId] = useState<string>('quick-3')
+  const [validation, setValidation] = useState<PersonaValidation | null>(null)
+  const [genScenario, setGenScenario] = useState('')
+  const [genCount, setGenCount] = useState(6)
+  const [genUseLlm, setGenUseLlm] = useState(false)
 
   // Visual marginal calibration state (no hand-written JSON needed!)
   const segments = Array.from(new Set(personas.map(p => p.segment)))
@@ -184,6 +197,53 @@ export default function AudiencePanel({
     }
   }
 
+  async function runValidation() {
+    setWorking(true)
+    onError('')
+    try {
+      const report = await api<PersonaValidation>('/api/personas/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ personas, product_price: productPrice }),
+      })
+      setValidation(report)
+    } catch (cause) {
+      onError(String(cause))
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  async function runGeneratePersonas() {
+    const scenario = (genScenario.trim() || productTitle.trim())
+    if (!scenario) {
+      onError('请先填写行业或商品场景描述（例如：199元无谷猫粮、299元AI效率SaaS）。')
+      return
+    }
+    setWorking(true)
+    onError('')
+    try {
+      const res = await api<PersonaGenerateResult>('/api/personas/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scenario,
+          count: genCount,
+          product_price: productPrice > 0 ? productPrice : null,
+          use_llm: genUseLlm && Boolean(provider.chat_model.trim()),
+          provider: genUseLlm && provider.chat_model.trim() ? provider : null,
+        }),
+      })
+      setActiveTemplateId('generated')
+      onUpdatePanel(res.personas)
+      setValidation(res.validation)
+    } catch (cause) {
+      onError(String(cause))
+    } finally {
+      setWorking(false)
+    }
+  }
+
   return (
     <section className="section-block">
       <div className="section-head">
@@ -195,10 +255,47 @@ export default function AudiencePanel({
             {sampling ? ` · 种子 ${sampling.seed} 抽样` : ''}
           </p>
         </div>
-        <button className="subtle-button" onClick={() => setExpanded(prev => !prev)}>
-          {expanded ? '收起自定义' : '自定义人群与权重'}
-        </button>
+        <div className="action-row">
+          <button className="subtle-button" disabled={busy || working} onClick={() => void runValidation()}>
+            {working ? '检查中…' : '画像逻辑体检'}
+          </button>
+          <button
+            className="subtle-button"
+            onClick={() => {
+              setExpanded(true)
+              setSubMode('generate')
+            }}
+          >
+            一键生成行业画像
+          </button>
+          <button className="subtle-button" onClick={() => setExpanded(prev => !prev)}>
+            {expanded ? '收起自定义' : '自定义人群与权重'}
+          </button>
+        </div>
       </div>
+
+      {validation && (
+        <div className={`notice${validation.status === 'healthy' ? '' : ' warn'}`}>
+          <strong>
+            画像体检得分 {validation.health_score}/100（
+            {validation.status === 'healthy' ? '健康' : validation.status === 'needs_attention' ? '建议微调' : '存在逻辑矛盾/重复'}
+            ）
+          </strong>
+          <span className="muted-inline" style={{ marginLeft: 8 }}>
+            分群 {validation.metrics.unique_segments} 类 · 预算 ¥{validation.metrics.budget_min}–¥{validation.metrics.budget_max} ·
+            Kish 有效样本 {validation.metrics.kish_effective_sample_size}
+          </span>
+          {validation.issues.length > 0 && (
+            <ul style={{ margin: '6px 0 0 18px', padding: 0 }}>
+              {validation.issues.map((issue, idx) => (
+                <li key={`${issue.code}-${idx}`}>
+                  {issue.message} <span className="muted-inline">建议：{issue.suggestion}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {templates.length > 0 && (
         <div className="segmented" role="tablist" aria-label="人群预设模板">
@@ -263,6 +360,9 @@ export default function AudiencePanel({
             <button className={subMode === 'edit' ? 'active' : ''} onClick={() => setSubMode('edit')}>
               编辑画像（{personas.length}）
             </button>
+            <button className={subMode === 'generate' ? 'active' : ''} onClick={() => setSubMode('generate')}>
+              一键生成行业画像
+            </button>
             <button className={subMode === 'calibrate' ? 'active' : ''} onClick={() => setSubMode('calibrate')}>
               人群比例校准（IPF）
             </button>
@@ -270,6 +370,49 @@ export default function AudiencePanel({
               加权随机抽样
             </button>
           </div>
+
+          {subMode === 'generate' && (
+            <div className="form-stack">
+              <p className="muted-inline">
+                输入任意行业/商品场景（支持宠物猫粮、美妆、SaaS 软件、小红书/公众号内容、招聘简历或通用电商），自动生成互不雷同且通过逻辑体检的分层画像面板。
+              </p>
+              <div className="grid two">
+                <label>
+                  目标商品或业务场景
+                  <input
+                    value={genScenario}
+                    onChange={e => setGenScenario(e.target.value)}
+                    placeholder={`留空默认使用当前商品：${productTitle}`}
+                  />
+                </label>
+                <label>
+                  生成人数（3–48）
+                  <input
+                    type="number"
+                    min="3"
+                    max="48"
+                    value={genCount}
+                    onChange={e => setGenCount(Math.max(3, Math.min(48, Number(e.target.value) || 6)))}
+                  />
+                </label>
+              </div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={genUseLlm}
+                  onChange={e => setGenUseLlm(e.target.checked)}
+                />
+                <span>
+                  使用当前聊天模型深度定制（不勾选则秒级使用离线行业分层模板，零 API 消耗）
+                </span>
+              </label>
+              <div>
+                <button className="primary" disabled={busy || working} onClick={() => void runGeneratePersonas()}>
+                  {working ? '生成并体检中…' : '立即生成分层画像'}
+                </button>
+              </div>
+            </div>
+          )}
 
           {subMode === 'edit' && (
             <>

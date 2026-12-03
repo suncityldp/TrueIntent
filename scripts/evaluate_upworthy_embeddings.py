@@ -11,9 +11,9 @@ from scipy.sparse import vstack
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
-from marketbench.creative import _metrics, prepare_pairs, split_pairs
-from marketbench.models import Provider
-from marketbench.provider import ModelClient
+from trueintent.creative import _metrics, prepare_pairs, split_pairs
+from trueintent.models import Provider
+from trueintent.provider import ModelClient
 
 
 SOURCE = Path("data/upworthy/exploratory.csv")

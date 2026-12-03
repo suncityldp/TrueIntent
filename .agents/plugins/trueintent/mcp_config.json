@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "trueintent": {
+      "command": "python",
+      "args": ["-m", "trueintent.mcp_server"],
+      "env": {
+        "PYTHONPATH": "backend"
+      }
+    }
+  }
+}

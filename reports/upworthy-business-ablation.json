@@ -1,0 +1,1742 @@
+{
+  "task": "upworthy_public_business_modeling_ai_ablation",
+  "evaluation_status": "public_ab_click_proxy_benchmark",
+  "created_at": "2026-12-01T04:05:51.935598+00:00",
+  "dataset": "Upworthy Research Archive (exploratory.csv, CC BY)",
+  "source_sha256": "8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce",
+  "embedding_model": "text-embedding-bge-m3",
+  "scope": "公开新闻标题 A/B 随机实验（曝光→点击代理转化率），用于验证 MarketBench 业务建模、AI 特征消融、冻结预测与独立回流全链路；不能外推中国家电真实支付率。",
+  "dataset_summary": {
+    "experiments": 120,
+    "rows": 405,
+    "total_impressions": 937287,
+    "total_clicks": 9210,
+    "train_rows": 305,
+    "test_rows": 100,
+    "feature_version": "business-basic-v3"
+  },
+  "ssr_diagnostics": {
+    "anchor_set_count": 2,
+    "embedding_dim": 1024,
+    "mean_polar_cosine_l1_l5": 0.5786867309211413,
+    "max_polar_cosine_l1_l5": 0.5829914144310947,
+    "min_offdiag_cosine": 0.515912090094127,
+    "ordinal_monotonicity_rate": 0.875,
+    "per_anchor_set": [
+      {
+        "anchor_set_index": 0,
+        "polar_cosine_l1_l5": 0.5743820474111879,
+        "min_offdiag_cosine": 0.515912090094127,
+        "max_offdiag_cosine": 0.8519811105293276,
+        "ordinal_monotonicity_rate": 0.8333333333333334
+      },
+      {
+        "anchor_set_index": 1,
+        "polar_cosine_l1_l5": 0.5829914144310947,
+        "min_offdiag_cosine": 0.5562775116823445,
+        "max_offdiag_cosine": 0.8567407257679409,
+        "ordinal_monotonicity_rate": 0.9166666666666666
+      }
+    ],
+    "health_flags": [],
+    "status": "healthy",
+    "response_count": 405,
+    "mean_similarity_spread": 0.06962213387896789,
+    "min_similarity_spread": 0.00843001300566637,
+    "per_set_mean_similarity_spread": [
+      0.0670542274018198,
+      0.07219004035611604
+    ],
+    "per_set_mean_scores": [
+      3.576517018098132,
+      3.7499778460217104
+    ],
+    "mean_anchor_set_disagreement": 0.2296881302225553
+  },
+  "model_metrics": {
+    "historical": {
+      "log_loss_per_visitor": 0.0635745935520731,
+      "brier_score_per_visitor": 0.011484843871046604,
+      "ece_10_bins": 0.002359554636402447,
+      "campaign_macro_absolute_rate_error": 0.005838934520826263,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.9,
+      "interval_mean_width": 0.025729836714497772
+    },
+    "channel_audience_smoothed": {
+      "log_loss_per_visitor": 0.06357519775493867,
+      "brier_score_per_visitor": 0.01148485494948199,
+      "ece_10_bins": 0.002361901038899389,
+      "campaign_macro_absolute_rate_error": 0.005839247374492521,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.9,
+      "interval_mean_width": 0.025729836714497772
+    },
+    "logistic": {
+      "log_loss_per_visitor": 0.06394662525830996,
+      "brier_score_per_visitor": 0.011492215809902003,
+      "ece_10_bins": 0.00185351635551043,
+      "campaign_macro_absolute_rate_error": 0.006328449119981567,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.93,
+      "interval_mean_width": 0.02730706338816569
+    },
+    "catboost": {
+      "log_loss_per_visitor": 0.08243093849294951,
+      "brier_score_per_visitor": 0.012898211823111374,
+      "ece_10_bins": 0.03300313236346464,
+      "campaign_macro_absolute_rate_error": 0.0330755094053827,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.98,
+      "interval_mean_width": 0.12620663300537072
+    },
+    "logistic_plus_content_embedding": {
+      "log_loss_per_visitor": 0.066275227735375,
+      "brier_score_per_visitor": 0.011546927514122386,
+      "ece_10_bins": 0.00021105407704020125,
+      "campaign_macro_absolute_rate_error": 0.008056923341161735,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.88,
+      "interval_mean_width": 0.026907221724224616
+    },
+    "catboost_plus_content_embedding": {
+      "log_loss_per_visitor": 0.06402392606730581,
+      "brier_score_per_visitor": 0.011502398038523265,
+      "ece_10_bins": 0.0026559434745319957,
+      "campaign_macro_absolute_rate_error": 0.007003182245134282,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.89,
+      "interval_mean_width": 0.028282391303984147
+    },
+    "logistic_plus_ssr": {
+      "log_loss_per_visitor": 0.06401390527550742,
+      "brier_score_per_visitor": 0.011490575860260309,
+      "ece_10_bins": 0.002129011054457715,
+      "campaign_macro_absolute_rate_error": 0.006299963166150706,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.97,
+      "interval_mean_width": 0.028718794600776726
+    },
+    "catboost_plus_ssr": {
+      "log_loss_per_visitor": 0.06459329050181015,
+      "brier_score_per_visitor": 0.011527559908061135,
+      "ece_10_bins": 0.0019250192177663,
+      "campaign_macro_absolute_rate_error": 0.0073649715804144315,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.98,
+      "interval_mean_width": 0.040804779798213585
+    },
+    "logistic_plus_content_embedding_ssr": {
+      "log_loss_per_visitor": 0.06592360721813136,
+      "brier_score_per_visitor": 0.011515032466617395,
+      "ece_10_bins": 0.0006286909284647548,
+      "campaign_macro_absolute_rate_error": 0.007096447638388085,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.9,
+      "interval_mean_width": 0.0239148390661765
+    },
+    "catboost_plus_content_embedding_ssr": {
+      "log_loss_per_visitor": 0.06382451064795178,
+      "brier_score_per_visitor": 0.011493773804132391,
+      "ece_10_bins": 0.0019072586928637646,
+      "campaign_macro_absolute_rate_error": 0.006660689587379457,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.88,
+      "interval_mean_width": 0.026438386407450172
+    },
+    "logistic_platt": {
+      "log_loss_per_visitor": 0.063715967461603,
+      "brier_score_per_visitor": 0.011489971345369852,
+      "ece_10_bins": 0.00024087480369133142,
+      "campaign_macro_absolute_rate_error": 0.006245850411778876,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.92,
+      "interval_mean_width": 0.0273575410898772
+    },
+    "logistic_isotonic": {
+      "log_loss_per_visitor": 0.06441946786909017,
+      "brier_score_per_visitor": 0.011510426100878452,
+      "ece_10_bins": 0.000992936544470451,
+      "campaign_macro_absolute_rate_error": 0.007318972981635852,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.93,
+      "interval_mean_width": 0.029425919616036245
+    },
+    "catboost_platt": {
+      "log_loss_per_visitor": 0.06347431929405271,
+      "brier_score_per_visitor": 0.01148317231661088,
+      "ece_10_bins": 0.0011769909173364203,
+      "campaign_macro_absolute_rate_error": 0.00580195475687934,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.9,
+      "interval_mean_width": 0.025546874264059948
+    },
+    "catboost_isotonic": {
+      "log_loss_per_visitor": 0.0637461671950297,
+      "brier_score_per_visitor": 0.011487870022838614,
+      "ece_10_bins": 0.0012069515111709473,
+      "campaign_macro_absolute_rate_error": 0.006071432810875851,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.89,
+      "interval_mean_width": 0.025123434255844988
+    },
+    "logistic_plus_content_embedding_platt": {
+      "log_loss_per_visitor": 0.06374106835521219,
+      "brier_score_per_visitor": 0.011487746633060252,
+      "ece_10_bins": 0.0008798636269248368,
+      "campaign_macro_absolute_rate_error": 0.006172777934090781,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.92,
+      "interval_mean_width": 0.02601410100932814
+    },
+    "logistic_plus_content_embedding_isotonic": {
+      "log_loss_per_visitor": 0.06395734954012129,
+      "brier_score_per_visitor": 0.011490507584955591,
+      "ece_10_bins": 0.0010725706487454143,
+      "campaign_macro_absolute_rate_error": 0.006203408944765978,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.94,
+      "interval_mean_width": 0.026609496038916478
+    },
+    "catboost_plus_content_embedding_platt": {
+      "log_loss_per_visitor": 0.063799938728232,
+      "brier_score_per_visitor": 0.011490416993260174,
+      "ece_10_bins": 0.0008678156558511705,
+      "campaign_macro_absolute_rate_error": 0.005930493709299714,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.88,
+      "interval_mean_width": 0.024317053236170408
+    },
+    "catboost_plus_content_embedding_isotonic": {
+      "log_loss_per_visitor": 0.06376692198697666,
+      "brier_score_per_visitor": 0.011488523788161507,
+      "ece_10_bins": 0.0008874370073234818,
+      "campaign_macro_absolute_rate_error": 0.005804273452875642,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.92,
+      "interval_mean_width": 0.026233555282914628
+    },
+    "logistic_plus_ssr_platt": {
+      "log_loss_per_visitor": 0.06370517261650568,
+      "brier_score_per_visitor": 0.011487766362018127,
+      "ece_10_bins": 0.0004498329936406787,
+      "campaign_macro_absolute_rate_error": 0.006399384783922329,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.98,
+      "interval_mean_width": 0.028926228281342975
+    },
+    "logistic_plus_ssr_isotonic": {
+      "log_loss_per_visitor": 0.06364344732459713,
+      "brier_score_per_visitor": 0.011486274710095263,
+      "ece_10_bins": 0.0006261781928457503,
+      "campaign_macro_absolute_rate_error": 0.0060559670192125185,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.98,
+      "interval_mean_width": 0.028726724127613262
+    },
+    "catboost_plus_ssr_platt": {
+      "log_loss_per_visitor": 0.06345526358103865,
+      "brier_score_per_visitor": 0.011482763572506466,
+      "ece_10_bins": 0.0010228838644927712,
+      "campaign_macro_absolute_rate_error": 0.005674491132666908,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.9,
+      "interval_mean_width": 0.025641668947013193
+    },
+    "catboost_plus_ssr_isotonic": {
+      "log_loss_per_visitor": 0.06348095512977339,
+      "brier_score_per_visitor": 0.011482646344427189,
+      "ece_10_bins": 0.000664413402095464,
+      "campaign_macro_absolute_rate_error": 0.005741711475750775,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.89,
+      "interval_mean_width": 0.025664590317874644
+    },
+    "logistic_plus_content_embedding_ssr_platt": {
+      "log_loss_per_visitor": 0.06358655795310295,
+      "brier_score_per_visitor": 0.011484106610893456,
+      "ece_10_bins": 0.001042565855308056,
+      "campaign_macro_absolute_rate_error": 0.0059724936758581695,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.92,
+      "interval_mean_width": 0.025260892589232566
+    },
+    "logistic_plus_content_embedding_ssr_isotonic": {
+      "log_loss_per_visitor": 0.06393356984265613,
+      "brier_score_per_visitor": 0.011488985108944532,
+      "ece_10_bins": 0.001129299105546186,
+      "campaign_macro_absolute_rate_error": 0.006197530974579607,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.92,
+      "interval_mean_width": 0.026030047929932253
+    },
+    "catboost_plus_content_embedding_ssr_platt": {
+      "log_loss_per_visitor": 0.06347430331678165,
+      "brier_score_per_visitor": 0.011482830985758388,
+      "ece_10_bins": 0.0012040659708761983,
+      "campaign_macro_absolute_rate_error": 0.005679671164088005,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.9,
+      "interval_mean_width": 0.02514379301377461
+    },
+    "catboost_plus_content_embedding_ssr_isotonic": {
+      "log_loss_per_visitor": 0.06378419701779613,
+      "brier_score_per_visitor": 0.011487790442828341,
+      "ece_10_bins": 0.0006871428861640669,
+      "campaign_macro_absolute_rate_error": 0.005908776246722372,
+      "log_loss_improvement_vs_baseline": null,
+      "log_loss_improvement_95pct_ci": null,
+      "interval_row_coverage": 0.89,
+      "interval_mean_width": 0.02519360704304222
+    }
+  },
+  "best_model_by_holdout_log_loss": "catboost_plus_ssr_platt",
+  "end_to_end_reconciliation_verification": {
+    "forecast_model": "catboost_plus_ssr_platt",
+    "forecast_rows": 100,
+    "reconcile_metrics": {
+      "log_loss_per_visitor": 0.06345526358103865,
+      "brier_score_per_visitor": 0.011482763572506466,
+      "ece_10_bins": 0.0010228838644927712,
+      "campaign_macro_absolute_rate_error": 0.005674491132666908,
+      "campaign_macro_log_loss": 0.06312739067701058,
+      "observed_paid_rate": 0.01161416520640613,
+      "predicted_paid_rate": 0.010591281341913358
+    },
+    "observed_marketing_ranking": {
+      "status": "descriptive_comparison",
+      "scope_groups": 30,
+      "compared_groups": 30,
+      "skipped_groups": {
+        "single_variant": 0,
+        "duplicate_variant": 0,
+        "predicted_tie": 0
+      },
+      "comparisons": [
+        {
+          "experiment_id": "54c994ca6561320011320000",
+          "sku_id": "54c922a53466610025350000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-01-29",
+          "measurement_end": "2015-02-05",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 5629,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.012610387053701938,
+              "observed_paid_rate": 0.016984402079722703,
+              "paid_users": 49,
+              "unique_visitors": 2885
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.012509346601190782,
+              "observed_paid_rate": 0.014577259475218658,
+              "paid_users": 40,
+              "unique_visitors": 2744
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "54c9a4d93565330011430000",
+          "sku_id": "54510204d24e4e0eda000077",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-01-29",
+          "measurement_end": "2015-02-05",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 11338,
+          "observed_winner_variant_ids": [
+            "v3"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.013286376323174897,
+              "observed_paid_rate": 0.0035971223021582736,
+              "paid_users": 10,
+              "unique_visitors": 2780
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010671659098922292,
+              "observed_paid_rate": 0.001048951048951049,
+              "paid_users": 3,
+              "unique_visitors": 2860
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.011262977702297668,
+              "observed_paid_rate": 0.0038367631670735963,
+              "paid_users": 11,
+              "unique_visitors": 2867
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.011290468882669234,
+              "observed_paid_rate": 0.0007064641469445425,
+              "paid_users": 2,
+              "unique_visitors": 2831
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.02396408649153227
+        },
+        {
+          "experiment_id": "54cc55006265390011da0000",
+          "sku_id": "54cc1d083439630011340000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-01-31",
+          "measurement_end": "2015-02-07",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v3",
+          "observed_unique_visitors": 11413,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.011724097446999615,
+              "observed_paid_rate": 0.011834319526627219,
+              "paid_users": 34,
+              "unique_visitors": 2873
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.011976872762244977,
+              "observed_paid_rate": 0.016078294302691365,
+              "paid_users": 46,
+              "unique_visitors": 2861
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.01199095179878419,
+              "observed_paid_rate": 0.011454356126345018,
+              "paid_users": 33,
+              "unique_visitors": 2881
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.011935569953746549,
+              "observed_paid_rate": 0.01322373123659757,
+              "paid_users": 37,
+              "unique_visitors": 2798
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.46239381763463466
+        },
+        {
+          "experiment_id": "54dd55ac336332000c8d0000",
+          "sku_id": "54dd597f336332001a890000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-02-13",
+          "measurement_end": "2015-02-20",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v3",
+          "observed_unique_visitors": 6093,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009476632811224097,
+              "observed_paid_rate": 0.002027027027027027,
+              "paid_users": 3,
+              "unique_visitors": 1480
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009561704499949005,
+              "observed_paid_rate": 0.00871313672922252,
+              "paid_users": 13,
+              "unique_visitors": 1492
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.010923741453122793,
+              "observed_paid_rate": 0.0012634238787113076,
+              "paid_users": 2,
+              "unique_visitors": 1583
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.009801276349386202,
+              "observed_paid_rate": 0.0013003901170351106,
+              "paid_users": 2,
+              "unique_visitors": 1538
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.7449712850511213
+        },
+        {
+          "experiment_id": "54e4cf5f373139001a900000",
+          "sku_id": "54e4d179373139001a970000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-02-18",
+          "measurement_end": "2015-02-25",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 6144,
+          "observed_winner_variant_ids": [
+            "v3"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010948058825043523,
+              "observed_paid_rate": 0.030463576158940398,
+              "paid_users": 46,
+              "unique_visitors": 1510
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009902307611754022,
+              "observed_paid_rate": 0.02766798418972332,
+              "paid_users": 42,
+              "unique_visitors": 1518
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.010312947412464524,
+              "observed_paid_rate": 0.05333333333333334,
+              "paid_users": 84,
+              "unique_visitors": 1575
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.009731276266588233,
+              "observed_paid_rate": 0.012329656067488644,
+              "paid_users": 19,
+              "unique_visitors": 1541
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 2.2869757174392937
+        },
+        {
+          "experiment_id": "54f723aa3266380018570000",
+          "sku_id": "54f71bde3135360019360000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-04",
+          "measurement_end": "2015-03-11",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v4",
+          "observed_unique_visitors": 10164,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010109930251281983,
+              "observed_paid_rate": 0.030628480509148768,
+              "paid_users": 77,
+              "unique_visitors": 2514
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009719865792377587,
+              "observed_paid_rate": 0.020581113801452784,
+              "paid_users": 51,
+              "unique_visitors": 2478
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.009967357511347974,
+              "observed_paid_rate": 0.02910360884749709,
+              "paid_users": 75,
+              "unique_visitors": 2577
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.01015179532292117,
+              "observed_paid_rate": 0.02813102119460501,
+              "paid_users": 73,
+              "unique_visitors": 2595
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.24974593145437596
+        },
+        {
+          "experiment_id": "54fa30db3436330024750100",
+          "sku_id": "54fa0ee86131640026720100",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-06",
+          "measurement_end": "2015-03-13",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v4",
+          "observed_unique_visitors": 6094,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009307174343675981,
+              "observed_paid_rate": 0.0033692722371967657,
+              "paid_users": 5,
+              "unique_visitors": 1484
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010562259725300501,
+              "observed_paid_rate": 0.0033806626098715348,
+              "paid_users": 5,
+              "unique_visitors": 1479
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.00971839603318524,
+              "observed_paid_rate": 0.001288659793814433,
+              "paid_users": 2,
+              "unique_visitors": 1552
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.011072657828662225,
+              "observed_paid_rate": 0.00253324889170361,
+              "paid_users": 4,
+              "unique_visitors": 1579
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.08474137181679249
+        },
+        {
+          "experiment_id": "54fc74e23532330019180000",
+          "sku_id": "53f64908b1f6b2780e000013",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-08",
+          "measurement_end": "2015-03-15",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 8123,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.013825168621969855,
+              "observed_paid_rate": 0.004540867810292634,
+              "paid_users": 9,
+              "unique_visitors": 1982
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.013959385668765366,
+              "observed_paid_rate": 0.010587102983638113,
+              "paid_users": 22,
+              "unique_visitors": 2078
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.011860152824254944,
+              "observed_paid_rate": 0.007778317938745746,
+              "paid_users": 16,
+              "unique_visitors": 2057
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.011632005831454947,
+              "observed_paid_rate": 0.006979062811565304,
+              "paid_users": 14,
+              "unique_visitors": 2006
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "54fde16e323333000c460000",
+          "sku_id": "54fcc71d3532330026410000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-09",
+          "measurement_end": "2015-03-16",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v4",
+          "observed_unique_visitors": 6917,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.011408376725889825,
+              "observed_paid_rate": 0.01542111506524318,
+              "paid_users": 26,
+              "unique_visitors": 1686
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010993084342283032,
+              "observed_paid_rate": 0.015300546448087432,
+              "paid_users": 28,
+              "unique_visitors": 1830
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.01144994051959588,
+              "observed_paid_rate": 0.014819205690574985,
+              "paid_users": 25,
+              "unique_visitors": 1687
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.011579314448041188,
+              "observed_paid_rate": 0.009334889148191364,
+              "paid_users": 16,
+              "unique_visitors": 1714
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.6086225917051815
+        },
+        {
+          "experiment_id": "54fe02ba6163310018910000",
+          "sku_id": "54fdf975616331000c800000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-09",
+          "measurement_end": "2015-03-16",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 6968,
+          "observed_winner_variant_ids": [
+            "v3"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010255817051944784,
+              "observed_paid_rate": 0.004767580452920143,
+              "paid_users": 8,
+              "unique_visitors": 1678
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010310440037063173,
+              "observed_paid_rate": 0.006278538812785388,
+              "paid_users": 11,
+              "unique_visitors": 1752
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.010171087130431862,
+              "observed_paid_rate": 0.006745362563237774,
+              "paid_users": 12,
+              "unique_visitors": 1779
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.010149269176775208,
+              "observed_paid_rate": 0.005685048322910745,
+              "paid_users": 10,
+              "unique_visitors": 1759
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.04668237504523859
+        },
+        {
+          "experiment_id": "55074066333431000c3d0000",
+          "sku_id": "5501fcdf623830000c040100",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-16",
+          "measurement_end": "2015-03-23",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 4495,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009771976275116437,
+              "observed_paid_rate": 0.007142857142857143,
+              "paid_users": 16,
+              "unique_visitors": 2240
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.013224586375733195,
+              "observed_paid_rate": 0.008869179600886918,
+              "paid_users": 20,
+              "unique_visitors": 2255
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "550975176133340018390000",
+          "sku_id": "5508776765633800181d0000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-18",
+          "measurement_end": "2015-03-25",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v4",
+          "observed_unique_visitors": 8894,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.008831226804350188,
+              "observed_paid_rate": 0.012289485662266727,
+              "paid_users": 27,
+              "unique_visitors": 2197
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009088644405039203,
+              "observed_paid_rate": 0.007123775601068566,
+              "paid_users": 16,
+              "unique_visitors": 2246
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.009264639129928354,
+              "observed_paid_rate": 0.007552199022656597,
+              "paid_users": 17,
+              "unique_visitors": 2251
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.009818075971663464,
+              "observed_paid_rate": 0.008636363636363636,
+              "paid_users": 19,
+              "unique_visitors": 2200
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.36531220259030905
+        },
+        {
+          "experiment_id": "5509f78b62356300185a0000",
+          "sku_id": "5509ef903766350024500000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-18",
+          "measurement_end": "2015-03-25",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 7144,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.011537870658622622,
+              "observed_paid_rate": 0.004463040446304045,
+              "paid_users": 16,
+              "unique_visitors": 3585
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009917003608051492,
+              "observed_paid_rate": 0.003652711435796572,
+              "paid_users": 13,
+              "unique_visitors": 3559
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "5511571e3365310018310000",
+          "sku_id": "5511552062666600183a0100",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-24",
+          "measurement_end": "2015-03-31",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 10123,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009778474355212877,
+              "observed_paid_rate": 0.0145726664040961,
+              "paid_users": 37,
+              "unique_visitors": 2539
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009448939218737322,
+              "observed_paid_rate": 0.012291831879460745,
+              "paid_users": 31,
+              "unique_visitors": 2522
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.009644666985813125,
+              "observed_paid_rate": 0.008032128514056224,
+              "paid_users": 20,
+              "unique_visitors": 2490
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.00968309709058099,
+              "observed_paid_rate": 0.008164852255054433,
+              "paid_users": 21,
+              "unique_visitors": 2572
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "5511a443663539000c2f0000",
+          "sku_id": "55118e2c3365630018020000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-24",
+          "measurement_end": "2015-03-31",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 5046,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010079712938114885,
+              "observed_paid_rate": 0.005451713395638629,
+              "paid_users": 14,
+              "unique_visitors": 2568
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010554120916335206,
+              "observed_paid_rate": 0.00645682001614205,
+              "paid_users": 16,
+              "unique_visitors": 2478
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "5511e8e16237650018270000",
+          "sku_id": "54dd687b633031001a060000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-24",
+          "measurement_end": "2015-03-31",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 3,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 7561,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010565131426913808,
+              "observed_paid_rate": 0.026682596575069693,
+              "paid_users": 67,
+              "unique_visitors": 2511
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010058032287735604,
+              "observed_paid_rate": 0.02098178939034046,
+              "paid_users": 53,
+              "unique_visitors": 2526
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.00977866480255003,
+              "observed_paid_rate": 0.026545166402535656,
+              "paid_users": 67,
+              "unique_visitors": 2524
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "55139f54356632000c0a0000",
+          "sku_id": "55119cf966353900242c0000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-03-26",
+          "measurement_end": "2015-04-02",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 10117,
+          "observed_winner_variant_ids": [
+            "v4"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009938682702707929,
+              "observed_paid_rate": 0.008104978772674644,
+              "paid_users": 21,
+              "unique_visitors": 2591
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009367270719581803,
+              "observed_paid_rate": 0.009437672040896579,
+              "paid_users": 24,
+              "unique_visitors": 2543
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.009435754686297284,
+              "observed_paid_rate": 0.010036130068245684,
+              "paid_users": 25,
+              "unique_visitors": 2491
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.009622880958463318,
+              "observed_paid_rate": 0.013643659711075442,
+              "paid_users": 34,
+              "unique_visitors": 2492
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.5538680938400798
+        },
+        {
+          "experiment_id": "551bf611376332000cb00100",
+          "sku_id": "5518b371643266001c100000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-01",
+          "measurement_end": "2015-04-08",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 5124,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010783412096932416,
+              "observed_paid_rate": 0.015732924021488872,
+              "paid_users": 41,
+              "unique_visitors": 2606
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.011975042567413524,
+              "observed_paid_rate": 0.011914217633042097,
+              "paid_users": 30,
+              "unique_visitors": 2518
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.3818706388446775
+        },
+        {
+          "experiment_id": "551f3420326661000c830000",
+          "sku_id": "551f2d83326661000c810000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-04",
+          "measurement_end": "2015-04-11",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v4",
+          "observed_unique_visitors": 8161,
+          "observed_winner_variant_ids": [
+            "v3"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010213317823971977,
+              "observed_paid_rate": 0.011910669975186104,
+              "paid_users": 24,
+              "unique_visitors": 2015
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.01068881185298716,
+              "observed_paid_rate": 0.012705882352941176,
+              "paid_users": 27,
+              "unique_visitors": 2125
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.010161101834884563,
+              "observed_paid_rate": 0.015656565656565657,
+              "paid_users": 31,
+              "unique_visitors": 1980
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.011058772529977199,
+              "observed_paid_rate": 0.008329250367466928,
+              "paid_users": 17,
+              "unique_visitors": 2041
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.7327315289098728
+        },
+        {
+          "experiment_id": "5526ce8e646532002c110100",
+          "sku_id": "55269ff1303538001c950000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-09",
+          "measurement_end": "2015-04-16",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 3,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 6148,
+          "observed_winner_variant_ids": [
+            "v3"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010320255865528307,
+              "observed_paid_rate": 0.026215443279313633,
+              "paid_users": 55,
+              "unique_visitors": 2098
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010667670518986073,
+              "observed_paid_rate": 0.022482893450635387,
+              "paid_users": 46,
+              "unique_visitors": 2046
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.009861731923013754,
+              "observed_paid_rate": 0.028942115768463075,
+              "paid_users": 58,
+              "unique_visitors": 2004
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.6459222317827689
+        },
+        {
+          "experiment_id": "55283f54346134000c600100",
+          "sku_id": "5528331c346134001c270100",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-10",
+          "measurement_end": "2015-04-17",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 8148,
+          "observed_winner_variant_ids": [
+            "v3"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.01068756595887227,
+              "observed_paid_rate": 0.005808325266214908,
+              "paid_users": 12,
+              "unique_visitors": 2066
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010615277708435742,
+              "observed_paid_rate": 0.007028112449799197,
+              "paid_users": 14,
+              "unique_visitors": 1992
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.01043458434658745,
+              "observed_paid_rate": 0.010023866348448688,
+              "paid_users": 21,
+              "unique_visitors": 2095
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.010373778962391113,
+              "observed_paid_rate": 0.005012531328320802,
+              "paid_users": 10,
+              "unique_visitors": 1995
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.42155410822337797
+        },
+        {
+          "experiment_id": "552d8247346134000c230000",
+          "sku_id": "55259a3e323036002c3d0100",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-14",
+          "measurement_end": "2015-04-21",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v3",
+          "observed_unique_visitors": 8129,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010503439346872716,
+              "observed_paid_rate": 0.014132553606237816,
+              "paid_users": 29,
+              "unique_visitors": 2052
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009489471142950843,
+              "observed_paid_rate": 0.019318759532282664,
+              "paid_users": 38,
+              "unique_visitors": 1967
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.011209156676882446,
+              "observed_paid_rate": 0.009876543209876543,
+              "paid_users": 20,
+              "unique_visitors": 2025
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.009427053633611487,
+              "observed_paid_rate": 0.01486810551558753,
+              "paid_users": 31,
+              "unique_visitors": 2085
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.9442216322406121
+        },
+        {
+          "experiment_id": "552ec0ad363064001c530000",
+          "sku_id": "552c8634393664001c390000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-15",
+          "measurement_end": "2015-04-22",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 4051,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009760846359997766,
+              "observed_paid_rate": 0.0034808552958727,
+              "paid_users": 7,
+              "unique_visitors": 2011
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009930965775626948,
+              "observed_paid_rate": 0.004411764705882353,
+              "paid_users": 9,
+              "unique_visitors": 2040
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "5534a14d6462380018140000",
+          "sku_id": "5534a1cc306431000c0e0000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-20",
+          "measurement_end": "2015-04-27",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 8084,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.012215299538565889,
+              "observed_paid_rate": 0.01787487586891758,
+              "paid_users": 36,
+              "unique_visitors": 2014
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.01014499962985358,
+              "observed_paid_rate": 0.01459486663311525,
+              "paid_users": 29,
+              "unique_visitors": 1987
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.011815383424352843,
+              "observed_paid_rate": 0.013922227556409025,
+              "paid_users": 29,
+              "unique_visitors": 2083
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.011223064732567593,
+              "observed_paid_rate": 0.0155,
+              "paid_users": 31,
+              "unique_visitors": 2000
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "55355ac1313633001c0d0000",
+          "sku_id": "5534274935613200244d0000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-20",
+          "measurement_end": "2015-04-27",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v1",
+          "observed_unique_visitors": 4126,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010501570860956088,
+              "observed_paid_rate": 0.013012048192771084,
+              "paid_users": 27,
+              "unique_visitors": 2075
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009432364014039551,
+              "observed_paid_rate": 0.010726474890297415,
+              "paid_users": 22,
+              "unique_visitors": 2051
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "5536c090306432002c690000",
+          "sku_id": "553568c7346161000c320000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-21",
+          "measurement_end": "2015-04-28",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 5056,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010305938377355937,
+              "observed_paid_rate": 0.00778816199376947,
+              "paid_users": 20,
+              "unique_visitors": 2568
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.011206909670498035,
+              "observed_paid_rate": 0.012861736334405145,
+              "paid_users": 32,
+              "unique_visitors": 2488
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "553797fb6162340024250100",
+          "sku_id": "5537982f31336500240d0100",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-22",
+          "measurement_end": "2015-04-29",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 10159,
+          "observed_winner_variant_ids": [
+            "v4"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009501516639764276,
+              "observed_paid_rate": 0.01652892561983471,
+              "paid_users": 42,
+              "unique_visitors": 2541
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.01010477766282799,
+              "observed_paid_rate": 0.004227517294388932,
+              "paid_users": 11,
+              "unique_visitors": 2602
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.009852996469619976,
+              "observed_paid_rate": 0.010948905109489052,
+              "paid_users": 27,
+              "unique_visitors": 2466
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.0093493453362758,
+              "observed_paid_rate": 0.02392156862745098,
+              "paid_users": 61,
+              "unique_visitors": 2550
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 1.9694051333062048
+        },
+        {
+          "experiment_id": "553825c7666331002c710300",
+          "sku_id": "5534a1cc306431000c0e0000",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-22",
+          "measurement_end": "2015-04-29",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 2,
+          "selected_variant_id": "v2",
+          "observed_unique_visitors": 5138,
+          "observed_winner_variant_ids": [
+            "v2"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.010970118596189578,
+              "observed_paid_rate": 0.014671814671814672,
+              "paid_users": 38,
+              "unique_visitors": 2590
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.010978182273535345,
+              "observed_paid_rate": 0.014913657770800628,
+              "paid_users": 38,
+              "unique_visitors": 2548
+            }
+          ],
+          "top_choice_matches_observed": true,
+          "observed_decision_regret_percentage_points": 0.0
+        },
+        {
+          "experiment_id": "553a57dd396234001c1d0200",
+          "sku_id": "552fcbfc363064002c500100",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-27",
+          "measurement_end": "2015-05-04",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v4",
+          "observed_unique_visitors": 8137,
+          "observed_winner_variant_ids": [
+            "v1"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009613579414146369,
+              "observed_paid_rate": 0.006366307541625857,
+              "paid_users": 13,
+              "unique_visitors": 2042
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.011053449985820852,
+              "observed_paid_rate": 0.0023889154323936935,
+              "paid_users": 5,
+              "unique_visitors": 2093
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.010563254511351603,
+              "observed_paid_rate": 0.0029985007496251873,
+              "paid_users": 6,
+              "unique_visitors": 2001
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.012035939891553495,
+              "observed_paid_rate": 0.004997501249375313,
+              "paid_users": 10,
+              "unique_visitors": 2001
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.13688062922505442
+        },
+        {
+          "experiment_id": "553fb407616464002cd40100",
+          "sku_id": "554103dc643933001c260100",
+          "audience_id": "all_readers",
+          "channel": "Upworthy",
+          "traffic_source": "randomized_ab",
+          "measurement_start": "2015-04-29",
+          "measurement_end": "2015-05-06",
+          "attribution_window": "session",
+          "measurement_unit": "impression",
+          "assignment_unit": "impression",
+          "data_source": "Upworthy Research Archive (CC BY)",
+          "variants": 4,
+          "selected_variant_id": "v3",
+          "observed_unique_visitors": 8127,
+          "observed_winner_variant_ids": [
+            "v4"
+          ],
+          "variant_observations": [
+            {
+              "variant_id": "v1",
+              "predicted_paid_rate": 0.009520425675688525,
+              "observed_paid_rate": 0.0024283632831471587,
+              "paid_users": 5,
+              "unique_visitors": 2059
+            },
+            {
+              "variant_id": "v2",
+              "predicted_paid_rate": 0.009878662737504785,
+              "observed_paid_rate": 0.004343629343629344,
+              "paid_users": 9,
+              "unique_visitors": 2072
+            },
+            {
+              "variant_id": "v3",
+              "predicted_paid_rate": 0.010046342309108253,
+              "observed_paid_rate": 0.0009832841691248771,
+              "paid_users": 2,
+              "unique_visitors": 2034
+            },
+            {
+              "variant_id": "v4",
+              "predicted_paid_rate": 0.009946908962148698,
+              "observed_paid_rate": 0.006625891946992864,
+              "paid_users": 13,
+              "unique_visitors": 1962
+            }
+          ],
+          "top_choice_matches_observed": false,
+          "observed_decision_regret_percentage_points": 0.5642607777867987
+        }
+      ],
+      "top_choice_agreement": 0.4,
+      "macro_observed_decision_regret_percentage_points": 0.37413747177959755,
+      "traffic_weighted_observed_decision_regret_percentage_points": 0.40437494371353555,
+      "interpretation": "只比较同口径用户提供计数的事前概率顺序与观测支付率；未证明随机分组、因果 Lift 或实际决策收益"
+    },
+    "observed_paid_rate_contrasts_summary": {
+      "compared_pairs": 70,
+      "macro_absolute_error_percentage_points": 0.3707996189621061
+    }
+  }
+}

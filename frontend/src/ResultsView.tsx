@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import OutcomeAnalysis from './OutcomeAnalysis'
 import OutcomeHistory from './OutcomeHistory'
-import { fmt, type ExperimentResult, type Outcome } from './types'
+import { api, fmt, type ExperimentResult, type FollowupRecord, type Outcome, type ProviderConfig } from './types'
 
 const flagLabels: Record<string, string> = {
   collapsed_anchor_polarity: '极性锚点塌缩（L1 与 L5 余弦过于接近）',
@@ -12,6 +12,7 @@ const flagLabels: Record<string, string> = {
 
 type Props = {
   result: ExperimentResult
+  provider: ProviderConfig
   busy: boolean
   outcome: Outcome
   onOutcomeChange: (next: Outcome) => void
@@ -25,6 +26,7 @@ type Props = {
 
 export default function ResultsView({
   result,
+  provider,
   busy,
   outcome,
   onOutcomeChange,
@@ -35,9 +37,49 @@ export default function ResultsView({
   onGenerateForBarriers,
   onDownloadSsrFeatures,
 }: Props) {
-  const [detailTab, setDetailTab] = useState<'responses' | 'segments' | 'outcomes' | 'export'>('responses')
+  const [detailTab, setDetailTab] = useState<'responses' | 'followup' | 'segments' | 'outcomes' | 'export'>('responses')
   const [simFile, setSimFile] = useState<File | null>(null)
   const [filterVariant, setFilterVariant] = useState<string>('ALL')
+  const [followupVariantId, setFollowupVariantId] = useState<string>(result.input.variants[0]?.id ?? 'A')
+  const [followupQuestion, setFollowupQuestion] = useState<string>('如果明确承诺“免打孔安装 + 7 天无理由包运费退换”，你现在会考虑下单吗？')
+  const [followupBusy, setFollowupBusy] = useState(false)
+  const [followupError, setFollowupError] = useState('')
+  const [followups, setFollowups] = useState<FollowupRecord[]>([])
+
+  useEffect(() => {
+    setFollowupVariantId(result.input.variants[0]?.id ?? 'A')
+    api<{ followups: FollowupRecord[] }>(`/api/experiments/${result.id}/followups`)
+      .then(res => setFollowups(res.followups))
+      .catch(() => setFollowups([]))
+  }, [result.id])
+
+  async function runFollowupProbe() {
+    if (!followupQuestion.trim()) return
+    setFollowupBusy(true)
+    setFollowupError('')
+    try {
+      const created = await api<FollowupRecord>(`/api/experiments/${result.id}/followup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: followupQuestion.trim(),
+          variant_id: followupVariantId,
+          max_personas: 5,
+          provider: {
+            ...result.input.provider,
+            ...provider,
+            chat_model: provider.chat_model || result.input.provider.chat_model,
+            embedding_model: provider.embedding_model || result.input.provider.embedding_model,
+          },
+        }),
+      })
+      setFollowups(prev => [created, ...prev])
+    } catch (cause) {
+      setFollowupError(String(cause))
+    } finally {
+      setFollowupBusy(false)
+    }
+  }
 
   const screened = [...result.summary.variants]
     .filter(item => item.expected_intent_score !== null)
@@ -171,17 +213,70 @@ export default function ResultsView({
           <span>
             调用 {result.resource_usage.chat_calls_succeeded}/{result.resource_usage.chat_calls_attempted} 次 ·
             耗时 {fmt(result.resource_usage.chat_latency_seconds, 1)}s
+            {(result.scoring_mode ?? result.summary.scoring_mode) === 'direct_likert' ? ' · 免向量 Direct Likert 模式' : ''}
+            {(result.resource_usage.vision_images_sent ?? 0) > 0 ? ` · VLM 视觉读图 ${result.resource_usage.vision_images_sent} 次` : ''}
+            {(result.resource_usage.chat_cache_hits ?? 0) > 0 || (result.resource_usage.embedding_cache_hits ?? 0) > 0
+              ? ` · 缓存命中 ${result.resource_usage.chat_cache_hits ?? 0} 聊天 / ${result.resource_usage.embedding_cache_hits ?? 0} 向量`
+              : ''}
             {result.resource_usage.chat_usage_reported_calls > 0
               ? ` · Token ${result.resource_usage.chat_prompt_tokens_reported.toLocaleString()} / ${result.resource_usage.chat_completion_tokens_reported.toLocaleString()}`
               : ''}
           </span>
         )}
-        <span>实验 ID：{result.id}</span>
+        <span>目标：{result.summary.measurement_target ?? '购买意向'} · 实验 ID：{result.id}</span>
       </div>
+
+      {result.summary.uncertainty && (
+        <div className={`notice${result.summary.uncertainty.confidence_level === 'high_separation' ? '' : ' warn'}`}>
+          <strong>
+            等效真人样本量与不确定性（ESS ≈ {fmt(result.summary.uncertainty.equivalent_human_sample_size, 1)} 位真人 ·
+            {result.summary.uncertainty.rho_source === 'empirical_reconciled'
+              ? ` 历史回流实证标定 ρ=${fmt(result.summary.uncertainty.assumed_intra_model_correlation, 2)}`
+              : ` 保守默认 ρ=${fmt(result.summary.uncertainty.assumed_intra_model_correlation, 2)}`}）
+          </strong>
+          <p style={{ marginTop: 4 }}>{result.summary.uncertainty.verdict_text}</p>
+        </div>
+      )}
+
+      {result.committee && (
+        <div className={`notice${result.committee.consensus_status === 'conflict' ? ' warn' : ''}`}>
+          <strong>
+            多模型评委团共识度（{Math.round(result.committee.agreement_rate * 100)}% · {result.committee.model_count} 个模型）
+          </strong>
+          <p style={{ marginTop: 4 }}>{result.committee.consensus_summary}</p>
+          <div className="table-wrap" style={{ marginTop: 8 }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>评委模型</th>
+                  <th>领先方案</th>
+                  <th>领先分差 Δ</th>
+                  {result.input.variants.map(v => <th key={v.id}>方案 {v.id}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {result.committee.per_model.map(member => (
+                  <tr key={`${member.base_url ?? ''}-${member.chat_model}`}>
+                    <td>{member.label || member.chat_model}</td>
+                    <td>{member.leader_variant_id ? `方案 ${member.leader_variant_id}` : '—'}</td>
+                    <td className="num">{member.top_delta != null ? `+${fmt(member.top_delta, 3)}` : '—'}</td>
+                    {result.input.variants.map(v => (
+                      <td className="num" key={v.id}>{fmt(member.variant_scores[v.id])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <div className="subtabs">
         <button className={detailTab === 'responses' ? 'active' : ''} onClick={() => setDetailTab('responses')}>
           逐人原始反馈（{result.records.length}）
+        </button>
+        <button className={detailTab === 'followup' ? 'active' : ''} onClick={() => setDetailTab('followup')}>
+          追问犹豫顾客（{followups.length}）
         </button>
         <button className={detailTab === 'segments' ? 'active' : ''} onClick={() => setDetailTab('segments')}>
           分群意向对比
@@ -193,6 +288,68 @@ export default function ResultsView({
           预测锁定与 SSR 导出
         </button>
       </div>
+
+      {detailTab === 'followup' && (
+        <div className="form-stack">
+          <div className="preview-box">
+            <strong>定向假设追问（What-if 1 轮回访）</strong>
+            <p className="muted-inline">
+              自动召回指定方案下得分最低 / 最犹豫的最多 5 位画像，追问一条新承诺或改动条件，几秒检验改写方向是否真能打动他们。
+            </p>
+            <div className="grid two" style={{ marginTop: 8 }}>
+              <label>
+                追问目标方案
+                <select value={followupVariantId} onChange={e => setFollowupVariantId(e.target.value)}>
+                  {result.input.variants.map(v => (
+                    <option key={v.id} value={v.id}>方案 {v.id} · {v.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                新增假设或补充承诺
+                <input
+                  value={followupQuestion}
+                  onChange={e => setFollowupQuestion(e.target.value)}
+                  placeholder="例如：如果赠送 2 年只换不修并支持 12 期免息，你会下单吗？"
+                />
+              </label>
+            </div>
+            {followupError && <div className="notice warn" style={{ marginTop: 8 }}>{followupError}</div>}
+            <div style={{ marginTop: 10 }}>
+              <button className="primary" disabled={busy || followupBusy || !followupQuestion.trim()} onClick={() => void runFollowupProbe()}>
+                {followupBusy ? '正在追问犹豫顾客…' : '追问最犹豫的 5 位顾客'}
+              </button>
+            </div>
+          </div>
+
+          {followups.map(rec => (
+            <div className="preview-box" key={rec.id}>
+              <div className="row-between">
+                <strong>方案 {rec.variant_id} · 「{rec.question}」</strong>
+                <span className="muted-inline">
+                  回访 {rec.probed_count} 人 · 态度松动/转化 {rec.reconsidered_count} 人 · 平均变化{' '}
+                  {rec.mean_delta != null ? `${rec.mean_delta >= 0 ? '+' : ''}${fmt(rec.mean_delta, 3)}` : '—'}
+                </span>
+              </div>
+              <div className="response-list" style={{ marginTop: 8 }}>
+                {rec.items.map(item => (
+                  <article key={`${rec.id}-${item.persona_id}`}>
+                    <div className="response-head">
+                      <b>{item.segment || item.persona_id}</b>
+                      <span>{item.previous_action} → {item.followup_response.selected_action}</span>
+                      <strong className="num">
+                        {fmt(item.previous_score)} → {fmt(item.followup_score)}
+                        {item.delta != null ? ` (${item.delta >= 0 ? '+' : ''}${fmt(item.delta, 2)})` : ''}
+                      </strong>
+                    </div>
+                    <p>{item.followup_response.natural_response}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {detailTab === 'responses' && (
         <div className="form-stack">

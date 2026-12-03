@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from marketbench import download
+from trueintent import download
 
 
 def test_fetch_downloads_verified_file_then_reuses_it(tmp_path, monkeypatch):

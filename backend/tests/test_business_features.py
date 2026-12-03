@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from marketbench.aggregate_evaluation import evaluate
-from marketbench import storage
-from marketbench.business_data import parse, prediction_row_id
-from marketbench.business_features import parse_feature_batch
-from marketbench.business_training import train
+from trueintent.aggregate_evaluation import evaluate
+from trueintent import storage
+from trueintent.business_data import parse, prediction_row_id
+from trueintent.business_features import parse_feature_batch
+from trueintent.business_training import train
 from test_business_training import synthetic_rows
 
 
@@ -124,8 +124,8 @@ def test_feature_ablation_cli_exports_predictions_from_imported_batch(tmp_path, 
         "ssr_p1": 0.1, "ssr_p2": 0.2, "ssr_p3": 0.3, "ssr_p4": 0.2, "ssr_p5": 0.2,
     }, source=checksum))
     output = tmp_path / "ablation"
-    environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1]), "MARKETBENCH_DB": str(database)}
-    subprocess.run([sys.executable, "-m", "marketbench.business_training", checksum,
+    environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1]), "TRUEINTENT_DB": str(database)}
+    subprocess.run([sys.executable, "-m", "trueintent.business_training", checksum,
                     "--split", "sku", "--feature-file", str(feature_path), "--output", str(output)],
                    env=environment, check=True, capture_output=True, text=True, timeout=30)
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))

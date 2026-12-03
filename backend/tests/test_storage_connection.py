@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from marketbench import storage
+from trueintent import storage
 
 
 def test_sqlite_connection_commits_and_closes_after_scope(tmp_path, monkeypatch):

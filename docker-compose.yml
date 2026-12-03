@@ -1,0 +1,17 @@
+services:
+  trueintent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: trueintent
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PYTHONPATH=/app/backend
+      - TRUEINTENT_DB=/app/data/trueintent.sqlite3
+    extra_hosts:
+      # Allows calling host LM Studio / Ollama via http://host.docker.internal:1234/v1
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

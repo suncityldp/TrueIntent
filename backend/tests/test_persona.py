@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from marketbench.persona import evaluate
+from trueintent.persona import evaluate
 
 
 @pytest.mark.slow

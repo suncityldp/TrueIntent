@@ -3,9 +3,9 @@ import io
 import pytest
 from fastapi.testclient import TestClient
 
-from marketbench import storage
-from marketbench.api import app
-from marketbench.ranking_evaluation import evaluate
+from trueintent import storage
+from trueintent.api import app
+from trueintent.ranking_evaluation import evaluate
 
 
 PREDICTIONS = b"id,choice\np1,A\np2,B\n"

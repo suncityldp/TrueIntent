@@ -4,9 +4,9 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from marketbench import storage
-from marketbench.api import app
-from marketbench.benchmarks import REGISTRY
+from trueintent import storage
+from trueintent.api import app
+from trueintent.benchmarks import REGISTRY
 
 
 def test_shared_benchmark_registry_and_unknown_dataset():
@@ -37,7 +37,7 @@ def test_shared_benchmark_registry_and_unknown_dataset():
 
 
 def test_uploaded_benchmark_registry_tracks_file_size_and_sample_count(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "marketbench.sqlite3")
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "trueintent.sqlite3")
     monkeypatch.setitem(REGISTRY["uci"], "evaluate", lambda data: {"sha256": hashlib.sha256(data).hexdigest(), "rows": 2})
     content = b"a,b\n1,2\n"
     client = TestClient(app)

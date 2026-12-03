@@ -218,8 +218,8 @@ def audit_all_controls(control_files: dict[str, Path] | None = None) -> dict[str
         "root_cause_findings": findings,
         "controls": audits,
         "recommended_next_checks": [
-            "使用中文强向量模型（如 BGE-M3 或 Qwen3-Embedding）运行 python -m marketbench.ssr_diagnostics benchmark-embedding 对比 zh-v0.1 与 zh-v0.2 锚点",
-            "在 60 条中文语义压测集上运行 python -m marketbench.ssr_diagnostics compare-direct-vs-ssr 对比直接评分与 SSR",
+            "使用中文强向量模型（如 BGE-M3 或 Qwen3-Embedding）运行 python -m trueintent.ssr_diagnostics benchmark-embedding 对比 zh-v0.1 与 zh-v0.2 锚点",
+            "在 60 条中文语义压测集上运行 python -m trueintent.ssr_diagnostics compare-direct-vs-ssr 对比直接评分与 SSR",
             "重设价格控制区间使其明确跨越目标人群预算阈值（例如 2999→2399 元跨越 2500 元预算）并验证单调方向",
         ],
     }
@@ -408,7 +408,7 @@ async def score_direct_likert(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="MarketBench 中文 SSR 测量诊断与模型横向评测")
+    parser = argparse.ArgumentParser(description="TrueIntent 中文 SSR 测量诊断与模型横向评测")
     sub = parser.add_subparsers(dest="command", required=True)
 
     audit_parser = sub.add_parser("audit-controls", help="审计已保存控制实验日志的向量塌缩与偏差根因")

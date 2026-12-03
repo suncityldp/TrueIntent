@@ -5,9 +5,9 @@ import math
 import pytest
 from fastapi.testclient import TestClient
 
-from marketbench import storage
-from marketbench.api import app
-from marketbench.evaluation import evaluate
+from trueintent import storage
+from trueintent.api import app
+from trueintent.evaluation import evaluate
 
 
 PREDICTIONS = b"id,probability,baseline_probability\na,0.9,0.5\nb,0.2,0.5\nc,0.8,0.5\nd,0.1,0.5\n"

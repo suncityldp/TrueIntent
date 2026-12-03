@@ -7,15 +7,15 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from marketbench.api import app
-from marketbench.business_data import parse as parse_business_data, prediction_inputs_csv, prediction_row_id
-from marketbench.business_predict import predict
-from marketbench.business_training import export, train
-from marketbench.models import ExperimentInput, Product, Provider
-from marketbench.preregistration import evaluate_verdict, freeze
-from marketbench.presets import classify_models, probe_endpoint, suggest_embedding_prefix
-from marketbench.ssr import anchor_sets_for, diagnose_anchors, diagnose_ssr_run, score
-from marketbench.ssr_diagnostics import (
+from trueintent.api import app
+from trueintent.business_data import parse as parse_business_data, prediction_inputs_csv, prediction_row_id
+from trueintent.business_predict import predict
+from trueintent.business_training import export, train
+from trueintent.models import ExperimentInput, Product, Provider
+from trueintent.preregistration import evaluate_verdict, freeze
+from trueintent.presets import classify_models, probe_endpoint, suggest_embedding_prefix
+from trueintent.ssr import anchor_sets_for, diagnose_anchors, diagnose_ssr_run, score
+from trueintent.ssr_diagnostics import (
     DEFAULT_CORPUS,
     audit_all_controls,
     benchmark_embedding,
@@ -23,7 +23,7 @@ from marketbench.ssr_diagnostics import (
     load_corpus,
     score_direct_likert,
 )
-from marketbench.variant_generation import audit_draft_facts
+from trueintent.variant_generation import audit_draft_facts
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
 
@@ -116,7 +116,7 @@ def test_benchmark_embedding_and_direct_likert_with_mock_transport(tmp_path):
     provider = Provider(base_url="http://mock.local/v1", chat_model="mock-chat", embedding_model="mock-embed")
 
     async def run_both():
-        from marketbench.provider import ModelClient
+        from trueintent.provider import ModelClient
         mc = ModelClient(provider)
         await mc.client.aclose()
         mc.client = httpx.AsyncClient(transport=httpx.MockTransport(transport))
@@ -170,7 +170,7 @@ def test_extended_business_fields_catboost_ai_and_calibration(tmp_path):
     assert v3_id != prediction_row_id(plain)
 
     ssr_cols = {"ssr_p1": 0.1, "ssr_p2": 0.2, "ssr_p3": 0.3, "ssr_p4": 0.25, "ssr_p5": 0.15}
-    from marketbench.business_features import parse_feature_batch
+    from trueintent.business_features import parse_feature_batch
     ssr_csv = feature_csv(rows, "ssr", ssr_cols, source="ext-sha")
     batch = parse_feature_batch(ssr_csv, "ext-sha", rows)
 
@@ -251,8 +251,8 @@ def test_presets_and_provider_discovery_api():
     assert len({p["segment"] for p in strat24["personas"]}) == 6
     assert all("city_tier" in p.get("attributes", {}) for p in strat24["personas"])
     # Verify 100-persona upper bound passes and 101 fails validation
-    from marketbench.models import ExperimentInput
-    from marketbench.sampling import SamplingRequest
+    from trueintent.models import ExperimentInput
+    from trueintent.sampling import SamplingRequest
     import pytest
     base_personas = [
         {"id": f"p{i}", "segment": "刚需", "need": "换新", "budget": 3000, "concern": "安装", "weight": 1.0}

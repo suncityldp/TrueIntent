@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from marketbench.creative import _metrics, prepare_pairs, split_pairs
+from trueintent.creative import _metrics, prepare_pairs, split_pairs
 from evaluate_upworthy_llm import PERSONAS
 
 

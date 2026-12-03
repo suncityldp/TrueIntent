@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from marketbench.intent import evaluate
+from trueintent.intent import evaluate
 
 
 @pytest.mark.slow

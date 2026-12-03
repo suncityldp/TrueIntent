@@ -1,4 +1,4 @@
-from marketbench.behavior import compare, event_label
+from trueintent.behavior import compare, event_label
 
 
 def test_next_action_baseline_uses_only_previous_action_and_session_resampling():

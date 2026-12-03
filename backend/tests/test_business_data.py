@@ -9,10 +9,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from openpyxl import Workbook
 
-from marketbench import storage
-from marketbench.api import app
-from marketbench.business_data import aggregate_labels_csv, parse, prediction_inputs_csv, prediction_row_id, quality_report
-from marketbench.business_predict import parse_inputs
+from trueintent import storage
+from trueintent.api import app
+from trueintent.business_data import aggregate_labels_csv, parse, prediction_inputs_csv, prediction_row_id, quality_report
+from trueintent.business_predict import parse_inputs
 
 
 def sample_csv(paid=2):

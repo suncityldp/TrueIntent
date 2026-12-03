@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from marketbench.preregistration import Protocol, freeze, verify
+from trueintent.preregistration import Protocol, freeze, verify
 
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "preregistration-example.json"

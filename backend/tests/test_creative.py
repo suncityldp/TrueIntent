@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from marketbench.creative import evaluate, prepare_pairs
+from trueintent.creative import evaluate, prepare_pairs
 
 
 def test_same_image_pairing_and_risk_exclusion():

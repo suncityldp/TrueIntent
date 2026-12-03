@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
-from marketbench import storage
-from marketbench.api import app
-from marketbench.outcome_analysis import analyze
+from trueintent import storage
+from trueintent.api import app
+from trueintent.outcome_analysis import analyze
 
 
 def saved_experiment():

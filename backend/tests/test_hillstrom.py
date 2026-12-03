@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from marketbench.hillstrom import analyze
+from trueintent.hillstrom import analyze
 
 
 def test_hillstrom_differences_use_randomized_customer_denominators():

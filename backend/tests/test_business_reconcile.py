@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from marketbench.aggregate_evaluation import evaluate
-from marketbench.business_data import BusinessRow, parse as parse_business_data, prediction_row_id
-from marketbench.business_features import parse_feature_batch
-from marketbench.business_predict import parse_inputs, predict
-from marketbench.business_reconcile import observed_assigned_outcome_contrasts, observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile
-from marketbench.business_training import export
+from trueintent.aggregate_evaluation import evaluate
+from trueintent.business_data import BusinessRow, parse as parse_business_data, prediction_row_id
+from trueintent.business_features import parse_feature_batch
+from trueintent.business_predict import parse_inputs, predict
+from trueintent.business_reconcile import observed_assigned_outcome_contrasts, observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile
+from trueintent.business_training import export
 from test_business_features import feature_csv
 from test_business_training import synthetic_rows
 
@@ -181,7 +181,7 @@ def test_future_forecast_reconciles_with_later_outcomes_and_preserves_sources(tm
 
     cli_output = tmp_path / "cli-output"
     environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1])}
-    run = subprocess.run([sys.executable, "-m", "marketbench.business_reconcile", str(forecast_dir),
+    run = subprocess.run([sys.executable, "-m", "trueintent.business_reconcile", str(forecast_dir),
                           str(outcome_file), "--output", str(cli_output)], env=environment,
                          capture_output=True, text=True, check=True, timeout=30)
     assert json.loads(run.stdout)["forecast_id"] == forecast["forecast_id"]
@@ -265,7 +265,7 @@ def test_ai_feature_forecast_reconciliation_keeps_and_verifies_feature_source(tm
     feature_path.write_bytes(features)
     forecast_dir = tmp_path / "forecast"
     environment = os.environ | {"PYTHONPATH": str(Path(__file__).resolve().parents[1])}
-    subprocess.run([sys.executable, "-m", "marketbench.business_predict", str(input_path),
+    subprocess.run([sys.executable, "-m", "trueintent.business_predict", str(input_path),
                     "--model-dir", str(model_dir), "--model", "logistic_plus_llm",
                     "--feature-file", str(feature_path), "--output", str(forecast_dir)],
                    env=environment, capture_output=True, text=True, check=True, timeout=30)

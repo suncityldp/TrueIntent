@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from marketbench.models import ExperimentInput
-from marketbench.runner import PROMPT_VERSION, run
+from trueintent.models import ExperimentInput
+from trueintent.runner import PROMPT_VERSION, run
 
 
 PROTOCOL = Path("reports/aa-stability-protocol.json")

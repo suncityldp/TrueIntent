@@ -7,14 +7,14 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from marketbench import storage
-from marketbench.api import app
-from marketbench.baseline import evaluate, train_and_evaluate
-from marketbench.models import ExperimentInput, SimulationResponse
-from marketbench.provider import ModelClient
-from marketbench.runner import retry_failed, run, summarize
-from marketbench.ssr import score
-from marketbench.uci_artifact import save as save_uci_artifact
+from trueintent import storage
+from trueintent.api import app
+from trueintent.baseline import evaluate, train_and_evaluate
+from trueintent.models import ExperimentInput, SimulationResponse
+from trueintent.provider import ModelClient
+from trueintent.runner import retry_failed, run, summarize
+from trueintent.ssr import score
+from trueintent.uci_artifact import save as save_uci_artifact
 
 
 def experiment():
@@ -126,7 +126,7 @@ class FakeClient:
 
 
 def test_run_save_and_replay(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "marketbench.sqlite3")
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "trueintent.sqlite3")
     result = asyncio.run(run(experiment(), FakeClient()))
     assert len(result["records"]) == 4
     assert result["summary"]["paired_persona_count"] == 2
