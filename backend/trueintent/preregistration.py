@@ -54,7 +54,7 @@ def digest(protocol: dict) -> str:
 def freeze(source: Path, output_dir: Path = DEFAULT_DIR) -> Path:
     protocol = Protocol.model_validate_json(source.read_text(encoding="utf-8-sig")).model_dump(mode="json")
     record = {
-        "protocol_schema_version": "marketbench-prereg-v1",
+        "protocol_schema_version": "trueintent-prereg-v1",
         "frozen_at": datetime.now(timezone.utc).isoformat(),
         "protocol_sha256": digest(protocol),
         "protocol": protocol,
@@ -76,7 +76,7 @@ def verify_data(data: bytes) -> dict:
     expected_record = digest({key: value for key, value in record.items() if key != "record_sha256"})
     if expected_record != record["record_sha256"]:
         raise ValueError("预注册记录摘要不匹配")
-    if record["protocol_schema_version"] != "marketbench-prereg-v1":
+    if record["protocol_schema_version"] not in {"trueintent-prereg-v1", "marketbench-prereg-v1"}:
         raise ValueError("预注册协议版本不匹配")
     protocol = Protocol.model_validate(record["protocol"]).model_dump(mode="json")
     if digest(protocol) != record["protocol_sha256"]:

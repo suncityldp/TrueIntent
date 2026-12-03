@@ -1,6 +1,6 @@
-# MarketBench 数据契约
+# TrueIntent 数据契约
 
-当前实现以 `backend/marketbench/models.py`、`backend/marketbench/business_data.py` 和 `backend/marketbench/storage.py` 为实际 Schema；本文件说明其业务含义和尚缺的关联。
+当前实现以 `backend/trueintent/models.py`、`backend/trueintent/business_data.py` 和 `backend/trueintent/storage.py` 为实际 Schema；本文件说明其业务含义和尚缺的关联。
 
 ## 方案实验
 
@@ -22,7 +22,7 @@
 
 CTR 的分母为曝光次数，支付 CVR 的分母为对应独立访客数；随机实验组支付率的分母为分配人数。跨重叠统计窗口的逐行合计不能直接当作去重总体率。更完整的成本、订单、GMV、退款和原始随机分配字段需要按真实业务资料确定粒度与空值语义后接入。
 
-事前预测可附加 `marketbench.preregistration freeze` 生成的预注册 JSON。预测输入的全部 `experiment_id` 必须与记录一致；预测包保存原文件与 SHA-256，回流包继续保留并复核。记录的本机冻结时间、摘要及实验 ID 只证明本地文件一致性，正式上线先后还须外部时间记录。无预注册文件的历史预测包仍按原有格式读取。
+事前预测可附加 `trueintent.preregistration freeze` 生成的预注册 JSON。预测输入的全部 `experiment_id` 必须与记录一致；预测包保存原文件与 SHA-256，回流包继续保留并复核。记录的本机冻结时间、摘要及实验 ID 只证明本地文件一致性，正式上线先后还须外部时间记录。无预注册文件的历史预测包仍按原有格式读取。
 
 ## 当前来源状态
 

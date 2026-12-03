@@ -4,13 +4,13 @@
 - **复现脚本**：`scripts/evaluate_upworthy_business_ablation.py`
 - **机器产物**：`reports/upworthy-business-ablation.json`（含源文件 SHA-256 哈希）
 - **评测规模**：120 组独立多方案随机 A/B 标题实验，共 **405 行方案记录**、**937,287 次真实曝光**；按 `experiment_id` 严格分组留出（测试集 30 组独立实验，训练与测试零实验重叠），同步开启独立分区 Platt / Isotonic 概率校准与 90% 有限样本预测区间。
-- **口径说明**：本公开案例使用 `clicks / impressions` 作为**点击转化率代理**来端到端检验 MarketBench 的业务数据校验、AI 特征消融、CatBoost 校准、冻结预测与独立回流全链路；**不代表中国家电实际支付转化率**。
+- **口径说明**：本公开案例使用 `clicks / impressions` 作为**点击转化率代理**来端到端检验 TrueIntent 的业务数据校验、AI 特征消融、CatBoost 校准、冻结预测与独立回流全链路；**不代表中国家电实际支付转化率**。
 
 ---
 
 ## 一、严格同划分留出对比（26 个候选模型精选）
 
-所有模型共享完全相同的实验分组划分、独立校准分区与分离测试标签，经 `marketbench.aggregate_evaluation` 独立复算：
+所有模型共享完全相同的实验分组划分、独立校准分区与分离测试标签，经 `trueintent.aggregate_evaluation` 独立复算：
 
 | 模型（均使用 `business-basic-v3` 事前特征） | 逐曝光 Log Loss ↓ | 10 桶 ECE ↓ | 案例宏平均绝对误差 ↓ | 关键观察 |
 | --- | ---: | ---: | ---: | --- |

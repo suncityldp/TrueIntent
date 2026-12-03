@@ -21,7 +21,7 @@ TF-IDF 模型相对随机选择期望的决策损失改善为 0.0437 个百分�
 
 ```powershell
 $env:PYTHONPATH = 'backend'
-.\.venv\Scripts\python.exe -c "from pathlib import Path; from marketbench.creative import evaluate; print(evaluate(Path('data/upworthy/exploratory.csv').read_bytes()))"
+.\.venv\Scripts\python.exe -c "from pathlib import Path; from trueintent.creative import evaluate; print(evaluate(Path('data/upworthy/exploratory.csv').read_bytes()))"
 ```
 
 数据与风险口径：[Upworthy 官方档案](https://upworthy.natematias.com/about-the-archive)、[2024 年更新说明](https://upworthy.natematias.com/2024-06-upworthy-archive-update.html)。

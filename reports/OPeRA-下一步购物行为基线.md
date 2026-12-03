@@ -23,8 +23,8 @@
 
 ```powershell
 $env:PYTHONPATH='backend'
-.\.venv\Scripts\python.exe -m marketbench.download opera-behavior
-.\.venv\Scripts\python.exe -m marketbench.behavior --output data\opera-behavior-baseline.json
+.\.venv\Scripts\python.exe -m trueintent.download opera-behavior
+.\.venv\Scripts\python.exe -m trueintent.behavior --output data\opera-behavior-baseline.json
 ```
 
 下载命令固定版本并核验七个文件的 SHA-256；已有文件只核验，不重复下载。评测报告的 `sha256` 是七个来源文件路径、摘要和字节数形成的清单摘要。页面从 J 盘 `data/opera-behavior-baseline.json` 读取结果，[源码仓库留存的报告](./opera-behavior-baseline.json)用于核对。

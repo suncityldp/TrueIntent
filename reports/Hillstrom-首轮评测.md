@@ -14,13 +14,13 @@
 
 训练集选择男性商品邮件作为最优固定方案。留出集双重稳健支付率估计分别为：不发邮件 **0.837%**、固定方案 **1.219%**、个性化 T-Learner **1.226%**。个性化相对固定方案约 **+0.007 个百分点**；按消费者重采样的 95% Bootstrap 区间为 **-0.179～+0.202 个百分点**。现有证据不能判定个性化策略有额外收益，且尚未预设业务最小有效改善阈值，研究状态保持探索性。
 
-该数据验证了随机实验增量分析和策略评价流程。它没有商品营销素材，也没有 AI 消费者模拟特征，因此不支持 MarketBench 在中国家电业务中的增量预测结论。
+该数据验证了随机实验增量分析和策略评价流程。它没有商品营销素材，也没有 AI 消费者模拟特征，因此不支持 TrueIntent 在中国家电业务中的增量预测结论。
 
 复算：
 
 ```powershell
 $env:PYTHONPATH = 'backend'
-.\.venv\Scripts\python.exe -c "from pathlib import Path; from marketbench.uplift import evaluate; print(evaluate(Path('data/hillstrom/hillstrom.csv.gz').read_bytes()))"
+.\.venv\Scripts\python.exe -c "from pathlib import Path; from trueintent.uplift import evaluate; print(evaluate(Path('data/hillstrom/hillstrom.csv.gz').read_bytes()))"
 ```
 
 数据字段与随机分配说明：[scikit-uplift Hillstrom 数据文档](https://www.uplift-modeling.com/en/v0.3.0/api/datasets/fetch_hillstrom.html)。

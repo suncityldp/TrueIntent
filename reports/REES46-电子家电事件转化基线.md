@@ -39,7 +39,7 @@ Log Loss 改善为 **0.00616**；按测试用户重抽样 1,000 次的 95% 区�
 
 ```powershell
 $env:PYTHONPATH='backend'
-.\.venv\Scripts\python.exe -m marketbench.rees46_diagnostics --source data\rees46\electronics-events.csv.gz --predictions data\rees46\evaluation\predictions.csv --labels data\rees46\evaluation\labels.csv --baseline-report data\rees46-baseline.json --output data\rees46-new-sku.json
+.\.venv\Scripts\python.exe -m trueintent.rees46_diagnostics --source data\rees46\electronics-events.csv.gz --predictions data\rees46\evaluation\predictions.csv --labels data\rees46\evaluation\labels.csv --baseline-report data\rees46-baseline.json --output data\rees46-new-sku.json
 ```
 
 ## 复现与适用范围
@@ -48,9 +48,9 @@ $env:PYTHONPATH='backend'
 
 ```powershell
 $env:PYTHONPATH='backend'
-.\.venv\Scripts\python.exe -m marketbench.download rees46-electronics
-.\.venv\Scripts\python.exe -m marketbench.rees46 --output data\rees46-baseline.json --artifacts-dir data\rees46\evaluation
-.\.venv\Scripts\python.exe -m marketbench.evaluation data\rees46\evaluation\predictions.csv data\rees46\evaluation\labels.csv --output data\rees46\evaluation\independent.json
+.\.venv\Scripts\python.exe -m trueintent.download rees46-electronics
+.\.venv\Scripts\python.exe -m trueintent.rees46 --output data\rees46-baseline.json --artifacts-dir data\rees46\evaluation
+.\.venv\Scripts\python.exe -m trueintent.evaluation data\rees46\evaluation\predictions.csv data\rees46\evaluation\labels.csv --output data\rees46\evaluation\independent.json
 ```
 
 这是 REES46 事件日志的**购买事件预测**，来源没有完整页面素材、随机营销分组或支付凭证。它验证了商品条件字段在该数据的时间留出中优于总体历史率，不能推导中国家电营销的实际支付 CVR、SSR 增量或因果 Lift。目标业务验收仍需同一商品与方案的原始素材、流量、支付、成本和分组记录。

@@ -1,7 +1,7 @@
 {
   "source_repository": "https://github.com/bradleyboehmke/completejourney",
   "source_revision": "5b5d06192b9856edd04e4d405787af2f2e4a1fef",
-  "local_data_directory": "J:\\AI\\Codex\\MarketBench\\data\\completejourney",
+  "local_data_directory": "data/completejourney",
   "files": {
     "campaign_descriptions.rda": {
       "bytes": 496,

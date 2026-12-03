@@ -1,24 +1,32 @@
-param([int]$Port = 0)
+﻿param([int]$Port = 0)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$settings = @{ MARKETBENCH_PORT = '8000'; TRUEINTENT_DB = 'data/trueintent.sqlite3' }
+$settings = @{ TRUEINTENT_PORT = '8000'; TRUEINTENT_DB = 'data/trueintent.sqlite3' }
+$legacyPort = $null
+$legacyDb = $null
 $envFile = Join-Path $projectRoot '.env'
 if (Test-Path -LiteralPath $envFile) {
     foreach ($line in Get-Content -LiteralPath $envFile -Encoding UTF8) {
-        if ($line -match '^\s*(MARKETBENCH_PORT|TRUEINTENT_DB)=(.*)$') {
+        if ($line -match '^\s*(TRUEINTENT_PORT|TRUEINTENT_DB)=(.*)$') {
             $settings[$Matches[1]] = $Matches[2].Trim()
+        } elseif ($line -match '^\s*MARKETBENCH_PORT=(.*)$') {
+            $legacyPort = $Matches[1].Trim()
+        } elseif ($line -match '^\s*MARKETBENCH_DB=(.*)$') {
+            $legacyDb = $Matches[1].Trim()
         }
     }
 }
-if ($Port -ne 0) { $settings.MARKETBENCH_PORT = [string]$Port }
+if ($legacyPort -and $settings.TRUEINTENT_PORT -eq '8000') { $settings.TRUEINTENT_PORT = $legacyPort }
+if ($legacyDb -and $settings.TRUEINTENT_DB -eq 'data/trueintent.sqlite3') { $settings.TRUEINTENT_DB = $legacyDb }
+if ($Port -ne 0) { $settings.TRUEINTENT_PORT = [string]$Port }
 
 $portNumber = 0
-if (-not [int]::TryParse($settings.MARKETBENCH_PORT, [ref]$portNumber) -or $portNumber -lt 1 -or $portNumber -gt 65535) {
-    throw 'MARKETBENCH_PORT 必须是 1 到 65535 的端口号'
+if (-not [int]::TryParse($settings.TRUEINTENT_PORT, [ref]$portNumber) -or $portNumber -lt 1 -or $portNumber -gt 65535) {
+    throw 'TRUEINTENT_PORT 必须是 1 到 65535 的端口号'
 }
 if (Get-NetTCPConnection -LocalPort $portNumber -State Listen -ErrorAction SilentlyContinue) {
-    throw "端口 $portNumber 已被占用，请在 .env 修改 MARKETBENCH_PORT 或使用 -Port 参数"
+    throw "端口 $portNumber 已被占用，请在 .env 修改 TRUEINTENT_PORT 或使用 -Port 参数"
 }
 $python = Join-Path $projectRoot '.venv/Scripts/python.exe'
 $frontend = Join-Path $projectRoot 'frontend/dist/index.html'

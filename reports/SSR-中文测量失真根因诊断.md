@@ -12,7 +12,7 @@
 
 ## 量化审计结果（零新增模型调用，直接复核原向量与日志）
 
-通过 `python -m marketbench.ssr_diagnostics audit-controls` 对四份已保存控制日志（共 180 条有效回复与 768 维向量）进行几何与语义审计，定位出 **三项独立根因**：
+通过 `python -m trueintent.ssr_diagnostics audit-controls` 对四份已保存控制日志（共 180 条有效回复与 768 维向量）进行几何与语义审计，定位出 **三项独立根因**：
 
 ### 根因 1：英文偏置向量模型在中文上的严重空间塌缩（主因）
 
@@ -50,13 +50,13 @@
 ```powershell
 $env:PYTHONPATH='backend'
 # 1. 审计本地控制日志（零模型调用）
-.\.venv\Scripts\python.exe -m marketbench.ssr_diagnostics audit-controls --output reports\ssr-root-cause-audit.json
+.\.venv\Scripts\python.exe -m trueintent.ssr_diagnostics audit-controls --output reports\ssr-root-cause-audit.json
 
 # 2. 横向评测中文向量模型（如 BGE-M3 / Qwen3-Embedding）+ 锚点版本
-.\.venv\Scripts\python.exe -m marketbench.ssr_diagnostics benchmark-embedding --base-url http://127.0.0.1:1234/v1 --embedding-model bge-m3 --anchor-version zh-v0.2 --output data\evaluations\ssr-bge-m3-v2.json
+.\.venv\Scripts\python.exe -m trueintent.ssr_diagnostics benchmark-embedding --base-url http://127.0.0.1:1234/v1 --embedding-model bge-m3 --anchor-version zh-v0.2 --output data\evaluations\ssr-bge-m3-v2.json
 
 # 3. 同一 60 条语料对比 Direct Likert 评分 vs SSR
-.\.venv\Scripts\python.exe -m marketbench.ssr_diagnostics compare-direct-vs-ssr --base-url http://127.0.0.1:1234/v1 --chat-model <chat_model> --embedding-model bge-m3 --anchor-version zh-v0.2 --output data\evaluations\direct-vs-ssr.json
+.\.venv\Scripts\python.exe -m trueintent.ssr_diagnostics compare-direct-vs-ssr --base-url http://127.0.0.1:1234/v1 --chat-model <chat_model> --embedding-model bge-m3 --anchor-version zh-v0.2 --output data\evaluations\direct-vs-ssr.json
 ```
 
 ## 适用边界

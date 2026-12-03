@@ -5,7 +5,7 @@
   "dataset": "Upworthy Research Archive (exploratory.csv, CC BY)",
   "source_sha256": "8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce",
   "embedding_model": "text-embedding-bge-m3",
-  "scope": "公开新闻标题 A/B 随机实验（曝光→点击代理转化率），用于验证 MarketBench 业务建模、AI 特征消融、冻结预测与独立回流全链路；不能外推中国家电真实支付率。",
+  "scope": "公开新闻标题 A/B 随机实验（曝光→点击代理转化率），用于验证 TrueIntent 业务建模、AI 特征消融、冻结预测与独立回流全链路；不能外推中国家电真实支付率。",
   "dataset_summary": {
     "experiments": 120,
     "rows": 405,
