@@ -1,0 +1,16 @@
+# Enforce consistent LF line endings so SHA-256 digests of example fixtures
+# remain identical across Windows, macOS, and Linux checkouts.
+* text=auto
+examples/*.csv text eol=lf
+examples/*.json text eol=lf
+*.py text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf

@@ -131,7 +131,7 @@ export type PanelUncertainty = {
   kish_effective_sample_size: number
   equivalent_human_sample_size: number
   assumed_intra_model_correlation: number
-  rho_source?: 'empirical_reconciled' | 'conservative_default' | 'manual_override'
+  rho_source?: 'exploratory_variance_bound' | 'conservative_default' | 'manual_override'
   rho_calibrated_pairs?: number
   top_pair: {
     leader_id: string

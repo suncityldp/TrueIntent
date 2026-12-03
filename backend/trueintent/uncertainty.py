@@ -1,4 +1,4 @@
-"""Effective human sample size (ESS), empirical rho calibration, and paired uncertainty estimation."""
+"""Effective human sample size (ESS), residual-variance-share rho bound, and paired uncertainty estimation."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from .models import ExperimentInput
 
 
 DEFAULT_LLM_INTRA_CORRELATION = 0.25
-PRIOR_PSEUDO_PAIRS = 6.0
+MIN_CALIBRATION_PAIRS = 5
+PRIOR_SHRINKAGE_PAIRS = 10.0
 
 
 def kish_effective_sample_size(weights: list[float]) -> float:
@@ -29,9 +30,8 @@ def equivalent_human_sample_size(
 ) -> float:
     """Estimate equivalent independent human sample size under correlated LLM bias.
 
-    Inspired by UQ-LLM-Survey variance-inflation bounds: even if N_kish personas are
-    sampled, shared model bias introduces intra-cluster correlation rho_llm so the
-    effective independent human sample size scales as N_kish / (1 + (N_kish - 1) * rho).
+    Under cluster-correlation design effect D_eff = 1 + (N_kish - 1) * rho, the
+    effective independent sample size scales as N_kish / D_eff.
     """
     n_kish = kish_effective_sample_size(weights)
     if n_kish <= 0:
@@ -42,12 +42,17 @@ def equivalent_human_sample_size(
 
 
 def calibrate_rho_from_history(experiments_with_outcomes: list[tuple[dict, list[dict]]]) -> dict:
-    """Dynamically calibrate LLM intra-model correlation rho from historical reconciled outcomes.
+    """Estimate an exploratory variance-inflation rho bound from historical paired contrasts.
 
-    Uses Bayesian shrinkage toward the conservative default (0.25) so small sample counts
-    remain conservative while accumulating reconciled pairs shifts rho toward empirical reliability.
+    Because aggregate A/B outcomes do not expose individual-level human-vs-LLM covariance,
+    true individual-level ICC cannot be identified directly. Instead, when at least
+    MIN_CALIBRATION_PAIRS paired variant contrasts (delta_ai, delta_real) with non-zero
+    variance exist, we compute the unexplained variance share (1 - max(0, r)^2) from the
+    empirical Pearson correlation r between predicted AI contrasts and realized outcome
+    contrasts, and shrink it toward the conservative prior (0.25).
     """
-    agreements: list[float] = []
+    ai_deltas: list[float] = []
+    real_deltas: list[float] = []
     used_experiments = 0
 
     for experiment, outcomes in experiments_with_outcomes:
@@ -76,49 +81,78 @@ def calibrate_rho_from_history(experiments_with_outcomes: list[tuple[dict, list[
         for i in range(len(common)):
             for j in range(i + 1, len(common)):
                 a_id, b_id = common[i], common[j]
-                d_ai = ai_scores[a_id] - ai_scores[b_id]
-                d_real = real_rates[a_id] - real_rates[b_id]
-                if abs(d_ai) < 1e-9 or abs(d_real) < 1e-9:
-                    agreements.append(0.5)
-                elif (d_ai > 0 and d_real > 0) or (d_ai < 0 and d_real < 0):
-                    agreements.append(1.0)
-                else:
-                    agreements.append(0.0)
+                ai_deltas.append(ai_scores[a_id] - ai_scores[b_id])
+                real_deltas.append(real_rates[a_id] - real_rates[b_id])
                 exp_pairs += 1
         if exp_pairs > 0:
             used_experiments += 1
 
-    pair_count = len(agreements)
-    if pair_count == 0:
+    pair_count = len(ai_deltas)
+    if pair_count < MIN_CALIBRATION_PAIRS:
         return {
             "rho": DEFAULT_LLM_INTRA_CORRELATION,
             "source": "conservative_default",
-            "calibrated_experiments": 0,
-            "calibrated_pairs": 0,
-            "mean_directional_agreement": None,
-            "note": "尚无已回流真实结果的对照实验，采用保守先验模型相关性 ρ=0.25。",
+            "method": "conservative_prior_only",
+            "min_pairs_required": MIN_CALIBRATION_PAIRS,
+            "calibrated_experiments": used_experiments,
+            "calibrated_pairs": pair_count,
+            "pearson_r": None,
+            "explained_variance_r2": None,
+            "unexplained_variance_share": None,
+            "note": (
+                f"当前已回流对照方案对仅 {pair_count} 对（低于最小方差估计门槛 {MIN_CALIBRATION_PAIRS} 对），"
+                f"保持保守先验假设 ρ={DEFAULT_LLM_INTRA_CORRELATION:.2f}。"
+            ),
         }
 
-    mean_agreement = float(np.mean(agreements))
-    # Higher empirical directional agreement lowers effective shared-bias rho; low agreement raises it.
-    rho_raw = max(0.08, min(0.75, 0.75 - 0.67 * mean_agreement))
-    weight = pair_count / (pair_count + PRIOR_PSEUDO_PAIRS)
-    rho_shrunk = weight * rho_raw + (1.0 - weight) * DEFAULT_LLM_INTRA_CORRELATION
+    x = np.asarray(ai_deltas, dtype=float)
+    y = np.asarray(real_deltas, dtype=float)
+    if float(np.std(x)) < 1e-12 or float(np.std(y)) < 1e-12:
+        return {
+            "rho": DEFAULT_LLM_INTRA_CORRELATION,
+            "source": "conservative_default",
+            "method": "degenerate_zero_variance_fallback",
+            "min_pairs_required": MIN_CALIBRATION_PAIRS,
+            "calibrated_experiments": used_experiments,
+            "calibrated_pairs": pair_count,
+            "pearson_r": None,
+            "explained_variance_r2": None,
+            "unexplained_variance_share": None,
+            "note": (
+                f"历史回流的 {pair_count} 对方案差值方差接近零，无法计算相关系数，"
+                f"保持保守先验假设 ρ={DEFAULT_LLM_INTRA_CORRELATION:.2f}。"
+            ),
+        }
+
+    r = float(np.corrcoef(x, y)[0, 1])
+    if not math.isfinite(r):
+        r = 0.0
+    # Only positive correlation reflects valid predictive alignment; negative r explains 0 variance.
+    r2_positive = max(0.0, r) ** 2
+    unexplained_share = 1.0 - r2_positive
+    rho_bound = max(0.05, min(0.90, unexplained_share))
+    weight = pair_count / (pair_count + PRIOR_SHRINKAGE_PAIRS)
+    rho_shrunk = weight * rho_bound + (1.0 - weight) * DEFAULT_LLM_INTRA_CORRELATION
     return {
         "rho": round(float(rho_shrunk), 4),
-        "source": "empirical_reconciled",
+        "source": "exploratory_variance_bound",
+        "method": "residual_variance_share_1_minus_r2",
+        "min_pairs_required": MIN_CALIBRATION_PAIRS,
         "calibrated_experiments": used_experiments,
         "calibrated_pairs": pair_count,
-        "mean_directional_agreement": round(mean_agreement, 4),
+        "pearson_r": round(r, 4),
+        "explained_variance_r2": round(r2_positive, 4),
+        "unexplained_variance_share": round(unexplained_share, 4),
         "note": (
-            f"已基于 {used_experiments} 项历史真实回流实验（{pair_count} 对方案，方向一致率 "
-            f"{mean_agreement * 100:.1f}%）经贝叶斯收缩动态标定 ρ={rho_shrunk:.3f}。"
+            f"基于 {used_experiments} 项历史回流实验（{pair_count} 对方案，对比相关 r={r:.3f}、"
+            f"未解释残差方差占比 1-R²+={unexplained_share:.3f}），经经验贝叶斯向先验 0.25 收缩得到探索性方差膨胀估计 "
+            f"ρ={rho_shrunk:.3f}（注：聚合结果无法直接识别个体级 ICC，此值仅作探索性保守边界）。"
         ),
     }
 
 
 def estimate_empirical_rho_from_storage() -> dict:
-    """Inspect local SQLite experiments + outcomes to dynamically calibrate rho when available."""
+    """Inspect local SQLite experiments + outcomes to compute exploratory rho bound when sufficient pairs exist."""
     try:
         items = storage.list_experiments()
         pairs: list[tuple[dict, list[dict]]] = []
@@ -133,10 +167,14 @@ def estimate_empirical_rho_from_storage() -> dict:
         return {
             "rho": DEFAULT_LLM_INTRA_CORRELATION,
             "source": "conservative_default",
+            "method": "conservative_prior_only",
+            "min_pairs_required": MIN_CALIBRATION_PAIRS,
             "calibrated_experiments": 0,
             "calibrated_pairs": 0,
-            "mean_directional_agreement": None,
-            "note": "采用保守先验模型相关性 ρ=0.25。",
+            "pearson_r": None,
+            "explained_variance_r2": None,
+            "unexplained_variance_share": None,
+            "note": f"采用保守先验假设 ρ={DEFAULT_LLM_INTRA_CORRELATION:.2f}。",
         }
 
 
@@ -175,7 +213,11 @@ def estimate_panel_uncertainty(
     n_paired = len(paired)
     n_kish = kish_effective_sample_size(weights)
     n_human_eq = equivalent_human_sample_size(weights, intra_model_correlation=rho_value)
-    rho_tag = f"历史回流标定 ρ={rho_value:.2f}" if rho_source == "empirical_reconciled" else f"保守模型相关性 ρ={rho_value:.2f}"
+    rho_tag = (
+        f"探索性残差方差边界估计 ρ={rho_value:.2f}"
+        if rho_source == "exploratory_variance_bound"
+        else f"保守先验假设 ρ={rho_value:.2f}"
+    )
 
     if n_paired == 0 or len(experiment.variants) < 2:
         return {

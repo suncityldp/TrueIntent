@@ -435,8 +435,9 @@ def test_empirical_ess_rho_calibration_and_vision_simulation(tmp_path, monkeypat
     from PIL import Image
     from trueintent.uncertainty import calibrate_rho_from_history, estimate_empirical_rho_from_storage
 
-    # 1. Empirical rho calibration from reconciled outcomes
-    high_agree_history = [
+    # 1. Exploratory residual-variance-share rho bound from reconciled outcomes
+    # Fewer than MIN_CALIBRATION_PAIRS (5) must strictly remain conservative_default
+    too_few = [
         (
             {"summary": {"variants": [{"id": "A", "expected_intent_score": 2.5}, {"id": "B", "expected_intent_score": 4.2}]}},
             [
@@ -444,21 +445,38 @@ def test_empirical_ess_rho_calibration_and_vision_simulation(tmp_path, monkeypat
                 {"variant_id": "B", "unique_visitors": 1000, "paid_users": 45},
             ],
         )
-        for _ in range(6)
+        for _ in range(3)
     ]
-    low_agree_history = [
+    assert calibrate_rho_from_history(too_few)["source"] == "conservative_default"
+
+    # Varying paired contrasts (>= 5 pairs): strong positive correlation -> low unexplained variance -> lower rho
+    high_corr_history = [
         (
-            {"summary": {"variants": [{"id": "A", "expected_intent_score": 4.5}, {"id": "B", "expected_intent_score": 2.0}]}},
+            {"summary": {"variants": [{"id": "A", "expected_intent_score": 2.0 + 0.1 * i}, {"id": "B", "expected_intent_score": 2.4 + 0.35 * i}]}},
             [
-                {"variant_id": "A", "unique_visitors": 1000, "paid_users": 10},
-                {"variant_id": "B", "unique_visitors": 1000, "paid_users": 60},
+                {"variant_id": "A", "unique_visitors": 1000, "paid_users": 20},
+                {"variant_id": "B", "unique_visitors": 1000, "paid_users": 25 + 8 * i},
             ],
         )
-        for _ in range(6)
+        for i in range(6)
     ]
-    cal_good = calibrate_rho_from_history(high_agree_history)
-    cal_bad = calibrate_rho_from_history(low_agree_history)
-    assert cal_good["source"] == "empirical_reconciled"
+    # Negative correlation -> 0 positive explained variance (unexplained share = 1.0) -> higher rho
+    neg_corr_history = [
+        (
+            {"summary": {"variants": [{"id": "A", "expected_intent_score": 2.0 + 0.1 * i}, {"id": "B", "expected_intent_score": 2.4 + 0.35 * i}]}},
+            [
+                {"variant_id": "A", "unique_visitors": 1000, "paid_users": 60},
+                {"variant_id": "B", "unique_visitors": 1000, "paid_users": 55 - 8 * i},
+            ],
+        )
+        for i in range(6)
+    ]
+    cal_good = calibrate_rho_from_history(high_corr_history)
+    cal_bad = calibrate_rho_from_history(neg_corr_history)
+    assert cal_good["source"] == "exploratory_variance_bound"
+    assert cal_good["method"] == "residual_variance_share_1_minus_r2"
+    assert cal_good["pearson_r"] > 0.9
+    assert cal_bad["pearson_r"] < -0.9
     assert cal_good["rho"] < 0.25 < cal_bad["rho"]
 
     # 2. Upload real PNG via /api/materials/upload & run VLM multimodal simulation

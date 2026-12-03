@@ -5,7 +5,9 @@ services:
       dockerfile: Dockerfile
     container_name: trueintent
     ports:
-      - "8000:8000"
+      # Bound to loopback (127.0.0.1) by default so unauthenticated local data is not exposed on LAN.
+      # To expose on a trusted network behind auth/reverse proxy, change to "8000:8000".
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./data:/app/data
     environment:

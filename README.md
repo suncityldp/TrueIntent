@@ -13,7 +13,7 @@
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
-  <img alt="Tests: 185 passed" src="https://img.shields.io/badge/Tests-185%20passed-brightgreen.svg" />
+  <img alt="Tests: 183 clean / 185 full" src="https://img.shields.io/badge/Tests-183%20clean%20%2F%20185%20full-brightgreen.svg" />
   <img alt="MCP Tools: 13" src="https://img.shields.io/badge/MCP%20Tools-13-orange.svg" />
 </p>
 
@@ -30,7 +30,7 @@
 | **核心阶段** | 上半场：AI 扮演用户填问卷 / 开焦点小组 | **上半场 + 下半场**：模拟挑刺 + **真实历史数据校准与利润回流** |
 | **中文 SSR 工程排雷** | 以英文语境为主，易踩英文向量中文极性塌缩暗坑 | 内置极性余弦与序单调率审计、7 套中文场景锚点包、温度自动寻优；**支持免向量 Direct Likert 自动降级** |
 | **防 AI 瞎编与偏见** | 主要靠提示词约束，单模型输出 | **程序化事实核查改写** + **跨厂商/跨接口多模型评委团共识预警** + **画像逻辑体检** |
-| **不确定性与防作弊** | 较少报告有效信息量与事前存证 | **等效真人样本量（ESS，支持历史回流动态标定 ρ）** + **SHA-256 事前锁档与独立复算** |
+| **不确定性与防作弊** | 较少报告有效信息量与事前存证 | **等效真人样本量（ESS，保守先验 + 残差方差边界估计 ρ）** + **SHA-256 事前锁档与独立复算** |
 | **使用形态** | 多为纯 Python 代码库 | **Web 工作台 + Docker + 13 工具零依赖 MCP/Skill 插件 + Chrome 侧边栏扩展** |
 
 ---
@@ -235,7 +235,7 @@ python -m trueintent.mcp_server
 ## 测试与目录结构
 
 ```powershell
-# 后端快速回归测试（185 项，约 45 秒）
+# 后端快速回归测试（无 data/ 干净克隆环境下 183 passed / 2 skipped；下载公开数据集后 185 passed）
 $env:PYTHONPATH = 'backend'
 .\.venv\Scripts\python.exe -m pytest backend\tests -m "not slow" -q
 

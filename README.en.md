@@ -13,7 +13,7 @@
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
-  <img alt="Tests: 185 passed" src="https://img.shields.io/badge/Tests-185%20passed-brightgreen.svg" />
+  <img alt="Tests: 183 clean / 185 full" src="https://img.shields.io/badge/Tests-183%20clean%20%2F%20185%20full-brightgreen.svg" />
   <img alt="MCP Tools: 13" src="https://img.shields.io/badge/MCP%20Tools-13-orange.svg" />
 </p>
 
@@ -30,7 +30,7 @@
 | **Lifecycle Scope** | First half only: synthetic personas & focus groups | **End-to-end**: synthetic screening + **real-world historical calibration & profit reconciliation** |
 | **Chinese SSR Guardrails** | Primarily English-focused; silent polarity collapse on English embeddings | Built-in polar-cosine & monotonicity diagnostics, 7 pluggable Chinese scenario anchor packs, temperature grid-search, plus **embedding-free Direct Likert auto-fallback** |
 | **Anti-Hallucination & Bias Control** | Mostly prompt-based, single-model runs | **Programmatic fact-checked copy rewrites** + **cross-endpoint multi-model committee consensus alerts** + **persona logical validator** |
-| **Uncertainty & Anti-Leakage** | Rarely quantifies effective sample size or pre-launch locks | **Equivalent Human Sample Size (ESS, dynamically calibrated $\rho$ from reconciled history)** + **SHA-256 frozen forecasts & independent rescoring** |
+| **Uncertainty & Anti-Leakage** | Rarely quantifies effective sample size or pre-launch locks | **Equivalent Human Sample Size (ESS, conservative prior + residual-variance-share bound ρ)** + **SHA-256 frozen forecasts & independent rescoring** |
 | **Distribution & UX** | Mostly Python-only developer libraries | **Web Workbench + Docker + 13-Tool Zero-Dep MCP/Skill Plugin + Chrome Side Panel Extension** |
 
 ---
@@ -190,7 +190,7 @@ Full methodology, SHA-256 source checksums, and artifacts are documented in [`do
 Activate your virtual environment with `PYTHONPATH=backend`:
 
 ```bash
-# Run full fast regression test suite (185 tests, ~45s)
+# Run full fast regression test suite (183 passed / 2 skipped on clean clone without data/; 185 passed with optional local datasets)
 PYTHONPATH=backend pytest backend/tests -m "not slow" -q
 
 # Build & type-check frontend

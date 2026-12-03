@@ -97,7 +97,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_uncertainty_calibration",
-        "description": "查看当前等效真人样本量（ESS）的模型相关性 ρ 标定状态（保守默认 0.25 或基于历史回流实验动态实证标定）。",
+        "description": "查看当前等效真人样本量（ESS）的方差膨胀 ρ 估计状态（样本不足 5 对时采用保守先验 0.25，否则基于对比相关未解释残差方差占比 1-R²+ 做探索性收缩估计）。",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {

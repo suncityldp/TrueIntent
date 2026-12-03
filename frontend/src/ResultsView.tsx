@@ -230,9 +230,9 @@ export default function ResultsView({
         <div className={`notice${result.summary.uncertainty.confidence_level === 'high_separation' ? '' : ' warn'}`}>
           <strong>
             等效真人样本量与不确定性（ESS ≈ {fmt(result.summary.uncertainty.equivalent_human_sample_size, 1)} 位真人 ·
-            {result.summary.uncertainty.rho_source === 'empirical_reconciled'
-              ? ` 历史回流实证标定 ρ=${fmt(result.summary.uncertainty.assumed_intra_model_correlation, 2)}`
-              : ` 保守默认 ρ=${fmt(result.summary.uncertainty.assumed_intra_model_correlation, 2)}`}）
+            {result.summary.uncertainty.rho_source === 'exploratory_variance_bound'
+              ? ` 探索性残差方差边界估计 ρ=${fmt(result.summary.uncertainty.assumed_intra_model_correlation, 2)}`
+              : ` 保守先验假设 ρ=${fmt(result.summary.uncertainty.assumed_intra_model_correlation, 2)}`}）
           </strong>
           <p style={{ marginTop: 4 }}>{result.summary.uncertainty.verdict_text}</p>
         </div>
