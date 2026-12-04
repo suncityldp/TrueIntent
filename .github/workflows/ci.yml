@@ -45,7 +45,7 @@ jobs:
         run: docker compose up --build -d
       - name: Check workbench and bundled research reports
         run: |
-          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/api/health
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 http://127.0.0.1:8000/api/health
           curl -fsS http://127.0.0.1:8000/ | grep -q '<div id="root">'
           docker compose exec -T trueintent python - <<'PY'
           import json
