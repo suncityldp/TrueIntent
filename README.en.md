@@ -1,5 +1,7 @@
 # TrueIntent (真意)
 
+![TrueIntent banner. A simulated panel compares two offers for the same air conditioner, with amber and jade light tracing purchase intent.](docs/assets/trueintent-hero.png)
+
 <p align="center">
   <strong>AI Consumer Simulation, Chinese SSR Diagnostics & Conversion Calibration · Source-available for noncommercial use</strong><br/>
   <sub>Web Workbench · 13-Tool Zero-Dependency MCP Server · Agent Skill & Plugin · Chrome Side Panel Extension · Docker Ready</sub>

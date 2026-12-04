@@ -1,5 +1,7 @@
 # TrueIntent（真意）
 
+![TrueIntent 头图。同一组模拟顾客面对两版空调方案，琥珀色与青绿色光线勾勒各自的购买意向。](docs/assets/trueintent-hero.png)
+
 <p align="center">
   <strong>AI 消费者模拟、中文 SSR 诊断与转化校准工作台 · 源码公开，限非商业使用</strong><br/>
   <sub>Web 工作台 · 13 项全链路 MCP Server · Agent Skill / Plugin · Chrome 侧边栏扩展 · Docker 一键部署</sub>
