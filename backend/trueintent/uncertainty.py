@@ -1,4 +1,4 @@
-"""Effective human sample size (ESS), residual-variance-share rho bound, and paired uncertainty estimation."""
+"""Simulation effective sample size and paired uncertainty estimation."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import numpy as np
 
 from . import storage
 from .models import ExperimentInput
+from .ssr import measurement_target_for
 
 
 DEFAULT_LLM_INTRA_CORRELATION = 0.25
@@ -28,7 +29,7 @@ def equivalent_human_sample_size(
     *,
     intra_model_correlation: float = DEFAULT_LLM_INTRA_CORRELATION,
 ) -> float:
-    """Estimate equivalent independent human sample size under correlated LLM bias.
+    """Estimate a simulation design effect under an assumed intra-model correlation.
 
     Under cluster-correlation design effect D_eff = 1 + (N_kish - 1) * rho, the
     effective independent sample size scales as N_kish / D_eff.
@@ -41,58 +42,53 @@ def equivalent_human_sample_size(
     return float(n_kish / design_effect)
 
 
-def calibrate_rho_from_history(experiments_with_outcomes: list[tuple[dict, list[dict]]]) -> dict:
-    """Estimate an exploratory variance-inflation rho bound from historical paired contrasts.
+OUTCOME_METRICS = {
+    "购买意向": "paid_rate",
+    "点击阅读意愿": "click_rate",
+}
+RATE_FIELDS = {
+    "paid_rate": ("paid_users", "unique_visitors"),
+    "click_rate": ("click_count", "exposure_count"),
+}
 
-    Because aggregate A/B outcomes do not expose individual-level human-vs-LLM covariance,
-    true individual-level ICC cannot be identified directly. Instead, when at least
-    MIN_CALIBRATION_PAIRS paired variant contrasts (delta_ai, delta_real) with non-zero
-    variance exist, we compute the unexplained variance share (1 - max(0, r)^2) from the
-    empirical Pearson correlation r between predicted AI contrasts and realized outcome
-    contrasts, and shrink it toward the conservative prior (0.25).
-    """
+
+def calibrate_rho_from_history(
+    experiments_with_outcomes: list[tuple[dict, list[dict]]],
+    outcome_metric: str | None = "paid_rate",
+) -> dict:
+    """Use at most one fixed contrast per experiment and keep outcome metrics separate."""
     ai_deltas: list[float] = []
     real_deltas: list[float] = []
-    used_experiments = 0
-
-    for experiment, outcomes in experiments_with_outcomes:
-        if not outcomes:
-            continue
-        ai_scores = {
-            v["id"]: float(v["expected_intent_score"])
-            for v in experiment.get("summary", {}).get("variants", [])
-            if v.get("expected_intent_score") is not None
-        }
-        real_rates: dict[str, float] = {}
-        for out in outcomes:
-            vid = out.get("variant_id")
-            if vid not in ai_scores:
+    if outcome_metric is not None:
+        numerator, denominator = RATE_FIELDS[outcome_metric]
+        for experiment, outcomes in experiments_with_outcomes:
+            summary = experiment["summary"]
+            target = summary.get("measurement_target", "购买意向")
+            if OUTCOME_METRICS.get(target) != outcome_metric:
                 continue
-            visitors = int(out.get("unique_visitors") or 0)
-            exposures = int(out.get("exposure_count") or 0)
-            if visitors > 0:
-                real_rates[vid] = int(out.get("paid_users") or 0) / visitors
-            elif exposures > 0:
-                real_rates[vid] = int(out.get("click_count") or 0) / exposures
-        common = sorted(real_rates)
-        if len(common) < 2:
-            continue
-        exp_pairs = 0
-        for i in range(len(common)):
-            for j in range(i + 1, len(common)):
-                a_id, b_id = common[i], common[j]
-                ai_deltas.append(ai_scores[a_id] - ai_scores[b_id])
-                real_deltas.append(real_rates[a_id] - real_rates[b_id])
-                exp_pairs += 1
-        if exp_pairs > 0:
-            used_experiments += 1
+            variants = sorted(summary["variants"], key=lambda v: v["id"])[:2]
+            if len(variants) != 2 or any(v["expected_intent_score"] is None for v in variants):
+                continue
+            indexed = {out["variant_id"]: out for out in outcomes}
+            if any(v["id"] not in indexed for v in variants):
+                continue
+            a, b = (indexed[v["id"]] for v in variants)
+            if any(a.get(key) != b.get(key) for key in ("measurement_start", "measurement_end", "attribution_window")):
+                continue
+            a_den, b_den = int(a.get(denominator) or 0), int(b.get(denominator) or 0)
+            if a_den <= 0 or b_den <= 0:
+                continue
+            ai_deltas.append(float(variants[0]["expected_intent_score"]) - float(variants[1]["expected_intent_score"]))
+            real_deltas.append(int(a[numerator]) / a_den - int(b[numerator]) / b_den)
 
     pair_count = len(ai_deltas)
+    used_experiments = pair_count
     if pair_count < MIN_CALIBRATION_PAIRS:
         return {
             "rho": DEFAULT_LLM_INTRA_CORRELATION,
             "source": "conservative_default",
             "method": "conservative_prior_only",
+            "outcome_metric": outcome_metric,
             "min_pairs_required": MIN_CALIBRATION_PAIRS,
             "calibrated_experiments": used_experiments,
             "calibrated_pairs": pair_count,
@@ -100,8 +96,8 @@ def calibrate_rho_from_history(experiments_with_outcomes: list[tuple[dict, list[
             "explained_variance_r2": None,
             "unexplained_variance_share": None,
             "note": (
-                f"当前已回流对照方案对仅 {pair_count} 对（低于最小方差估计门槛 {MIN_CALIBRATION_PAIRS} 对），"
-                f"保持保守先验假设 ρ={DEFAULT_LLM_INTRA_CORRELATION:.2f}。"
+                f"符合当前结果口径的独立回流实验有 {pair_count} 项，"
+                f"低于 {MIN_CALIBRATION_PAIRS} 项门槛，采用默认假设 ρ={DEFAULT_LLM_INTRA_CORRELATION:.2f}。"
             ),
         }
 
@@ -112,6 +108,7 @@ def calibrate_rho_from_history(experiments_with_outcomes: list[tuple[dict, list[
             "rho": DEFAULT_LLM_INTRA_CORRELATION,
             "source": "conservative_default",
             "method": "degenerate_zero_variance_fallback",
+            "outcome_metric": outcome_metric,
             "min_pairs_required": MIN_CALIBRATION_PAIRS,
             "calibrated_experiments": used_experiments,
             "calibrated_pairs": pair_count,
@@ -137,6 +134,7 @@ def calibrate_rho_from_history(experiments_with_outcomes: list[tuple[dict, list[
         "rho": round(float(rho_shrunk), 4),
         "source": "exploratory_variance_bound",
         "method": "residual_variance_share_1_minus_r2",
+        "outcome_metric": outcome_metric,
         "min_pairs_required": MIN_CALIBRATION_PAIRS,
         "calibrated_experiments": used_experiments,
         "calibrated_pairs": pair_count,
@@ -145,37 +143,23 @@ def calibrate_rho_from_history(experiments_with_outcomes: list[tuple[dict, list[
         "unexplained_variance_share": round(unexplained_share, 4),
         "note": (
             f"基于 {used_experiments} 项历史回流实验（{pair_count} 对方案，对比相关 r={r:.3f}、"
-            f"未解释残差方差占比 1-R²+={unexplained_share:.3f}），经经验贝叶斯向先验 0.25 收缩得到探索性方差膨胀估计 "
-            f"ρ={rho_shrunk:.3f}（注：聚合结果无法直接识别个体级 ICC，此值仅作探索性保守边界）。"
+            f"未解释残差方差占比 1-R²+={unexplained_share:.3f}），向默认值 0.25 收缩得到探索性相关假设 "
+            f"ρ={rho_shrunk:.3f}。聚合结果无法识别个体级相关性。"
         ),
     }
 
 
-def estimate_empirical_rho_from_storage() -> dict:
-    """Inspect local SQLite experiments + outcomes to compute exploratory rho bound when sufficient pairs exist."""
-    try:
-        items = storage.list_experiments()
-        pairs: list[tuple[dict, list[dict]]] = []
-        for item in items:
+def estimate_empirical_rho_from_storage(outcome_metric: str | None = "paid_rate") -> dict:
+    """Match saved simulation contrasts to the requested outcome metric."""
+    pairs: list[tuple[dict, list[dict]]] = []
+    if outcome_metric is not None:
+        for item in storage.list_experiments():
             outcomes = storage.get_outcomes(item["id"])
             if len(outcomes) >= 2:
-                exp = storage.get(item["id"])
-                if exp is not None:
-                    pairs.append((exp, outcomes))
-        return calibrate_rho_from_history(pairs)
-    except Exception:
-        return {
-            "rho": DEFAULT_LLM_INTRA_CORRELATION,
-            "source": "conservative_default",
-            "method": "conservative_prior_only",
-            "min_pairs_required": MIN_CALIBRATION_PAIRS,
-            "calibrated_experiments": 0,
-            "calibrated_pairs": 0,
-            "pearson_r": None,
-            "explained_variance_r2": None,
-            "unexplained_variance_share": None,
-            "note": f"采用保守先验假设 ρ={DEFAULT_LLM_INTRA_CORRELATION:.2f}。",
-        }
+                experiment = storage.get(item["id"])
+                if experiment is not None:
+                    pairs.append((experiment, outcomes))
+    return calibrate_rho_from_history(pairs, outcome_metric)
 
 
 def _record_expected_score(ssr: dict) -> float:
@@ -192,9 +176,10 @@ def estimate_panel_uncertainty(
     intra_model_correlation: float | None = None,
     rho_calibration: dict | None = None,
 ) -> dict:
-    """Compute paired SE, MDE, Kish ESS, and equivalent human sample size for a run."""
+    """Compute conditional paired SE, MDE, Kish ESS, and design-effect ESS."""
     if intra_model_correlation is None:
-        cal = rho_calibration if rho_calibration is not None else estimate_empirical_rho_from_storage()
+        outcome_metric = OUTCOME_METRICS.get(measurement_target_for(experiment.anchor_version))
+        cal = rho_calibration if rho_calibration is not None else estimate_empirical_rho_from_storage(outcome_metric)
         rho_value = float(cal["rho"])
         rho_source = str(cal["source"])
         calibrated_pairs = int(cal.get("calibrated_pairs", 0))
@@ -213,14 +198,10 @@ def estimate_panel_uncertainty(
     n_paired = len(paired)
     n_kish = kish_effective_sample_size(weights)
     n_human_eq = equivalent_human_sample_size(weights, intra_model_correlation=rho_value)
-    rho_tag = (
-        f"探索性残差方差边界估计 ρ={rho_value:.2f}"
-        if rho_source == "exploratory_variance_bound"
-        else f"保守先验假设 ρ={rho_value:.2f}"
-    )
 
     if n_paired == 0 or len(experiment.variants) < 2:
         return {
+            "interpretation_version": 1,
             "paired_persona_count": n_paired,
             "kish_effective_sample_size": round(n_kish, 2),
             "equivalent_human_sample_size": round(n_human_eq, 2),
@@ -234,7 +215,7 @@ def estimate_panel_uncertainty(
             "ci95_high": None,
             "mde_80_power": None,
             "confidence_level": "insufficient_sample",
-            "verdict_text": "当前缺少完整配对样本，无法评估统计不确定性与等效真人样本量。",
+            "verdict_text": "当前缺少完整配对样本，暂无法区分方案。",
         }
 
     w = np.asarray(weights, dtype=float)
@@ -265,39 +246,16 @@ def estimate_panel_uncertainty(
 
     if n_paired < 3 or se is None:
         confidence = "insufficient_sample"
-        verdict = (
-            f"当前仅 {n_paired} 个配对 AI 样本（{rho_tag}，约等效于 {n_human_eq:.1f} 位独立真人），"
-            "样本量过小，仅适合作为定性挑刺参考，不可据此判断方案胜负。"
-        )
-    elif se == 0.0 and abs(delta) > 0:
+        verdict = f"当前仅有 {n_paired} 个完整配对画像，暂无法区分方案。"
+    elif se > 0 and delta >= 1.96 * se and delta >= 0.15:
         confidence = "high_separation"
-        verdict = (
-            f"当前 {n_paired} 个 AI 样本（{rho_tag}，信息量约等效于 {n_human_eq:.1f} 位独立真人）；"
-            f"领先差值 Δ=+{delta:.3f}（所有配对样本方向一致），适合初筛放行。"
-        )
-    elif abs(delta) >= 1.96 * se and abs(delta) >= 0.15:
-        confidence = "high_separation"
-        verdict = (
-            f"当前 {n_paired} 个 AI 样本（{rho_tag}，信息量约等效于 {n_human_eq:.1f} 位独立真人）；"
-            f"方案 {best_id} 领先方案 {runner_id} Δ=+{delta:.3f}（配对 SE={se:.3f}，95% 区间 [{delta - ci_half:.3f}, {delta + ci_half:.3f}]），"
-            f"信号清晰，但低于 {mde:.2f} 分的微弱差异仍不建议直接拍板。"
-        )
-    elif abs(delta) >= se and abs(delta) >= 0.08:
-        confidence = "moderate_signal"
-        verdict = (
-            f"当前 {n_paired} 个 AI 样本（{rho_tag}，信息量约等效于 {n_human_eq:.1f} 位独立真人）；"
-            f"方案 {best_id} 略领先方案 {runner_id} Δ=+{delta:.3f}（配对 SE={se:.3f}，最小可检差值约 {mde:.2f} 分），"
-            "属于中等偏弱信号，建议扩大面板或追问犹豫人群后再决策。"
-        )
+        verdict = f"方案 {best_id} 的模拟意向高出方案 {runner_id} {delta:.3f} 分，可作为下一轮测试的候选。"
     else:
-        confidence = "noisy_indeterminate"
-        verdict = (
-            f"当前 {n_paired} 个 AI 样本（{rho_tag}，信息量约等效于 {n_human_eq:.1f} 位独立真人）；"
-            f"方案 {best_id} 与方案 {runner_id} 差距仅 Δ=+{delta:.3f}（配对 SE={se:.3f}，最小可检差值约 {mde:.2f} 分），"
-            "落入模拟噪声区间，当前结果视为无显著胜负。"
-        )
+        confidence = "moderate_signal" if se > 0 and delta >= se and delta >= 0.08 else "noisy_indeterminate"
+        verdict = f"模拟分差为 {delta:.3f} 分，暂无法区分方案。"
 
     return {
+        "interpretation_version": 1,
         "paired_persona_count": n_paired,
         "kish_effective_sample_size": round(n_kish, 2),
         "equivalent_human_sample_size": round(n_human_eq, 2),

@@ -69,6 +69,15 @@ export default function DataModelsHub({ imports, onRefreshImports }: Props) {
 
   return (
     <div className="form-stack">
+      <details className="section-block">
+        <summary><strong>下载业务建模示例</strong> · 三份配套 CSV</summary>
+        <ol>
+          <li>导入<a href="/api/demo/business/training" download>训练数据</a>，按实验分组训练，选 Logistic。</li>
+          <li>上传<a href="/api/demo/business/prediction" download>事前输入</a>并冻结该模型的预测。</li>
+          <li>上传<a href="/api/demo/business/outcomes" download>模拟回流结果</a>，复算转化与贡献利润。</li>
+        </ol>
+        <p className="muted-inline">合成数据 · 既有日期用于历史回放</p>
+      </details>
       <div className="segmented" role="tablist" aria-label="业务建模流程">
         <button className={step === 'import' ? 'active' : ''} onClick={() => setStep('import')}>
           数据导入与复算（{imports.length} 批）

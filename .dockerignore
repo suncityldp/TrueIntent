@@ -7,5 +7,15 @@ data/
 frontend/node_modules
 frontend/dist
 reports/*.json
+!reports/upworthy-llm-holdout.json
+!reports/twin-purchase-llm.json
+!reports/twin-profile-shuffle.json
+!reports/aa-stability.json
+!reports/semantic-equivalence.json
+!reports/creative-ranking-vision-v1.json
+!reports/rees46-new-sku.json
+!reports/completejourney-coupon-baseline.json
+!reports/hillstrom-email-rct.json
+!reports/ssr-root-cause-audit.json
 *.sqlite3
 *.log

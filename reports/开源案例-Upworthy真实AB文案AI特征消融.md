@@ -1,5 +1,7 @@
 # 开源公开案例 2：Upworthy 真实 A/B 文案业务建模与 BGE-M3 特征消融
 
+此案例使用同一留出集选模和回放。独立外部测试见 [0.4.1 复测](release-041-validation.md)。
+
 - **数据集**：Upworthy Research Archive（`exploratory.csv`，CC BY 公开许可，已按官方 2024 风险通告剔除问题窗口）
 - **复现脚本**：`scripts/evaluate_upworthy_business_ablation.py`
 - **机器产物**：`reports/upworthy-business-ablation.json`（含源文件 SHA-256 哈希）
@@ -41,4 +43,4 @@
 
 1. **概率校准的价值远大于盲目堆模型复杂度**：在 93.7 万次真实曝光上，未校准 `CatBoost` 的 Log Loss 劣于历史均值（`0.08243 vs 0.06358`）；加入独立留出分区 **Platt / Isotonic 校准** 后，Log Loss 立刻改善 `0.019`、ECE 骤降 **32×**（`0.0330 → 0.0010`）。
 2. **BGE-M3 SSR 特征带来真实但克制的增量**：`catboost_plus_ssr_platt` 在留出 Log Loss（`0.063455` vs `0.063474`）和案例绝对误差（`0.567pp` vs `0.580pp`）上微幅优于纯结构化 `catboost_platt`，说明在纯公开点击数据上 AI 语义特征可稳定接入树模型而不破坏校准，但增量幅度温和——**不应被夸大为“颠覆性暴涨”**。
-3. **100% 开源可复现**：任何外部开发者下载 Upworthy 公开文件后，执行一行脚本即可在 15 秒内完整复现上述 26 个模型的训练、校准、冻结预测与回流核验全过程。
+3. **复跑条件**：下载 Upworthy 探索集，启动兼容 Embeddings API 的 BGE-M3 服务，再运行报告顶部列出的脚本。

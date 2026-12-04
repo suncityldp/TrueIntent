@@ -81,9 +81,11 @@ export default function ResultsView({
     }
   }
 
-  const screened = [...result.summary.variants]
-    .filter(item => item.expected_intent_score !== null)
-    .sort((a, b) => (b.expected_intent_score ?? 0) - (a.expected_intent_score ?? 0))
+  const uncertainty = result.summary.uncertainty
+  const currentInterpretation = uncertainty?.interpretation_version === 1
+  const leaderId = currentInterpretation && uncertainty.confidence_level === 'high_separation'
+    ? uncertainty.top_pair?.leader_id
+    : undefined
 
   const topBarriers = Array.from(
     new Set(result.summary.variants.flatMap(v => v.barriers.map(([text]) => text))),
@@ -169,14 +171,14 @@ export default function ResultsView({
 
       <div className="result-grid">
         {result.summary.variants.map(v => {
-          const rank = screened.findIndex(item => item.id === v.id) + 1
+          const leads = v.id === leaderId
           const variantMeta = result.input.variants.find(item => item.id === v.id)
           const effectivePrice = variantMeta?.offer?.final_price ?? result.input.product.final_price
           const effectiveBenefits = variantMeta?.offer?.benefits ?? result.input.product.benefits
           return (
-            <div className={`result-card${rank === 1 && screened.length > 1 ? ' leading' : ''}`} key={v.id}>
+            <div className={`result-card${leads ? ' leading' : ''}`} key={v.id}>
               <div className="result-card-top">
-                <span>方案 {v.id}{rank === 1 && screened.length > 1 ? ' · 当前意向领先' : ''}</span>
+                <span>方案 {v.id}{leads ? ' · 模拟意向领先' : ''}</span>
                 <span className="muted-inline">{v.valid_count} 条有效</span>
               </div>
               <h3>{v.name}</h3>
@@ -226,15 +228,12 @@ export default function ResultsView({
         <span>目标：{result.summary.measurement_target ?? '购买意向'} · 实验 ID：{result.id}</span>
       </div>
 
-      {result.summary.uncertainty && (
-        <div className={`notice${result.summary.uncertainty.confidence_level === 'high_separation' ? '' : ' warn'}`}>
-          <strong>
-            等效真人样本量与不确定性（ESS ≈ {fmt(result.summary.uncertainty.equivalent_human_sample_size, 1)} 位真人 ·
-            {result.summary.uncertainty.rho_source === 'exploratory_variance_bound'
-              ? ` 探索性残差方差边界估计 ρ=${fmt(result.summary.uncertainty.assumed_intra_model_correlation, 2)}`
-              : ` 保守先验假设 ρ=${fmt(result.summary.uncertainty.assumed_intra_model_correlation, 2)}`}）
-          </strong>
-          <p style={{ marginTop: 4 }}>{result.summary.uncertainty.verdict_text}</p>
+      {uncertainty && (
+        <div className={`notice${leaderId ? '' : ' warn'}`}>
+          <strong>{currentInterpretation ? (leaderId ? '模拟意向有区分' : '暂无法区分方案') : '历史结果 · 重放后可按当前口径判读'}</strong>
+          {currentInterpretation && <p>{uncertainty.verdict_text}</p>}
+          <p>模拟有效样本量 ESS {fmt(uncertainty.equivalent_human_sample_size, 1)}（假设 ρ={fmt(uncertainty.assumed_intra_model_correlation, 2)}）
+            {uncertainty.paired_se != null && ` · 面板内配对标准误 ${fmt(uncertainty.paired_se, 3)} 分`}</p>
         </div>
       )}
 

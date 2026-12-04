@@ -52,7 +52,7 @@ Use this skill when the user wants to compare marketing copy/pricing offers, bui
 
 Always report:
 - Variant scores, 4–5 top-two-box shares, and top barriers;
-- **Equivalent Human Sample Size (等效真人样本量)**, paired SE, and confidence level (`uncertainty.verdict_text`);
+- **Simulation Effective Sample Size (模拟有效样本量)**, paired SE, and confidence level (`uncertainty.verdict_text`);
 - Cache hit counts (`resource_usage.chat_cache_hits`, `embedding_cache_hits`);
 - Multi-model committee consensus (if enabled);
 - Clear boundary reminder that uncalibrated simulation is exploratory screening only.

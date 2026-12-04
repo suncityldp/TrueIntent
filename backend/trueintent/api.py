@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 from uuid import UUID, uuid4
 
 import httpx
@@ -15,7 +16,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import benchmark_runs, business_assembly, business_forecasts, business_models, materials, persona_tools, presets, runs, simulation_features, storage
+from . import __version__, benchmark_runs, business_assembly, business_forecasts, business_models, materials, persona_tools, presets, runs, simulation_features, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -52,7 +53,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="TrueIntent", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="TrueIntent", version=__version__, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -64,7 +65,7 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.2.0"}
+    return {"status": "ok", "version": __version__}
 
 
 @app.get("/api/presets")
@@ -74,6 +75,16 @@ def get_presets():
         "audiences": presets.AUDIENCE_TEMPLATES,
         "anchor_packs": list_anchor_packs(),
     }
+
+
+@app.get("/api/demo/business/{stage}")
+def get_business_demo(stage: Literal["training", "prediction", "outcomes"]):
+    filename = {
+        "training": "open-source-synthetic-business-demo.csv",
+        "prediction": "synthetic-business-demo-prediction.csv",
+        "outcomes": "synthetic-business-demo-outcomes.csv",
+    }[stage]
+    return FileResponse(Path(__file__).resolve().parents[2] / "examples" / filename, filename=filename)
 
 
 @app.get("/api/anchor-packs")
@@ -111,8 +122,8 @@ async def generate_persona_panel(request: PersonaGenerateRequest):
 
 
 @app.get("/api/uncertainty/calibration")
-def get_uncertainty_calibration():
-    return estimate_empirical_rho_from_storage()
+def get_uncertainty_calibration(outcome_metric: Literal["paid_rate", "click_rate"] = "paid_rate"):
+    return estimate_empirical_rho_from_storage(outcome_metric)
 
 
 @app.post("/api/materials/upload")

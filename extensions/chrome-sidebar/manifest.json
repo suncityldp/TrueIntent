@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TrueIntent 侧边栏实验台",
-  "version": "0.1.0",
-  "description": "在当前商品页、内容创作页或招聘页一键抓图文案，召唤多角色 AI 挑刺团对比方案并测等效真人样本量（直连本地或自建 TrueIntent 服务）。",
+  "version": "0.4.1",
+  "description": "抓取当前网页文案，连接本地或自建 TrueIntent 服务，模拟方案比较和购买阻力诊断。",
   "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
   "host_permissions": [
     "http://127.0.0.1/*",

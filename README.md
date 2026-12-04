@@ -1,7 +1,7 @@
 # TrueIntent（真意）
 
 <p align="center">
-  <strong>开源 AI 消费者模拟、中文 SSR 诊断与真实转化校准工作台</strong><br/>
+  <strong>AI 消费者模拟、中文 SSR 诊断与转化校准工作台 · 源码公开，限非商业使用</strong><br/>
   <sub>Web 工作台 · 13 项全链路 MCP Server · Agent Skill / Plugin · Chrome 侧边栏扩展 · Docker 一键部署</sub>
 </p>
 
@@ -13,24 +13,24 @@
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
-  <img alt="Tests: 183 clean / 185 full" src="https://img.shields.io/badge/Tests-183%20clean%20%2F%20185%20full-brightgreen.svg" />
+  <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="MCP Tools: 13" src="https://img.shields.io/badge/MCP%20Tools-13-orange.svg" />
 </p>
 
 **TrueIntent（真意）** 面向营销方案对比、AI 消费者模拟（Semantic-Similarity Rating, SSR）与真实业务转化校准，致力于把**工程实现、方法有效性与商业有效性严格分层**——既支持低门槛离线/云端对比与挑刺改写，也提供可独立复算、防数据泄漏、全链路 SHA-256 存证的业务校准引擎与公开基准。
 
-> **科学诚实声明**：未经真实历史成交校准的 AI 消费者模拟仅用于**探索性初筛与购买阻力诊断**，不能直接等同于真实 CTR、支付 CVR 或因果增量。系统强制展示**等效真人样本量（ESS）**与模拟噪声区间，所有公开基准与合成演示均清晰标注适用边界。
+> **科学诚实声明**：未经真实历史成交校准的 AI 消费者模拟仅用于**探索性初筛与购买阻力诊断**，不能直接等同于真实 CTR、支付 CVR 或因果增量。系统强制展示**模拟有效样本量（ESS）**与模拟噪声区间，所有公开基准与合成演示均清晰标注适用边界。
 
 ---
 
-## 为什么选择 TrueIntent？（与现有开源方案的定位区别）
+## 为什么选择 TrueIntent？
 
 | 能力维度 | 典型纯模拟库 / Skill（如 `TinyTroupe` / `EDSL` / `PyMC SSR`） | **TrueIntent（真意）** |
 | :--- | :--- | :--- |
 | **核心阶段** | 上半场：AI 扮演用户填问卷 / 开焦点小组 | **上半场 + 下半场**：模拟挑刺 + **真实历史数据校准与利润回流** |
 | **中文 SSR 工程排雷** | 以英文语境为主，易踩英文向量中文极性塌缩暗坑 | 内置极性余弦与序单调率审计、7 套中文场景锚点包、温度自动寻优；**支持免向量 Direct Likert 自动降级** |
 | **防 AI 瞎编与偏见** | 主要靠提示词约束，单模型输出 | **程序化事实核查改写** + **跨厂商/跨接口多模型评委团共识预警** + **画像逻辑体检** |
-| **不确定性与防作弊** | 较少报告有效信息量与事前存证 | **等效真人样本量（ESS，保守先验 + 残差方差边界估计 ρ）** + **SHA-256 事前锁档与独立复算** |
+| **不确定性与防作弊** | 较少报告有效信息量与事前存证 | **模拟有效样本量（ESS，保守先验 + 按独立实验探索性估计 ρ）** + **SHA-256 事前锁档与独立复算** |
 | **使用形态** | 多为纯 Python 代码库 | **Web 工作台 + Docker + 13 工具零依赖 MCP/Skill 插件 + Chrome 侧边栏扩展** |
 
 ---
@@ -47,7 +47,7 @@ flowchart LR
   F --> D
 ```
 
-1. **方案对比**：内置 3 套家电预设、4 套人群模板（含 **24 人中国家电标准分层面板**，上限 100 人），支持**一键生成跨行业分层画像**（宠物/SaaS/内容/招聘/通用电商）、**画像逻辑体检**、可视化 IPF 权重校准、**7 套可插拔中文场景锚点包**（电商/内容点击/SaaS 试用/活动报名/简历筛选）、**免向量 Direct Likert 自动降级**、**请求级内容哈希缓存**、**跨接口/跨厂商多模型评委团**、**多模态 VLM 直读方案海报图**、**等效真人样本量（ESS，支持历史回流动态标定 $\rho$）**、结构化优惠试算、事实核查改写与**定向追问犹豫顾客（What-if）**。
+1. **方案对比**：内置 3 套家电预设、4 套人群模板（含 **24 人中国家电标准分层面板**，上限 100 人），支持**一键生成跨行业分层画像**（宠物/SaaS/内容/招聘/通用电商）、**画像逻辑体检**、可视化 IPF 权重校准、**7 套可插拔中文场景锚点包**（电商/内容点击/SaaS 试用/活动报名/简历筛选）、**免向量 Direct Likert 自动降级**、**请求级内容哈希缓存**、**跨接口/跨厂商多模型评委团**、**多模态 VLM 直读方案海报图**、**模拟有效样本量（ESS，支持历史回流动态标定 $\rho$）**、结构化优惠试算、事实核查改写与**定向追问犹豫顾客（What-if）**。
 2. **历史记录**：逐条持久化长任务（1～8 并发、取消、断点续跑、失败项定向重跑、零新增调用重放）、预测快照 SHA-256 锁定、真实结果回流与修订历史。
 3. **业务建模**：支持 CSV/XLSX/JSON/Parquet 校验导入、按实验 / 新 SKU / 时间严格分组留出、**Logistic & CatBoost + AI 特征（内容向量 / SSR / Direct 评分）**同划分消融、SSR 温度自动寻优、独立分区 Platt/Isotonic 校准、有限样本预测区间、事前预测包冻结、结果回流独立复算（含 GMV / 退款 / 贡献利润 / 脱敏分配日志核验）与预注册自动判定（`PASS / FAIL / INCONCLUSIVE / BLOCKED`）。
 4. **基准与诊断**：注册 9 项公开基准与中文 SSR 根因诊断面板，所有预测与标签分离存证并独立复算。
@@ -99,11 +99,14 @@ pip install -r backend/requirements.txt
 PYTHONPATH=backend uvicorn trueintent.api:app --host 127.0.0.1 --port 8000
 ```
 
-### 3 分钟快速上手（Web 工作台）
+### 快速上手（Web 工作台）
+
+打开工作台后点 **打开示例**，无需模型或 API Key 就能查看已保存的空调价格对比。商业试用或使用请联系 [商业授权](mailto:suncityldp@icloud.com)。
+
 1. **连接模型**：打开 `http://127.0.0.1:8000`，点击右上角 **「模型连接 → 一键探测本机」**（自动探测 `1234 / 1235 / 11434 / 8080`），或手动填写云端 OpenAI 兼容地址与聊天模型（API Key 仅当次内存使用，绝不落库）。
 2. **生成与体检人群**：在「目标消费者面板」点击 **「一键生成行业画像」**（支持零 API 离线分层模板或 AI 定制），点 **「画像逻辑体检」** 排除预算矛盾与重复画像。
-3. **运行对比与追问**：填写方案 A/B（可选挂载方案海报图开启 VLM 视觉评测，或在高级参数开启跨接口多模型评委团），运行后查看等效真人样本量（ESS）与购买障碍，切到 **「追问犹豫顾客」** 验证补充承诺是否奏效。
-4. **1 分钟体验真实业务校准闭环**：切到 **「业务建模」** 工作区，上传仓库自带的带水印演示表 [`examples/open-source-synthetic-business-demo.csv`](examples/open-source-synthetic-business-demo.csv)（20 行 `SYNTHETIC_DEMO` 数据，非真实成交），即可走完导入校验 → 分组训练校准 → 事前预测冻结 → 利润回流复算全流程。
+3. **运行对比与追问**：填写方案 A/B（可选挂载方案海报图开启 VLM 视觉评测，或在高级参数开启跨接口多模型评委团），运行后查看模拟有效样本量（ESS）与购买障碍，切到 **「追问犹豫顾客」** 验证补充承诺是否奏效。
+4. **业务建模示例**：在「业务建模」下载配套的[训练数据](examples/open-source-synthetic-business-demo.csv)、[事前输入](examples/synthetic-business-demo-prediction.csv)和[模拟回流结果](examples/synthetic-business-demo-outcomes.csv)。按实验分组训练，选 Logistic 后冻结补充样表的预测，再上传回流表独立复算。三份表均为合成演示，日期用于历史回放。
 
 ---
 
@@ -177,13 +180,15 @@ TrueIntent 内置**零额外依赖**的纯标准库 JSON-RPC 2.0 MCP stdio 服�
 
 ---
 
-## 公开数据实证总表（100% 可复现，零企业私有数据）
+## 公开数据实证
 
 下表汇总本项目在公开数据集与本机可控环境下的全部可复现实验，详细方法、源文件哈希与完整指标见 [`docs/experiment-results.md`](docs/experiment-results.md) 与 `reports/`：
 
+**v0.4.1 独立复测**使用此前对照之外的 60 组 Upworthy 标题实验。Direct 和 SSR 的 Log Loss 点估计均优于结构化基线，按实验重抽样的 95% 区间均跨零。同模型六轮中文 A/A 中，6、12、24 画像的平均绝对分差分别为 0.105、0.131、0.100 分。 [复测报告](reports/release-041-validation.md)
+
 | 评测维度 | 数据集 / 任务 | 核心实证结果 | 科学结论与边界 | 报告 |
 | :--- | :--- | :--- | :--- | :--- |
-| **开源案例：A/B 业务建模 + AI 特征消融** | **Upworthy Research Archive**（120 组随机 A/B、405 行、937,287 曝光） | `catboost_plus_ssr_platt` 留出 Log Loss **0.063455** / ECE **0.00102**（未校准 CatBoost ECE 0.03300 → 降 **32×**）；30 组留出回流首选命中 40.0%、70 对差值 MAE 0.371pp | 独立分区概率校准带来最大收益；BGE-M3 SSR 提供稳定但温和的留出增益。点击代理任务，不外推支付率 | [报告](reports/开源案例-Upworthy真实AB文案AI特征消融.md) |
+| **开源案例：A/B 业务建模 + AI 特征消融** | **Upworthy Research Archive**（120 组随机 A/B、405 行、937,287 曝光） | `catboost_plus_ssr_platt` 留出 Log Loss **0.063455** / ECE **0.00102**（未校准 CatBoost ECE 0.03300 → 降 **32×**）；30 组留出回流首选命中 40.0%、70 对差值 MAE 0.371pp | 概率校准改善最大。SSR 的小幅差值及首选命中率来自同一留出集上的探索性选模，任务标签为点击 | [报告](reports/开源案例-Upworthy真实AB文案AI特征消融.md) |
 | **开源案例：真人 5 级意向分布 & 40 商品定价** | **Twin-2K-500**（6 项 5 级调查 4,410 标签 + 40 款带价商品 N=2,058/款） | 5 级分布：`BGE-M3 SSR` KS **0.8378** / Wasserstein **0.3647**（优于 Direct Likert 0.7802 / 0.4270 与均匀基线 0.7258）；40 商品跨品类零样本：`ρ ≈ -0.10`（真人重测 `+0.735`） | 公开复现 SSR 的分布平滑优势，同时直接证明**未校准模拟不能替代真实业务转化数据** | [报告](reports/开源案例-Twin2K500真人五级意向分布复现.md) |
 | **中文 SSR 根因诊断与向量横评** | 4 份历史控制日志（180 向量）+ 60 条 9 类中文家电压测语料 | `nomic-embed-text-v1.5` 中文极性塌缩（`cos(L1,L5)=0.9468`，单调率 29.2%）；换用 **`bge-m3`** 后 `cos=0.5758`、0 预警、5/5 对比组通过，历史虚假补贴与价格控制全部翻正 | 定位中文 SSR 失真工程根因；`Direct Likert` 对“夸文案无需求/反讽”仍明显更准（ρ=0.940 vs 0.808），建议两族特征并用 | [根因](reports/SSR-中文测量失真根因诊断.md) / [横评](reports/中文向量模型-SSR压测横评.md) |
 | **中文跨预算价格控制 & 24 人大面板 A/A** | `qwen3.8-27b` + `bge-m3`（`zh-v0.2`，4 并发） | 跨预算降价（2999→2399）**3/3 轮正向**（均值 `+0.321`，预算敏感画像 `+0.862`）；24 人 A/A（48 次调用，4.9 分钟）噪声 `|B-A|` 由 3 人基线 `0.186` 降至 **`0.0122`**（SE=0.0683，动作一致 87.5%） | 工程控制全部通过；子群（4 人）仍有波动，大面板适用于整体方案初筛 | [报告](reports/BGE-M3中文控制与大面板实测报告.md) |
@@ -243,7 +248,7 @@ $env:PYTHONPATH = 'backend'
 cd frontend && npm run build
 ```
 
-- `backend/trueintent/`：FastAPI 服务、消费者模拟引擎、请求级缓存、跨接口多模型评委团、多场景中文 SSR 与温度寻优、免向量 Direct Likert 降级、VLM 读图、动态标定等效真人样本量（ESS）、画像工厂与定向追问、13 工具 MCP Server、业务建模/校准/锁档/回流与 9 项公开基准
+- `backend/trueintent/`：FastAPI 服务、消费者模拟引擎、请求级缓存、跨接口多模型评委团、多场景中文 SSR 与温度寻优、免向量 Direct Likert 降级、VLM 读图、动态标定模拟有效样本量（ESS）、画像工厂与定向追问、13 工具 MCP Server、业务建模/校准/锁档/回流与 9 项公开基准
 - `.agents/`：官方智能体插件包（`.agents/plugins/trueintent/`）与独立 Skill（`.agents/skills/trueintent/SKILL.md`）
 - `extensions/chrome-sidebar/`：Manifest V3 Chrome / Edge 侧边栏扩展原型
 - `frontend/src/`：React + TypeScript 模块化 4 工作区前端

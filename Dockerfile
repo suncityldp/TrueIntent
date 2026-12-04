@@ -19,6 +19,7 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend/ ./backend/
 COPY examples/ ./examples/
+COPY reports/*.json ./reports/
 COPY .agents/ ./.agents/
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 

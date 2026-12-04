@@ -23,7 +23,7 @@ jobs:
       - name: Run fast regression tests in clean checkout
         env:
           PYTHONPATH: backend
-        run: pytest backend/tests -m "not slow" -q
+        run: python -m pytest backend/tests -m "not slow" -q
 
   frontend-build:
     runs-on: ubuntu-latest
@@ -35,3 +35,26 @@ jobs:
       - name: Install and build frontend
         working-directory: frontend
         run: npm ci && npm run build
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start release image
+        run: docker compose up --build -d
+      - name: Check workbench and bundled research reports
+        run: |
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/api/health
+          curl -fsS http://127.0.0.1:8000/ | grep -q '<div id="root">'
+          docker compose exec -T trueintent python - <<'PY'
+          import json
+          from urllib.request import urlopen
+
+          for name in ("aa-stability", "hillstrom-email-rct"):
+              with urlopen(f"http://127.0.0.1:8000/api/research/{name}", timeout=5) as response:
+                  report = json.load(response)
+              assert report and report.get("evaluation_status") != "not_run", name
+          PY
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs

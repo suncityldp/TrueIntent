@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from . import business_forecasts, business_models, persona_tools, storage
+from . import __version__, business_forecasts, business_models, persona_tools, storage
 from .business_data import parse as parse_business_data, quality_report
 from .models import ExperimentInput, Persona, Provider
 from .runner import run as run_experiment
@@ -20,7 +20,7 @@ from .uncertainty import estimate_empirical_rho_from_storage
 
 SERVER_INFO = {
     "name": "trueintent",
-    "version": "0.4.0",
+    "version": __version__,
 }
 PROTOCOL_VERSION = "2024-11-05"
 
@@ -59,7 +59,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_compare_offers",
-        "description": "运行多方案对比模拟，支持免 Embedding 自动降级 Direct Likert 打分、多模态 VLM 读图、请求级缓存、场景锚点包、动态标定等效真人样本量（ESS）以及跨端点多模型评委团共识检验。",
+        "description": "运行多方案对比模拟，支持 Direct Likert、VLM 读图、缓存、场景锚点、模拟有效样本量（ESS）与跨端点评委团。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -97,8 +97,10 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_uncertainty_calibration",
-        "description": "查看当前等效真人样本量（ESS）的方差膨胀 ρ 估计状态（样本不足 5 对时采用保守先验 0.25，否则基于对比相关未解释残差方差占比 1-R²+ 做探索性收缩估计）。",
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "description": "按支付或点击口径查看模拟有效样本量（ESS）的相关假设。每项历史实验最多取一个方案对，少于 5 项时使用默认值 0.25。",
+        "inputSchema": {"type": "object", "properties": {
+            "outcome_metric": {"type": "string", "enum": ["paid_rate", "click_rate"], "default": "paid_rate"},
+        }, "additionalProperties": False},
     },
     {
         "name": "trueintent_optimize_ssr_temperature",
@@ -249,7 +251,10 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
         return storage.model_cache_stats()
 
     if name == "trueintent_uncertainty_calibration":
-        return estimate_empirical_rho_from_storage()
+        outcome_metric = args.get("outcome_metric", "paid_rate")
+        if outcome_metric not in ("paid_rate", "click_rate"):
+            raise ValueError("outcome_metric 须为 paid_rate 或 click_rate")
+        return estimate_empirical_rho_from_storage(outcome_metric)
 
     if name == "trueintent_optimize_ssr_temperature":
         return optimize_ssr_temperature(

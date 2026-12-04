@@ -201,6 +201,13 @@ def test_uncertainty_ess_and_multi_model_committee(tmp_path, monkeypatch):
     ))
     assert "uncertainty" in result["summary"]
     assert result["summary"]["uncertainty"]["equivalent_human_sample_size"] > 0
+    constant_delta = [
+        {"persona_id": persona.id, "variant_id": variant.id, "status": "ok",
+         "ssr": {"expected_intent_score": float(i + 2)}}
+        for persona in exp.personas for i, variant in enumerate(exp.variants)
+    ]
+    uncertainty = estimate_panel_uncertainty(constant_delta, exp, intra_model_correlation=0.25)
+    assert uncertainty["confidence_level"] == "noisy_indeterminate"
     assert result["committee"]["model_count"] == 2
     assert result["committee"]["consensus_status"] == "conflict"
     assert result["committee"]["winner_votes"] == {"B": 1, "A": 1}
@@ -448,6 +455,16 @@ def test_empirical_ess_rho_calibration_and_vision_simulation(tmp_path, monkeypat
         for _ in range(3)
     ]
     assert calibrate_rho_from_history(too_few)["source"] == "conservative_default"
+    four_variants = [{"id": name, "expected_intent_score": i + 1} for i, name in enumerate("ABCD")]
+    four_outcomes = [
+        {"variant_id": name, "unique_visitors": 100, "paid_users": i + 1, "exposure_count": 200, "click_count": i + 2}
+        for i, name in enumerate("ABCD")
+    ]
+    purchase_run = {"summary": {"variants": four_variants}}
+    click_run = {"summary": {"variants": four_variants, "measurement_target": "点击阅读意愿"}}
+    assert calibrate_rho_from_history([(purchase_run, four_outcomes)])["calibrated_pairs"] == 1
+    assert calibrate_rho_from_history([(click_run, four_outcomes)])["calibrated_pairs"] == 0
+    assert calibrate_rho_from_history([(click_run, four_outcomes)], "click_rate")["calibrated_pairs"] == 1
 
     # Varying paired contrasts (>= 5 pairs): strong positive correlation -> low unexplained variance -> lower rho
     high_corr_history = [
@@ -559,9 +576,8 @@ def test_mcp_full_business_pipeline_end_to_end(tmp_path, monkeypatch):
     model_id = train_data["model_id"]
     assert "logistic" in train_data["models"]
 
-    # 3. Freeze pre-launch forecast via MCP (use prediction_inputs_csv of demo rows)
-    from trueintent.business_data import prediction_inputs_csv
-    prelaunch_csv = prediction_inputs_csv(storage.get_business_rows(sha)[:4]).decode("utf-8")
+    # 3. Freeze the separate example for an experiment absent from the training CSV.
+    prelaunch_csv = (root / "examples" / "synthetic-business-demo-prediction.csv").read_text(encoding="utf-8")
     freeze_reply = asyncio.run(mcp_server.handle_message({
         "jsonrpc": "2.0",
         "id": 12,
@@ -576,8 +592,7 @@ def test_mcp_full_business_pipeline_end_to_end(tmp_path, monkeypatch):
     forecast_id = freeze_data["id"]
 
     # 4. Reconcile frozen forecast against actual outcomes via MCP
-    lines = demo_csv.read_text(encoding="utf-8-sig").splitlines()
-    outcome_subset = "\n".join(lines[:5]) + "\n"
+    outcome_subset = (root / "examples" / "synthetic-business-demo-outcomes.csv").read_text(encoding="utf-8")
     rec_reply = asyncio.run(mcp_server.handle_message({
         "jsonrpc": "2.0",
         "id": 13,
@@ -590,4 +605,8 @@ def test_mcp_full_business_pipeline_end_to_end(tmp_path, monkeypatch):
     assert rec_reply["result"]["isError"] is False
     rec_data = json.loads(rec_reply["result"]["content"][0]["text"])
     assert rec_data["report"]["forecast_id"] == freeze_data["forecast"]["forecast_id"]
+    assert rec_data["report"]["rows"] == 2
+    by_variant = {row["variant_id"]: row for row in rec_data["report"]["observed_funnel_metrics"]["rows"]}
+    assert by_variant["A"]["observed_contribution_profit"] == "1998.00"
+    assert by_variant["B"]["observed_contribution_profit"] == "3196.75"
 

@@ -152,14 +152,15 @@ async function runComparison() {
 function renderResult(result) {
   $("resultCard").classList.remove("hidden");
   const unc = result.summary?.uncertainty;
+  const topId = unc?.interpretation_version === 1 && unc.confidence_level === "high_separation"
+    ? unc.top_pair?.leader_id : undefined;
   $("essBox").textContent = unc
-    ? `等效真人样本量 ESS ≈ ${unc.equivalent_human_sample_size} 位真人 · ${unc.verdict_text}`
-    : "已完成探索性初筛（非真实转化率承诺）。";
+    ? `模拟有效样本量 ESS ${unc.equivalent_human_sample_size}（假设 ρ=${unc.assumed_intra_model_correlation}） · ${topId ? unc.verdict_text : "暂无法区分方案。"}`
+    : "已完成探索性初筛。";
 
   const variants = [...(result.summary?.variants || [])].sort(
     (a, b) => (b.expected_intent_score || 0) - (a.expected_intent_score || 0),
   );
-  const topId = variants[0]?.id;
   $("variantsBox").innerHTML = variants
     .map((v) => {
       const barriers = (v.barriers || []).map(([b, c]) => `${b}(${c})`).join(" · ") || "无明显障碍";

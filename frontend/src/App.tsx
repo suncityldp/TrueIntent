@@ -595,6 +595,23 @@ export default function App() {
 
         {workspace === 'studio' && (
           <div className="form-stack">
+            <details className="section-block">
+              <summary><strong>打开示例</strong> · 免配置查看家电方案对比</summary>
+              <h2>同款空调跨预算降价</h2>
+              <p className="muted-inline">已保存的模拟控制实验 · 3 个画像、3 轮 · 意向满分 5 分</p>
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>方案</th><th>到手价</th><th>平均意向</th></tr></thead>
+                  <tbody>
+                    <tr><td>A · 原价</td><td>¥2,999</td><td>3.346</td></tr>
+                    <tr><td>B · 降价</td><td>¥2,399</td><td>3.667</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>样例中，预算 ¥2,500 的画像意向平均提高 0.862 分。降价后的动作在继续了解、加购和结算之间变化。</p>
+              <p>下一轮可固定价格，单独比较两版安装费用说明，观察剩余顾虑。该样例用于验证模拟对价格变化的反应。</p>
+              <button className="subtle-button" onClick={() => setWorkspace('research')}>查看基准与诊断</button>
+            </details>
             {presets.length > 0 && (
               <div className="preset-bar">
                 <span className="muted-inline">快捷场景：</span>

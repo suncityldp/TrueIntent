@@ -127,6 +127,7 @@ export type PersonaGenerateResult = {
 }
 
 export type PanelUncertainty = {
+  interpretation_version?: 1
   paired_persona_count: number
   kish_effective_sample_size: number
   equivalent_human_sample_size: number

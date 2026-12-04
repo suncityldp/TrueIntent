@@ -1,7 +1,7 @@
 # TrueIntent (真意)
 
 <p align="center">
-  <strong>Open-Source AI Consumer Simulation, Chinese SSR Diagnostics & Real-World Conversion Calibration Workbench</strong><br/>
+  <strong>AI Consumer Simulation, Chinese SSR Diagnostics & Conversion Calibration · Source-available for noncommercial use</strong><br/>
   <sub>Web Workbench · 13-Tool Zero-Dependency MCP Server · Agent Skill & Plugin · Chrome Side Panel Extension · Docker Ready</sub>
 </p>
 
@@ -13,13 +13,13 @@
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
-  <img alt="Tests: 183 clean / 185 full" src="https://img.shields.io/badge/Tests-183%20clean%20%2F%20185%20full-brightgreen.svg" />
+  <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="MCP Tools: 13" src="https://img.shields.io/badge/MCP%20Tools-13-orange.svg" />
 </p>
 
-**TrueIntent** is an open-source experimentation and calibration workbench for marketing offers, synthetic consumer simulation (Semantic-Similarity Rating, SSR), and real-world conversion modeling. Its core design principle is to **strictly separate engineering functionality, methodological validity, and business validity**—combining an accessible local/API offer-testing workbench with an anti-leakage, SHA-256-auditable conversion calibration engine and 9 reproducible public benchmarks.
+**TrueIntent** is a source-available, noncommercial experimentation and calibration workbench for marketing offers, synthetic consumer simulation (Semantic-Similarity Rating, SSR), and real-world conversion modeling. Its core design principle is to **strictly separate engineering functionality, methodological validity, and business validity**—combining an accessible local/API offer-testing workbench with an anti-leakage, SHA-256-auditable conversion calibration engine and 9 reproducible public benchmarks.
 
-> **Scientific Honesty Statement**: Uncalibrated LLM consumer simulation is strictly for **exploratory screening and barrier diagnosis**—it must **never** be equated to real-world CTR, paid CVR, or causal uplift. TrueIntent explicitly reports **Equivalent Human Sample Size (ESS)** and simulation noise bands, and clearly states empirical boundaries on every benchmark and synthetic demo.
+> **Scientific Honesty Statement**: Uncalibrated LLM consumer simulation is strictly for **exploratory screening and barrier diagnosis**—it must **never** be equated to real-world CTR, paid CVR, or causal uplift. TrueIntent explicitly reports **Simulation Effective Sample Size (ESS)** and simulation noise bands, and clearly states empirical boundaries on every benchmark and synthetic demo.
 
 ---
 
@@ -30,7 +30,7 @@
 | **Lifecycle Scope** | First half only: synthetic personas & focus groups | **End-to-end**: synthetic screening + **real-world historical calibration & profit reconciliation** |
 | **Chinese SSR Guardrails** | Primarily English-focused; silent polarity collapse on English embeddings | Built-in polar-cosine & monotonicity diagnostics, 7 pluggable Chinese scenario anchor packs, temperature grid-search, plus **embedding-free Direct Likert auto-fallback** |
 | **Anti-Hallucination & Bias Control** | Mostly prompt-based, single-model runs | **Programmatic fact-checked copy rewrites** + **cross-endpoint multi-model committee consensus alerts** + **persona logical validator** |
-| **Uncertainty & Anti-Leakage** | Rarely quantifies effective sample size or pre-launch locks | **Equivalent Human Sample Size (ESS, conservative prior + residual-variance-share bound ρ)** + **SHA-256 frozen forecasts & independent rescoring** |
+| **Uncertainty & Anti-Leakage** | Rarely quantifies effective sample size or pre-launch locks | **Simulation Effective Sample Size (ESS, conservative prior + exploratory experiment-level estimate ρ)** + **SHA-256 frozen forecasts & independent rescoring** |
 | **Distribution & UX** | Mostly Python-only developer libraries | **Web Workbench + Docker + 13-Tool Zero-Dep MCP/Skill Plugin + Chrome Side Panel Extension** |
 
 ---
@@ -47,7 +47,7 @@ flowchart LR
   F --> D
 ```
 
-1. **Offer Studio**: Ships with 3 appliance presets and 4 audience templates (including a **24-persona stratified Chinese appliance panel**, cap 100), **cross-industry persona generation** (pet, SaaS, content, recruiting, general e-commerce), **logical persona validation**, visual IPF raking sliders, **7 pluggable scenario anchor packs** (e-commerce, content click, SaaS trial, event signup, resume screening), **embedding-free Direct Likert fallback**, **request-level SQLite content-hash caching**, **cross-endpoint multi-model committee consensus**, **multimodal VLM poster vision**, **Equivalent Human Sample Size (ESS)** with empirical $\rho$ calibration, structured promotion quoting, fact-checked copy generation, and **1-round What-if follow-up probes on hesitant personas**.
+1. **Offer Studio**: Ships with 3 appliance presets and 4 audience templates (including a **24-persona stratified Chinese appliance panel**, cap 100), **cross-industry persona generation** (pet, SaaS, content, recruiting, general e-commerce), **logical persona validation**, visual IPF raking sliders, **7 pluggable scenario anchor packs** (e-commerce, content click, SaaS trial, event signup, resume screening), **embedding-free Direct Likert fallback**, **request-level SQLite content-hash caching**, **cross-endpoint multi-model committee consensus**, **multimodal VLM poster vision**, **Simulation Effective Sample Size (ESS)** with an exploratory $\rho$ estimate by outcome type, structured promotion quoting, fact-checked copy generation, and **1-round What-if follow-up probes on hesitant personas**.
 2. **Run History**: Per-record persisted jobs (1–8 concurrency, cancellation, resume from checkpoint, targeted retry of failed items, zero-call SSR replay), SHA-256 prediction snapshot locking, and real outcome tracking with version history.
 3. **Business Modeling**: Validated CSV/XLSX/JSON/Parquet ingestion, strict grouped holdouts (by experiment, unseen SKU, or time), **Logistic & CatBoost + AI feature ablations** (content embeddings / SSR / Direct ratings), SSR temperature optimization, out-of-sample Platt/Isotonic probability calibration, finite-sample prediction intervals, SHA-256 frozen forecast packages, independent outcome reconciliation (GMV, refunds, contribution profit, randomized assignment audit), and preregistered automated verdicts (`PASS / FAIL / INCONCLUSIVE / BLOCKED`).
 4. **Benchmarks & Diagnostics**: Registry of 9 public dataset benchmarks plus Chinese SSR root-cause embedding diagnostics, with decoupled predictions/labels and independent recomputation.
@@ -92,10 +92,12 @@ powershell -ExecutionPolicy Bypass -File scripts\start-trueintent.ps1
 ```
 
 ### 3-Minute Walkthrough
+Select **打开示例 (Open example)** for an appliance comparison without an API key or model. For commercial evaluation, contact [licensing](mailto:suncityldp@icloud.com).
+
 1. **Connect Model**: Open `http://127.0.0.1:8000`, click **Model Settings → Auto-Detect Local** (probes ports `1234 / 1235 / 11434 / 8080`), or enter any cloud OpenAI-compatible URL and chat model. API keys remain strictly in memory and are never persisted.
 2. **Generate & Audit Panel**: Click **Generate Industry Personas** (instant offline stratified templates or LLM-customized) and run **Persona Logic Validation** to catch budget contradictions or duplicate profiles.
-3. **Run Comparison & What-if Follow-up**: Compare Variant A vs. B (optionally attach variant poster images for VLM vision testing, or add cross-endpoint committee models). Review **Equivalent Human Sample Size (ESS)** and top barriers, then switch to **Follow-up Hesitant Personas** to test whether a specific promise converts undecided shoppers.
-4. **1-Minute Business Calibration Demo**: Open the **Business Modeling** workspace and upload the watermarked synthetic demo table [`examples/open-source-synthetic-business-demo.csv`](examples/open-source-synthetic-business-demo.csv) (20 `SYNTHETIC_DEMO` rows, not real transactions) to experience grouped training, calibration, forecast freezing, and contribution-profit reconciliation end-to-end.
+3. **Run Comparison & What-if Follow-up**: Compare Variant A vs. B (optionally attach variant poster images for VLM vision testing, or add cross-endpoint committee models). Review **Simulation Effective Sample Size (ESS)** and top barriers, then switch to **Follow-up Hesitant Personas** to test whether a specific promise converts undecided shoppers.
+4. **Business modeling example**. Download the [training data](examples/open-source-synthetic-business-demo.csv), [forecast inputs](examples/synthetic-business-demo-prediction.csv), and [reconciliation outcomes](examples/synthetic-business-demo-outcomes.csv). Train by experiment, select Logistic, freeze a forecast, and upload the matching outcomes. These synthetic files are for historical replay.
 
 ---
 
@@ -173,9 +175,11 @@ See [`extensions/chrome-sidebar/README.md`](extensions/chrome-sidebar/README.md)
 
 Full methodology, SHA-256 source checksums, and artifacts are documented in [`docs/experiment-results.md`](docs/experiment-results.md) and `reports/`:
 
+The v0.4.1 replay used 60 separate Upworthy experiments. Direct and SSR improved the point estimates for log loss, and both experiment-level 95% intervals included zero. Six repeated Chinese A/A runs with the same model yielded mean absolute differences of 0.105, 0.131, and 0.100 for 6, 12, and 24 personas. [Validation report](reports/release-041-validation.md)
+
 | Evaluation Axis | Public Dataset / Task | Key Empirical Results | Scientific Conclusion & Boundary | Report |
 | :--- | :--- | :--- | :--- | :--- |
-| **A/B Business Modeling + AI Feature Ablation** | **Upworthy Research Archive** (120 randomized A/B tests, 405 rows, 937,287 impressions) | `catboost_plus_ssr_platt` holdout Log Loss **0.063455** / ECE **0.00102** (uncalibrated CatBoost ECE 0.03300 → **32× reduction**); 30-group holdout top-1 hit **40.0%**, 70-pair contrast MAE **0.371pp** | Out-of-sample probability calibration yields the largest gain; BGE-M3 SSR adds modest, consistent lift. Click proxy only—do not extrapolate to paid CVR | [Report (zh)](reports/开源案例-Upworthy真实AB文案AI特征消融.md) |
+| **A/B Business Modeling + AI Feature Ablation** | **Upworthy Research Archive** (120 randomized A/B tests, 405 rows, 937,287 impressions) | `catboost_plus_ssr_platt` holdout Log Loss **0.063455** / ECE **0.00102** (uncalibrated CatBoost ECE 0.03300 → **32× reduction**); 30-group holdout top-1 hit **40.0%**, 70-pair contrast MAE **0.371pp** | Calibration produced the largest gain. The SSR difference and top-choice hit rate are exploratory because model selection reused this holdout. The task measures clicks | [Report (zh)](reports/开源案例-Upworthy真实AB文案AI特征消融.md) |
 | **Human 5-Point Intent Distribution & 40-Product Pricing** | **Twin-2K-500** (6 five-point surveys, 4,410 human labels + 40 priced products, N=2,058/item) | 5-point distribution: `BGE-M3 SSR` KS **0.8378** / Wasserstein **0.3647** (vs. Direct Likert 0.7802 / 0.4270, uniform 0.7258); 40-product cross-category zero-shot: **`ρ ≈ -0.10`** (human test-retest `+0.735`) | Reproduces SSR's smoother distributional fidelity while proving **uncalibrated zero-shot simulation cannot replace real conversion data** | [Report (zh)](reports/开源案例-Twin2K500真人五级意向分布复现.md) |
 | **Chinese SSR Root-Cause Audit & Embedding Benchmark** | 4 historical control logs (180 vectors) + 60-item 9-class Chinese appliance stress set | `nomic-embed-text-v1.5` collapses Chinese polarity (`cos(L1,L5)=0.9468`, monotonicity 29.2%); switching to **`bge-m3`** restores `cos=0.5758`, 0 flags, 5/5 contrast groups passed | Identifies root cause of Chinese SSR distortion; `Direct Likert` remains sharper on irony / polite refusal (`ρ=0.940` vs. `0.808`)—combine both feature families | [Audit](reports/SSR-中文测量失真根因诊断.md) / [Benchmark](reports/中文向量模型-SSR压测横评.md) |
 | **Cross-Budget Price Control & 24-Persona A/A Stability** | `qwen3.8-27b` + `bge-m3` (`zh-v0.2`, 4 concurrent) | Price drop (2999→2399) positive **3/3 runs** (mean `+0.321`, budget-sensitive `+0.862`); 24-persona A/A noise `|B-A|` drops from `0.186` (3-persona) to **`0.0122`** (SE=0.0683, action agreement 87.5%) | All engineering controls pass; small subgroups (4 personas) still fluctuate, so larger panels are for overall screening | [Report (zh)](reports/BGE-M3中文控制与大面板实测报告.md) |
@@ -191,7 +195,7 @@ Activate your virtual environment with `PYTHONPATH=backend`:
 
 ```bash
 # Run full fast regression test suite (183 passed / 2 skipped on clean clone without data/; 185 passed with optional local datasets)
-PYTHONPATH=backend pytest backend/tests -m "not slow" -q
+PYTHONPATH=backend python -m pytest backend/tests -m "not slow" -q
 
 # Build & type-check frontend
 (cd frontend && npm run build)
