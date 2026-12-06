@@ -15,6 +15,8 @@ FAMILY_COLUMNS = {
     "llm": ("llm_score",),
     "direct": ("direct_intent_score",),
     "ssr": ("ssr_p1", "ssr_p2", "ssr_p3", "ssr_p4", "ssr_p5"),
+    "comprehension": ("price_unknown_rate", "price_optimism_bias", "condition_miss_rate"),
+    "appliance_3d": ("value_appeal_score", "action_urgency_score", "fulfillment_confidence_score"),
 }
 
 
@@ -40,7 +42,7 @@ def _parse_feature_batch(data: bytes, source_sha256: str, expected: dict[str, di
     elif family in FAMILY_COLUMNS:
         columns = FAMILY_COLUMNS[family]
     else:
-        raise ValueError("feature_family 须为 content_embedding、llm、direct 或 ssr")
+        raise ValueError("feature_family 须为 content_embedding、llm、direct、ssr、comprehension 或 appliance_3d")
     optional_metadata = set(rows[0]) & OPTIONAL_METADATA
     if set(rows[0]) != METADATA | optional_metadata | set(columns):
         raise ValueError("AI 特征文件只允许所选特征族的数值列与来源元数据列")
@@ -85,6 +87,10 @@ def _parse_feature_batch(data: bytes, source_sha256: str, expected: dict[str, di
             raise ValueError("direct_intent_score 须在 1 到 5 之间")
         if family == "ssr" and (any(not 0 <= value <= 1 for value in numeric.values()) or abs(sum(numeric.values()) - 1) > 1e-5):
             raise ValueError("SSR 五级分布须为非负概率且合计为 1")
+        if family == "comprehension" and any(not 0 <= value <= 1 for value in numeric.values()):
+            raise ValueError("理解偏差特征须在 0 到 1 之间")
+        if family == "appliance_3d" and any(not 1 <= value <= 5 for value in numeric.values()):
+            raise ValueError("家电三维正交特征须在 1 到 5 之间")
         values[row["id"]] = numeric
     return {
         "family": family, "version": version, "model_id": model_id,

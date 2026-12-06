@@ -5,6 +5,31 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 
+class MediaSlot(BaseModel):
+    slot_index: int = Field(ge=1, le=10)
+    modality: Literal["hero_image", "viewport_screenshot", "video_keyframe", "spec_card", "long_detail_slice"]
+    material_id: str = Field(min_length=1)
+    caption_or_ocr_hint: str = ""
+    is_above_fold: bool = False
+
+
+class VisibleStimulus(BaseModel):
+    display_title: str = Field(min_length=1)
+    display_price_banner: str = ""
+    display_bullets: list[str] = Field(default_factory=list)
+    marketing_copy: str = ""
+    media_slots: list[MediaSlot] = Field(default_factory=list, max_length=10)
+
+
+class GroundTruthLedger(BaseModel):
+    true_list_price: float = Field(ge=0, allow_inf_nan=False)
+    true_net_price: float = Field(ge=0, allow_inf_nan=False)
+    subsidy_cap_amount: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    mandatory_conditions: list[str] = Field(default_factory=list)
+    included_services: list[str] = Field(default_factory=list)
+    unit_cogs_and_fulfillment_cost: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+
 class Product(BaseModel):
     title: str = Field(min_length=1)
     brand: str = ""
@@ -12,6 +37,9 @@ class Product(BaseModel):
     final_price: float = Field(ge=0, allow_inf_nan=False)
     benefits: str = ""
     image_material_id: str | None = None
+    media_slots: list[MediaSlot] = Field(default_factory=list, max_length=10)
+    visible_stimulus: VisibleStimulus | None = None
+    ground_truth_ledger: GroundTruthLedger | None = None
 
 
 class OfferFacts(BaseModel):
@@ -34,6 +62,9 @@ class Variant(BaseModel):
     provenance: Literal["用户输入", "AI 草稿（已选用）"] = "用户输入"
     offer: OfferFacts | None = None
     image_material_id: str | None = None
+    media_slots: list[MediaSlot] = Field(default_factory=list, max_length=10)
+    visible_stimulus: VisibleStimulus | None = None
+    ground_truth_ledger: GroundTruthLedger | None = None
 
 
 class Persona(BaseModel):
@@ -88,7 +119,7 @@ class Provider(BaseModel):
     request_timeout_seconds: float = Field(default=120.0, ge=1, le=600)
     call_budget: int | None = Field(default=None, ge=1)
     use_cache: bool = False
-    scoring_mode: Literal["auto", "ssr", "direct_likert"] = "auto"
+    scoring_mode: Literal["auto", "ssr", "direct_likert", "hybrid_gated"] = "auto"
     enable_vision: bool = False
     committee_chat_models: list[str] = Field(default_factory=list, max_length=4)
     committee_endpoints: list[CommitteeEndpoint] = Field(default_factory=list, max_length=4)
@@ -98,6 +129,7 @@ AnchorVersion = Literal[
     "zh-v0.1",
     "zh-v0.2",
     "ecommerce_zh_v2",
+    "appliance_3d_zh_v1",
     "content_click_zh_v1",
     "saas_trial_zh_v1",
     "event_signup_zh_v1",
@@ -116,6 +148,14 @@ class ExperimentInput(BaseModel):
     audience_calibration: AudienceCalibration | None = None
     audience_sampling: AudienceSampling | None = None
     business_context: BusinessContext | None = None
+    isolate_ground_truth: bool = False
+    evaluation_protocol: Literal["monadic", "counterbalanced_pairwise"] = "monadic"
+    early_stopping: bool = False
+    early_stopping_alpha: float = Field(default=0.05, gt=0, lt=0.5)
+    early_stopping_min_delta: float = Field(default=0.15, ge=0, le=4.0)
+    early_stopping_batch_size: int = Field(default=8, ge=2, le=50)
+    progressive_reveal: bool = False
+    cautious_prior: bool = False
 
     @model_validator(mode="after")
     def unique_ids(self):
@@ -125,6 +165,8 @@ class ExperimentInput(BaseModel):
             raise ValueError("消费者 ID 必须唯一")
         if self.provider.scoring_mode == "ssr" and not self.provider.embedding_model.strip():
             raise ValueError("已显式指定 SSR 模式，请填写语义向量模型，或切换为 auto / direct_likert 模式")
+        if self.evaluation_protocol == "counterbalanced_pairwise" and len(self.variants) != 2:
+            raise ValueError("双盲顺序对冲成对比较（counterbalanced_pairwise）当前仅支持 2 个方案")
         primary_pair = (self.provider.base_url.rstrip("/"), self.provider.chat_model.strip())
         extra_pairs = {
             (self.provider.base_url.rstrip("/"), model.strip())
@@ -178,6 +220,17 @@ class SimulationResponse(BaseModel):
     purchase_barriers: list[str]
     additional_information_needed: list[str]
     direct_intent_score: int | None = Field(default=None, ge=1, le=5)
+    perceived_final_price: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    perceived_conditions: list[str] = Field(default_factory=list)
+    hard_veto_reason: Literal[
+        "none",
+        "over_budget",
+        "no_demand",
+        "subsidy_ineligible",
+        "fit_or_install_blocker",
+    ] = "none"
+    fold_action: Literal["继续下滑细看", "直接划走退出", "立即加购/购买"] | None = None
+    decisive_slot_index: int | None = Field(default=None, ge=1, le=10)
 
 
 class Outcome(BaseModel):
@@ -192,6 +245,12 @@ class Outcome(BaseModel):
     paid_users: int = Field(ge=0)
     assigned_users: int | None = Field(default=None, ge=0)
     assignment_unit: str | None = None
+    refund_or_cancel_users: int | None = Field(default=None, ge=0)
+    net_paid_users: int | None = Field(default=None, ge=0)
+    median_pay_delay_minutes: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    subsidy_and_promo_cost: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    install_and_reverse_logistics_cost: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    net_contribution_profit: float | None = Field(default=None, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def check_counts(self):
@@ -203,4 +262,14 @@ class Outcome(BaseModel):
             raise ValueError("支付用户数不能超过随机分配用户数")
         if (self.assigned_users is None) != (self.assignment_unit is None):
             raise ValueError("随机分配用户数与分配单位须同时填写")
+        if self.refund_or_cancel_users is not None:
+            if self.refund_or_cancel_users > self.paid_users:
+                raise ValueError("退款或取消用户数不能超过支付用户数")
+            derived_net = self.paid_users - self.refund_or_cancel_users
+            if self.net_paid_users is None:
+                self.net_paid_users = derived_net
+            elif self.net_paid_users != derived_net:
+                raise ValueError("净支付用户数须等于支付用户数减去退款或取消用户数")
+        elif self.net_paid_users is not None and self.net_paid_users > self.paid_users:
+            raise ValueError("净支付用户数不能超过支付用户数")
         return self

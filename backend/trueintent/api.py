@@ -16,24 +16,30 @@ from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__, benchmark_runs, business_assembly, business_forecasts, business_models, materials, persona_tools, presets, runs, simulation_features, storage
+from . import __version__, benchmark_runs, business_assembly, business_forecasts, business_models, materials, pdp_sequence, persona_grounding, persona_tools, presets, runs, simulation_features, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
 from .business_data import aggregate_labels_csv, parse as parse_business_data, prediction_inputs_csv, quality_report
+from .comprehension_audit import ComprehensionAuditRequest, run_stimulus_comprehension_audit
 from .evaluation import evaluate as evaluate_predictions
 from .intent_evaluation import evaluate as evaluate_intent
 from .models import ExperimentInput, Outcome, Provider
 from .outcome_analysis import analyze as analyze_outcomes
+from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
+from .persona_grounding import PersonaGroundingRequest, ground_personas_from_logs
 from .persona_tools import FollowupRequest, PersonaGenerateRequest, PersonaValidateRequest
 from .pricing import QuoteInput, quote
 from .ranking_evaluation import evaluate as evaluate_ranking
 from .runner import (
     CACHE_KEY_VERSION,
+    PROMPT_VERSION,
     RetryInputError,
     direct_likert_ssr,
+    effective_prompt_version,
     effective_scoring_mode,
     input_snapshot_sha256,
+    is_isolated_experiment,
     response_cache_key,
     retry_failed,
     run,
@@ -41,7 +47,7 @@ from .runner import (
     system_prompt_for,
 )
 from .sampling import SamplingRequest, sample
-from .ssr import diagnose_ssr_run, list_anchor_packs, optimize_ssr_temperature, score
+from .ssr import diagnose_ssr_run, hybrid_gated_score, list_anchor_packs, optimize_ssr_temperature, score
 from .uncertainty import estimate_empirical_rho_from_storage
 from .uplift_evaluation import evaluate as evaluate_uplift
 from .variant_generation import GenerationRequest, generate
@@ -119,6 +125,41 @@ async def generate_persona_panel(request: PersonaGenerateRequest):
         )
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
         raise HTTPException(status_code=502, detail=f"行业分层画像生成失败：{exc}") from exc
+
+
+@app.post("/api/personas/ground")
+def ground_persona_panel(request: PersonaGroundingRequest):
+    try:
+        return ground_personas_from_logs(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/comprehension/audit")
+async def audit_stimulus_comprehension_api(request: ComprehensionAuditRequest):
+    try:
+        return await run_stimulus_comprehension_audit(
+            request.visible_stimulus,
+            request.ground_truth_ledger,
+            request.personas,
+            request.provider,
+            seed=request.seed,
+            cautious_prior=request.cautious_prior,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"权益理解偏差审计执行失败：{exc}") from exc
+
+
+@app.post("/api/pdp-sequence/evaluate")
+async def evaluate_pdp_sequence_api(request: PdpSequenceRequest):
+    try:
+        return await evaluate_pdp_sequence(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"商详多槽位序列模拟失败：{exc}") from exc
 
 
 @app.get("/api/uncertainty/calibration")
@@ -449,13 +490,26 @@ def replay(experiment_id: str):
     verified_cache_keys = 0
     anchor_version = result["input"].get("anchor_version", "zh-v0.1")
     ssr_temperature = float(result["input"].get("ssr_temperature", 1.0))
-    use_direct = effective_scoring_mode(provider) == "direct_likert"
-    sys_prompt = system_prompt_for(anchor_version, direct_likert=use_direct, enable_vision=provider.enable_vision)
+    scoring_mode = effective_scoring_mode(provider)
+    use_direct = scoring_mode == "direct_likert"
+    use_hybrid = scoring_mode == "hybrid_gated"
+    exp_obj = ExperimentInput.model_validate(result["input"])
+    isolated = is_isolated_experiment(exp_obj)
+    prompt_ver = result.get("prompt_version") or effective_prompt_version(exp_obj)
+    sys_prompt = system_prompt_for(
+        anchor_version,
+        direct_likert=use_direct,
+        enable_vision=provider.enable_vision,
+        hybrid_gated=use_hybrid,
+        isolated=isolated,
+        cautious_prior=bool(exp_obj.cautious_prior or isolated),
+    )
     for record in result["records"]:
         if "model_response_cache_key" in record:
             expected = response_cache_key(
                 input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"],
                 system_prompt=sys_prompt,
+                prompt_version=prompt_ver,
             )
             if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
                 raise HTTPException(status_code=409, detail="已保存响应的模型请求缓存键不匹配")
@@ -463,6 +517,14 @@ def replay(experiment_id: str):
         if record["status"] == "ok":
             if use_direct or not result.get("anchor_vectors"):
                 record["ssr"] = direct_likert_ssr(record["response"], anchor_version)
+            elif use_hybrid:
+                record["ssr"] = hybrid_gated_score(
+                    record["response_embedding"],
+                    result["anchor_vectors"],
+                    record["response"],
+                    temperature=ssr_temperature,
+                    anchor_set_version=anchor_version,
+                )
             else:
                 record["ssr"] = score(
                     record["response_embedding"],
@@ -473,7 +535,7 @@ def replay(experiment_id: str):
     if not use_direct and result.get("anchor_vectors"):
         ok_vectors = [r["response_embedding"] for r in result["records"] if r["status"] == "ok" and "response_embedding" in r]
         result["ssr_diagnostics"] = diagnose_ssr_run(ok_vectors, result["anchor_vectors"])
-    result["summary"] = summarize(result["records"], ExperimentInput.model_validate(result["input"]))
+    result["summary"] = summarize(result["records"], exp_obj)
     result["replayed_from"] = experiment_id
     result["replay_execution"] = {"new_chat_calls": 0, "new_embedding_calls": 0,
                                   "verified_cache_keys": verified_cache_keys,
@@ -493,6 +555,20 @@ async def export_experiment_ssr_features(experiment_id: str, file: UploadFile = 
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(data, media_type="text/csv", headers={
         "Content-Disposition": f'attachment; filename="ssr-features-{experiment_id}.csv"'})
+
+
+@app.post("/api/experiments/{experiment_id}/comprehension-features")
+async def export_experiment_comprehension_features(experiment_id: str, file: UploadFile = File(...)):
+    result = storage.get(experiment_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="实验不存在")
+    input_data = await file.read()
+    try:
+        data = await run_in_threadpool(simulation_features.export_comprehension, result, input_data)
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return Response(data, media_type="text/csv", headers={
+        "Content-Disposition": f'attachment; filename="comprehension-features-{experiment_id}.csv"'})
 
 
 @app.get("/api/benchmarks")
@@ -692,12 +768,22 @@ async def train_business_model(import_sha256: str = Form(...), split: str = Form
                                calibration: str = Form("none"),
                                prediction_interval_alpha: float | None = Form(None),
                                reconciliation_id: UUID | None = Form(None),
+                               strategy: str = Form("oof_adaptive"),
+                               target: str = Form("paid_rate"),
                                feature_files: list[UploadFile] | None = File(None)):
     features = [await file.read() for file in feature_files or []]
     try:
-        return await run_in_threadpool(business_models.train_import, import_sha256, split,
-                                       calibration, prediction_interval_alpha, features,
-                                       reconciliation_id)
+        return await run_in_threadpool(
+            business_models.train_import,
+            import_sha256,
+            split,
+            calibration,
+            prediction_interval_alpha,
+            features,
+            reconciliation_id,
+            strategy=strategy,
+            target=target,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except FileNotFoundError as exc:

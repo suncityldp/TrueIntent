@@ -271,3 +271,127 @@ def estimate_panel_uncertainty(
         "confidence_level": confidence,
         "verdict_text": verdict,
     }
+
+
+def sequential_win_confidence_sequence(
+    paired_deltas: list[float],
+    weights: list[float] | None = None,
+    *,
+    alpha: float = 0.05,
+    min_delta: float = 0.15,
+    min_samples: int = 8,
+    rho_mix: float = 0.75,
+    variance_floor: float = 0.04,
+) -> dict:
+    """Compute an anytime-valid asymptotic confidence sequence (Waudby-Smith et al. / normal-mixture CS).
+
+    Suitable for sequential early stopping after each paired persona batch without inflating
+    Type-I error under optional stopping.
+
+    Parameters
+    ----------
+    paired_deltas:
+        Signed paired differences (e.g. score_A - score_B or pairwise win indicator in {-1, 0, +1}).
+    weights:
+        Optional positive persona weights; Kish effective sample size replaces raw N when non-uniform.
+    alpha:
+        Two-sided miscoverage level (default 0.05 for 95% anytime-valid CS).
+    min_delta:
+        Minimum practical effect threshold. Stopping for winner requires |CS| strictly beyond
+        min_delta (or strictly > 0 with lower bound > min_delta); futility stopping requires
+        the entire CS to fall inside [-min_delta, +min_delta].
+    min_samples:
+        Minimum paired observations before early stopping is allowed.
+    """
+    arr = np.asarray(paired_deltas, dtype=float)
+    arr = arr[np.isfinite(arr)]
+    n = int(arr.size)
+    if n == 0:
+        return {
+            "n": 0,
+            "n_eff": 0.0,
+            "mean_delta": None,
+            "std_delta": None,
+            "cs_radius": None,
+            "cs_low": None,
+            "cs_high": None,
+            "alpha": alpha,
+            "min_delta": min_delta,
+            "decision": "continue",
+            "should_stop": False,
+            "convergence_tier": "insufficient_sample",
+            "reason": "尚无已完成配对样本。",
+        }
+
+    if weights is not None and len(weights) == len(paired_deltas):
+        w_raw = np.asarray(weights, dtype=float)
+        mask = np.isfinite(np.asarray(paired_deltas, dtype=float)) & np.isfinite(w_raw) & (w_raw > 0)
+        arr = np.asarray(paired_deltas, dtype=float)[mask]
+        w_raw = w_raw[mask]
+        n = int(arr.size)
+        if n == 0:
+            return sequential_win_confidence_sequence([], None, alpha=alpha, min_delta=min_delta, min_samples=min_samples)
+        w_norm = w_raw / w_raw.sum()
+        n_eff = kish_effective_sample_size(w_raw.tolist())
+    else:
+        w_norm = np.full(n, 1.0 / n, dtype=float)
+        n_eff = float(n)
+
+    mean_delta = float(np.sum(w_norm * arr))
+    if n >= 2 and n_eff > 1.0:
+        denom = max(1e-9, 1.0 - float(np.sum(np.square(w_norm))))
+        emp_var = float(np.sum(w_norm * np.square(arr - mean_delta))) / denom
+    else:
+        emp_var = variance_floor
+
+    # Apply conservative variance floor so identical early responses do not trigger premature stopping.
+    eff_var = max(float(emp_var), float(variance_floor))
+    rho2 = max(1e-4, float(rho_mix) ** 2)
+    t = max(1.0, float(n_eff))
+    # Normal-mixture anytime-valid CS boundary (Howard et al. / Waudby-Smith et al. time-uniform CLT)
+    inside_log = math.sqrt(t * rho2 + 1.0) / max(1e-9, float(alpha))
+    radius = math.sqrt(max(0.0, eff_var * (t * rho2 + 1.0) / (t * t * rho2) * 2.0 * math.log(max(1.0001, inside_log))))
+    cs_low = mean_delta - radius
+    cs_high = mean_delta + radius
+
+    decision = "continue"
+    should_stop = False
+    convergence_tier = "in_progress"
+    reason = f"已完成 {n} 名配对画像（有效样本 {n_eff:.1f}），95% 置信序列 [{cs_low:.3f}, {cs_high:.3f}] 尚未达到早停阈值。"
+
+    if n >= min_samples and n_eff >= max(2.0, min_samples * 0.5):
+        if cs_low > min_delta or cs_high < -min_delta:
+            decision = "stop_winner"
+            should_stop = True
+            convergence_tier = "fast_high_confidence"
+            winner_sign = "方案 A 领先" if mean_delta > 0 else "方案 B 领先"
+            reason = (
+                f"渐近置信序列早停触发（{winner_sign}）：{n} 名配对画像的 {(1 - alpha) * 100:.0f}% "
+                f"随时有效置信序列 [{cs_low:.3f}, {cs_high:.3f}] 严格跨越最小有效阈值 ±{min_delta:.3f}。"
+            )
+        elif min_delta > 0 and cs_low >= -min_delta and cs_high <= min_delta:
+            decision = "stop_futility"
+            should_stop = True
+            convergence_tier = "futility_equivalent"
+            reason = (
+                f"无差异等效早停触发：{n} 名配对画像的 {(1 - alpha) * 100:.0f}% "
+                f"置信序列 [{cs_low:.3f}, {cs_high:.3f}] 整体落入等效窄带 [-{min_delta:.3f}, +{min_delta:.3f}]。"
+            )
+        else:
+            convergence_tier = "running_full_panel"
+
+    return {
+        "n": n,
+        "n_eff": round(n_eff, 2),
+        "mean_delta": round(mean_delta, 4),
+        "std_delta": round(math.sqrt(max(0.0, emp_var)), 4),
+        "cs_radius": round(radius, 4),
+        "cs_low": round(cs_low, 4),
+        "cs_high": round(cs_high, 4),
+        "alpha": alpha,
+        "min_delta": min_delta,
+        "decision": decision,
+        "should_stop": should_stop,
+        "convergence_tier": convergence_tier,
+        "reason": reason,
+    }

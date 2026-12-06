@@ -118,16 +118,77 @@ ANCHOR_SETS_BY_VERSION = {
     ],
 }
 ANCHOR_SETS_BY_VERSION["ecommerce_zh_v2"] = ANCHOR_SETS_BY_VERSION["zh-v0.2"]
+ANCHOR_SETS_BY_VERSION["appliance_3d_zh_v1"] = ANCHOR_SETS_BY_VERSION["zh-v0.2"]
 ANCHOR_SETS = ANCHOR_SETS_BY_VERSION["zh-v0.1"]
 ALGORITHM_VERSION = "official-min-subtract-zh-v0.1"
 ALGORITHM_VERSION_BY_ANCHOR = {
     "zh-v0.1": "official-min-subtract-zh-v0.1",
     "zh-v0.2": "official-min-subtract-zh-v0.2",
     "ecommerce_zh_v2": "official-min-subtract-ecommerce-zh-v2",
+    "appliance_3d_zh_v1": "official-min-subtract-appliance-3d-zh-v1",
     "content_click_zh_v1": "official-min-subtract-content-click-zh-v1",
     "saas_trial_zh_v1": "official-min-subtract-saas-trial-zh-v1",
     "event_signup_zh_v1": "official-min-subtract-event-signup-zh-v1",
     "resume_interview_zh_v1": "official-min-subtract-resume-interview-zh-v1",
+}
+
+# Three orthogonal semantic anchor spaces for high-consideration home appliances & furniture.
+# Projected from the exact same response embedding with zero extra LLM chat calls.
+APPLIANCE_3D_ORTHOGONAL_ANCHORS: dict[str, list[list[str]]] = {
+    "value_appeal": [
+        [
+            "价格太贵或优惠毫无诚意，性价比完全没有吸引力。",
+            "价格和配置吸引力偏弱，觉得不太划算。",
+            "性价比一般，还在权衡补贴后的价格值不值。",
+            "补贴后价格和核心性能挺划算，整体比较心动。",
+            "到手价与配置极具性价比冲击力，非常划算让人立刻心动。",
+        ],
+        [
+            "明显超出心理价位，不觉得优惠有多大价值。",
+            "优惠力度有限，比同类竞品缺少价格优势。",
+            "价格中规中矩，需要再对比其他品牌看看值不值。",
+            "到手价低于或贴合心理预期，赠品和补贴很有诚意。",
+            "价格优势压倒性突出，性价比拉满完全超值。",
+        ],
+    ],
+    "action_urgency": [
+        [
+            "现在完全不急着买，打算长期观望或根本不打算入手。",
+            "不急于当下下单，准备先收藏等 618、双 11 大促或线下比价。",
+            "还在犹豫时机，不确定是现在买还是再等等看有没有更低价。",
+            "近期有明确换新或装机需求，大概率会尽快加购锁单。",
+            "当下刚需且优惠窗口难得，决定现在立刻付款锁单不等大促。",
+        ],
+        [
+            "没有近期购买计划，直接划走不会采取行动。",
+            "可以继续凑合用旧机，先观望对比一段时间再说。",
+            "有点想买但还没下定决心，先放购物车观望几天。",
+            "需求比较迫切，很可能这两天内就下单锁定优惠。",
+            "必须马上入手，毫不犹豫现在就去结算下单。",
+        ],
+    ],
+    "fulfillment_confidence": [
+        [
+            "安装尺寸、拆旧收费、送装时效或售后质保模糊不清，风险太大不敢下单。",
+            "担心嵌入尺寸不合、高空费隐性加价或售后扯皮，履约顾虑较重。",
+            "对送装拆旧和售后规则还不完全确定，需要再找客服核实细节。",
+            "送装一体、拆旧说明和质保承诺比较清晰，整体比较放心。",
+            "尺寸匹配、免费送装拆旧与整机质保透明有兜底，履约完全放心。",
+        ],
+        [
+            "害怕装不上或安装被乱收费，完全不信任现在的履约承诺。",
+            "售后和上门安装细节交代不清，容易踩坑引发退货。",
+            "基本看懂了服务条款，但对旧机回收或打孔收费仍有疑问。",
+            "核心服务和售后保障写得明白，能打消大部分安装顾虑。",
+            "免费送装拆旧与质保政策非常省心透明，零后顾之忧可以直接买。",
+        ],
+    ],
+}
+
+APPLIANCE_3D_DIAGNOSIS = {
+    "value_appeal": "利益与性价比心动度偏弱（价格/补贴冲击力不足）",
+    "action_urgency": "当下行动紧迫度偏弱（缺少限时锁单抓手，买家倾向等大促/观望）",
+    "fulfillment_confidence": "送装拆旧与履约信任度偏弱（尺寸、拆旧费或售后保障未讲透）",
 }
 
 ANCHOR_PACK_METADATA = {
@@ -153,6 +214,14 @@ ANCHOR_PACK_METADATA = {
         "scenario": "ecommerce",
         "measurement_target": "购买意向",
         "description": "面向电商详情页、价格优惠与家电/日用品方案对比。",
+        "role_prompt_prefix": None,
+    },
+    "appliance_3d_zh_v1": {
+        "id": "appliance_3d_zh_v1",
+        "name": "家电家居三维正交锚点包（性价比 × 紧迫度 × 履约信任）",
+        "scenario": "appliance_3d",
+        "measurement_target": "购买意向",
+        "description": "针对空调、冰洗、厨卫、家具等重决策品类，零额外聊天调用同步投射性价比心动度、当下行动紧迫度与送装履约信任度。",
         "role_prompt_prefix": None,
     },
     "content_click_zh_v1": {
@@ -467,4 +536,172 @@ def optimize_ssr_temperature(
         "default_temperature_loss": default_eval["loss"],
         "loss_improvement": round(default_eval["loss"] - best_entry["loss"], 6),
         "candidates": evaluations,
+    }
+
+
+_ACTION_TO_DIRECT_LEVEL = {
+    "退出": 1,
+    "等待": 2,
+    "比价": 2,
+    "继续了解": 3,
+    "点击": 3,
+    "加购": 4,
+    "结算": 5,
+}
+
+
+def _direct_level_from_response(response_dict: dict) -> tuple[int, str]:
+    raw_score = response_dict.get("direct_intent_score")
+    if isinstance(raw_score, (int, float)) and 1 <= int(round(raw_score)) <= 5:
+        return int(round(raw_score)), "direct_likert_field"
+    return _ACTION_TO_DIRECT_LEVEL.get(str(response_dict.get("selected_action", "")), 3), "action_fallback"
+
+
+def _smooth_direct_pmf(level: int, concentration: float = 0.84) -> np.ndarray:
+    """Convert an integer 1..5 Likert level into a lightly smoothed PMF preserving expectation."""
+    idx = max(0, min(4, int(level) - 1))
+    pmf = np.zeros(5, dtype=float)
+    pmf[idx] = concentration
+    rem = 1.0 - concentration
+    if idx == 0:
+        pmf[1] += rem
+    elif idx == 4:
+        pmf[3] += rem
+    else:
+        pmf[idx - 1] += rem / 2.0
+        pmf[idx + 1] += rem / 2.0
+    return pmf
+
+
+def hybrid_gated_score(
+    response_vector: list[float],
+    anchor_vectors: list[list[list[float]]],
+    response_dict: dict,
+    *,
+    temperature: float = 1.0,
+    epsilon: float = 1e-6,
+    anchor_set_version: str = "zh-v0.2",
+    ssr_weight: float = 0.60,
+    gate_decay_temperature: float = 0.45,
+) -> dict:
+    """Fuse BGE-M3 SSR distribution with Direct Likert & hard-veto lexical positivity gating.
+
+    When a consumer expresses a hard veto (`hard_veto_reason != 'none'`) or exits with a low
+    direct score (<= 2) while polite praise triggers an inflated SSR score (> 3.0), the
+    `lexical_positivity_trap` gate redistributes upper probability mass (L3-L5) down into L1-L2.
+    """
+    ssr_out = score(
+        response_vector,
+        anchor_vectors,
+        temperature=temperature,
+        epsilon=epsilon,
+        anchor_set_version=anchor_set_version,
+    )
+    p_ssr = np.asarray(ssr_out["intent_distribution"], dtype=float)
+    raw_ssr_score = float(ssr_out["expected_intent_score"])
+    direct_level, direct_source = _direct_level_from_response(response_dict)
+    p_direct = _smooth_direct_pmf(direct_level)
+
+    hard_veto = str(response_dict.get("hard_veto_reason") or "none")
+    selected_action = str(response_dict.get("selected_action") or "")
+
+    gate_triggered = False
+    gate_reason: str | None = None
+    if hard_veto != "none" and raw_ssr_score > 2.6:
+        gate_triggered = True
+        gate_reason = f"lexical_positivity_trap:hard_veto({hard_veto})"
+    elif selected_action == "退出" and direct_level <= 2 and raw_ssr_score > 3.0:
+        gate_triggered = True
+        gate_reason = "lexical_positivity_trap:exit_low_direct_conflict"
+    elif direct_level <= 2 and (raw_ssr_score - direct_level) >= 1.25 and raw_ssr_score > 3.0:
+        gate_triggered = True
+        gate_reason = "lexical_positivity_trap:direct_ssr_divergence"
+
+    if gate_triggered:
+        # Temperature-decayed redistribution: collapse L3-L5 mass into L1-L2 anchored at min(direct_level, 2).
+        anchor_lvl = min(2, direct_level)
+        decay_weights = np.exp(-np.abs(np.arange(1, 6, dtype=float) - anchor_lvl) / max(0.15, gate_decay_temperature))
+        gated = p_ssr * decay_weights
+        gated_sum = float(gated.sum())
+        gated = (gated / gated_sum) if gated_sum > 1e-12 else _smooth_direct_pmf(anchor_lvl, concentration=0.88)
+        # Strictly suppress upper-tail leakage (L3-L5 <= 5% of total mass) so polite praise cannot inflate intent.
+        upper_mass = float(gated[2:].sum())
+        target_upper_cap = min(upper_mass, 0.05)
+        if upper_mass > target_upper_cap:
+            scale_upper = target_upper_cap / upper_mass
+            reallocated = upper_mass - target_upper_cap
+            gated[2:] *= scale_upper
+            if anchor_lvl == 1:
+                gated[0] += reallocated * 0.78
+                gated[1] += reallocated * 0.22
+            else:
+                gated[0] += reallocated * 0.35
+                gated[1] += reallocated * 0.65
+        fused = 0.55 * (gated / gated.sum()) + 0.45 * _smooth_direct_pmf(anchor_lvl, concentration=0.88)
+        fused /= fused.sum()
+    else:
+        w = max(0.0, min(1.0, float(ssr_weight)))
+        # Mildly increase direct weight if large moderate divergence exists without hard veto
+        if abs(raw_ssr_score - direct_level) >= 1.2:
+            w = min(w, 0.45)
+        fused = w * p_ssr + (1.0 - w) * p_direct
+        fused /= fused.sum()
+
+    levels = np.arange(1, 6, dtype=float)
+    expected = float(fused @ levels)
+    return {
+        "intent_distribution": fused.tolist(),
+        "expected_intent_score": expected,
+        "top_box_probability": float(fused[4]),
+        "top_two_box_probability": float(fused[3:].sum()),
+        "anchor_set_version": anchor_set_version,
+        "ssr_algorithm_version": f"hybrid-gated-v1:{ALGORITHM_VERSION_BY_ANCHOR.get(anchor_set_version, ALGORITHM_VERSION)}+{direct_source}",
+        "scoring_mode": "hybrid_gated",
+        "raw_ssr_score": round(raw_ssr_score, 4),
+        "direct_intent_level": direct_level,
+        "hard_veto_reason": hard_veto,
+        "gate_triggered": gate_triggered,
+        "gate_reason": gate_reason,
+    }
+
+
+def score_appliance_3d(
+    response_vector: list[float],
+    dimension_anchor_vectors: dict[str, list[list[list[float]]]],
+    *,
+    temperature: float = 1.0,
+    epsilon: float = 1e-6,
+) -> dict:
+    """Project a response embedding onto the 3 orthogonal appliance dimensions with zero extra LLM calls."""
+    scores: dict[str, float] = {}
+    distributions: dict[str, list[float]] = {}
+    for dim in ("value_appeal", "action_urgency", "fulfillment_confidence"):
+        if dim not in dimension_anchor_vectors:
+            raise ValueError(f"缺少家电三维正交锚点向量：{dim}")
+        out = score(
+            response_vector,
+            dimension_anchor_vectors[dim],
+            temperature=temperature,
+            epsilon=epsilon,
+            anchor_set_version=f"appliance_3d_zh_v1:{dim}",
+        )
+        scores[dim] = float(out["expected_intent_score"])
+        distributions[dim] = out["intent_distribution"]
+
+    v = scores["value_appeal"]
+    u = scores["action_urgency"]
+    f = scores["fulfillment_confidence"]
+    geom = (max(v, 1e-6) * max(u, 1e-6) * max(f, 1e-6)) ** (1.0 / 3.0)
+    weakest_val = min(v, u, f)
+    effective_potential = 0.6 * geom + 0.4 * weakest_val
+    bottleneck_dim = min(scores, key=lambda k: scores[k])
+
+    return {
+        "value_appeal_score": round(v, 4),
+        "action_urgency_score": round(u, 4),
+        "fulfillment_confidence_score": round(f, 4),
+        "effective_conversion_potential": round(float(effective_potential), 4),
+        "bottleneck_dimension": bottleneck_dim,
+        "bottleneck_diagnosis": APPLIANCE_3D_DIAGNOSIS[bottleneck_dim],
+        "distributions": distributions,
     }

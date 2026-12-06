@@ -1,4 +1,5 @@
 {
   "name": "trueintent",
-  "description": "AI consumer simulation, persona validation, Chinese SSR diagnostics, What-if follow-up, and calibrated conversion experiment plugin."
+  "version": "0.6.0",
+  "description": "TrueIntent v0.6.0: AI consumer simulation, stimulus-ground-truth comprehension audit, counterbalanced pairwise evaluation, hybrid gated 3D appliance SSR, progressive PDP sequence audit, log-grounded persona inversion, and Grouped OOF / Cascaded NetCVR conversion calibration (16 MCP tools)."
 }

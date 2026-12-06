@@ -1,0 +1,176 @@
+{
+  "benchmark": "upworthy_confirmatory_small_sample_oof_vs_legacy",
+  "created_at": "2026-12-06T17:02:57.428106+00:00",
+  "evaluation_status": "empirical_public_benchmark",
+  "source_file": "data\\upworthy\\confirmatory.csv",
+  "source_sha256": "b2a88288c88f2b67d40413c9bdbebe79a1c0b5d9a9354180549f59f3bfff685f",
+  "eligible_independent_pairs": 5148,
+  "regimes": [
+    {
+      "regime": "G_dev=18 (total=24)",
+      "n_groups_total": 24,
+      "n_repeats": 12,
+      "fit_utilization_v041_mean": 0.4167,
+      "fit_utilization_v10_mean": 0.75,
+      "logloss_variance_reduction_pct_vs_legacy_catboost": -6.84,
+      "models": {
+        "v041_legacy_catboost_platt": {
+          "log_loss_mean": 0.060901,
+          "log_loss_std": 0.015778,
+          "log_loss_var": 0.00024895,
+          "ece_mean": 0.002466,
+          "coverage_90_mean": 1.0,
+          "interval_width_90_mean": 1.0,
+          "top_choice_accuracy_mean": 0.5556
+        },
+        "v041_legacy_logistic_platt": {
+          "log_loss_mean": 0.062583,
+          "log_loss_std": 0.014865,
+          "log_loss_var": 0.00022096,
+          "ece_mean": 0.004021,
+          "coverage_90_mean": 1.0,
+          "interval_width_90_mean": 1.0,
+          "top_choice_accuracy_mean": 0.5556
+        },
+        "v10_oof_pairwise_delta_glm_platt": {
+          "log_loss_mean": 0.06106,
+          "log_loss_std": 0.016309,
+          "log_loss_var": 0.00026599,
+          "ece_mean": 0.002563,
+          "coverage_90_mean": 0.9583,
+          "interval_width_90_mean": 0.0396,
+          "top_choice_accuracy_mean": 0.4819
+        },
+        "v10_oof_logistic_platt": {
+          "log_loss_mean": 0.060811,
+          "log_loss_std": 0.016108,
+          "log_loss_var": 0.00025948,
+          "ece_mean": 0.002636,
+          "coverage_90_mean": 0.9583,
+          "interval_width_90_mean": 0.0397,
+          "top_choice_accuracy_mean": 0.4403
+        },
+        "v10_oof_catboost_platt": {
+          "log_loss_mean": 0.060873,
+          "log_loss_std": 0.015449,
+          "log_loss_var": 0.00023868,
+          "ece_mean": 0.002641,
+          "coverage_90_mean": 0.9722,
+          "interval_width_90_mean": 0.041,
+          "top_choice_accuracy_mean": 0.5708
+        }
+      }
+    },
+    {
+      "regime": "G_dev=27 (total=36)",
+      "n_groups_total": 36,
+      "n_repeats": 12,
+      "fit_utilization_v041_mean": 0.4167,
+      "fit_utilization_v10_mean": 0.75,
+      "logloss_variance_reduction_pct_vs_legacy_catboost": 4.56,
+      "models": {
+        "v041_legacy_catboost_platt": {
+          "log_loss_mean": 0.065012,
+          "log_loss_std": 0.013685,
+          "log_loss_var": 0.00018727,
+          "ece_mean": 0.004249,
+          "coverage_90_mean": 1.0,
+          "interval_width_90_mean": 1.0,
+          "top_choice_accuracy_mean": 0.4537
+        },
+        "v041_legacy_logistic_platt": {
+          "log_loss_mean": 0.065014,
+          "log_loss_std": 0.013885,
+          "log_loss_var": 0.00019279,
+          "ece_mean": 0.004542,
+          "coverage_90_mean": 1.0,
+          "interval_width_90_mean": 1.0,
+          "top_choice_accuracy_mean": 0.5683
+        },
+        "v10_oof_pairwise_delta_glm_platt": {
+          "log_loss_mean": 0.064054,
+          "log_loss_std": 0.013369,
+          "log_loss_var": 0.00017873,
+          "ece_mean": 0.002164,
+          "coverage_90_mean": 0.9491,
+          "interval_width_90_mean": 0.0342,
+          "top_choice_accuracy_mean": 0.5126
+        },
+        "v10_oof_logistic_platt": {
+          "log_loss_mean": 0.063836,
+          "log_loss_std": 0.013049,
+          "log_loss_var": 0.00017027,
+          "ece_mean": 0.002479,
+          "coverage_90_mean": 0.9352,
+          "interval_width_90_mean": 0.0325,
+          "top_choice_accuracy_mean": 0.5648
+        },
+        "v10_oof_catboost_platt": {
+          "log_loss_mean": 0.063987,
+          "log_loss_std": 0.013344,
+          "log_loss_var": 0.00017806,
+          "ece_mean": 0.002777,
+          "coverage_90_mean": 0.9352,
+          "interval_width_90_mean": 0.0333,
+          "top_choice_accuracy_mean": 0.5423
+        }
+      }
+    },
+    {
+      "regime": "G_dev=36 (total=48)",
+      "n_groups_total": 48,
+      "n_repeats": 12,
+      "fit_utilization_v041_mean": 0.4167,
+      "fit_utilization_v10_mean": 0.75,
+      "logloss_variance_reduction_pct_vs_legacy_catboost": 6.33,
+      "models": {
+        "v041_legacy_catboost_platt": {
+          "log_loss_mean": 0.065503,
+          "log_loss_std": 0.011324,
+          "log_loss_var": 0.00012822,
+          "ece_mean": 0.004218,
+          "coverage_90_mean": 0.9097,
+          "interval_width_90_mean": 0.0281,
+          "top_choice_accuracy_mean": 0.4115
+        },
+        "v041_legacy_logistic_platt": {
+          "log_loss_mean": 0.065879,
+          "log_loss_std": 0.011655,
+          "log_loss_var": 0.00013584,
+          "ece_mean": 0.004728,
+          "coverage_90_mean": 0.8889,
+          "interval_width_90_mean": 0.0291,
+          "top_choice_accuracy_mean": 0.5254
+        },
+        "v10_oof_pairwise_delta_glm_platt": {
+          "log_loss_mean": 0.064646,
+          "log_loss_std": 0.01096,
+          "log_loss_var": 0.00012011,
+          "ece_mean": 0.002544,
+          "coverage_90_mean": 0.8993,
+          "interval_width_90_mean": 0.0261,
+          "top_choice_accuracy_mean": 0.4431
+        },
+        "v10_oof_logistic_platt": {
+          "log_loss_mean": 0.064699,
+          "log_loss_std": 0.010993,
+          "log_loss_var": 0.00012085,
+          "ece_mean": 0.002637,
+          "coverage_90_mean": 0.8993,
+          "interval_width_90_mean": 0.0272,
+          "top_choice_accuracy_mean": 0.5209
+        },
+        "v10_oof_catboost_platt": {
+          "log_loss_mean": 0.064714,
+          "log_loss_std": 0.011137,
+          "log_loss_var": 0.00012404,
+          "ece_mean": 0.002706,
+          "coverage_90_mean": 0.8958,
+          "interval_width_90_mean": 0.0263,
+          "top_choice_accuracy_mean": 0.4501
+        }
+      }
+    }
+  ],
+  "scientific_note": "本实证使用 Upworthy Confirmatory 公开随机 A/B 实验集检验小样本分组 OOF + Cross-Conformal + PairwiseDeltaGLM 相比 v0.4.1 三重切分 CatBoost 的方差与区间覆盖表现；不替代目标电商业务的商业前瞻验收。"
+}

@@ -62,10 +62,15 @@ class BusinessRow(BusinessPredictionInput):
     unique_visitors: int = Field(ge=0)
     add_to_cart_users: int | None = Field(default=None, ge=0)
     paid_users: int = Field(ge=0)
+    refund_or_cancel_users: int | None = Field(default=None, ge=0)
+    net_paid_users: int | None = Field(default=None, ge=0)
+    median_pay_delay_minutes: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     paid_order_count: int | None = Field(default=None, ge=0)
     gmv: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     refund_amount: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     total_cost: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
+    subsidy_and_promo_cost: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
+    install_and_reverse_logistics_cost: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     currency_code: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     data_source: str = Field(min_length=1)
     assigned_users: int | None = Field(default=None, ge=0)
@@ -75,13 +80,30 @@ class BusinessRow(BusinessPredictionInput):
     def check_pairing(self):
         if self.paid_users > self.unique_visitors:
             raise ValueError("支付用户数超过独立访客数")
+        if self.refund_or_cancel_users is not None:
+            if self.refund_or_cancel_users > self.paid_users:
+                raise ValueError("退款或取消用户数超过支付用户数")
+            derived_net = self.paid_users - self.refund_or_cancel_users
+            if self.net_paid_users is None:
+                self.net_paid_users = derived_net
+            elif self.net_paid_users != derived_net:
+                raise ValueError("净支付用户数须等于支付用户数减去退款或取消用户数")
+        elif self.net_paid_users is not None and self.net_paid_users > self.paid_users:
+            raise ValueError("净支付用户数超过支付用户数")
         if self.unique_exposed_users is not None and self.unique_exposed_users > self.exposure_count:
             raise ValueError("曝光用户数超过曝光次数")
         if self.add_to_cart_users is not None and self.add_to_cart_users > self.unique_visitors:
             raise ValueError("加购用户数超过独立访客数")
         if self.paid_order_count is not None and self.paid_order_count < self.paid_users:
             raise ValueError("支付订单数少于支付用户数")
-        if (self.gmv is not None or self.refund_amount is not None or self.total_cost is not None) and self.currency_code is None:
+        money_fields = (
+            self.gmv,
+            self.refund_amount,
+            self.total_cost,
+            self.subsidy_and_promo_cost,
+            self.install_and_reverse_logistics_cost,
+        )
+        if any(v is not None for v in money_fields) and self.currency_code is None:
             raise ValueError("GMV、退款额或总成本须填写大写三字母币种代码")
         if (self.assigned_users is None) != (self.assignment_unit is None):
             raise ValueError("随机分配人数与分配单位须同时填写")
@@ -90,9 +112,24 @@ class BusinessRow(BusinessPredictionInput):
         return self
 
 
-OPTIONAL_OUTCOME_FIELDS = ("unique_exposed_users", "add_to_cart_users", "paid_order_count", "gmv", "refund_amount", "total_cost")
+OPTIONAL_OUTCOME_FIELDS = (
+    "unique_exposed_users",
+    "add_to_cart_users",
+    "paid_order_count",
+    "gmv",
+    "refund_amount",
+    "total_cost",
+)
+NET_OUTCOME_FIELDS = (
+    "refund_or_cancel_users",
+    "net_paid_users",
+    "median_pay_delay_minutes",
+    "subsidy_and_promo_cost",
+    "install_and_reverse_logistics_cost",
+)
+MONEY_OUTCOME_FIELDS = ("gmv", "refund_amount", "total_cost", "subsidy_and_promo_cost", "install_and_reverse_logistics_cost")
 OPTIONAL_PRELAUNCH_FIELDS = ("brand", "category", "list_price", "competitor_context")
-REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "segment_id", "experiment_id", "measurement_unit", "currency_code", *OPTIONAL_OUTCOME_FIELDS, *OPTIONAL_PRELAUNCH_FIELDS}
+REQUIRED_COLUMNS = set(BusinessRow.model_fields) - {"assigned_users", "assignment_unit", "treatment_assignment", "audience_id", "segment_id", "experiment_id", "measurement_unit", "currency_code", *OPTIONAL_OUTCOME_FIELDS, *NET_OUTCOME_FIELDS, *OPTIONAL_PRELAUNCH_FIELDS}
 LEGACY_PREDICTION_FIELDS = (
     "campaign_id", "experiment_id", "variant_id", "sku_id", "product_title", "product_description",
     "marketing_copy", "final_price", "promotion_rules", "service_benefits", "channel", "traffic_source",
@@ -132,7 +169,9 @@ def prediction_inputs_csv(rows: list[dict]) -> bytes:
     return output.getvalue().encode("utf-8")
 
 
-def aggregate_labels_csv(rows: list[dict]) -> tuple[bytes, int]:
+def aggregate_labels_csv(rows: list[dict], *, target: str = "paid_rate") -> tuple[bytes, int]:
+    if target not in {"paid_rate", "net_paid_rate"}:
+        raise ValueError("目标指标须为 paid_rate 或 net_paid_rate")
     output = StringIO(newline="")
     fields = ("campaign_id", "experiment_id", "sku_id", "measurement_start", "paid_users", "unique_visitors")
     writer = csv.DictWriter(output, fieldnames=("id",) + fields)
@@ -142,14 +181,22 @@ def aggregate_labels_csv(rows: list[dict]) -> tuple[bytes, int]:
         if row["unique_visitors"] == 0:
             skipped += 1
             continue
-        writer.writerow({field: row[field] for field in fields} | {"id": prediction_row_id(row)})
+        payload = {field: row[field] for field in fields} | {"id": prediction_row_id(row)}
+        if target == "net_paid_rate":
+            net_val = row.get("net_paid_users")
+            if net_val is None and row.get("refund_or_cancel_users") is not None:
+                net_val = int(row["paid_users"]) - int(row["refund_or_cancel_users"])
+            if net_val is None:
+                raise ValueError("net_paid_rate 目标需要提供 net_paid_users 或 refund_or_cancel_users 列")
+            payload["paid_users"] = int(net_val)
+        writer.writerow(payload)
     return output.getvalue().encode("utf-8"), skipped
 
 
 def quality_report(rows: list[dict]) -> dict:
     groups = defaultdict(set)
     currency_codes = sorted({row["currency_code"] for row in rows
-                             if any(row.get(field) is not None for field in ("gmv", "refund_amount", "total_cost"))})
+                             if any(row.get(field) is not None for field in MONEY_OUTCOME_FIELDS)})
     for row in rows:
         key = (
             row["campaign_id"], row["experiment_id"], row["sku_id"], row["audience_id"], row.get("segment_id", ""), row["channel"],
@@ -175,12 +222,14 @@ def quality_report(rows: list[dict]) -> dict:
         "groups_with_one_variant": sum(len(variants) == 1 for variants in groups.values()),
         "row_count_totals": {column: sum(row[column] for row in rows) for column in ("exposure_count", "click_count", "unique_visitors", "paid_users")},
         "optional_outcome_coverage": {field: sum(row.get(field) is not None for row in rows) for field in OPTIONAL_OUTCOME_FIELDS},
+        "net_outcome_coverage": {field: sum(row.get(field) is not None for row in rows) for field in NET_OUTCOME_FIELDS},
         "currency_codes": currency_codes,
         "complete_optional_outcome_totals": {
-            field: (str(sum(Decimal(row[field]) for row in rows)) if field in ("gmv", "refund_amount", "total_cost")
-                    else sum(row[field] for row in rows))
+            field: (str(sum(Decimal(row[field]) for row in rows)) if field in MONEY_OUTCOME_FIELDS
+                    else (float(sum(row[field] for row in rows)) / len(rows) if field == "median_pay_delay_minutes"
+                          else sum(row[field] for row in rows)))
             if rows and all(row.get(field) is not None for row in rows)
-            and (field not in ("gmv", "refund_amount", "total_cost") or len(currency_codes) == 1) else None
+            and (field not in MONEY_OUTCOME_FIELDS or len(currency_codes) == 1) else None
             for field in OPTIONAL_OUTCOME_FIELDS
         },
         "verification_status": "user_provided",
@@ -240,7 +289,7 @@ def parse(data: bytes, filename: str = "business.csv") -> dict:
             problems.append({"line": line, "error": "列数超过表头"})
             continue
         values = {key: (value.strip() if isinstance(value, str) else value if value is not None else "") for key, value in raw.items()}
-        for optional in ("assigned_users", "assignment_unit", "treatment_assignment", "currency_code", "list_price", *OPTIONAL_OUTCOME_FIELDS):
+        for optional in ("assigned_users", "assignment_unit", "treatment_assignment", "currency_code", "list_price", *OPTIONAL_OUTCOME_FIELDS, *NET_OUTCOME_FIELDS):
             if values.get(optional, "") == "":
                 values[optional] = None
         try:

@@ -47,6 +47,7 @@
       <div class="grid-2">
         <label>场景锚点包
           <select id="anchorPack">
+            <option value="appliance_3d_zh_v1">家电家居三维正交（性价比×紧迫×履约）</option>
             <option value="ecommerce_zh_v2">电商下单 / 防坑对比</option>
             <option value="content_click_zh_v1">内容标题点击（小红书/B站）</option>
             <option value="saas_trial_zh_v1">SaaS / 软件试用付费</option>
@@ -58,6 +59,19 @@
           <input id="price" type="number" min="0" value="199" />
         </label>
       </div>
+      <div class="grid-2">
+        <label>评测协议
+          <select id="evalProtocol">
+            <option value="counterbalanced_pairwise">双盲顺序对冲成对比较（推荐）</option>
+            <option value="monadic">经典独立打分（Monadic）</option>
+          </select>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:18px;">
+          <input id="isolateTruth" type="checkbox" checked style="width:auto;" />
+          隔离真值（仅喂页面刺激）
+        </label>
+      </div>
+      <div id="captureSummary" class="muted" style="margin:6px 0;"></div>
       <label>商品 / 主题标题
         <input id="title" placeholder="点「一键抓取当前页面」或手动输入" />
       </label>

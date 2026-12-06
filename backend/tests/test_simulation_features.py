@@ -1,5 +1,6 @@
 import asyncio
 import csv
+from datetime import datetime, timezone
 import hashlib
 from io import StringIO
 from pathlib import Path
@@ -25,6 +26,17 @@ from test_business_training import synthetic_rows
 INPUT_PATH = Path(__file__).resolve().parents[2] / "examples" / "business-prediction-input-example.csv"
 
 
+class _FixedPrelaunchDatetime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 11, 28, tzinfo=timezone.utc)
+
+
+def _pin_prelaunch_clock(monkeypatch):
+    monkeypatch.setattr("trueintent.runner.datetime", _FixedPrelaunchDatetime)
+    monkeypatch.setattr("trueintent.business_predict.datetime", _FixedPrelaunchDatetime)
+
+
 def _matching_experiment():
     payload = experiment().model_dump(by_alias=True)
     payload["product"].update(title="家用变频空调", description="1.5 匹一级能效", benefits="补贴资格以页面规则为准；免费送装")
@@ -35,6 +47,7 @@ def _matching_experiment():
 
 
 def test_saved_simulation_exports_prospective_ssr_with_run_provenance(tmp_path, monkeypatch):
+    _pin_prelaunch_clock(monkeypatch)
     monkeypatch.setattr(storage, "DB_PATH", tmp_path / "features.sqlite3")
     result = asyncio.run(run(_matching_experiment(), FakeClient()))
     storage.save(result)
@@ -74,6 +87,7 @@ def test_saved_simulation_exports_prospective_ssr_with_run_provenance(tmp_path, 
 
 
 def test_saved_simulation_feature_reaches_enhanced_forecast_and_outcome_reconciliation(tmp_path, monkeypatch):
+    _pin_prelaunch_clock(monkeypatch)
     monkeypatch.setattr(storage, "DB_PATH", tmp_path / "workflow.sqlite3")
     client = TestClient(app)
     result = asyncio.run(run(_matching_experiment(), FakeClient()))

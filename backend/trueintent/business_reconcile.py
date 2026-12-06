@@ -255,6 +255,137 @@ def observed_assigned_outcome_contrasts(outcome_rows: list[dict]) -> dict:
     }
 
 
+def _effective_net_paid_users(row: dict) -> int | None:
+    if row.get("net_paid_users") is not None:
+        return int(row["net_paid_users"])
+    if row.get("refund_or_cancel_users") is not None:
+        return int(row["paid_users"]) - int(row["refund_or_cancel_users"])
+    return None
+
+
+def _effective_total_cost(row: dict) -> Decimal | None:
+    if row.get("total_cost") is not None:
+        return Decimal(row["total_cost"])
+    sub = row.get("subsidy_and_promo_cost")
+    inst = row.get("install_and_reverse_logistics_cost")
+    if sub is not None or inst is not None:
+        return Decimal(sub or 0) + Decimal(inst or 0)
+    return None
+
+
+def observed_net_and_profit_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
+    """ITT-first 3-layer decision regret: Gross CVR (pp), NetCVR (pp), and Net Profit per 100 Assigned Users."""
+    predicted = {row["id"]: float(row["probability"])
+                 for row in _read_csv(predictions, {"id", "probability"}, "冻结预测")}
+    groups = comparison_groups(outcome_rows)
+    comparisons = []
+    skipped = {"single_variant": 0, "duplicate_variant": 0, "predicted_tie": 0}
+    for key, rows in groups.items():
+        if len(rows) < 2:
+            skipped["single_variant"] += 1
+            continue
+        if len({row["variant_id"] for row in rows}) != len(rows):
+            skipped["duplicate_variant"] += 1
+            continue
+        top_probability = max(predicted[prediction_row_id(row)] for row in rows)
+        selected = [row for row in rows if predicted[prediction_row_id(row)] == top_probability]
+        if len(selected) != 1:
+            skipped["predicted_tie"] += 1
+            continue
+        chosen = selected[0]["variant_id"]
+        use_itt = all(row.get("assigned_users") and int(row["assigned_users"]) > 0 for row in rows)
+        denom_field = "assigned_users" if use_itt else "unique_visitors"
+        denoms = {row["variant_id"]: int(row[denom_field]) for row in rows}
+        gross_rates = {row["variant_id"]: row["paid_users"] / denoms[row["variant_id"]] for row in rows}
+        top_gross = max(gross_rates.values())
+        gross_regret_pp = 100.0 * (top_gross - gross_rates[chosen])
+
+        net_counts = {row["variant_id"]: _effective_net_paid_users(row) for row in rows}
+        has_net = all(val is not None for val in net_counts.values())
+        net_rates = {vid: net_counts[vid] / denoms[vid] for vid in net_counts} if has_net else None
+        net_regret_pp = 100.0 * (max(net_rates.values()) - net_rates[chosen]) if net_rates else None
+        net_winners = (
+            sorted(vid for vid, rate in net_rates.items() if rate == max(net_rates.values()))
+            if net_rates else None
+        )
+
+        # Net contribution profit per 100 assigned (or visitor) users when GMV, refunds, costs & currency match
+        currencies = {row.get("currency_code") for row in rows}
+        same_currency = len(currencies) == 1 and next(iter(currencies)) is not None
+        profits_per_100: dict[str, float] | None = None
+        if same_currency:
+            temp_profits: dict[str, float] = {}
+            all_profit_ready = True
+            for row in rows:
+                gmv = Decimal(row["gmv"]) if row.get("gmv") is not None else None
+                refunds = Decimal(row["refund_amount"]) if row.get("refund_amount") is not None else Decimal(0)
+                cost = _effective_total_cost(row)
+                if gmv is None or cost is None:
+                    all_profit_ready = False
+                    break
+                net_profit = gmv - refunds - cost
+                temp_profits[row["variant_id"]] = float(net_profit) * 100.0 / denoms[row["variant_id"]]
+            if all_profit_ready:
+                profits_per_100 = temp_profits
+        profit_regret_per_100 = (
+            max(profits_per_100.values()) - profits_per_100[chosen]
+            if profits_per_100 is not None else None
+        )
+        profit_winners = (
+            sorted(vid for vid, val in profits_per_100.items() if val == max(profits_per_100.values()))
+            if profits_per_100 is not None else None
+        )
+
+        comparisons.append({
+            "experiment_id": key[0], "sku_id": key[1], "audience_id": key[2],
+            "channel": key[3], "traffic_source": key[4],
+            "measurement_start": key[5], "measurement_end": key[6],
+            "attribution_window": key[7], "measurement_unit": key[8],
+            "assignment_unit": key[9], "data_source": key[10],
+            **({"segment_id": key[11]} if key[11] else {}),
+            "denominator_mode": "itt_assigned_users" if use_itt else "unique_visitors_fallback",
+            "denominator_total": sum(denoms.values()),
+            "selected_variant_id": chosen,
+            "gross_paid_rate_regret_pp": round(gross_regret_pp, 6),
+            "net_cvr_regret_pp": round(net_regret_pp, 6) if net_regret_pp is not None else None,
+            "net_cvr_winner_variant_ids": net_winners,
+            "top_choice_matches_net_cvr": (chosen in net_winners) if net_winners is not None else None,
+            "currency_code": next(iter(currencies)) if profits_per_100 is not None else None,
+            "net_contribution_profit_regret_per_100_users": round(profit_regret_per_100, 4) if profit_regret_per_100 is not None else None,
+            "net_profit_winner_variant_ids": profit_winners,
+            "top_choice_matches_net_profit": (chosen in profit_winners) if profit_winners is not None else None,
+        })
+
+    net_items = [c for c in comparisons if c["net_cvr_regret_pp"] is not None]
+    profit_items = [c for c in comparisons if c["net_contribution_profit_regret_per_100_users"] is not None]
+    return {
+        "status": "descriptive_net_profit_comparison" if comparisons else "no_comparable_groups",
+        "scope_groups": len(groups),
+        "compared_groups": len(comparisons),
+        "itt_groups": sum(c["denominator_mode"] == "itt_assigned_users" for c in comparisons),
+        "skipped_groups": skipped,
+        "comparisons": comparisons,
+        "macro_gross_paid_rate_regret_pp": (
+            round(sum(c["gross_paid_rate_regret_pp"] for c in comparisons) / len(comparisons), 6) if comparisons else None
+        ),
+        "macro_net_cvr_regret_pp": (
+            round(sum(c["net_cvr_regret_pp"] for c in net_items) / len(net_items), 6) if net_items else None
+        ),
+        "net_cvr_top_choice_agreement": (
+            round(sum(bool(c["top_choice_matches_net_cvr"]) for c in net_items) / len(net_items), 4) if net_items else None
+        ),
+        "macro_net_contribution_profit_regret_per_100_users": (
+            round(sum(c["net_contribution_profit_regret_per_100_users"] for c in profit_items) / len(profit_items), 4)
+            if profit_items else None
+        ),
+        "net_profit_top_choice_agreement": (
+            round(sum(bool(c["top_choice_matches_net_profit"]) for c in profit_items) / len(profit_items), 4)
+            if profit_items else None
+        ),
+        "interpretation": "存在 assigned_users 时优先采用随机分配用户分母（ITT）以消除点击选择偏差，同步输出毛支付率遗憾、净支付率（NetCVR）遗憾与每百名分配用户净贡献利润遗憾。",
+    }
+
+
 def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
     rows = []
     for row in outcome_rows:
@@ -263,9 +394,13 @@ def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
         assigned = row["assigned_users"]
         gmv = Decimal(row["gmv"]) if row.get("gmv") is not None else None
         refunds = Decimal(row["refund_amount"]) if row.get("refund_amount") is not None else None
-        cost = Decimal(row["total_cost"]) if row.get("total_cost") is not None else None
+        cost = _effective_total_cost(row)
         profit = gmv - refunds - cost if gmv is not None and refunds is not None and cost is not None else None
         orders = row.get("paid_order_count")
+        net_paid = _effective_net_paid_users(row)
+        refund_users = row.get("refund_or_cancel_users")
+        if refund_users is None and net_paid is not None:
+            refund_users = row["paid_users"] - net_paid
         rows.append({
             "id": prediction_row_id(row), "campaign_id": row["campaign_id"],
             "experiment_id": row["experiment_id"], "variant_id": row["variant_id"],
@@ -279,6 +414,10 @@ def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
             "observed_add_to_cart_rate": row["add_to_cart_users"] / visitors if row.get("add_to_cart_users") is not None and visitors else None,
             "observed_paid_cvr": row["paid_users"] / visitors if visitors else None,
             "observed_paid_per_assigned_user": row["paid_users"] / assigned if assigned else None,
+            **({"observed_net_paid_cvr": net_paid / visitors if visitors else None,
+                "observed_net_paid_per_assigned_user": net_paid / assigned if assigned else None,
+                "observed_refund_or_cancel_rate": refund_users / row["paid_users"] if row["paid_users"] else None}
+               if net_paid is not None else {}),
             "observed_gmv": str(gmv) if gmv is not None else None,
             "observed_refund_amount": str(refunds) if refunds is not None else None,
             "observed_gmv_minus_refunds": str(gmv - refunds) if gmv is not None and refunds is not None else None,
@@ -363,11 +502,13 @@ def reconcile_bytes(forecast_dir: Path, outcome_data: bytes, outcome_filename: s
     parsed = parse_business_data(outcome_data, outcome_filename)
     if parsed["problems"]:
         raise ValueError(f"业务结果存在 {len(parsed['problems'])} 条无效行：{parsed['problems'][0]['error']}")
-    labels, skipped = aggregate_labels_csv(parsed["rows"])
+    label_target = "net_paid_rate" if forecast.get("prediction_target") == "aggregate_net_paid_user_rate" else "paid_rate"
+    labels, skipped = aggregate_labels_csv(parsed["rows"], target=label_target)
     if skipped:
         raise ValueError("业务结果存在零访客行，无法与全部冻结预测逐行配对")
     report = evaluate(predictions, labels)
     report["observed_marketing_ranking"] = observed_ranking(predictions, parsed["rows"])
+    report["observed_net_and_profit_ranking"] = observed_net_and_profit_ranking(predictions, parsed["rows"])
     report["observed_paid_rate_contrasts"] = observed_paid_rate_contrasts(predictions, parsed["rows"])
     report["observed_assigned_outcome_contrasts"] = observed_assigned_outcome_contrasts(parsed["rows"])
     report["observed_funnel_metrics"] = observed_funnel_metrics(parsed["rows"])

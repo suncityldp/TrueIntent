@@ -1,0 +1,310 @@
+"""Real-data Cascaded NetCVR empirical benchmark using Alibaba/Alimama CASCADE (WWW 2026).
+
+Streams a deterministic multi-day slice from Hugging Face (`alimamaTech/CASCADE`, Apache-2.0),
+caches it with SHA-256 verification under `data/cascade/`, aggregates click -> pay -> refund
+events with true payment delay (`pay_ts - click_ts`) into grouped business cohorts, and compares:
+  1. Gross-CVR-trained model evaluated on true NetCVR (naive gross baseline, ignoring refunds)
+  2. Direct NetCVR models (`pairwise_delta_glm_platt`, `logistic_platt`, `catboost_platt`)
+  3. TrueIntent v1.0 Two-Tower Cascaded NetCVR (`cascaded_netcvr`, `cascaded_netcvr_platt`)
+     with Grouped OOF calibration & 90% Cross-Conformal intervals.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import httpx
+import numpy as np
+
+from trueintent.aggregate_evaluation import evaluate as evaluate_aggregate
+from trueintent.business_data import aggregate_labels_csv
+from trueintent.business_reconcile import observed_ranking
+from trueintent.business_training import train as train_business
+
+ROOT = Path(__file__).resolve().parents[1]
+CASCADE_DIR = ROOT / "data" / "cascade"
+OUT_JSON = ROOT / "reports" / "v1-cascade-netcvr-benchmark.json"
+
+HF_BASE = "https://huggingface.co/datasets/alimamaTech/CASCADE/resolve/main/data"
+# Stream 8 MB per day across 4 real days (~32 MB total, ~55k-65k real Taobao click/pay/refund records)
+DAYS = ("20250501", "20250502", "20250503", "20250504")
+BYTES_PER_DAY = 8 * 1024 * 1024
+
+
+def fetch_cascade_slices() -> tuple[list[Path], dict[str, str]]:
+    CASCADE_DIR.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    checksums: dict[str, str] = {}
+    for day in DAYS:
+        local = CASCADE_DIR / f"cascade_{day}_8mb.tsv"
+        if not local.exists() or local.stat().st_size < 1024:
+            url = f"{HF_BASE}/data_{day}.txt"
+            with httpx.Client(timeout=60.0, follow_redirects=True) as client:
+                resp = client.get(url, headers={"Range": f"bytes=0-{BYTES_PER_DAY - 1}"})
+                if resp.status_code not in (200, 206):
+                    raise RuntimeError(f"下载 CASCADE {day} 失败：HTTP {resp.status_code}")
+                raw = resp.content
+                # Trim trailing partial line cleanly
+                last_nl = raw.rfind(b"\n")
+                if last_nl > 0:
+                    raw = raw[: last_nl + 1]
+                local.write_bytes(raw)
+        paths.append(local)
+        checksums[local.name] = hashlib.sha256(local.read_bytes()).hexdigest()
+    return paths, checksums
+
+
+def _parse_first_ts(raw: str) -> float:
+    text = raw.strip()
+    if not text:
+        return -1.0
+    m = re.search(r"\d+(?:\.\d+)?", text)
+    return float(m.group(0)) if m else -1.0
+
+
+def parse_and_aggregate_cascade(paths: list[Path]) -> tuple[list[dict], dict]:
+    """Parse real CASCADE TSV rows (click_ts, pay_ts, refund_ts, 22 hashed categorical features)
+    and aggregate into grouped multi-variant cohorts with real refund rates & pay delays."""
+    total_events = 0
+    total_paid = 0
+    total_refunds = 0
+    all_pay_delays_min: list[float] = []
+    all_refund_delays_hr: list[float] = []
+
+    # Feature columns (after col 0..2 timestamps):
+    # f0 (col 3, ~8 values): scene/channel
+    # f4 (col 7, ~8192 values): item/category-level group
+    # f6 (col 9, ~16 values): traffic/slot sub-channel
+    # f7 (col 10, ~32 values): audience/user segment
+    # f8 (col 11, ~256 values): fine category
+    buckets: dict[tuple[str, str, str], dict] = defaultdict(lambda: {
+        "clicks": 0,
+        "paid": 0,
+        "refunds": 0,
+        "pay_delays_min": [],
+        "f6_counts": defaultdict(int),
+        "f7_counts": defaultdict(int),
+        "f8_counts": defaultdict(int),
+        "f11_counts": defaultdict(int),
+        "f15_counts": defaultdict(int),
+    })
+
+    for path in paths:
+        day_str = path.stem.split("_")[1]
+        with path.open("r", encoding="utf-8", errors="ignore") as fh:
+            for line in fh:
+                parts = line.rstrip("\r\n").split("\t")
+                if len(parts) < 20:
+                    continue
+                click_ts = _parse_first_ts(parts[0])
+                if click_ts <= 0:
+                    continue
+                pay_ts = _parse_first_ts(parts[1])
+                refund_ts = _parse_first_ts(parts[2])
+                is_paid = pay_ts > 0
+                is_refund = is_paid and refund_ts > 0
+
+                total_events += 1
+                if is_paid:
+                    total_paid += 1
+                    delay_min = max(0.0, (pay_ts - click_ts) / 60.0)
+                    all_pay_delays_min.append(delay_min)
+                if is_refund:
+                    total_refunds += 1
+                    all_refund_delays_hr.append(max(0.0, (refund_ts - pay_ts) / 3600.0))
+
+                # Group by (day + f8 category, f0 channel variant) so each category-day has multiple channel/scene arms
+                f0 = parts[3].strip() or "0"
+                f4 = parts[7].strip() or "0"
+                f6 = parts[9].strip() or "0"
+                f7 = parts[10].strip() or "0"
+                f8 = parts[11].strip() or "0"
+                f11 = parts[14].strip() or "0"
+                f15 = parts[18].strip() or "0"
+
+                # Primary cohort key: (day, f8_category) with arm = f6_slot (gives real multi-arm groups with rich refund variation)
+                key = (day_str, f8, f6)
+                b = buckets[key]
+                b["clicks"] += 1
+                if is_paid:
+                    b["paid"] += 1
+                    b["pay_delays_min"].append(max(0.0, (pay_ts - click_ts) / 60.0))
+                if is_refund:
+                    b["refunds"] += 1
+                b["f6_counts"][f6] += 1
+                b["f7_counts"][f7] += 1
+                b["f8_counts"][f8] += 1
+                b["f11_counts"][f11] += 1
+                b["f15_counts"][f15] += 1
+
+    # Filter to cohorts with sufficient clicks (>= 30) and keep multi-arm (day, f8) groups (>= 2 arms)
+    by_group: dict[tuple[str, str], list[tuple[str, dict]]] = defaultdict(list)
+    for (day_str, f8, f6), b in buckets.items():
+        if b["clicks"] >= 30:
+            by_group[(day_str, f8)].append((f6, b))
+
+    rows: list[dict] = []
+    for (day_str, f8), arms in sorted(by_group.items()):
+        if len(arms) < 2:
+            continue
+        dt = date(int(day_str[:4]), int(day_str[4:6]), int(day_str[6:8]))
+        exp_id = f"cascade-{day_str}-cat-{f8[-6:]}"
+        sku_id = f"cat-{f8[-6:]}"
+        for f6, b in sorted(arms, key=lambda x: x[0]):
+            top_f7 = max(b["f7_counts"], key=b["f7_counts"].get)
+            top_f11 = max(b["f11_counts"], key=b["f11_counts"].get)
+            top_f15 = max(b["f15_counts"], key=b["f15_counts"].get)
+            med_delay = float(np.median(b["pay_delays_min"])) if b["pay_delays_min"] else 0.0
+            # Encode deterministic hashed numeric proxy from slot/category features (strictly pre-outcome!)
+            slot_hash = int(hashlib.sha256(f6.encode()).hexdigest()[:6], 16) % 1000
+            rows.append({
+                "campaign_id": exp_id,
+                "experiment_id": exp_id,
+                "variant_id": f"slot_{f6[-5:]}",
+                "sku_id": sku_id,
+                "brand": f"f11_{top_f11[-5:]}",
+                "category": f"f8_{f8[-6:]}",
+                "product_title": f"CASCADE Cat {f8[-6:]} Slot {f6[-5:]}",
+                "product_description": f"Alibaba CASCADE cohort {exp_id}",
+                "marketing_copy": f"Slot {f6[-5:]}",
+                "list_price": None,
+                "final_price": float(slot_hash),
+                "promotion_rules": "",
+                "service_benefits": "",
+                "competitor_context": "",
+                "channel": f"slot_{f6[-5:]}",
+                "traffic_source": f"f15_{top_f15[-5:]}",
+                "material_version": "v1",
+                "available_at": (dt - timedelta(days=1)).isoformat(),
+                "measurement_start": dt.isoformat(),
+                "measurement_end": dt.isoformat(),
+                "attribution_window": "cascade_full_window",
+                "measurement_unit": "click",
+                "assignment_unit": None,
+                "audience_id": f"f7_{top_f7[-5:]}",
+                "segment_id": "",
+                "exposure_count": b["clicks"],
+                "click_count": b["clicks"],
+                "unique_visitors": b["clicks"],
+                "paid_users": b["paid"],
+                "refund_or_cancel_users": b["refunds"],
+                "net_paid_users": b["paid"] - b["refunds"],
+                "median_pay_delay_minutes": round(med_delay, 2),
+                "data_source": "alimamaTech/CASCADE",
+                "assigned_users": None,
+                "treatment_assignment": None,
+            })
+
+    stats = {
+        "raw_events_parsed": total_events,
+        "raw_paid_events": total_paid,
+        "raw_refund_events": total_refunds,
+        "raw_gross_cvr": round(total_paid / max(1, total_events), 5),
+        "raw_refund_rate_given_pay": round(total_refunds / max(1, total_paid), 5),
+        "raw_net_cvr": round((total_paid - total_refunds) / max(1, total_events), 5),
+        "median_pay_delay_minutes": round(float(np.median(all_pay_delays_min)), 2) if all_pay_delays_min else None,
+        "median_refund_delay_hours": round(float(np.median(all_refund_delays_hr)), 2) if all_refund_delays_hr else None,
+        "aggregated_rows": len(rows),
+        "aggregated_multi_arm_groups": len({r["experiment_id"] for r in rows}),
+        "aggregated_total_clicks": sum(r["unique_visitors"] for r in rows),
+        "aggregated_total_paid": sum(r["paid_users"] for r in rows),
+        "aggregated_total_refunds": sum(r["refund_or_cancel_users"] for r in rows),
+        "aggregated_total_net_paid": sum(r["net_paid_users"] for r in rows),
+    }
+    return rows, stats
+
+
+def run_benchmark() -> dict:
+    paths, checksums = fetch_cascade_slices()
+    rows, stats = parse_and_aggregate_cascade(paths)
+    if len({r["experiment_id"] for r in rows}) < 8:
+        raise RuntimeError(f"聚合后独立实验组不足：{stats}")
+
+    source_sha = hashlib.sha256(json.dumps(checksums, sort_keys=True).encode()).hexdigest()
+
+    # 1. Naive Gross-CVR model (trained on paid_users, ignoring refunds) evaluated against TRUE net_paid_users!
+    gross_meta, _, _, gross_preds = train_business(
+        rows,
+        source_sha,
+        mode="experiment",
+        test_fraction=0.25,
+        catboost_iterations=80,
+        calibration="both",
+        prediction_interval_alpha=0.10,
+        strategy="oof_adaptive",
+        target="paid_rate",
+    )
+    # 2. v1.0 NetCVR models including Two-Tower Cascaded NetCVR (`cascaded_netcvr` & `cascaded_netcvr_platt`)
+    net_meta, _, net_labels, net_preds = train_business(
+        rows,
+        source_sha,
+        mode="experiment",
+        test_fraction=0.25,
+        catboost_iterations=80,
+        calibration="both",
+        prediction_interval_alpha=0.10,
+        strategy="oof_adaptive",
+        target="net_paid_rate",
+    )
+
+    test_group_set = set(net_meta["split"]["test_groups"])
+    test_rows = [r for r in rows if r["experiment_id"] in test_group_set]
+    # Replace paid_users with net_paid_users copy for net-ranking check
+    test_rows_net = [{**r, "paid_users": r["net_paid_users"]} for r in test_rows]
+
+    def _eval_against_true_net(pred_bytes: bytes) -> dict:
+        ev = evaluate_aggregate(pred_bytes, net_labels)
+        rk = observed_ranking(pred_bytes, test_rows_net)
+        pi = ev.get("prediction_interval_evaluation") or {}
+        return {
+            "net_log_loss_per_click": round(float(ev["metrics"]["log_loss_per_visitor"]), 6),
+            "net_brier_per_click": round(float(ev["metrics"]["brier_score_per_visitor"]), 6),
+            "net_ece_10_bins": round(float(ev["metrics"]["ece_10_bins"]), 6),
+            "predicted_mean_rate": round(float(ev["metrics"]["predicted_paid_rate"]), 5),
+            "observed_true_net_cvr": round(float(ev["metrics"]["observed_paid_rate"]), 5),
+            "coverage_90": round(float(pi.get("row_coverage", 0.0)), 4),
+            "interval_width_90": round(float(pi.get("mean_width", 0.0)), 4),
+            "net_top_choice_accuracy": rk["top_choice_agreement"],
+            "net_decision_regret_pp": round(float(rk["macro_observed_decision_regret_percentage_points"]), 4)
+            if rk["macro_observed_decision_regret_percentage_points"] is not None else None,
+        }
+
+    evaluations = {
+        "naive_gross_logistic_platt_on_net": _eval_against_true_net(gross_preds["logistic_platt"]),
+        "naive_gross_catboost_platt_on_net": _eval_against_true_net(gross_preds["catboost_platt"]),
+        "v10_net_historical": _eval_against_true_net(net_preds["historical"]),
+        "v10_net_pairwise_delta_glm_platt": _eval_against_true_net(net_preds["pairwise_delta_glm_platt"]),
+        "v10_net_logistic_platt": _eval_against_true_net(net_preds["logistic_platt"]),
+        "v10_net_catboost_platt": _eval_against_true_net(net_preds["catboost_platt"]),
+        "v10_cascaded_netcvr_raw": _eval_against_true_net(net_preds["cascaded_netcvr"]),
+        "v10_cascaded_netcvr_platt": _eval_against_true_net(net_preds["cascaded_netcvr_platt"]),
+    }
+
+    report = {
+        "benchmark": "alibaba_cascade_real_netcvr_empirical",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "evaluation_status": "empirical_public_benchmark",
+        "dataset": "alimamaTech/CASCADE (WWW 2026, Apache-2.0)",
+        "source_slices_sha256": checksums,
+        "dataset_stats": stats,
+        "split": net_meta["split"],
+        "sample_size_guardrail": net_meta["sample_size_guardrail"],
+        "models_evaluated_on_true_netcvr": evaluations,
+        "scientific_note": (
+            "基于阿里妈妈真实淘宝 CASCADE 流水切片（点击→支付→退单真实时间戳），对比忽略退单的毛转化模型与 "
+            "TrueIntent v1.0 双塔级联 NetCVR + Grouped OOF 校准在独立分组留出集上的真实净转化预测表现。"
+        ),
+    }
+    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
+    OUT_JSON.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return report
+
+
+if __name__ == "__main__":
+    rep = run_benchmark()
+    print(json.dumps(rep, ensure_ascii=False, indent=2))

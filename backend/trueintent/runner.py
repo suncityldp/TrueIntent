@@ -7,6 +7,7 @@ import time
 from copy import deepcopy
 from collections import Counter
 from datetime import datetime, timezone
+from typing import Any
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -14,22 +15,50 @@ import httpx
 from pydantic import ValidationError
 
 from . import storage
+from .comprehension_audit import (
+    CAUTIOUS_PRIOR_CLAUSE,
+    ISOLATED_PROMPT_VERSION,
+    ISOLATED_SYSTEM_BASE,
+    audit_experiment_comprehension,
+    build_isolated_stimulus_payload,
+)
 from .models import ExperimentInput, Provider
 from .provider import ModelClient, ModelResponseError
 from .ssr import (
     ALGORITHM_VERSION_BY_ANCHOR,
+    APPLIANCE_3D_DIAGNOSIS,
+    APPLIANCE_3D_ORTHOGONAL_ANCHORS,
     anchor_sets_for,
     diagnose_ssr_run,
+    hybrid_gated_score,
     measurement_target_for,
     role_prompt_prefix_for,
     score,
+    score_appliance_3d,
 )
-from .uncertainty import estimate_panel_uncertainty
+from .uncertainty import estimate_panel_uncertainty, sequential_win_confidence_sequence
 
 
 SYSTEM = "你是独立的中国电商消费者。只根据提供的个人需求、预算、商品事实及当前看到的方案作出反应。不要假设未给出的补贴资格或额外优惠。只返回 JSON 对象，字段为 natural_response、selected_action、recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。除 selected_action 和 natural_response 外，其余字段均为字符串数组。selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。natural_response 用第一人称自然表达是否愿意购买及原因，不要直接输出 1～5 分。"
 PROMPT_VERSION = "zh-consumer-stimulus-v2"
+PROMPT_VERSION_ISOLATED = ISOLATED_PROMPT_VERSION
+PROMPT_VERSION_PAIRWISE = "zh-pairwise-counterbalanced-v1"
 CACHE_KEY_VERSION = "consumer-model-request-v1"
+
+PAIRWISE_SYSTEM = (
+    "你是独立的中国电商消费者。你将同时看到同一商品的两套匿名营销方案，代号仅为「方案甲」和「方案乙」。"
+    "请严格依据你自己的需求、预算与核心顾虑，仅凭页面展示内容做出真实判断；不要受展示先后顺序影响。"
+    f"{CAUTIOUS_PRIOR_CLAUSE}"
+    "如果两套方案都未能打动你或均不符合你的预算与顾虑，必须如实选择 neither（两版均不考虑购买），切勿强行站队。"
+    "只返回 JSON 对象，字段为：preferred_label（只能是 方案甲、方案乙、neither 之一）、"
+    "score_jia（1到5整数，对方案甲的购买意向）、score_yi（1到5整数，对方案乙的购买意向）、"
+    "natural_response（第一人称简述比较理由与真实决定）、"
+    "selected_action_jia、selected_action_yi（只能是：继续了解、点击、比价、等待、加购、结算、退出）、"
+    "purchase_barriers_jia（字符串数组）、purchase_barriers_yi（字符串数组）、"
+    "perceived_final_price_jia（数字或 null）、perceived_final_price_yi（数字或 null）、"
+    "perceived_conditions_jia（字符串数组）、perceived_conditions_yi（字符串数组）、"
+    "hard_veto_reason_jia、hard_veto_reason_yi（none、over_budget、no_demand、subsidy_ineligible、fit_or_install_blocker 之一）。"
+)
 
 _ACTION_TO_DIRECT_SCORE = {
     "退出": 1,
@@ -45,7 +74,25 @@ _ACTION_TO_DIRECT_SCORE = {
 def effective_scoring_mode(provider: Provider) -> str:
     if provider.scoring_mode == "direct_likert" or not provider.embedding_model.strip():
         return "direct_likert"
+    if provider.scoring_mode == "hybrid_gated":
+        return "hybrid_gated"
     return "ssr"
+
+
+def is_isolated_experiment(experiment: ExperimentInput) -> bool:
+    return bool(
+        experiment.isolate_ground_truth
+        or experiment.product.visible_stimulus is not None
+        or any(v.visible_stimulus is not None for v in experiment.variants)
+    )
+
+
+def effective_prompt_version(experiment: ExperimentInput) -> str:
+    if experiment.evaluation_protocol == "counterbalanced_pairwise":
+        return PROMPT_VERSION_PAIRWISE
+    if is_isolated_experiment(experiment):
+        return PROMPT_VERSION_ISOLATED
+    return PROMPT_VERSION
 
 
 def direct_likert_ssr(response_dict: dict, anchor_version: str) -> dict:
@@ -86,30 +133,56 @@ def provider_public_fingerprint(provider: Provider) -> dict:
     return data
 
 
-def system_prompt_for(anchor_version: str, *, direct_likert: bool = False, enable_vision: bool = False) -> str:
+def system_prompt_for(
+    anchor_version: str,
+    *,
+    direct_likert: bool = False,
+    enable_vision: bool = False,
+    hybrid_gated: bool = False,
+    isolated: bool = False,
+    cautious_prior: bool = False,
+) -> str:
+    if isolated:
+        prompt = ISOLATED_SYSTEM_BASE
+        if not cautious_prior:
+            prompt = prompt.replace(CAUTIOUS_PRIOR_CLAUSE, "")
+        if enable_vision:
+            prompt += " 如果附带了商品图片或营销海报，请严格依据图片中实际肉眼可见的字号、价格与小字条款作答，看不清时 perceived_final_price 必须填 null。"
+        return prompt
     prefix = role_prompt_prefix_for(anchor_version)
-    if not prefix and not direct_likert and not enable_vision:
+    if not prefix and not direct_likert and not enable_vision and not hybrid_gated and not cautious_prior:
         return SYSTEM
     base = (
         f"{prefix} 不要假设未给出的额外优惠或隐性条件。"
         if prefix
         else "你是独立的中国电商消费者。只根据提供的个人需求、预算、商品事实及当前看到的方案作出反应。不要假设未给出的补贴资格或额外优惠。"
     )
+    cautious_clause = CAUTIOUS_PRIOR_CLAUSE if cautious_prior else ""
     vision_clause = (
         "如果附带了商品图片或营销海报，请同时结合图片里的排版、视觉信任感、价格突出度与图文一致性作出真实判断。"
         if enable_vision
         else ""
     )
+    if hybrid_gated:
+        return (
+            f"{base}{cautious_clause}{vision_clause}"
+            "只返回 JSON 对象，字段为 natural_response、selected_action、direct_intent_score、hard_veto_reason、"
+            "recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。"
+            "direct_intent_score 必须是 1 到 5 的整数（1=明确拒绝，2=大概率不会，3=犹豫中立，4=大概率会，5=非常确定立刻行动）。"
+            "hard_veto_reason 只能是 none、over_budget、no_demand、subsidy_ineligible、fit_or_install_blocker 之一。"
+            "selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。"
+            "natural_response 用第一人称自然表达真实意愿及原因。"
+        )
     if direct_likert:
         return (
-            f"{base}{vision_clause}"
+            f"{base}{cautious_clause}{vision_clause}"
             "只返回 JSON 对象，字段为 natural_response、selected_action、direct_intent_score、recognized_benefits、"
             "misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。"
             "direct_intent_score 必须是 1 到 5 的整数（1=明确拒绝，2=大概率不会，3=犹豫中立，4=大概率会，5=非常确定立刻行动）。"
             "selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。"
         )
     return (
-        f"{base}{vision_clause}"
+        f"{base}{cautious_clause}{vision_clause}"
         "只返回 JSON 对象，字段为 natural_response、selected_action、recognized_benefits、misunderstood_benefits、"
         "purchase_motives、purchase_barriers、additional_information_needed。除 selected_action 和 natural_response 外，"
         "其余字段均为字符串数组。selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。"
@@ -130,6 +203,7 @@ def response_cache_key(
     prompt: str,
     *,
     system_prompt: str = SYSTEM,
+    prompt_version: str = PROMPT_VERSION,
 ) -> str:
     basis = {
         "version": CACHE_KEY_VERSION,
@@ -139,7 +213,7 @@ def response_cache_key(
         "base_url": provider.base_url.rstrip("/"),
         "model": provider.chat_model,
         "temperature": provider.temperature,
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": prompt_version,
         "system": system_prompt,
         "user": prompt,
     }
@@ -169,7 +243,7 @@ def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
         rows = [valid[(p.id, variant.id)] for p in paired]
         distribution = [sum(p.weight * row["ssr"]["intent_distribution"][i] for p, row in zip(paired, rows)) / total_weight for i in range(5)] if paired else None
         barriers = Counter(barrier for row in rows for barrier in row["response"]["purchase_barriers"])
-        variants.append({
+        v_entry = {
             "id": variant.id,
             "name": variant.name,
             "intent_distribution": distribution,
@@ -177,7 +251,23 @@ def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
             "top_two_box_probability": sum(distribution[3:]) if distribution else None,
             "barriers": [list(pair) for pair in barriers.most_common(5)],
             "valid_count": sum((p.id, variant.id) in valid for p in experiment.personas),
-        })
+        }
+        if paired and all(isinstance(row.get("appliance_3d"), dict) for row in rows):
+            v_val = sum(p.weight * row["appliance_3d"]["value_appeal_score"] for p, row in zip(paired, rows)) / total_weight
+            u_val = sum(p.weight * row["appliance_3d"]["action_urgency_score"] for p, row in zip(paired, rows)) / total_weight
+            f_val = sum(p.weight * row["appliance_3d"]["fulfillment_confidence_score"] for p, row in zip(paired, rows)) / total_weight
+            eff_val = sum(p.weight * row["appliance_3d"]["effective_conversion_potential"] for p, row in zip(paired, rows)) / total_weight
+            dim_map = {"value_appeal": v_val, "action_urgency": u_val, "fulfillment_confidence": f_val}
+            bottleneck = min(dim_map, key=lambda k: dim_map[k])
+            v_entry["appliance_3d"] = {
+                "value_appeal_score": round(v_val, 4),
+                "action_urgency_score": round(u_val, 4),
+                "fulfillment_confidence_score": round(f_val, 4),
+                "effective_conversion_potential": round(eff_val, 4),
+                "bottleneck_dimension": bottleneck,
+                "bottleneck_diagnosis": APPLIANCE_3D_DIAGNOSIS[bottleneck],
+            }
+        variants.append(v_entry)
     return {
         "paired_persona_count": len(paired),
         "total_persona_count": len(experiment.personas),
@@ -288,10 +378,22 @@ def summarize_committee(member_results: list[dict]) -> dict:
 def _load_vision_data_urls(experiment: ExperimentInput, variant) -> list[str]:
     if not experiment.provider.enable_vision:
         return []
-    ids = []
+    ids: list[str] = []
     for mid in (experiment.product.image_material_id, variant.image_material_id):
         if mid and mid not in ids:
             ids.append(mid)
+    slot_sources = []
+    if variant.visible_stimulus and variant.visible_stimulus.media_slots:
+        slot_sources.extend(variant.visible_stimulus.media_slots)
+    if variant.media_slots:
+        slot_sources.extend(variant.media_slots)
+    if experiment.product.visible_stimulus and experiment.product.visible_stimulus.media_slots:
+        slot_sources.extend(experiment.product.visible_stimulus.media_slots)
+    if experiment.product.media_slots:
+        slot_sources.extend(experiment.product.media_slots)
+    for slot in sorted(slot_sources, key=lambda s: s.slot_index):
+        if slot.material_id and slot.material_id not in ids:
+            ids.append(slot.material_id)
     urls: list[str] = []
     for mid in ids:
         raw = storage.get_material_raw(mid)
@@ -300,6 +402,382 @@ def _load_vision_data_urls(experiment: ExperimentInput, variant) -> list[str]:
         content, mime = raw
         urls.append(f"data:{mime};base64,{base64.b64encode(content).decode('ascii')}")
     return urls
+
+
+def _exact_two_sided_binomial_p(k: int, n: int) -> float:
+    if n <= 0:
+        return 1.0
+    from math import comb
+
+    m = min(k, n - k)
+    tail = sum(comb(n, i) for i in range(m + 1)) / (2 ** n)
+    return float(min(1.0, 2.0 * tail))
+
+
+def _pairwise_stimulus_for(experiment: ExperimentInput, variant, isolated: bool) -> dict:
+    if isolated:
+        return build_isolated_stimulus_payload(experiment, variant)
+    product_facts = experiment.product.model_dump(
+        exclude={"image_material_id", "media_slots", "visible_stimulus", "ground_truth_ledger"}
+    )
+    if variant.offer is not None:
+        product_facts.update(variant.offer.model_dump())
+    return {
+        "商品事实": product_facts,
+        "营销文案": variant.marketing_copy,
+    }
+
+
+async def _run_counterbalanced_pairwise(
+    experiment: ExperimentInput,
+    client: ModelClient | None = None,
+    *,
+    cancel_check=None,
+    public_input: dict | None = None,
+    member_label: str | None = None,
+) -> dict:
+    """Double-blind counterbalanced pairwise comparison with neutral 方案甲/方案乙 labels & sequential stopping."""
+    run_id = str(uuid4())
+    if public_input is None:
+        public_input = sanitize_public_input(experiment)
+    input_hash = input_snapshot_sha256(public_input)
+    isolated = is_isolated_experiment(experiment)
+    scoring_mode = effective_scoring_mode(experiment.provider)
+    use_direct = scoring_mode == "direct_likert"
+    v_a, v_b = experiment.variants[0], experiment.variants[1]
+    vision_urls_a = _load_vision_data_urls(experiment, v_a)
+    vision_urls_b = _load_vision_data_urls(experiment, v_b)
+
+    personas = list(experiment.personas)
+    random.Random(experiment.seed).shuffle(personas)
+    dual_pass = len(personas) <= 12
+
+    # Deterministic balanced ordering across personas
+    persona_orders: list[tuple[Any, list[tuple[Any, Any]]]] = []
+    for idx, persona in enumerate(personas):
+        if dual_pass:
+            persona_orders.append((persona, [(v_a, v_b), (v_b, v_a)]))
+        else:
+            # Deterministic stratified split by hash parity + index tie-break for exact 50/50 balance
+            h_val = int(hashlib.sha256(f"{experiment.seed}:{persona.id}".encode("utf-8")).hexdigest()[:8], 16)
+            forward = (idx % 2 == 0) if len(personas) >= 2 else (h_val % 2 == 0)
+            persona_orders.append((persona, [(v_a, v_b)] if forward else [(v_b, v_a)]))
+
+    owned = client is None
+    if owned:
+        client = ModelClient(experiment.provider)
+
+    pairwise_records: list[dict] = []
+    monadic_compat_records: list[dict] = []
+    persona_win_deltas: list[float] = []
+    persona_weights_done: list[float] = []
+    raw_jia_votes = 0
+    raw_yi_votes = 0
+    raw_neither_votes = 0
+    chat_calls_attempted = 0
+    chat_calls_succeeded = 0
+    total_chat_latency = 0.0
+    stopped_early = False
+    early_stop_cs: dict | None = None
+
+    system_prompt = PAIRWISE_SYSTEM
+    if experiment.provider.enable_vision:
+        system_prompt += " 如附带图片，前半部分对应方案甲，后半部分对应方案乙，请结合图文细节比较。"
+
+    async def call_pair(persona, jia_v, yi_v) -> dict:
+        stim_jia = _pairwise_stimulus_for(experiment, jia_v, isolated)
+        stim_yi = _pairwise_stimulus_for(experiment, yi_v, isolated)
+        user_prompt = json.dumps(
+            {
+                "消费者": persona.model_dump(exclude={"weight", "provenance"}),
+                "方案甲": stim_jia,
+                "方案乙": stim_yi,
+            },
+            ensure_ascii=False,
+        )
+        images = (vision_urls_a if jia_v.id == v_a.id else vision_urls_b) + (
+            vision_urls_b if yi_v.id == v_b.id else vision_urls_a
+        )
+        started = time.perf_counter()
+        rec: dict = {
+            "persona_id": persona.id,
+            "order": f"{jia_v.id}_as_jia__{yi_v.id}_as_yi",
+            "jia_variant_id": jia_v.id,
+            "yi_variant_id": yi_v.id,
+            "prompt": user_prompt,
+            "status": "ok",
+            "model_response_cache_key_version": CACHE_KEY_VERSION,
+            "model_response_cache_key": response_cache_key(
+                input_hash,
+                experiment.provider,
+                persona.id,
+                f"{jia_v.id}:{yi_v.id}",
+                user_prompt,
+                system_prompt=system_prompt,
+                prompt_version=PROMPT_VERSION_PAIRWISE,
+            ),
+        }
+        try:
+            if hasattr(client, "chat_json_raw"):
+                parsed, raw, cache_hit = await client.chat_json_raw(
+                    system_prompt, user_prompt, cache_namespace="pairwise_v1"
+                )
+            else:
+                # Fallback for simple test mocks implementing only chat()
+                sim_resp, raw = await client.chat(system_prompt, user_prompt)
+                parsed = {
+                    "preferred_label": "neither",
+                    "score_jia": sim_resp.direct_intent_score or _ACTION_TO_DIRECT_SCORE.get(sim_resp.selected_action, 3),
+                    "score_yi": sim_resp.direct_intent_score or _ACTION_TO_DIRECT_SCORE.get(sim_resp.selected_action, 3),
+                    "natural_response": sim_resp.natural_response,
+                    "selected_action_jia": sim_resp.selected_action,
+                    "selected_action_yi": sim_resp.selected_action,
+                    "purchase_barriers_jia": sim_resp.purchase_barriers,
+                    "purchase_barriers_yi": sim_resp.purchase_barriers,
+                }
+                cache_hit = False
+            if not isinstance(parsed, dict):
+                raise ValueError("双盲成对比较模型未返回 JSON 对象")
+            pref = str(parsed.get("preferred_label") or "neither").strip()
+            if pref not in ("方案甲", "方案乙", "neither"):
+                pref = "neither"
+            score_jia = max(1, min(5, int(round(float(parsed.get("score_jia", 3))))))
+            score_yi = max(1, min(5, int(round(float(parsed.get("score_yi", 3))))))
+            winner_variant_id = jia_v.id if pref == "方案甲" else (yi_v.id if pref == "方案乙" else "neither")
+            rec.update({
+                "preferred_label": pref,
+                "winner_variant_id": winner_variant_id,
+                "score_jia": score_jia,
+                "score_yi": score_yi,
+                "scores_by_variant": {jia_v.id: score_jia, yi_v.id: score_yi},
+                "response": parsed,
+                "raw_model_response": raw,
+                "cache_hit": cache_hit,
+                "vision_images_attached": len(images),
+            })
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
+            rec["status"] = "failed"
+            rec["error"] = str(exc)
+        rec["chat_latency_seconds"] = time.perf_counter() - started
+        return rec
+
+    try:
+        executed_personas = 0
+        for persona, orders in persona_orders:
+            if cancel_check is not None:
+                await cancel_check()
+            pass_results = await asyncio.gather(*(call_pair(persona, jv, yv) for jv, yv in orders))
+            executed_personas += 1
+            valid_passes = []
+            for res in pass_results:
+                chat_calls_attempted += 1
+                total_chat_latency += res["chat_latency_seconds"]
+                pairwise_records.append(res)
+                if res["status"] == "ok":
+                    chat_calls_succeeded += 1
+                    valid_passes.append(res)
+                    if res["preferred_label"] == "方案甲":
+                        raw_jia_votes += 1
+                    elif res["preferred_label"] == "方案乙":
+                        raw_yi_votes += 1
+                    else:
+                        raw_neither_votes += 1
+
+            if valid_passes:
+                # Average directional win indicator (+1 for v_a, -1 for v_b, 0 for neither) across passes
+                dir_votes = [
+                    1.0 if r["winner_variant_id"] == v_a.id else (-1.0 if r["winner_variant_id"] == v_b.id else 0.0)
+                    for r in valid_passes
+                ]
+                mean_vote = sum(dir_votes) / len(dir_votes)
+                persona_win_deltas.append(mean_vote)
+                persona_weights_done.append(float(persona.weight))
+
+                # Synthesize per-variant records so summarize(), uncertainty, & comprehension_audit work seamlessly
+                for variant in (v_a, v_b):
+                    v_scores = [r["scores_by_variant"][variant.id] for r in valid_passes]
+                    avg_score = sum(v_scores) / len(v_scores)
+                    first_pass = valid_passes[0]
+                    is_jia = first_pass["jia_variant_id"] == variant.id
+                    suffix = "jia" if is_jia else "yi"
+                    resp_obj = first_pass["response"]
+                    action_val = str(resp_obj.get(f"selected_action_{suffix}") or "比价")
+                    if action_val not in _ACTION_TO_DIRECT_SCORE:
+                        action_val = "加购" if avg_score >= 4 else ("退出" if avg_score <= 1.5 else "比价")
+                    barriers = resp_obj.get(f"purchase_barriers_{suffix}") or []
+                    if not isinstance(barriers, list):
+                        barriers = []
+                    veto = str(resp_obj.get(f"hard_veto_reason_{suffix}") or "none")
+                    if veto not in ("none", "over_budget", "no_demand", "subsidy_ineligible", "fit_or_install_blocker"):
+                        veto = "none"
+                    p_price = resp_obj.get(f"perceived_final_price_{suffix}")
+                    p_conds = resp_obj.get(f"perceived_conditions_{suffix}") or []
+                    level_int = max(1, min(5, int(round(avg_score))))
+                    dist = [0.0] * 5
+                    low_i = max(0, min(4, int(avg_score) - 1))
+                    high_i = min(4, low_i + 1)
+                    frac = avg_score - int(avg_score)
+                    if low_i == high_i:
+                        dist[low_i] = 1.0
+                    else:
+                        dist[low_i] = round(1.0 - frac, 6)
+                        dist[high_i] = round(frac, 6)
+                    monadic_compat_records.append({
+                        "persona_id": persona.id,
+                        "variant_id": variant.id,
+                        "status": "ok",
+                        "prompt": first_pass["prompt"],
+                        "response": {
+                            "natural_response": str(resp_obj.get("natural_response") or "已完成双盲方案对比。"),
+                            "selected_action": action_val,
+                            "recognized_benefits": [],
+                            "misunderstood_benefits": [],
+                            "purchase_motives": [],
+                            "purchase_barriers": [str(b) for b in barriers],
+                            "additional_information_needed": [],
+                            "direct_intent_score": level_int,
+                            "perceived_final_price": float(p_price) if isinstance(p_price, (int, float)) else None,
+                            "perceived_conditions": [str(c) for c in p_conds] if isinstance(p_conds, list) else [],
+                            "hard_veto_reason": veto,
+                        },
+                        "ssr": {
+                            "intent_distribution": dist,
+                            "expected_intent_score": float(avg_score),
+                            "top_box_probability": float(dist[4]),
+                            "top_two_box_probability": float(sum(dist[3:])),
+                            "anchor_set_version": experiment.anchor_version,
+                            "ssr_algorithm_version": "counterbalanced-pairwise-v1",
+                            "scoring_mode": "counterbalanced_pairwise",
+                        },
+                        "chat_latency_seconds": sum(r["chat_latency_seconds"] for r in valid_passes) / 2.0,
+                    })
+
+            if (
+                experiment.early_stopping
+                and executed_personas >= experiment.early_stopping_batch_size
+                and executed_personas % experiment.early_stopping_batch_size == 0
+                and executed_personas < len(persona_orders)
+            ):
+                early_stop_cs = sequential_win_confidence_sequence(
+                    persona_win_deltas,
+                    persona_weights_done,
+                    alpha=experiment.early_stopping_alpha,
+                    min_delta=min(experiment.early_stopping_min_delta, 0.5),
+                    min_samples=experiment.early_stopping_batch_size,
+                    variance_floor=0.08,
+                )
+                if early_stop_cs["should_stop"]:
+                    stopped_early = True
+                    break
+
+        final_cs = sequential_win_confidence_sequence(
+            persona_win_deltas,
+            persona_weights_done,
+            alpha=experiment.early_stopping_alpha,
+            min_delta=min(experiment.early_stopping_min_delta, 0.5),
+            min_samples=min(experiment.early_stopping_batch_size, max(2, len(persona_win_deltas))),
+            variance_floor=0.08,
+        )
+        total_w = sum(persona_weights_done) or 1.0
+        a_win_w = sum(w for d, w in zip(persona_win_deltas, persona_weights_done) if d > 0)
+        b_win_w = sum(w for d, w in zip(persona_win_deltas, persona_weights_done) if d < 0)
+        tie_or_neither_w = sum(w for d, w in zip(persona_win_deltas, persona_weights_done) if d == 0)
+        decided_pos = raw_jia_votes + raw_yi_votes
+        pos_p = _exact_two_sided_binomial_p(raw_jia_votes, decided_pos)
+        planned_total_calls = sum(len(orders) for _, orders in persona_orders)
+        calls_saved = max(0, planned_total_calls - chat_calls_attempted)
+
+        pairwise_summary = {
+            "protocol": "counterbalanced_pairwise",
+            "dual_pass_counterbalanced": dual_pass,
+            "variants": [v_a.id, v_b.id],
+            "executed_personas": executed_personas,
+            "total_personas": len(personas),
+            "win_rate_by_variant": {
+                v_a.id: round(a_win_w / total_w, 4),
+                v_b.id: round(b_win_w / total_w, 4),
+            },
+            "neither_or_tie_rate": round(tie_or_neither_w / total_w, 4),
+            "net_win_delta_a_minus_b": final_cs["mean_delta"],
+            "confidence_sequence": final_cs,
+            "position_bias_audit": {
+                "raw_jia_votes": raw_jia_votes,
+                "raw_yi_votes": raw_yi_votes,
+                "raw_neither_votes": raw_neither_votes,
+                "jia_share_among_decided": round(raw_jia_votes / decided_pos, 4) if decided_pos else None,
+                "two_sided_binomial_p_value": round(pos_p, 4),
+                "position_bias_alert": bool(decided_pos >= 12 and pos_p < 0.05),
+            },
+        }
+        early_stopping_info = {
+            "enabled": experiment.early_stopping,
+            "stopped_early": stopped_early,
+            "executed_personas": executed_personas,
+            "total_personas": len(personas),
+            "calls_saved": calls_saved,
+            "convergence_tier": (early_stop_cs or final_cs)["convergence_tier"],
+            "confidence_sequence": early_stop_cs or final_cs,
+        }
+        comp_audit = audit_experiment_comprehension(monadic_compat_records, experiment)
+        output = {
+            "id": run_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "input": public_input,
+            "input_snapshot_sha256": input_hash,
+            "records": monadic_compat_records,
+            "pairwise_records": pairwise_records,
+            "pairwise_summary": pairwise_summary,
+            "early_stopping": early_stopping_info,
+            "anchor_vectors": [],
+            "ssr_diagnostics": {
+                "status": "counterbalanced_pairwise_mode",
+                "anchor_set_count": 0,
+                "embedding_dim": 0,
+                "mean_polar_cosine_l1_l5": 0.0,
+                "max_polar_cosine_l1_l5": 0.0,
+                "ordinal_monotonicity_rate": 1.0,
+                "response_count": len(pairwise_records),
+                "mean_similarity_spread": None,
+                "mean_anchor_set_disagreement": None,
+                "health_flags": ["position_bias_alert"] if pairwise_summary["position_bias_audit"]["position_bias_alert"] else [],
+                "note": "已启用双盲顺序对冲成对比较（方案甲/方案乙 + neither 第三选项）。",
+            },
+            "scoring_mode": scoring_mode,
+            "evaluation_protocol": "counterbalanced_pairwise",
+            "summary": summarize(monadic_compat_records, experiment),
+            "resource_usage": {
+                "chat_calls_attempted": chat_calls_attempted,
+                "chat_calls_succeeded": chat_calls_succeeded,
+                "chat_cache_hits": getattr(client, "chat_cache_hits", 0),
+                "chat_cache_misses": getattr(client, "chat_cache_misses", chat_calls_attempted),
+                "chat_usage_reported_calls": 0,
+                "chat_prompt_tokens_reported": 0,
+                "chat_completion_tokens_reported": 0,
+                "chat_latency_seconds": total_chat_latency,
+                "vision_images_sent": sum(r.get("vision_images_attached", 0) for r in pairwise_records),
+                "embedding_calls": 0,
+                "embedding_input_count": 0,
+                "embedding_cache_hits": 0,
+                "embedding_cache_misses": 0,
+                "embedding_latency_seconds": 0.0,
+                "calls_saved_by_early_stopping": calls_saved,
+            },
+            "cost": {"amount": None, "currency": None, "status": "provider_cost_not_reported"},
+            "resumed_saved_response_count": 0,
+            "chat_model": experiment.provider.chat_model,
+            "embedding_model": experiment.provider.embedding_model,
+            "prompt_version": PROMPT_VERSION_PAIRWISE,
+            "ssr_algorithm_version": "counterbalanced-pairwise-v1",
+            "seed": experiment.seed,
+        }
+        if comp_audit is not None:
+            output["comprehension_audit"] = comp_audit
+        if member_label:
+            output["committee_member_label"] = member_label
+        return output
+    finally:
+        if owned and client is not None:
+            await client.client.aclose()
 
 
 async def _run_single_model(
@@ -312,25 +790,47 @@ async def _run_single_model(
     public_input: dict | None = None,
     member_label: str | None = None,
 ) -> dict:
+    if experiment.evaluation_protocol == "counterbalanced_pairwise":
+        return await _run_counterbalanced_pairwise(
+            experiment,
+            client,
+            cancel_check=cancel_check,
+            public_input=public_input,
+            member_label=member_label,
+        )
     run_id = str(uuid4())
     if public_input is None:
         public_input = sanitize_public_input(experiment)
     input_hash = input_snapshot_sha256(public_input)
     scoring_mode = effective_scoring_mode(experiment.provider)
     use_direct = scoring_mode == "direct_likert"
+    use_hybrid = scoring_mode == "hybrid_gated"
+    isolated = is_isolated_experiment(experiment)
+    prompt_ver = effective_prompt_version(experiment)
+    cautious_prior = bool(experiment.cautious_prior or isolated)
     system_prompt = system_prompt_for(
         experiment.anchor_version,
         direct_likert=use_direct,
         enable_vision=experiment.provider.enable_vision,
+        hybrid_gated=use_hybrid,
+        isolated=isolated,
+        cautious_prior=cautious_prior,
     )
-    sequence = [(persona, variant) for persona in experiment.personas for variant in experiment.variants]
-    random.Random(experiment.seed).shuffle(sequence)
+    if experiment.early_stopping and len(experiment.variants) == 2:
+        # Keep each persona's two variants grouped so paired sequential checks happen cleanly per persona batch
+        shuffled_personas = list(experiment.personas)
+        random.Random(experiment.seed).shuffle(shuffled_personas)
+        sequence = [(persona, variant) for persona in shuffled_personas for variant in experiment.variants]
+    else:
+        sequence = [(persona, variant) for persona in experiment.personas for variant in experiment.variants]
+        random.Random(experiment.seed).shuffle(sequence)
     records = list(previous_records or [])
     for record in records:
         if "model_response_cache_key" in record:
             expected = response_cache_key(
                 input_hash, experiment.provider, record["persona_id"], record["variant_id"], record["prompt"],
                 system_prompt=system_prompt,
+                prompt_version=prompt_ver,
             )
             if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
                 raise ValueError("已保存消费者响应的模型请求缓存键与本次输入不一致")
@@ -340,14 +840,22 @@ async def _run_single_model(
     vision_urls_by_variant = {v.id: _load_vision_data_urls(experiment, v) for v in experiment.variants}
 
     async def simulate_one(persona, variant):
-        product_facts = experiment.product.model_dump(exclude={"image_material_id"})
-        if variant.offer is not None:
-            product_facts.update(variant.offer.model_dump())
-        prompt = json.dumps({
-            "消费者": persona.model_dump(exclude={"weight", "provenance"}),
-            "商品事实": product_facts,
-            "当前看到的营销方案": variant.marketing_copy,
-        }, ensure_ascii=False)
+        if isolated:
+            prompt = json.dumps({
+                "消费者": persona.model_dump(exclude={"weight", "provenance"}),
+                "当前可见页面刺激": build_isolated_stimulus_payload(experiment, variant),
+            }, ensure_ascii=False)
+        else:
+            product_facts = experiment.product.model_dump(
+                exclude={"image_material_id", "media_slots", "visible_stimulus", "ground_truth_ledger"}
+            )
+            if variant.offer is not None:
+                product_facts.update(variant.offer.model_dump())
+            prompt = json.dumps({
+                "消费者": persona.model_dump(exclude={"weight", "provenance"}),
+                "商品事实": product_facts,
+                "当前看到的营销方案": variant.marketing_copy,
+            }, ensure_ascii=False)
         image_urls = vision_urls_by_variant.get(variant.id) or []
         record = {
             "persona_id": persona.id,
@@ -356,7 +864,13 @@ async def _run_single_model(
             "prompt": prompt,
             "model_response_cache_key_version": CACHE_KEY_VERSION,
             "model_response_cache_key": response_cache_key(
-                input_hash, experiment.provider, persona.id, variant.id, prompt, system_prompt=system_prompt
+                input_hash,
+                experiment.provider,
+                persona.id,
+                variant.id,
+                prompt,
+                system_prompt=system_prompt,
+                prompt_version=prompt_ver,
             ),
             "response_origin": "new_model_call",
         }
@@ -390,29 +904,92 @@ async def _run_single_model(
     owned = client is None
     if owned:
         client = ModelClient(experiment.provider)
+    stopped_early = False
+    early_stop_cs: dict | None = None
+    calls_saved = 0
     try:
-        for start in range(0, len(pending), experiment.provider.max_concurrency):
-            if cancel_check is not None:
-                await cancel_check()
-            batch = pending[start:start + experiment.provider.max_concurrency]
-            tasks = [asyncio.create_task(simulate_one(persona, variant)) for persona, variant in batch]
-            try:
-                for finished in asyncio.as_completed(tasks):
-                    record = await finished
-                    records.append(record)
-                    if progress is not None:
-                        await progress(record)
-            finally:
-                for task in tasks:
-                    if not task.done():
-                        task.cancel()
-                await asyncio.gather(*tasks, return_exceptions=True)
+        if experiment.early_stopping and len(experiment.variants) == 2:
+            v0_id, v1_id = experiment.variants[0].id, experiment.variants[1].id
+            persona_weight_map = {p.id: float(p.weight) for p in experiment.personas}
+            # Group pending by persona preserving order
+            persona_buckets: list[list[tuple[Any, Any]]] = []
+            seen_p: dict[str, int] = {}
+            for item in pending:
+                pid = item[0].id
+                if pid not in seen_p:
+                    seen_p[pid] = len(persona_buckets)
+                    persona_buckets.append([])
+                persona_buckets[seen_p[pid]].append(item)
+
+            batch_p_size = experiment.early_stopping_batch_size
+            for b_start in range(0, len(persona_buckets), batch_p_size):
+                if cancel_check is not None:
+                    await cancel_check()
+                chunk_items = [pair for bucket in persona_buckets[b_start : b_start + batch_p_size] for pair in bucket]
+                for start in range(0, len(chunk_items), experiment.provider.max_concurrency):
+                    if cancel_check is not None:
+                        await cancel_check()
+                    sub = chunk_items[start : start + experiment.provider.max_concurrency]
+                    tasks = [asyncio.create_task(simulate_one(persona, variant)) for persona, variant in sub]
+                    try:
+                        for finished in asyncio.as_completed(tasks):
+                            record = await finished
+                            records.append(record)
+                            if progress is not None:
+                                await progress(record)
+                    finally:
+                        for task in tasks:
+                            if not task.done():
+                                task.cancel()
+                        await asyncio.gather(*tasks, return_exceptions=True)
+
+                # Evaluate anytime-valid CS on completed paired personas using direct/action proxy score
+                ok_map = {(r["persona_id"], r["variant_id"]): r for r in records if r["status"] == "ok"}
+                deltas = []
+                weights = []
+                for p in experiment.personas:
+                    if (p.id, v0_id) in ok_map and (p.id, v1_id) in ok_map:
+                        s0 = direct_likert_ssr(ok_map[(p.id, v0_id)]["response"], experiment.anchor_version)["expected_intent_score"]
+                        s1 = direct_likert_ssr(ok_map[(p.id, v1_id)]["response"], experiment.anchor_version)["expected_intent_score"]
+                        deltas.append(s0 - s1)
+                        weights.append(persona_weight_map[p.id])
+                if len(deltas) >= batch_p_size and (b_start + batch_p_size) < len(persona_buckets):
+                    early_stop_cs = sequential_win_confidence_sequence(
+                        deltas,
+                        weights,
+                        alpha=experiment.early_stopping_alpha,
+                        min_delta=experiment.early_stopping_min_delta,
+                        min_samples=batch_p_size,
+                    )
+                    if early_stop_cs["should_stop"]:
+                        stopped_early = True
+                        remaining_items = sum(len(bucket) for bucket in persona_buckets[b_start + batch_p_size :])
+                        calls_saved = remaining_items
+                        break
+        else:
+            for start in range(0, len(pending), experiment.provider.max_concurrency):
+                if cancel_check is not None:
+                    await cancel_check()
+                batch = pending[start:start + experiment.provider.max_concurrency]
+                tasks = [asyncio.create_task(simulate_one(persona, variant)) for persona, variant in batch]
+                try:
+                    for finished in asyncio.as_completed(tasks):
+                        record = await finished
+                        records.append(record)
+                        if progress is not None:
+                            await progress(record)
+                finally:
+                    for task in tasks:
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
 
         if cancel_check is not None:
             await cancel_check()
         successful = [r for r in records if r["status"] == "ok"]
         embedding_latency_seconds = 0.0
         embedding_input_count = 0
+        use_3d = experiment.anchor_version == "appliance_3d_zh_v1"
         if successful and use_direct:
             anchor_vectors = []
             for record in successful:
@@ -433,26 +1010,81 @@ async def _run_single_model(
         elif successful:
             anchor_sets = anchor_sets_for(experiment.anchor_version)
             texts = [r["response"]["natural_response"] for r in successful]
-            embedding_inputs = texts + [anchor for anchor_set in anchor_sets for anchor in anchor_set]
+            primary_anchor_texts = [anchor for anchor_set in anchor_sets for anchor in anchor_set]
+            dim_anchor_texts: list[str] = []
+            dim_slices: dict[str, tuple[int, int, int]] = {}
+            if use_3d:
+                cursor = len(texts) + len(primary_anchor_texts)
+                for dim_name, dim_sets in APPLIANCE_3D_ORTHOGONAL_ANCHORS.items():
+                    flat = [anchor for s in dim_sets for anchor in s]
+                    dim_slices[dim_name] = (cursor, len(dim_sets), 5)
+                    dim_anchor_texts.extend(flat)
+                    cursor += len(flat)
+            embedding_inputs = texts + primary_anchor_texts + dim_anchor_texts
             started = time.perf_counter()
             vectors = await client.embed(embedding_inputs)
             embedding_latency_seconds = time.perf_counter() - started
             embedding_input_count = len(embedding_inputs)
             anchor_vectors = [vectors[len(texts) + i * 5:len(texts) + (i + 1) * 5] for i in range(len(anchor_sets))]
+            dim_anchor_vectors: dict[str, list[list[list[float]]]] = {}
+            if use_3d:
+                for dim_name, (start_i, n_sets, k_lvls) in dim_slices.items():
+                    dim_anchor_vectors[dim_name] = [
+                        vectors[start_i + j * k_lvls : start_i + (j + 1) * k_lvls]
+                        for j in range(n_sets)
+                    ]
+
+            gate_events: list[dict] = []
             for record, vector in zip(successful, vectors[:len(texts)]):
                 record["response_embedding"] = vector
-                record["ssr"] = score(
-                    vector,
-                    anchor_vectors,
-                    temperature=experiment.ssr_temperature,
-                    anchor_set_version=experiment.anchor_version,
-                )
+                if use_hybrid:
+                    scored = hybrid_gated_score(
+                        vector,
+                        anchor_vectors,
+                        record["response"],
+                        temperature=experiment.ssr_temperature,
+                        anchor_set_version=experiment.anchor_version,
+                    )
+                    record["ssr"] = scored
+                    if scored["gate_triggered"]:
+                        gate_events.append({
+                            "persona_id": record["persona_id"],
+                            "variant_id": record["variant_id"],
+                            "gate_reason": scored["gate_reason"],
+                            "raw_ssr_score": scored["raw_ssr_score"],
+                            "gated_score": round(scored["expected_intent_score"], 4),
+                            "direct_intent_level": scored["direct_intent_level"],
+                        })
+                else:
+                    record["ssr"] = score(
+                        vector,
+                        anchor_vectors,
+                        temperature=experiment.ssr_temperature,
+                        anchor_set_version=experiment.anchor_version,
+                    )
+                if use_3d:
+                    record["appliance_3d"] = score_appliance_3d(
+                        vector,
+                        dim_anchor_vectors,
+                        temperature=experiment.ssr_temperature,
+                    )
             if cancel_check is not None:
                 await cancel_check()
             ssr_diagnostics = diagnose_ssr_run(vectors[:len(texts)], anchor_vectors)
+            if use_hybrid:
+                ssr_diagnostics["hybrid_gate_diagnostics"] = {
+                    "gate_triggered_count": len(gate_events),
+                    "gate_triggered_rate": round(len(gate_events) / len(successful), 4),
+                    "events": gate_events,
+                }
         else:
             anchor_vectors = []
             ssr_diagnostics = None
+        ssr_alg_ver = (
+            "direct-likert-v1"
+            if use_direct
+            else (f"hybrid-gated-v1:{ALGORITHM_VERSION_BY_ANCHOR[experiment.anchor_version]}" if use_hybrid else ALGORITHM_VERSION_BY_ANCHOR[experiment.anchor_version])
+        )
         output = {
             "id": run_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -483,10 +1115,25 @@ async def _run_single_model(
             "resumed_saved_response_count": len(previous_records or []),
             "chat_model": experiment.provider.chat_model,
             "embedding_model": experiment.provider.embedding_model,
-            "prompt_version": PROMPT_VERSION,
-            "ssr_algorithm_version": "direct-likert-v1" if use_direct else ALGORITHM_VERSION_BY_ANCHOR[experiment.anchor_version],
+            "prompt_version": prompt_ver,
+            "ssr_algorithm_version": ssr_alg_ver,
             "seed": experiment.seed,
         }
+        if experiment.early_stopping:
+            executed_persona_count = len({r["persona_id"] for r in records})
+            output["early_stopping"] = {
+                "enabled": True,
+                "stopped_early": stopped_early,
+                "executed_personas": executed_persona_count,
+                "total_personas": len(experiment.personas),
+                "calls_saved": calls_saved,
+                "convergence_tier": early_stop_cs["convergence_tier"] if early_stop_cs else "full_panel_completed",
+                "confidence_sequence": early_stop_cs,
+            }
+            output["resource_usage"]["calls_saved_by_early_stopping"] = calls_saved
+        comp_audit = audit_experiment_comprehension(records, experiment)
+        if comp_audit is not None:
+            output["comprehension_audit"] = comp_audit
         if member_label:
             output["committee_member_label"] = member_label
         return output

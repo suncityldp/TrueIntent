@@ -16,6 +16,12 @@ DB_PATH = Path(
 _INITIALIZED_PATHS: set[Path] = set()
 
 
+def _ensure_column(connection: sqlite3.Connection, table: str, column: str, col_type: str = "TEXT"):
+    existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in existing:
+        connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}")
+
+
 def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
     resolved = db_path.resolve()
     if resolved in _INITIALIZED_PATHS and db_path.exists():
@@ -32,6 +38,20 @@ def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
     connection.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS model_cache (cache_key TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS followups (id TEXT PRIMARY KEY, experiment_id TEXT NOT NULL, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS comprehension_audits (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS pdp_sequence_evals (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS grounded_panels (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    # Sidecar extension tables preserve strict 3-column positional compatibility for legacy SQLite tables
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS experiment_v1_metadata ("
+        "experiment_id TEXT PRIMARY KEY, ground_truth_ledger TEXT, comprehension_audit TEXT, convergence_tier TEXT, "
+        "FOREIGN KEY (experiment_id) REFERENCES experiments(id))"
+    )
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS outcome_net_metrics ("
+        "experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, net_outcomes TEXT, "
+        "PRIMARY KEY (experiment_id, variant_id), FOREIGN KEY (experiment_id) REFERENCES experiments(id))"
+    )
     _INITIALIZED_PATHS.add(resolved)
 
 
@@ -148,6 +168,21 @@ def complete_run(run_id: str, result: dict):
         if run["completed"] != run["total"]:
             raise ValueError("消费者子任务尚未全部完成")
         db.execute("INSERT INTO experiments VALUES (?, ?, ?)", (result["id"], result["created_at"], json.dumps(result, ensure_ascii=False)))
+        ledger = result.get("input", {}).get("product", {}).get("ground_truth_ledger")
+        comp_audit = result.get("comprehension_audit")
+        conv_tier = (result.get("early_stopping") or {}).get("convergence_tier")
+        if ledger is not None or comp_audit is not None or conv_tier is not None:
+            db.execute(
+                "INSERT INTO experiment_v1_metadata VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(experiment_id) DO UPDATE SET ground_truth_ledger=excluded.ground_truth_ledger, "
+                "comprehension_audit=excluded.comprehension_audit, convergence_tier=excluded.convergence_tier",
+                (
+                    result["id"],
+                    json.dumps(ledger, ensure_ascii=False) if ledger is not None else None,
+                    json.dumps(comp_audit, ensure_ascii=False) if comp_audit is not None else None,
+                    conv_tier,
+                ),
+            )
         run["status"] = "completed"
         run["finished_at"] = datetime.now(timezone.utc).isoformat()
         run["error"] = None
@@ -161,6 +196,21 @@ def complete_run(run_id: str, result: dict):
 def save(result: dict):
     with connect() as db:
         db.execute("INSERT INTO experiments VALUES (?, ?, ?)", (result["id"], result["created_at"], json.dumps(result, ensure_ascii=False)))
+        ledger = result.get("input", {}).get("product", {}).get("ground_truth_ledger")
+        comp_audit = result.get("comprehension_audit")
+        conv_tier = (result.get("early_stopping") or {}).get("convergence_tier")
+        if ledger is not None or comp_audit is not None or conv_tier is not None:
+            db.execute(
+                "INSERT INTO experiment_v1_metadata VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(experiment_id) DO UPDATE SET ground_truth_ledger=excluded.ground_truth_ledger, "
+                "comprehension_audit=excluded.comprehension_audit, convergence_tier=excluded.convergence_tier",
+                (
+                    result["id"],
+                    json.dumps(ledger, ensure_ascii=False) if ledger is not None else None,
+                    json.dumps(comp_audit, ensure_ascii=False) if comp_audit is not None else None,
+                    conv_tier,
+                ),
+            )
 
 
 def replace_after_retry(original: dict, updated: dict):
@@ -238,6 +288,18 @@ def save_outcome(experiment_id: str, outcome: dict):
         payload = json.dumps(stored, ensure_ascii=False)
         db.execute("INSERT INTO outcome_versions (experiment_id, variant_id, saved_at, payload) VALUES (?, ?, ?, ?)", (experiment_id, outcome["variant_id"], stored["saved_at"], payload))
         db.execute("INSERT INTO outcomes VALUES (?, ?, ?) ON CONFLICT(experiment_id, variant_id) DO UPDATE SET payload=excluded.payload", (experiment_id, outcome["variant_id"], payload))
+        net_summary = {
+            k: stored[k]
+            for k in ("refund_or_cancel_users", "net_paid_users", "median_pay_delay_minutes",
+                      "subsidy_and_promo_cost", "install_and_reverse_logistics_cost", "net_contribution_profit")
+            if stored.get(k) is not None
+        }
+        if net_summary:
+            db.execute(
+                "INSERT INTO outcome_net_metrics VALUES (?, ?, ?) "
+                "ON CONFLICT(experiment_id, variant_id) DO UPDATE SET net_outcomes=excluded.net_outcomes",
+                (experiment_id, outcome["variant_id"], json.dumps(net_summary, ensure_ascii=False)),
+            )
     return stored
 
 

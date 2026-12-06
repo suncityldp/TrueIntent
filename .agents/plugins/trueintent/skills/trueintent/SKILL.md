@@ -1,58 +1,64 @@
 ---
 name: trueintent
 description: >-
-  Run calibrated marketing offer experiments, persona panel validation & generation,
-  multi-scenario Chinese SSR comparison, What-if follow-up probes on hesitant personas,
-  and real-data conversion calibration using the TrueIntent engine.
+  Run TrueIntent v0.6.0 calibrated marketing offer experiments: stimulus/ground-truth
+  comprehension audits, double-blind counterbalanced pairwise comparisons, hybrid gated
+  3D appliance SSR, progressive PDP media sequence audits, log-grounded persona inversion,
+  What-if follow-up probes, and Grouped OOF / Cascaded NetCVR conversion calibration
+  via 16 MCP tools.
 ---
 
-# TrueIntent Experiment Workflow
+# TrueIntent Experiment Workflow (v0.6.0)
 
-Use this skill when the user wants to compare marketing copy/pricing offers, build or audit a synthetic consumer panel, probe hesitant personas with What-if follow-ups, or calibrate AI scores against historical conversion CSVs.
+Use this skill whenever the user wants to:
+- Audit whether consumers actually understand an offer's real final price & mandatory conditions without seeing backend ground-truth rules;
+- Compare 2+ marketing copy/pricing/creative variants with double-blind counterbalanced pairwise judging, Hybrid Gated SSR, 3D appliance orthogonal scoring, and anytime-valid early stopping;
+- Evaluate a 2–10 slot Product Detail Page (PDP) media sequence for above-the-fold drop-off, visual redundancy (`> 0.88` cosine), and missing proof slots;
+- Invert grounded consumer personas from anonymized clickstream funnel clusters + 90-day Q&A/review pain points (or generate & logically audit synthetic panels);
+- Probe hesitant personas with 1-round What-if follow-ups before rewriting copy;
+- Train leak-free business conversion models (Grouped K-Fold OOF + Cross-Conformal + PairwiseDeltaGLM / Two-Tower Cascaded NetCVR), freeze SHA-256 pre-launch forecasts, and reconcile real ITT Gross/NetCVR & Net Contribution Profit regret.
 
-## Standard 5-Step Procedure
+## Quick Entry Points
 
-1. **Pick the Scenario Anchor Pack**
-   - Call `trueintent_list_anchor_packs` (or check `backend/trueintent/ssr.py`) and select the matching pack:
-     - `zh-v0.2` / `ecommerce_zh_v2`: 电商商品下单与优惠对比
-     - `content_click_zh_v1`: 小红书 / 公众号 / B站标题与封面点击意愿
-     - `saas_trial_zh_v1`: SaaS / 软件订阅试用与付费意愿
-     - `event_signup_zh_v1`: 课程 / 活动报名意愿
-     - `resume_interview_zh_v1`: 简历 / 合作邀约筛选意愿
+- **MCP Server (stdio, zero extra deps, 16 tools)**: `PYTHONPATH=backend python -m trueintent.mcp_server`
+- **Local Web Workbench**: `powershell -ExecutionPolicy Bypass -File scripts/start-trueintent.ps1` (or `docker compose up --build`)
+- **Official Plugin Bundle**: `.agents/plugins/trueintent/plugin.json` (includes `mcp_config.json`, `rules/AGENTS.md`, and this skill)
+- **Full 16-Tool Schema & Recipe Reference**: see [references/tools-v0.6.md](references/tools-v0.6.md)
 
-2. **Generate & Validate the Persona Panel**
-   - If the user has no personas yet, call `trueintent_generate_personas` with their `scenario`, `product_price`, and `count` (6 for quick screening, 12–24 for stable comparison).
-   - Always run `trueintent_validate_personas` before launching a simulation to eliminate contradictory budgets, duplicate profiles, or zero budget tension.
+## Standard 6-Step Procedure (v0.6.0)
 
-3. **Run Comparison (with Caching, ESS & Optional Multi-Model Committee)**
-   - Keep `provider.use_cache = true` so unchanged variants and anchor embeddings are served instantaneously from SQLite cache.
-   - For high-stakes comparisons, set `provider.committee_chat_models` to 1–2 additional chat models to check cross-model consensus (`high_consensus` vs `conflict`).
-   - Call `trueintent_compare_offers` (or CLI / HTTP API `/api/experiments`).
+1. **Select Scenario Anchor Pack (`trueintent_list_anchor_packs`)**
+   - `appliance_3d_zh_v1`: 3D orthogonal Chinese appliance pack (Value-for-Money × Urgency × Fulfillment Trust — zero extra LLM calls).
+   - `zh-v0.2` / `ecommerce_zh_v2`: General Chinese e-commerce.
+   - `content_click_zh_v1`, `saas_trial_zh_v1`, `event_signup_zh_v1`, `resume_interview_zh_v1`, `zh-v0.1`.
+   - If no multilingual embedding (`bge-m3` / `Qwen3-Embedding`) is configured, leave `embedding_model` empty or use `scoring_mode="direct_likert"` — never use English-biased embeddings (e.g. `nomic-embed-text-v1.5`) for Chinese SSR.
 
-4. **Probe Hesitant Personas (What-if Follow-up)**
-   - Inspect top barriers and low-scoring personas from the comparison result.
-   - Call `trueintent_followup_hesitant` with a concrete candidate promise (e.g. "承诺免打孔安装且7天无理由包运费") to verify whether hesitant buyers actually convert before investing in full copy rewrites.
+2. **Ground or Generate & Audit Consumer Personas**
+   - Preferred (when behavioral logs exist): `trueintent_ground_personas_from_logs` — filters instant-bounce clusters, derives 5D behavioral traits, and injects 90-day Q&A/review pain points into `concern` and `verification_checklist`.
+   - Cold start: `trueintent_generate_personas` (offline instant template or LLM-customized) followed by `trueintent_validate_personas` to catch budget contradictions, duplicates, and weak price tension.
 
-5. **Calibrate & Reconcile Against Real Historical Data (Full MCP Pipeline)**
-   - Never claim real-world CVR from uncalibrated simulation scores alone.
-   - Use the full MCP business calibration chain:
-     1. `trueintent_import_business_data` (validate & import historical CSV/XLSX)
-     2. `trueintent_train_business_model` (grouped holdout Logistic/CatBoost + optional AI features + Platt/Isotonic calibration)
-     3. `trueintent_freeze_business_forecast` (SHA-256 pre-launch forecast freeze)
-     4. `trueintent_reconcile_business_forecast` (independent reconciliation with GMV/refund/contribution profit & verdict)
-   - Optionally inspect dynamic empirical $\rho$ calibration via `trueintent_uncertainty_calibration` and tune SSR temperature via `trueintent_optimize_ssr_temperature`.
+3. **Run Comprehension Audit & Progressive PDP Sequence Audit**
+   - `trueintent_audit_stimulus_comprehension`: physically isolates `visible_stimulus` from `ground_truth_ledger`. Report `price_unknown_rate`, `price_optimism_bias`, `condition_miss_rate`, and any high-refund risk alert.
+   - `trueintent_evaluate_pdp_sequence`: evaluates 2–10 PDP `media_slots` using a 2-stage above-the-fold bounce gate + adjacent-slot visual cosine redundancy (`> 0.88`) + appliance top-3 evidence check (`video_keyframe` / `spec_card`).
 
-## Embedding-Free & Multimodal Modes
+4. **Compare Offers with Counterbalanced Pairwise, Hybrid Gated SSR & Early Stopping**
+   - Call `trueintent_compare_offers` with:
+     - `isolate_ground_truth=True` (prevents backend discount/rule leakage into consumer prompts)
+     - `evaluation_protocol="counterbalanced_pairwise"` (double-blind `方案甲/方案乙` + `neither`, automatic order swap, outputs `position_bias_audit`)
+     - `scoring_mode="hybrid_gated"` (prevents `lexical_positivity_trap` where polite rejection inflates SSR)
+     - `early_stopping=True` (anytime-valid confidence sequence for winner/futility stopping)
+     - `use_cache=True` (SQLite request-level hash cache), plus optional VLM vision & cross-endpoint committee.
 
-- **No Embedding Required**: Leave `provider.embedding_model` blank (or set `scoring_mode: "direct_likert"`) to run in embedding-free structured Direct Likert mode with zero local BGE-M3 setup.
-- **Cross-Endpoint Committee**: Use `provider.committee_endpoints` (`[{base_url, chat_model, api_key, label}]`) to mix local LM Studio models with cloud APIs in one consensus check.
-- **Vision Mode**: Upload poster images via `POST /api/materials/upload`, attach `image_material_id` to `product` or `variants`, and set `provider.enable_vision: true`.
+5. **Probe Hesitant Personas (`trueintent_followup_hesitant`)**
+   - Target the 3–5 lowest-scoring/hesitant personas with a concrete supplemental promise (e.g. free installation, trial pack, return shipping insurance) to measure attitude reversal before editing copy.
+   - Never fabricate prices, subsidies, or warranties during copy rewrites.
 
-## Reporting Checklist
+6. **Calibrate Business Conversion & Reconcile NetCVR / Profit Regret**
+   - `trueintent_import_business_data` → `trueintent_train_business_model` (`strategy="oof_adaptive"`, `target="net_paid_rate"` when refund columns exist, `split="experiment"|"sku"|"time"`) → `trueintent_freeze_business_forecast` (SHA-256 pre-launch lock) → `trueintent_reconcile_business_forecast` (ITT 3-layer Gross CVR / NetCVR / Net Contribution Profit per 100 assigned users).
 
-Always report:
-- Variant scores, 4–5 top-two-box shares, and top barriers;
-- **Simulation Effective Sample Size (模拟有效样本量)**, paired SE, and confidence level (`uncertainty.verdict_text`);
-- Cache hit counts (`resource_usage.chat_cache_hits`, `embedding_cache_hits`);
-- Multi-model committee consensus (if enabled);
-- Clear boundary reminder that uncalibrated simulation is exploratory screening only.
+## Mandatory Scientific Honesty Checklist
+
+- Always label raw simulation outputs as **exploratory screening** (`探索性初筛与购买阻力诊断`) — never equate them to real CVR / CTR / GMV / NetCVR.
+- Always report **Simulation Effective Sample Size (ESS)**, paired SE, and warn when results fall into `noisy_indeterminate`.
+- Always report `position_bias_audit` when using `counterbalanced_pairwise`, and `price_unknown_rate` / `condition_miss_rate` when auditing comprehension.
+- Never claim `prospectively_validated` without passing real prospective business A/B reconciliation.

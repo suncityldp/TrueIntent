@@ -13,7 +13,15 @@ from .aggregate_evaluation import evaluate
 from .assignment_audit import audit_assignment_counts
 from .business_data import aggregate_labels_csv, parse as parse_business_data
 from .business_predict import predict
-from .business_reconcile import observed_assigned_outcome_contrasts, observed_funnel_metrics, observed_paid_rate_contrasts, observed_ranking, reconcile_bytes, verify_forecast_package
+from .business_reconcile import (
+    observed_assigned_outcome_contrasts,
+    observed_funnel_metrics,
+    observed_net_and_profit_ranking,
+    observed_paid_rate_contrasts,
+    observed_ranking,
+    reconcile_bytes,
+    verify_forecast_package,
+)
 
 
 def forecast_root() -> Path:
@@ -124,12 +132,16 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
     parsed = parse_business_data(outcome_data, report["outcome_source_filename"])
     if parsed["problems"]:
         raise ValueError("保存的原始结果存在无效行")
-    labels, skipped = aggregate_labels_csv(parsed["rows"])
+    forecast = package["forecast"]
+    label_target = "net_paid_rate" if forecast.get("prediction_target") == "aggregate_net_paid_user_rate" else "paid_rate"
+    labels, skipped = aggregate_labels_csv(parsed["rows"], target=label_target)
     if skipped or labels != (path / "aggregate-labels.csv").read_bytes():
         raise ValueError("聚合标签与原始结果不一致")
     rescored = evaluate(package["predictions"], labels)
     ranking = observed_ranking(package["predictions"], parsed["rows"])
     rescored["observed_marketing_ranking"] = ranking
+    if "observed_net_and_profit_ranking" in report:
+        rescored["observed_net_and_profit_ranking"] = observed_net_and_profit_ranking(package["predictions"], parsed["rows"])
     if "observed_paid_rate_contrasts" in report:
         contrasts = observed_paid_rate_contrasts(package["predictions"], parsed["rows"])
         if "interval_method" not in report["observed_paid_rate_contrasts"]:
@@ -142,7 +154,6 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
         rescored["observed_funnel_metrics"] = observed_funnel_metrics(parsed["rows"])
     if "observed_assigned_outcome_contrasts" in report:
         rescored["observed_assigned_outcome_contrasts"] = observed_assigned_outcome_contrasts(parsed["rows"])
-    forecast = package["forecast"]
     if forecast.get("preregistration") is not None:
         rescored["preregistration"] = forecast["preregistration"]
     rescored.update(

@@ -69,3 +69,44 @@ def export_ssr(result: dict, input_data: bytes) -> bytes:
     data = output.getvalue().encode("utf-8")
     parse_prospective_feature_batch(data, source_hash, input_rows)
     return data
+
+
+COMPREHENSION_FIELDS = (
+    "id", "source_sha256", "feature_family", "feature_version", "model_id",
+    "feature_available_at", "simulation_run_id",
+    "price_unknown_rate", "price_optimism_bias", "condition_miss_rate",
+)
+
+
+def export_comprehension(result: dict, input_data: bytes) -> bytes:
+    """Export Stage 2 comprehension audit features for matched future proposals."""
+    audit = result.get("comprehension_audit")
+    if not isinstance(audit, dict) or not audit.get("by_variant"):
+        raise ValueError("该模拟实验未包含权益理解偏差审计结果（comprehension_audit）")
+    experiment = ExperimentInput.model_validate(result["input"])
+    input_rows = parse_inputs(input_data)
+    by_variant = audit["by_variant"]
+    if {row["variant_id"] for row in input_rows} - set(by_variant):
+        raise ValueError("事前预测输入包含未在理解审计结果中出现的方案 ID")
+    source_hash = hashlib.sha256(input_data).hexdigest()
+    provider = experiment.provider
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=COMPREHENSION_FIELDS)
+    writer.writeheader()
+    for row in input_rows:
+        item = by_variant[row["variant_id"]]
+        writer.writerow({
+            "id": prediction_row_id(row),
+            "source_sha256": source_hash,
+            "feature_family": "comprehension",
+            "feature_version": "comprehension-audit-v1",
+            "model_id": provider.chat_model,
+            "feature_available_at": result["created_at"],
+            "simulation_run_id": result["id"],
+            "price_unknown_rate": float(item["price_unknown_rate"] or 0.0),
+            "price_optimism_bias": float(item["price_optimism_bias"] or 0.0),
+            "condition_miss_rate": float(item["condition_miss_rate"] or 0.0),
+        })
+    data = output.getvalue().encode("utf-8")
+    parse_prospective_feature_batch(data, source_hash, input_rows)
+    return data

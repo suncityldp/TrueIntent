@@ -27,8 +27,28 @@ from .business_training import _augmented_frame, _logit, feature_frame
 from .preregistration import verify_data as verify_preregistration_data
 
 
-MODELS = ("historical", "channel_audience_smoothed", "logistic", "catboost",
-          "logistic_platt", "logistic_isotonic", "catboost_platt", "catboost_isotonic")
+MODELS = (
+    "historical",
+    "channel_audience_smoothed",
+    "pairwise_delta_glm",
+    "pairwise_delta_glm_platt",
+    "pairwise_delta_glm_isotonic",
+    "logistic",
+    "catboost",
+    "logistic_platt",
+    "logistic_isotonic",
+    "catboost_platt",
+    "catboost_isotonic",
+    "cascaded_netcvr",
+    "cascaded_netcvr_platt",
+    "cascaded_netcvr_isotonic",
+)
+ENHANCED_PREFIXES = (
+    ("pairwise_delta_glm_plus_", "ablation_pairwise_delta_glm"),
+    ("cascaded_netcvr_plus_", "ablation_cascaded_netcvr"),
+    ("logistic_plus_", "ablation_logistic"),
+    ("catboost_plus_", "ablation_catboost"),
+)
 
 
 def parse_inputs(data: bytes) -> list[dict]:
@@ -74,10 +94,11 @@ def parse_inputs(data: bytes) -> list[dict]:
 def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
             ai_feature_files: list[bytes] | None = None, catalog_model_id: str | None = None,
             preregistration_data: bytes | None = None) -> dict:
-    enhanced_prefix = next((p for p in ("logistic_plus_", "catboost_plus_") if model_name.startswith(p)), None)
+    enhanced_match = next(((p, sk) for p, sk in ENHANCED_PREFIXES if model_name.startswith(p)), None)
+    enhanced_prefix = enhanced_match[0] if enhanced_match else None
     enhanced = enhanced_prefix is not None
     if model_name not in MODELS and not enhanced:
-        raise ValueError(f"模型须为基础模型或训练清单中的 logistic_plus_/catboost_plus_<AI 特征族>：{', '.join(MODELS)}")
+        raise ValueError(f"模型须为基础模型或训练清单中的 *_plus_<AI 特征族>：{', '.join(MODELS)}")
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError("预测输出目录必须为空，以免覆盖已冻结的预测")
     rows = parse_inputs(input_data)
@@ -105,14 +126,16 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         raise ValueError("模型特征版本与训练清单不一致")
     feature_files_by_family = {}
     feature_batches = {}
-    extended_features = models["feature_version"] == "business-basic-v3"
+    extended_features = models["feature_version"] in {"business-basic-v3", "business-clean-extended-v4"}
+    drop_length_features = bool(models.get("drop_length_features", False))
     calibration = None
     base = model_name
     if model_name.endswith(("_platt", "_isotonic")):
         base, calibration = model_name.rsplit("_", 1)
     if enhanced:
+        assert enhanced_match is not None
         family_key = base.removeprefix(enhanced_prefix)
-        store_key = "ablation_catboost" if enhanced_prefix == "catboost_plus_" else "ablation_logistic"
+        store_key = enhanced_match[1]
         if family_key not in models.get(store_key, {}):
             raise ValueError(f"模型文件未包含 {model_name}")
         if calibration and base not in models.get("calibrators", {}):
@@ -133,13 +156,15 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         if set(feature_batches) != required_families:
             raise ValueError(f"{model_name} 需要事前 AI 特征族：{', '.join(sorted(required_families))}")
     elif ai_feature_files:
-        raise ValueError("基础模型不接收 AI 特征文件；请选择对应的 logistic_plus 或 catboost_plus 模型")
+        raise ValueError("基础模型不接收 AI 特征文件；请选择对应的 *_plus_<AI 特征族> 模型")
     elif calibration and base not in models["calibrators"]:
         raise ValueError(f"模型文件未包含 {model_name} 校准器")
     if enhanced:
         ordered_batches = [feature_batches[family] for family in ("content_embedding", "ssr") if family in feature_batches]
         ordered_batches += [batch for family, batch in feature_batches.items() if family not in {"content_embedding", "ssr"}]
-        values = models[store_key][family_key].predict_proba(_augmented_frame(rows, ordered_batches, extended=extended_features))[:, 1]
+        values = models[store_key][family_key].predict_proba(
+            _augmented_frame(rows, ordered_batches, extended=extended_features, drop_length_features=drop_length_features)
+        )[:, 1]
     elif base == "historical":
         values = np.full(len(rows), models["global_rate"])
     elif base == "channel_audience_smoothed":
@@ -150,7 +175,9 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
             for row in rows
         ])
     else:
-        frame = feature_frame(rows, extended=extended_features)
+        if base not in models:
+            raise ValueError(f"模型文件未包含 {model_name}")
+        frame = feature_frame(rows, extended=extended_features, drop_length_features=drop_length_features)
         if models["feature_version"] == "business-basic-v1":
             frame = frame.drop(columns="segment_id")
         values = models[base].predict_proba(frame)[:, 1]
@@ -194,7 +221,8 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
     forecast = {
         "forecast_id": str(uuid4()), "prediction_time": prediction_at.isoformat(),
         "prediction_local_date": prediction_local_date,
-        "evaluation_status": timing_status, "prediction_target": "aggregate_paid_user_rate",
+        "evaluation_status": timing_status,
+        "prediction_target": "aggregate_net_paid_user_rate" if models.get("target") == "net_paid_rate" else "aggregate_paid_user_rate",
         "model_capability_status": manifest["evaluation_status"],
         "status_reason": timing_reason,
         "input_sha256": hashlib.sha256(input_data).hexdigest(),

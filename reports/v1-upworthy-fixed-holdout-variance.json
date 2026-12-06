@@ -1,0 +1,128 @@
+{
+  "benchmark": "upworthy_fixed_200exp_holdout_estimation_variance",
+  "regimes": [
+    {
+      "G_total": 20,
+      "n_draws": 12,
+      "fixed_holdout_experiments": 200,
+      "fixed_holdout_exposures": 1441820,
+      "logloss_variance_reduction_pct": 99.82,
+      "models": {
+        "v041_legacy_catboost_platt": {
+          "log_loss_mean": 0.065199,
+          "log_loss_std": 0.003377,
+          "log_loss_var": 1.1407e-05,
+          "ece_mean": 0.004922,
+          "coverage_90_mean": 1.0,
+          "width_90_mean": 1.0
+        },
+        "v10_oof_pairwise_delta_glm_platt": {
+          "log_loss_mean": 0.062299,
+          "log_loss_std": 0.000141,
+          "log_loss_var": 2e-08,
+          "ece_mean": 0.001229,
+          "coverage_90_mean": 0.9648,
+          "width_90_mean": 0.0365
+        },
+        "v10_oof_logistic_platt": {
+          "log_loss_mean": 0.062334,
+          "log_loss_std": 0.000185,
+          "log_loss_var": 3.4e-08,
+          "ece_mean": 0.001404,
+          "coverage_90_mean": 0.9638,
+          "width_90_mean": 0.0371
+        },
+        "v10_oof_catboost_platt": {
+          "log_loss_mean": 0.062365,
+          "log_loss_std": 0.000188,
+          "log_loss_var": 3.5e-08,
+          "ece_mean": 0.001428,
+          "coverage_90_mean": 0.9673,
+          "width_90_mean": 0.0378
+        }
+      }
+    },
+    {
+      "G_total": 30,
+      "n_draws": 12,
+      "fixed_holdout_experiments": 200,
+      "fixed_holdout_exposures": 1441820,
+      "logloss_variance_reduction_pct": 64.59,
+      "models": {
+        "v041_legacy_catboost_platt": {
+          "log_loss_mean": 0.062999,
+          "log_loss_std": 0.000609,
+          "log_loss_var": 3.7e-07,
+          "ece_mean": 0.00267,
+          "coverage_90_mean": 1.0,
+          "width_90_mean": 1.0
+        },
+        "v10_oof_pairwise_delta_glm_platt": {
+          "log_loss_mean": 0.062421,
+          "log_loss_std": 0.000362,
+          "log_loss_var": 1.31e-07,
+          "ece_mean": 0.001738,
+          "coverage_90_mean": 0.9448,
+          "width_90_mean": 0.0322
+        },
+        "v10_oof_logistic_platt": {
+          "log_loss_mean": 0.062312,
+          "log_loss_std": 0.000212,
+          "log_loss_var": 4.5e-08,
+          "ece_mean": 0.001476,
+          "coverage_90_mean": 0.9504,
+          "width_90_mean": 0.0334
+        },
+        "v10_oof_catboost_platt": {
+          "log_loss_mean": 0.06251,
+          "log_loss_std": 0.000491,
+          "log_loss_var": 2.41e-07,
+          "ece_mean": 0.002128,
+          "coverage_90_mean": 0.9435,
+          "width_90_mean": 0.0336
+        }
+      }
+    },
+    {
+      "G_total": 40,
+      "n_draws": 12,
+      "fixed_holdout_experiments": 200,
+      "fixed_holdout_exposures": 1441820,
+      "logloss_variance_reduction_pct": 98.9,
+      "models": {
+        "v041_legacy_catboost_platt": {
+          "log_loss_mean": 0.063435,
+          "log_loss_std": 0.00162,
+          "log_loss_var": 2.625e-06,
+          "ece_mean": 0.00383,
+          "coverage_90_mean": 1.0,
+          "width_90_mean": 1.0
+        },
+        "v10_oof_pairwise_delta_glm_platt": {
+          "log_loss_mean": 0.062282,
+          "log_loss_std": 0.00017,
+          "log_loss_var": 2.9e-08,
+          "ece_mean": 0.001194,
+          "coverage_90_mean": 0.9175,
+          "width_90_mean": 0.0265
+        },
+        "v10_oof_logistic_platt": {
+          "log_loss_mean": 0.064084,
+          "log_loss_std": 0.003859,
+          "log_loss_var": 1.4892e-05,
+          "ece_mean": 0.004898,
+          "coverage_90_mean": 0.8304,
+          "width_90_mean": 0.0277
+        },
+        "v10_oof_catboost_platt": {
+          "log_loss_mean": 0.062285,
+          "log_loss_std": 0.000169,
+          "log_loss_var": 2.9e-08,
+          "ece_mean": 0.001344,
+          "coverage_90_mean": 0.9194,
+          "width_90_mean": 0.0263
+        }
+      }
+    }
+  ]
+}

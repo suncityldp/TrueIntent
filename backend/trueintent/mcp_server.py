@@ -12,7 +12,10 @@ from uuid import UUID
 
 from . import __version__, business_forecasts, business_models, persona_tools, storage
 from .business_data import parse as parse_business_data, quality_report
-from .models import ExperimentInput, Persona, Provider
+from .comprehension_audit import run_stimulus_comprehension_audit
+from .models import ExperimentInput, GroundTruthLedger, Persona, Provider, VisibleStimulus
+from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
+from .persona_grounding import PersonaGroundingRequest, ground_personas_from_logs
 from .runner import run as run_experiment
 from .ssr import list_anchor_packs, optimize_ssr_temperature
 from .uncertainty import estimate_empirical_rho_from_storage
@@ -59,11 +62,15 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_compare_offers",
-        "description": "运行多方案对比模拟，支持 Direct Likert、VLM 读图、缓存、场景锚点、模拟有效样本量（ESS）与跨端点评委团。",
+        "description": "运行多方案对比模拟，支持刺激-真值物理隔离、双盲顺序对冲成对比较（counterbalanced_pairwise）、渐近置信序列早停、混合双通道门控（hybrid_gated）、家电三维正交锚点包、VLM 读图、缓存与多模型评委团。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "experiment": {"type": "object", "description": "符合 ExperimentInput 结构的完整实验配置"},
+                "evaluation_protocol": {"type": "string", "enum": ["monadic", "counterbalanced_pairwise"]},
+                "scoring_mode": {"type": "string", "enum": ["auto", "ssr", "direct_likert", "hybrid_gated"]},
+                "early_stopping": {"type": "boolean"},
+                "isolate_ground_truth": {"type": "boolean"},
                 "save": {"type": "boolean", "default": True},
             },
             "required": ["experiment"],
@@ -137,13 +144,15 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_train_business_model",
-        "description": "按实验/SKU/时间严格分组留出训练业务模型（Logistic / CatBoost + 可选 AI 特征消融 + 独立分区 Platt/Isotonic 概率校准），并输出独立留出评测指标。",
+        "description": "按实验/SKU/时间严格分组留出训练业务模型，默认启用 Grouped OOF 无损概率校准、Cross-Conformal 预测区间、PairwiseDeltaGLM 小样本自适应路由与双塔级联 NetCVR 训练。",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "import_sha256": {"type": "string"},
                 "split": {"type": "string", "enum": ["experiment", "sku", "time"], "default": "experiment"},
                 "calibration": {"type": "string", "enum": ["none", "both"], "default": "both"},
+                "strategy": {"type": "string", "enum": ["oof_adaptive", "legacy_split"], "default": "oof_adaptive"},
+                "target": {"type": "string", "enum": ["paid_rate", "net_paid_rate"], "default": "paid_rate"},
                 "prediction_interval_alpha": {"type": "number"},
                 "feature_file_paths": {"type": "array", "items": {"type": "string"}},
             },
@@ -157,7 +166,7 @@ TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "model_id": {"type": "string"},
-                "model_name": {"type": "string", "description": "如 catboost_platt、logistic_platt 等"},
+                "model_name": {"type": "string", "description": "如 pairwise_delta_glm_platt、cascaded_netcvr_platt、catboost_platt、logistic_platt 等"},
                 "input_file_path": {"type": "string", "description": "新方案事前输入 CSV 路径"},
                 "input_csv_text": {"type": "string", "description": "可选：直接传入事前输入 CSV 文本"},
                 "feature_file_paths": {"type": "array", "items": {"type": "string"}},
@@ -168,7 +177,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_reconcile_business_forecast",
-        "description": "将冻结预测包与真实投放结果表独立回流复算（含 Log Loss、ECE、排序命中、对照差值、GMV/退款/贡献利润与预注册自动判定）。",
+        "description": "将冻结预测包与真实投放结果表独立回流复算（含 Log Loss、ECE、ITT 口径毛/净转化率与每百人净贡献利润决策遗憾、对照差值与预注册复核）。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -178,6 +187,58 @@ TOOLS: list[dict[str, Any]] = [
                 "outcome_filename": {"type": "string", "default": "outcomes.csv"},
             },
             "required": ["forecast_id"],
+        },
+    },
+    {
+        "name": "trueintent_audit_stimulus_comprehension",
+        "description": "输入 VisibleStimulus（文案+首屏图）与后台 GroundTruthLedger，执行真值隔离感知模拟并输出到手价误算率、价格乐观偏差、强制条件漏读清单与高退单风险预警。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "visible_stimulus": {"type": "object"},
+                "ground_truth_ledger": {"type": "object"},
+                "personas": {"type": "array", "items": {"type": "object"}},
+                "provider": {"type": "object"},
+                "seed": {"type": "integer", "default": 42},
+                "cautious_prior": {"type": "boolean", "default": True},
+            },
+            "required": ["visible_stimulus", "ground_truth_ledger", "personas", "provider"],
+        },
+    },
+    {
+        "name": "trueintent_evaluate_pdp_sequence",
+        "description": "输入商详页 2～10 个媒体槽位图像/视频关键帧序列，执行两阶段首屏留存门控模拟与相邻槽位视觉余弦冗余体检，输出槽位重排与素材增补建议。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "price_banner": {"type": "string", "default": ""},
+                "category": {"type": "string", "default": "appliance"},
+                "media_slots": {"type": "array", "items": {"type": "object"}},
+                "personas": {"type": "array", "items": {"type": "object"}},
+                "provider": {"type": "object"},
+                "progressive_reveal": {"type": "boolean", "default": True},
+                "redundancy_threshold": {"type": "number", "default": 0.88},
+                "slot_embeddings": {"type": "object"},
+                "seed": {"type": "integer", "default": 42},
+            },
+            "required": ["title", "media_slots"],
+        },
+    },
+    {
+        "name": "trueintent_ground_personas_from_logs",
+        "description": "导入脱敏店铺会话漏斗分群统计与商详评论/客服高频痛点词表，过滤秒跳噪声并反演带连续行为参数与真实顾虑核验清单的分层消费者面板。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "scenario": {"type": "string"},
+                "session_clusters": {"type": "array", "items": {"type": "object"}},
+                "pain_points": {"type": "array", "items": {"type": "object"}},
+                "target_panel_size": {"type": "integer", "default": 12},
+                "product_price": {"type": "number"},
+                "seed": {"type": "integer", "default": 42},
+            },
+            "required": ["scenario", "session_clusters"],
         },
     },
 ]
@@ -214,7 +275,16 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
         )
 
     if name == "trueintent_compare_offers":
-        experiment = ExperimentInput.model_validate(args["experiment"])
+        exp_payload = dict(args["experiment"])
+        if "evaluation_protocol" in args:
+            exp_payload["evaluation_protocol"] = args["evaluation_protocol"]
+        if "early_stopping" in args:
+            exp_payload["early_stopping"] = bool(args["early_stopping"])
+        if "isolate_ground_truth" in args:
+            exp_payload["isolate_ground_truth"] = bool(args["isolate_ground_truth"])
+        if "scoring_mode" in args and isinstance(exp_payload.get("provider"), dict):
+            exp_payload["provider"] = {**exp_payload["provider"], "scoring_mode": args["scoring_mode"]}
+        experiment = ExperimentInput.model_validate(exp_payload)
         result = await run_experiment(experiment)
         if args.get("save", True):
             storage.save(result)
@@ -222,8 +292,12 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
             "id": result["id"],
             "created_at": result["created_at"],
             "scoring_mode": result.get("scoring_mode"),
+            "evaluation_protocol": result.get("evaluation_protocol", "monadic"),
             "summary": result["summary"],
             "ssr_diagnostics": result.get("ssr_diagnostics"),
+            "pairwise_summary": result.get("pairwise_summary"),
+            "early_stopping": result.get("early_stopping"),
+            "comprehension_audit": result.get("comprehension_audit"),
             "committee": result.get("committee"),
             "resource_usage": result.get("resource_usage"),
             "note": "探索性模拟结果，未经真实成交历史校准不可直接等同于真实支付转化率。",
@@ -296,11 +370,16 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
             calibration=str(args.get("calibration", "both")),
             prediction_interval_alpha=args.get("prediction_interval_alpha"),
             feature_files=feature_files,
+            strategy=str(args.get("strategy", "oof_adaptive")),
+            target=str(args.get("target", "paid_rate")),
         )
         return {
             "model_id": summary["id"],
             "split": summary["manifest"]["split"],
+            "training_strategy": summary["manifest"].get("training_strategy", "legacy_split"),
+            "target": summary["manifest"].get("target", "paid_rate"),
             "evaluation_status": summary["manifest"]["evaluation_status"],
+            "sample_size_guardrail": summary["manifest"].get("sample_size_guardrail"),
             "models": list(summary["manifest"]["prediction_sha256"].keys()),
             "holdout_evaluations": summary["holdout_evaluations"],
         }
@@ -328,6 +407,28 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
             outcome_data=outcome_bytes,
             outcome_filename=outcome_filename,
         )
+
+    if name == "trueintent_audit_stimulus_comprehension":
+        stimulus = VisibleStimulus.model_validate(args["visible_stimulus"])
+        ledger = GroundTruthLedger.model_validate(args["ground_truth_ledger"])
+        personas = [Persona.model_validate(p) for p in args["personas"]]
+        provider = Provider.model_validate(args["provider"])
+        return await run_stimulus_comprehension_audit(
+            stimulus,
+            ledger,
+            personas,
+            provider,
+            seed=int(args.get("seed", 42)),
+            cautious_prior=bool(args.get("cautious_prior", True)),
+        )
+
+    if name == "trueintent_evaluate_pdp_sequence":
+        req = PdpSequenceRequest.model_validate(args)
+        return await evaluate_pdp_sequence(req)
+
+    if name == "trueintent_ground_personas_from_logs":
+        req = PersonaGroundingRequest.model_validate(args)
+        return ground_personas_from_logs(req)
 
     raise ValueError(f"未知的 TrueIntent MCP 工具：{name}")
 

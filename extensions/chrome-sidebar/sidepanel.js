@@ -1,5 +1,8 @@
 const $ = (id) => document.getElementById(id);
 let lastExperimentId = null;
+let capturedViewportMaterialId = null;
+let capturedCarouselUrls = [];
+let capturedPriceBanner = "";
 
 function getServerUrl() {
   return $("serverUrl").value.trim().replace(/\/$/, "");
@@ -50,33 +53,127 @@ async function detectLocalModel() {
   }
 }
 
+async function uploadDataUrlAsMaterial(dataUrl, filename) {
+  const blobRes = await fetch(dataUrl);
+  const blob = await blobRes.blob();
+  const form = new FormData();
+  form.append("file", blob, filename);
+  const res = await fetch(`${getServerUrl()}/api/materials/upload`, {
+    method: "POST",
+    body: form,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 async function grabCurrentPage() {
-  $("statusMsg").textContent = "正在抓取当前标签页内容…";
+  $("statusMsg").textContent = "正在截取首屏视口并抓取主图轮播与优惠浮层…";
+  capturedViewportMaterialId = null;
+  capturedCarouselUrls = [];
+  capturedPriceBanner = "";
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) throw new Error("未找到活动标签页");
+
+    // 1. Capture 1:1 visible viewport screenshot and upload to /api/materials/upload
+    let captureNote = "";
+    try {
+      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
+      if (dataUrl) {
+        const uploaded = await uploadDataUrlAsMaterial(dataUrl, `viewport-${Date.now()}.png`);
+        capturedViewportMaterialId = uploaded.id;
+        captureNote = `首屏视口截图已上传（${uploaded.width}×${uploaded.height}）`;
+      }
+    } catch (capErr) {
+      captureNote = `视口截图跳过（${capErr?.message || capErr}）`;
+    }
+
+    // 2. Parse mainstream e-commerce DOM (JD, Tmall/Taobao, Amazon, generic PDP)
     const [{ result }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: () => {
-        const title = document.querySelector("h1")?.innerText?.trim() || document.title || "";
-        const text = (document.body?.innerText || "").replace(/\s+/g, " ").trim().slice(0, 1200);
-        const priceMatch = text.match(/(?:¥|￥|RMB)\s*(\d+(?:\.\d{1,2})?)/i) || text.match(/(\d{2,5})\s*元/);
+        const pickText = (selectors) => {
+          for (const sel of selectors) {
+            const el = document.querySelector(sel);
+            const t = el?.innerText?.trim();
+            if (t) return t;
+          }
+          return "";
+        };
+        const title = pickText([
+          "#productTitle",
+          ".sku-name",
+          "[class*='MainTitle']",
+          "[class*='ItemHeader--mainTitle']",
+          "h1",
+        ]) || document.title || "";
+
+        const couponParts = [];
+        for (const sel of [
+          ".summary-price-wrap",
+          ".p-price",
+          "[class*='Price--priceText']",
+          "[class*='Coupon']",
+          "[class*='promo']",
+          "#corePrice_feature_div",
+          "#apex_desktop",
+        ]) {
+          document.querySelectorAll(sel).forEach((el) => {
+            const txt = (el.innerText || "").replace(/\s+/g, " ").trim();
+            if (txt && txt.length <= 160 && !couponParts.includes(txt)) {
+              couponParts.push(txt);
+            }
+          });
+        }
+        const priceBanner = couponParts.slice(0, 4).join(" | ");
+
+        const gallerySelectors = [
+          "#spec-list img",
+          ".lh img",
+          "[class*='PicGallery'] img",
+          "[class*='thumbnails'] img",
+          "#altImages img",
+          "[class*='carousel'] img",
+          "[class*='swiper'] img",
+        ];
+        const carouselUrls = [];
+        for (const sel of gallerySelectors) {
+          document.querySelectorAll(sel).forEach((img) => {
+            const src = img.getAttribute("data-origin") || img.getAttribute("data-src") || img.currentSrc || img.src || "";
+            if (src && /^https?:\/\//i.test(src) && !carouselUrls.includes(src) && carouselUrls.length < 6) {
+              carouselUrls.push(src);
+            }
+          });
+          if (carouselUrls.length >= 6) break;
+        }
+
+        const text = (document.body?.innerText || "").replace(/\s+/g, " ").trim().slice(0, 1500);
+        const priceSource = priceBanner || text;
+        const priceMatch = priceSource.match(/(?:¥|￥|RMB)\s*(\d+(?:\.\d{1,2})?)/i) || priceSource.match(/(\d{2,5})\s*元/);
         return {
           title: title.slice(0, 120),
           price: priceMatch ? Number(priceMatch[1]) : null,
-          snippet: text.slice(0, 400),
+          priceBanner: priceBanner.slice(0, 260),
+          carouselUrls,
+          snippet: (priceBanner ? `${priceBanner}\n` : "") + text.slice(0, 400),
         };
       },
     });
     if (result?.title) $("title").value = result.title;
     if (result?.price) $("price").value = String(result.price);
+    if (result?.priceBanner) capturedPriceBanner = result.priceBanner;
+    if (Array.isArray(result?.carouselUrls)) capturedCarouselUrls = result.carouselUrls;
     if (result?.snippet) {
       $("copyA").value = result.snippet;
       if (!$("copyB").value.trim()) {
-        $("copyB").value = `${result.title}：核心卖点透明展示，支持 7 天无理由退换，价格无隐藏套路。`;
+        $("copyB").value = `${result.title}：核心卖点透明展示，到手价与补贴门槛直白写明，支持免费送装拆旧与 7 天无理由退换。`;
       }
     }
-    $("statusMsg").textContent = "已抓取当前页面标题与首屏文案，可微调方案 B 后运行对比。";
+    const summaryEl = $("captureSummary");
+    if (summaryEl) {
+      summaryEl.textContent = `${captureNote} · 识别轮播主图 ${capturedCarouselUrls.length} 张${capturedPriceBanner ? " · 已提取价格/券浮层" : ""}`;
+    }
+    $("statusMsg").textContent = "已抓取当前商详页首屏视口、价格浮层与主图轮播信息，可微调方案 B 后运行对比。";
   } catch (err) {
     $("statusMsg").textContent = `抓取失败（系统受保护页面无法读取）：${err}`;
   }
@@ -92,7 +189,8 @@ function buildProvider() {
     temperature: 0.7,
     max_concurrency: 3,
     use_cache: true,
-    scoring_mode: embedModel ? "auto" : "direct_likert",
+    enable_vision: Boolean(capturedViewportMaterialId),
+    scoring_mode: embedModel ? "hybrid_gated" : "direct_likert",
   };
 }
 
@@ -102,6 +200,8 @@ async function runComparison() {
   const price = Math.max(0, Number($("price").value) || 0);
   const copyA = $("copyA").value.trim();
   const copyB = $("copyB").value.trim();
+  const evalProtocol = $("evalProtocol")?.value || "monadic";
+  const isolateTruth = $("isolateTruth") ? $("isolateTruth").checked : false;
   const provider = buildProvider();
   if (!provider.chat_model) {
     $("statusMsg").textContent = "请先填写聊天模型名称，或点击「探测本地模型」。";
@@ -122,18 +222,68 @@ async function runComparison() {
     if (!genRes.ok) throw new Error(await genRes.text());
     const generated = await genRes.json();
 
+    const mediaSlots = capturedViewportMaterialId
+      ? [{
+          slot_index: 1,
+          modality: "viewport_screenshot",
+          material_id: capturedViewportMaterialId,
+          caption_or_ocr_hint: capturedPriceBanner || copyA.slice(0, 120),
+          is_above_fold: true,
+        }]
+      : [];
+
     const expRes = await fetch(`${getServerUrl()}/api/experiments`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        product: { title, brand: "", description: copyA.slice(0, 200), final_price: price, benefits: "" },
+        product: {
+          title,
+          brand: "",
+          description: copyA.slice(0, 200),
+          final_price: price,
+          benefits: "",
+          image_material_id: capturedViewportMaterialId,
+          media_slots: mediaSlots,
+          ground_truth_ledger: isolateTruth
+            ? { true_list_price: price, true_net_price: price, mandatory_conditions: [], included_services: [] }
+            : null,
+        },
         variants: [
-          { id: "A", name: "方案 A（页面原版）", copy: copyA },
-          { id: "B", name: "方案 B（对照方案）", copy: copyB },
+          {
+            id: "A",
+            name: "方案 A（页面原版）",
+            copy: copyA,
+            visible_stimulus: isolateTruth
+              ? {
+                  display_title: title,
+                  display_price_banner: capturedPriceBanner,
+                  display_bullets: [],
+                  marketing_copy: copyA,
+                  media_slots: mediaSlots,
+                }
+              : null,
+          },
+          {
+            id: "B",
+            name: "方案 B（对照方案）",
+            copy: copyB,
+            visible_stimulus: isolateTruth
+              ? {
+                  display_title: title,
+                  display_price_banner: capturedPriceBanner,
+                  display_bullets: [],
+                  marketing_copy: copyB,
+                  media_slots: mediaSlots,
+                }
+              : null,
+          },
         ],
         personas: generated.personas,
         provider,
         anchor_version: $("anchorPack").value,
+        evaluation_protocol: evalProtocol,
+        isolate_ground_truth: isolateTruth,
+        early_stopping: true,
         seed: 42,
       }),
     });
@@ -141,7 +291,10 @@ async function runComparison() {
     const result = await expRes.json();
     lastExperimentId = result.id;
     renderResult(result);
-    $("statusMsg").textContent = `完成！模式：${result.scoring_mode === "direct_likert" ? "免向量 Direct Likert" : "中文 SSR"} · 缓存命中 ${result.resource_usage?.chat_cache_hits || 0} 次。`;
+    const modeLabel = result.evaluation_protocol === "counterbalanced_pairwise"
+      ? "双盲顺序对冲成对比较"
+      : (result.scoring_mode === "hybrid_gated" ? "混合双通道门控 SSR" : (result.scoring_mode === "direct_likert" ? "免向量 Direct Likert" : "中文 SSR"));
+    $("statusMsg").textContent = `完成！模式：${modeLabel} · 缓存命中 ${result.resource_usage?.chat_cache_hits || 0} 次。`;
   } catch (err) {
     $("statusMsg").textContent = `运行失败：${err}`;
   } finally {

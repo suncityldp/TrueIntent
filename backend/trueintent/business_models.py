@@ -30,7 +30,10 @@ def score_holdout(path: Path, manifest: dict) -> dict:
 
 def train_import(import_sha256: str, split: str, calibration: str,
                  prediction_interval_alpha: float | None, feature_files: list[bytes],
-                 reconciliation_id: UUID | None = None) -> dict:
+                 reconciliation_id: UUID | None = None,
+                 *,
+                 strategy: str = "oof_adaptive",
+                 target: str = "paid_rate") -> dict:
     rows = storage.get_business_rows(import_sha256)
     if rows is None:
         raise ValueError("业务导入批次不存在")
@@ -61,7 +64,8 @@ def train_import(import_sha256: str, split: str, calibration: str,
     model_id = str(uuid4())
     path = model_root() / model_id
     manifest = export(rows, import_sha256, split, path, calibration=calibration,
-                      ai_feature_batches=batches, prediction_interval_alpha=prediction_interval_alpha)
+                      ai_feature_batches=batches, prediction_interval_alpha=prediction_interval_alpha,
+                      strategy=strategy, target=target)
     for family, data in source_files.items():
         (path / f"features-{family}.csv").write_bytes(data)
     evaluations = score_holdout(path, manifest)

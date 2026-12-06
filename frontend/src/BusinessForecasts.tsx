@@ -16,7 +16,29 @@ type AssignedOutcomeContrast = {
   interpretation: string
   comparisons: { segment_id?: string; control_variant_id: string; treatment_variant_id: string; control_assigned_users: number; treatment_assigned_users: number; observed_paid_per_assigned_user_difference_percentage_points: number; observed_paid_per_assigned_user_difference_95pct_interval_percentage_points: [number, number]; observed_paid_orders_per_assigned_user_difference: number | null; currency_code: string | null; observed_gmv_per_assigned_user_difference: string | null; observed_gmv_minus_refunds_per_assigned_user_difference: string | null; observed_contribution_profit_per_assigned_user_difference?: string | null }[]
 }
-type FunnelRow = { id: string; variant_id: string; segment_id?: string; currency_code: string | null; observed_ctr: number | null; observed_add_to_cart_rate: number | null; observed_paid_cvr: number | null; observed_paid_per_assigned_user: number | null; observed_gmv: string | null; observed_refund_amount: string | null; observed_gmv_minus_refunds: string | null; observed_gmv_per_paid_order: string | null; observed_gmv_per_assigned_user: string | null; observed_total_cost?: string; observed_contribution_profit?: string | null; observed_contribution_profit_per_assigned_user?: string | null }
+type FunnelRow = { id: string; variant_id: string; segment_id?: string; currency_code: string | null; observed_ctr: number | null; observed_add_to_cart_rate: number | null; observed_paid_cvr: number | null; observed_paid_per_assigned_user: number | null; observed_net_paid_cvr?: number | null; observed_net_paid_per_assigned_user?: number | null; observed_refund_or_cancel_rate?: number | null; observed_gmv: string | null; observed_refund_amount: string | null; observed_gmv_minus_refunds: string | null; observed_gmv_per_paid_order: string | null; observed_gmv_per_assigned_user: string | null; observed_total_cost?: string; observed_contribution_profit?: string | null; observed_contribution_profit_per_assigned_user?: string | null }
+type NetProfitRanking = {
+  status: string
+  compared_groups: number
+  itt_groups: number
+  macro_gross_paid_rate_regret_pp: number | null
+  macro_net_cvr_regret_pp: number | null
+  net_cvr_top_choice_agreement: number | null
+  macro_net_contribution_profit_regret_per_100_users: number | null
+  net_profit_top_choice_agreement: number | null
+  interpretation: string
+  comparisons: {
+    experiment_id: string
+    sku_id: string
+    segment_id?: string
+    denominator_mode: string
+    selected_variant_id: string
+    gross_paid_rate_regret_pp: number
+    net_cvr_regret_pp: number | null
+    net_contribution_profit_regret_per_100_users: number | null
+    currency_code: string | null
+  }[]
+}
 type AssignmentAudit = { status: 'inconsistent' | 'counts_match_source_unverified'; causal_status: string; assignment_source_sha256: string; source_rows: number; matched_unique_units: number; interpretation: string; groups: { variant_id: string; segment_id: string; logged_assigned_users: number; reported_assigned_users: number; count_matches: boolean }[]; issues: { kind: string; line?: number }[] }
 type Forecast = {
   id: string
@@ -30,7 +52,7 @@ type Reconciliation = {
   integrity_status: 'checksummed_and_recomputed' | 'legacy_recomputed_no_checksum'
   assignment_audit: AssignmentAudit | null
   business_import: { sha256: string; imported_at: string; filename: string; row_count: number } | null
-  report: { forecast_id: string; created_at: string; rows: number; unique_visitors: number; paid_users: number; forecast_timing_status: string; outcome_source_filename: string; outcome_source_sha256: string; metrics: { log_loss_per_visitor: number; brier_score_per_visitor: number; ece_10_bins: number; campaign_macro_absolute_rate_error: number }; prediction_interval_evaluation?: { row_coverage: number; mean_width: number }; observed_marketing_ranking: { status: string; compared_groups: number; top_choice_agreement: number | null; macro_observed_decision_regret_percentage_points: number | null; interpretation: string }; observed_paid_rate_contrasts?: PaidRateContrast; observed_assigned_outcome_contrasts?: AssignedOutcomeContrast; observed_funnel_metrics?: { rows: FunnelRow[]; interpretation: string } }
+  report: { forecast_id: string; created_at: string; rows: number; unique_visitors: number; paid_users: number; forecast_timing_status: string; outcome_source_filename: string; outcome_source_sha256: string; metrics: { log_loss_per_visitor: number; brier_score_per_visitor: number; ece_10_bins: number; campaign_macro_absolute_rate_error: number }; prediction_interval_evaluation?: { row_coverage: number; mean_width: number }; observed_marketing_ranking: { status: string; compared_groups: number; top_choice_agreement: number | null; macro_observed_decision_regret_percentage_points: number | null; interpretation: string }; observed_net_and_profit_ranking?: NetProfitRanking; observed_paid_rate_contrasts?: PaidRateContrast; observed_assigned_outcome_contrasts?: AssignedOutcomeContrast; observed_funnel_metrics?: { rows: FunnelRow[]; interpretation: string } }
 }
 type ForecastListItem = Pick<Forecast, 'id' | 'forecast_sha256' | 'forecast'>
 type ReconciliationListItem = { id: string; forecast_id: string; created_at: string; rows: number; outcome_source_sha256: string }
@@ -238,6 +260,11 @@ export default function BusinessForecasts({ onBusinessImport }: { onBusinessImpo
       <p className="muted">原始结果 {selectedReconciliation.report.outcome_source_filename} · SHA-256 {selectedReconciliation.report.outcome_source_sha256}。本地预测时点：{selectedReconciliation.report.forecast_timing_status}。报告核验：{selectedReconciliation.integrity_status === 'checksummed_and_recomputed' ? 'SHA-256 与独立复算一致' : '旧包无报告 SHA-256，指标和来源已独立复算'}。</p>
       <div className="table-wrap"><table><thead><tr><th>Log Loss ↓</th><th>Brier ↓</th><th>ECE ↓</th><th>案例平均误差 ↓</th><th>区间行覆盖</th></tr></thead><tbody><tr><td>{selectedReconciliation.report.metrics.log_loss_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.brier_score_per_visitor.toFixed(4)}</td><td>{selectedReconciliation.report.metrics.ece_10_bins.toFixed(4)}</td><td>{(selectedReconciliation.report.metrics.campaign_macro_absolute_rate_error * 100).toFixed(2)} 个百分点</td><td>{selectedReconciliation.report.prediction_interval_evaluation ? percent(selectedReconciliation.report.prediction_interval_evaluation.row_coverage) : '—'}</td></tr></tbody></table></div>
       <p className="muted">同口径多方案组 {selectedReconciliation.report.observed_marketing_ranking.compared_groups} 个；首选与观测最高支付率一致比例 {selectedReconciliation.report.observed_marketing_ranking.top_choice_agreement == null ? '—' : percent(selectedReconciliation.report.observed_marketing_ranking.top_choice_agreement)}；平均观测决策损失 {selectedReconciliation.report.observed_marketing_ranking.macro_observed_decision_regret_percentage_points == null ? '—' : `${selectedReconciliation.report.observed_marketing_ranking.macro_observed_decision_regret_percentage_points.toFixed(2)} 个百分点`}。{selectedReconciliation.report.observed_marketing_ranking.interpretation}</p>
+      {selectedReconciliation.report.observed_net_and_profit_ranking && selectedReconciliation.report.observed_net_and_profit_ranking.compared_groups > 0 && <>
+        <h3 className="subheading">v1.0 三层净转化与净利润遗憾复盘（ITT 优先口径）</h3>
+        <p className="muted">共比较 {selectedReconciliation.report.observed_net_and_profit_ranking.compared_groups} 组（其中 {selectedReconciliation.report.observed_net_and_profit_ranking.itt_groups} 组按随机分配人数 ITT 分母核算）。{selectedReconciliation.report.observed_net_and_profit_ranking.interpretation}</p>
+        <div className="table-wrap"><table><thead><tr><th>① 毛支付率遗憾 ↓</th><th>② 净转化率（NetCVR）遗憾 ↓</th><th>NetCVR 首选命中率 ↑</th><th>③ 每百人净贡献利润遗憾 ↓</th><th>净利润首选命中率 ↑</th></tr></thead><tbody><tr><td>{selectedReconciliation.report.observed_net_and_profit_ranking.macro_gross_paid_rate_regret_pp == null ? '—' : `${selectedReconciliation.report.observed_net_and_profit_ranking.macro_gross_paid_rate_regret_pp.toFixed(2)} pp`}</td><td>{selectedReconciliation.report.observed_net_and_profit_ranking.macro_net_cvr_regret_pp == null ? '—' : `${selectedReconciliation.report.observed_net_and_profit_ranking.macro_net_cvr_regret_pp.toFixed(2)} pp`}</td><td>{selectedReconciliation.report.observed_net_and_profit_ranking.net_cvr_top_choice_agreement == null ? '—' : percent(selectedReconciliation.report.observed_net_and_profit_ranking.net_cvr_top_choice_agreement)}</td><td>{selectedReconciliation.report.observed_net_and_profit_ranking.macro_net_contribution_profit_regret_per_100_users == null ? '—' : `${selectedReconciliation.report.observed_net_and_profit_ranking.macro_net_contribution_profit_regret_per_100_users.toFixed(2)} 元/百人`}</td><td>{selectedReconciliation.report.observed_net_and_profit_ranking.net_profit_top_choice_agreement == null ? '—' : percent(selectedReconciliation.report.observed_net_and_profit_ranking.net_profit_top_choice_agreement)}</td></tr></tbody></table></div>
+      </>}
       {selectedReconciliation.report.observed_paid_rate_contrasts && <>
         <h3 className="subheading">对照方案支付率差值</h3>
         <p className="muted">明确标记的对照／处理方案 {selectedReconciliation.report.observed_paid_rate_contrasts.compared_pairs} 对；平均绝对差值误差 {selectedReconciliation.report.observed_paid_rate_contrasts.macro_absolute_error_percentage_points == null ? '—' : `${selectedReconciliation.report.observed_paid_rate_contrasts.macro_absolute_error_percentage_points.toFixed(2)} 个百分点`}。{selectedReconciliation.report.observed_paid_rate_contrasts.interpretation}</p>
