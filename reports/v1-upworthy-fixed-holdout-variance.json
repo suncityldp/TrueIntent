@@ -8,6 +8,14 @@
       "fixed_holdout_exposures": 1441820,
       "logloss_variance_reduction_pct": 99.82,
       "models": {
+        "naive_pooled_mean": {
+          "log_loss_mean": 0.062244,
+          "log_loss_std": 9.9e-05,
+          "log_loss_var": 1e-08,
+          "ece_mean": 0.001323,
+          "coverage_90_mean": 0.8577,
+          "width_90_mean": 0.0241
+        },
         "v041_legacy_catboost_platt": {
           "log_loss_mean": 0.065199,
           "log_loss_std": 0.003377,
@@ -49,6 +57,14 @@
       "fixed_holdout_exposures": 1441820,
       "logloss_variance_reduction_pct": 64.59,
       "models": {
+        "naive_pooled_mean": {
+          "log_loss_mean": 0.062292,
+          "log_loss_std": 0.000192,
+          "log_loss_var": 3.7e-08,
+          "ece_mean": 0.001531,
+          "coverage_90_mean": 0.8796,
+          "width_90_mean": 0.028
+        },
         "v041_legacy_catboost_platt": {
           "log_loss_mean": 0.062999,
           "log_loss_std": 0.000609,
@@ -90,6 +106,14 @@
       "fixed_holdout_exposures": 1441820,
       "logloss_variance_reduction_pct": 98.9,
       "models": {
+        "naive_pooled_mean": {
+          "log_loss_mean": 0.062203,
+          "log_loss_std": 5.2e-05,
+          "log_loss_var": 3e-09,
+          "ece_mean": 0.001131,
+          "coverage_90_mean": 0.8667,
+          "width_90_mean": 0.0241
+        },
         "v041_legacy_catboost_platt": {
           "log_loss_mean": 0.063435,
           "log_loss_std": 0.00162,

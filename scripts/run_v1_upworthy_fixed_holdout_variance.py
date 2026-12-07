@@ -45,6 +45,7 @@ def run_fixed_holdout_check() -> dict:
     cursor = 0
     for g_size in regimes:
         arms = {
+            "naive_pooled_mean": [],
             "v041_legacy_catboost_platt": [],
             "v10_oof_pairwise_delta_glm_platt": [],
             "v10_oof_logistic_platt": [],
@@ -68,6 +69,26 @@ def run_fixed_holdout_check() -> dict:
                     test_fraction=0.2, catboost_iterations=50, calibration="both",
                     prediction_interval_alpha=0.10, strategy="oof_adaptive",
                 )
+                # v0.6.1 naive baselines (no model): pooled training mean with an empirical
+                # 5%-95% row-rate interval. Every row shares channel/audience in Upworthy, so the
+                # segment Empirical-Bayes mean collapses to the same pooled mean here.
+                tr_clicks = sum(r["paid_users"] for r in tr_rows)
+                tr_imps = sum(r["unique_visitors"] for r in tr_rows)
+                pooled = (tr_clicks + 0.5) / (tr_imps + 1.0)
+                row_rates = np.asarray([r["paid_users"] / r["unique_visitors"] for r in tr_rows])
+                lo_q, hi_q = (float(x) for x in np.quantile(row_rates, [0.05, 0.95]))
+                label_ids = [line.split(",")[0] for line in test_labels_csv.decode("utf-8").splitlines()[1:] if line.strip()]
+                naive_csv = "id,probability,lower_probability,upper_probability\n" + "".join(
+                    f"{rid},{pooled:.10f},{min(lo_q, pooled):.10f},{max(hi_q, pooled):.10f}\n" for rid in label_ids
+                )
+                ev = evaluate_aggregate(naive_csv.encode("utf-8"), test_labels_csv)
+                pi = ev.get("prediction_interval_evaluation") or {}
+                arms["naive_pooled_mean"].append({
+                    "log_loss": float(ev["metrics"]["log_loss_per_visitor"]),
+                    "ece": float(ev["metrics"]["ece_10_bins"]),
+                    "coverage_90": float(pi.get("row_coverage", 0.0)),
+                    "width_90": float(pi.get("mean_width", 1.0)),
+                })
                 for arm_name, m_dir, m_key in (
                     ("v041_legacy_catboost_platt", m_leg, "catboost_platt"),
                     ("v10_oof_pairwise_delta_glm_platt", m_oof, "pairwise_delta_glm_platt"),

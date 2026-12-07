@@ -11,7 +11,9 @@ events with true payment delay (`pay_ts - click_ts`) into grouped business cohor
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 import re
 from collections import defaultdict
@@ -285,6 +287,37 @@ def run_benchmark() -> dict:
         "v10_cascaded_netcvr_platt": _eval_against_true_net(net_preds["cascaded_netcvr_platt"]),
     }
 
+    # v0.6.1 fair comparisons: every net-target model vs the net historical-mean baseline and
+    # cascaded vs single-tower logistic, with paired campaign bootstrap 95% intervals on the
+    # Log Loss gain (positive = candidate better). Gross-target models are a target-mismatch
+    # reference only and must not be used as the headline baseline.
+    def _paired(candidate: bytes, baseline: bytes) -> dict:
+        base_rows = {r["id"]: r for r in csv.DictReader(io.StringIO(baseline.decode("utf-8")))}
+        out_lines = ["id,probability,baseline_probability"]
+        for r in csv.DictReader(io.StringIO(candidate.decode("utf-8"))):
+            out_lines.append(f"{r['id']},{r['probability']},{base_rows[r['id']]['probability']}")
+        ev = evaluate_aggregate(("\n".join(out_lines) + "\n").encode("utf-8"), net_labels)
+        lo, hi = ev.get("paired_campaign_bootstrap_95pct_interval") or [None, None]
+        return {
+            "log_loss_gain_vs_baseline": round(float(ev["log_loss_gain_vs_baseline"]), 7),
+            "paired_campaign_bootstrap_95pct": [round(float(lo), 7), round(float(hi), 7)] if lo is not None else None,
+            "interval_crosses_zero": bool(lo is not None and lo <= 0.0 <= hi),
+        }
+
+    fair_comparisons = {
+        f"{name}_vs_net_historical": _paired(net_preds[key], net_preds["historical"])
+        for name, key in (
+            ("net_logistic_platt", "logistic_platt"),
+            ("net_catboost_platt", "catboost_platt"),
+            ("net_pairwise_delta_glm_platt", "pairwise_delta_glm_platt"),
+            ("cascaded_netcvr_raw", "cascaded_netcvr"),
+            ("cascaded_netcvr_platt", "cascaded_netcvr_platt"),
+        )
+    }
+    fair_comparisons["cascaded_netcvr_platt_vs_single_tower_net_logistic_platt"] = _paired(
+        net_preds["cascaded_netcvr_platt"], net_preds["logistic_platt"]
+    )
+
     report = {
         "benchmark": "alibaba_cascade_real_netcvr_empirical",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -295,9 +328,11 @@ def run_benchmark() -> dict:
         "split": net_meta["split"],
         "sample_size_guardrail": net_meta["sample_size_guardrail"],
         "models_evaluated_on_true_netcvr": evaluations,
+        "fair_comparisons_log_loss_gain": fair_comparisons,
         "scientific_note": (
-            "基于阿里妈妈真实淘宝 CASCADE 流水切片（点击→支付→退单真实时间戳），对比忽略退单的毛转化模型与 "
-            "TrueIntent v1.0 双塔级联 NetCVR + Grouped OOF 校准在独立分组留出集上的真实净转化预测表现。"
+            "基于阿里妈妈真实淘宝 CASCADE 流水切片（点击→支付→退单真实时间戳）。v0.6.1 更正：毛转化模型去预测净转化属于目标错配，"
+            "只能证明“不能用 Gross CVR 冒充 NetCVR”，不能作为模型收益的基线；公平对照为净转化历史均值与单塔净转化 Logistic，"
+            "见 fair_comparisons_log_loss_gain。数值特征 final_price 为 slot 哈希代理，无语义；仅 10 个留出组，结论为探索性。"
         ),
     }
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)

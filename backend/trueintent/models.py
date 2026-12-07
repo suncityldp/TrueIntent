@@ -148,7 +148,10 @@ class ExperimentInput(BaseModel):
     audience_calibration: AudienceCalibration | None = None
     audience_sampling: AudienceSampling | None = None
     business_context: BusinessContext | None = None
-    isolate_ground_truth: bool = False
+    # v0.6.1: None = auto. Isolation turns on whenever a VisibleStimulus or GroundTruthLedger is
+    # supplied; otherwise legacy prompts (backend facts visible to the consumer) are used and every
+    # run is flagged `ground_truth_exposed_legacy`. True forces isolation, False forces legacy.
+    isolate_ground_truth: bool | None = None
     evaluation_protocol: Literal["monadic", "counterbalanced_pairwise"] = "monadic"
     early_stopping: bool = False
     early_stopping_alpha: float = Field(default=0.05, gt=0, lt=0.5)

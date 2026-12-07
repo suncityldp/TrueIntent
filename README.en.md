@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>AI Consumer Perception Auditing, Counterbalanced SSR Simulation &amp; NetCVR Calibration Workbench · Source-available for noncommercial use</strong><br/>
-  <sub>Web Workbench · 16-Tool Zero-Dependency MCP Server · Official Agent Skill &amp; Plugin (v0.6.0) · Chrome Visual Side Panel Extension · Docker Ready</sub>
+  <sub>Web Workbench · 16-Tool Zero-Dependency MCP Server · Official Agent Skill &amp; Plugin (v0.6.1) · Chrome Visual Side Panel Extension · Docker Ready</sub>
 </p>
 
 <p align="center">
@@ -12,13 +12,13 @@
 </p>
 
 <p align="center">
-  <img alt="Version: v0.6.0" src="https://img.shields.io/badge/Version-v0.6.0-blue.svg" />
+  <img alt="Version: v0.6.1" src="https://img.shields.io/badge/Version-v0.6.1-blue.svg" />
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="MCP Tools: 16" src="https://img.shields.io/badge/MCP%20Tools-16-orange.svg" />
-  <img alt="Fast Regression: 200 Passed" src="https://img.shields.io/badge/Tests-200%20Passed-brightgreen.svg" />
+  <img alt="Fast Regression: 203 Passed" src="https://img.shields.io/badge/Tests-203%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 
 **TrueIntent** is an experimentation, perception-auditing, and conversion-calibration workbench built for e-commerce and growth teams. Its core engineering principle is to **strictly separate engineering validity, methodological validity, and business validity**: the first half exposes copy, pricing, and visual friction using truth-isolated audits, double-blind counterbalanced pairwise simulation, hybrid-gated SSR, and progressive PDP media analysis; the second half grounds AI signals in real outcomes through leak-free grouped holdouts, Grouped K-Fold OOF + Cross-Conformal calibration, Two-Tower Cascaded NetCVR, and SHA-256 frozen pre-launch reconciliation.
 
-> **Scientific Honesty Statement**: Uncalibrated LLM consumer simulation is strictly for **exploratory screening and barrier diagnosis**—it must **never** be equated to real-world CTR, paid CVR, NetCVR, or causal uplift. TrueIntent enforces **Simulation Effective Sample Size (ESS)**, pairwise position-bias audits, and simulation noise bands. `v0.6.0` completes the full architectural upgrade and verifies its statistical engines on two new public real-traffic benchmarks (Upworthy small-sample OOF stability & Alibaba CASCADE high-refund NetCVR); enterprise prospective business validity remains `exploratory` until real prospective A/B reconciliations pass for `v1.0.0`.
+> **Scientific Honesty Statement**: Uncalibrated LLM consumer simulation is strictly for **exploratory screening and barrier diagnosis**—it must **never** be equated to real-world CTR, paid CVR, NetCVR, or causal uplift. TrueIntent enforces **Simulation Effective Sample Size (ESS)**, pairwise position-bias audits, and simulation noise bands. `v0.6.x` completes the architectural upgrade; the two public real-traffic checks (Upworthy, Alibaba CASCADE) establish only **calibration-pipeline engineering correctness and the necessity of a net-conversion target**—they **do not demonstrate predictive gains from the models or the simulation layer** (v0.6.1 adds naive baselines and corrects the wording; see the [corrected report](reports/v1-public-empirical-benchmarks.md)). Whether LLM simulation can pick real winners still awaits a decision-validity retest; enterprise prospective business validity remains `exploratory`.
 
 ---
 
@@ -47,8 +47,8 @@ Running naive LLM "synthetic consumers" on real e-commerce offers routinely brea
 | **1. Ground-Truth Prompt Leakage** | Feeding backend coupon formulas or real net prices into the persona prompt makes the LLM pretend it understood an unclear page | **Physical Stimulus / Ground-Truth Isolation (`VisibleStimulus` vs. `GroundTruthLedger`)**: quantifies `price_unknown_rate`, `price_optimism_bias`, `condition_miss_rate`, and high-refund risk alerts |
 | **2. Polite-Refusal Trap & Polarity Collapse** | A persona praises the copy while refusing to buy, yet pure SSR scores it high; English-biased embeddings collapse Chinese L1/L5 polarity (`cos ≈ 0.95`) | **`hybrid_gated` scoring** defeats `lexical_positivity_trap` + **polar-cosine / monotonicity audit** + embedding-free `direct_likert` auto-fallback |
 | **3. Position Bias & Small-Panel Noise** | Listing Variant A first biases LLM judges; 3-persona single runs mistake sampling jitter for real lift | **`counterbalanced_pairwise`** (double-blind `方案甲/方案乙/neither`, automatic AB/BA order swap, `position_bias_audit`) + **anytime-valid early stopping** + **ESS** & cross-endpoint committee |
-| **4. Small-Sample Calibration Explosion** | With only 20–40 historical A/B tests, naive train/cal/interval triple splits starve the estimator and collapse 90% intervals to `[0, 1]` | **Grouped K-Fold OOF + Cross-Conformal** lifts sample utilization from `41.7%` to `75%–80%`, routing $G < 80$ to **`PairwiseDeltaGLM`** (`-64.6% to -99.8%` Log Loss variance on Upworthy) |
-| **5. Gross vs. NetCVR Inversion Under High Refunds** | In high-refund categories (appliances, apparel), optimizing gross paid CVR picks variants that trigger post-pay returns and lose margin | **Two-Tower `CascadedNetCVRModel`** ($f_{\text{CVR}} \times (1 - f_{\text{RFR}})$) + **ITT 3-layer Gross/NetCVR & Net Contribution Profit regret per 100 assigned users** |
+| **4. Small-Sample Calibration Explosion** | With only 20–40 historical A/B tests, naive train/cal/interval triple splits starve the estimator and collapse 90% intervals to `[0, 1]` | **Grouped K-Fold OOF + Cross-Conformal** lifts sample utilization from `41.7%` to `75%–80%`, routing $G < 80$ to the strongly shrunk **`PairwiseDeltaGLM`**; 90% interval coverage recovers to `91.8%–96.5%` on Upworthy (note: with near-zero-signal features its point predictions do not beat the pooled mean) |
+| **5. Gross vs. NetCVR Inversion Under High Refunds** | In high-refund categories (appliances, apparel), optimizing gross paid CVR picks variants that trigger post-pay returns and lose margin | **Net-conversion training target (`net_paid_rate`)** + optional two-tower `CascadedNetCVRModel` ($f_{\text{CVR}} \times (1 - f_{\text{RFR}})$; no gain over single tower on CASCADE) + **ITT 3-layer Gross/NetCVR & Net Contribution Profit regret per 100 assigned users** |
 
 ### Comparison with Pure Simulation Libraries
 
@@ -116,38 +116,47 @@ flowchart LR
 
 All empirical results use **public open-source datasets or reproducible local controls** with zero proprietary business data (full index in [`docs/experiment-results.md`](docs/experiment-results.md) and [`reports/v1-public-empirical-benchmarks.md`](reports/v1-public-empirical-benchmarks.md)).
 
-### Highlight 1: Small-Sample Grouped OOF Stability & Coverage (Upworthy Confirmatory)
+### Highlight 1: Small-Sample Grouped OOF Interval Coverage (Upworthy Confirmatory — v0.6.1 corrected)
 
-> Frozen **200 independent randomized A/B experiments (1,441,820 impressions)** as a fixed unseen holdout, evaluated across 12 independent small-sample draws of $G \in \{20, 30, 40\}$ from the remaining 4,948-experiment pool (`scripts/run_v1_upworthy_fixed_holdout_variance.py`).
+> Frozen **200 independent randomized A/B experiments (1,441,820 impressions)** as a fixed unseen holdout, evaluated across 12 independent small-sample draws of $G \in \{20, 30, 40\}$ (`scripts/run_v1_upworthy_fixed_holdout_variance.py`). Features are only headline word count / question mark / digit flags (near-zero signal); **no AI simulation features are involved**.
 
-| Train Size | Model Version | Holdout Log Loss Mean ↓ | Estimation SD ↓ | Variance Reduction ↑ | ECE ↓ | 90% Coverage | 90% Width ↓ |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **G=20** | v0.4.1 Triple-Split CatBoost + Platt | 0.065199 | 0.003377 | Baseline | 0.004922 | 100.0% (Degenerate) | 1.0000 |
-| **G=20** | **v0.6.0 `PairwiseDeltaGLM` + OOF Platt** | **0.062299** | **0.000141** | **-99.82%** | **0.001229** | **96.48%** | **0.0365** |
-| **G=30** | v0.4.1 Triple-Split CatBoost + Platt | 0.062999 | 0.000609 | Baseline | 0.002670 | 100.0% (Degenerate) | 1.0000 |
-| **G=30** | **v0.6.0 `PairwiseDeltaGLM` + OOF Platt** | **0.062421** | **0.000362** | **-64.59%** | **0.001738** | **94.48%** | **0.0322** |
-| **G=40** | v0.4.1 Triple-Split CatBoost + Platt | 0.063435 | 0.001620 | Baseline | 0.003830 | 100.0% (Degenerate) | 1.0000 |
-| **G=40** | **v0.6.0 `PairwiseDeltaGLM` + OOF Platt** | **0.062282** | **0.000170** | **-98.90%** | **0.001194** | **91.75%** | **0.0265** |
+| Train Size | Method | Holdout Log Loss ↓ | Estimation SD ↓ | ECE ↓ | 90% Coverage | 90% Width |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **G=20** | Naive pooled mean + empirical quantile interval (baseline) | **0.062244** | **0.000099** | 0.001323 | 85.8% (under) | 0.0241 |
+| **G=20** | v0.4.1 Triple-Split CatBoost + Platt | 0.065199 | 0.003377 | 0.004922 | 100% (degenerate [0,1]) | 1.0000 |
+| **G=20** | v0.6 `PairwiseDeltaGLM` + OOF Platt + Cross-Conformal | 0.062299 | 0.000141 | **0.001229** | **96.5%** | 0.0365 |
+| **G=30** | Naive pooled mean + empirical quantile interval (baseline) | **0.062292** | **0.000192** | 0.001531 | 88.0% (under) | 0.0280 |
+| **G=30** | v0.4.1 Triple-Split CatBoost + Platt | 0.062999 | 0.000609 | 0.002670 | 100% (degenerate) | 1.0000 |
+| **G=30** | v0.6 `PairwiseDeltaGLM` + OOF Platt + Cross-Conformal | 0.062421 | 0.000362 | 0.001738 | **94.5%** | 0.0322 |
+| **G=40** | Naive pooled mean + empirical quantile interval (baseline) | **0.062203** | **0.000052** | **0.001131** | 86.7% (under) | 0.0241 |
+| **G=40** | v0.4.1 Triple-Split CatBoost + Platt | 0.063435 | 0.001620 | 0.003830 | 100% (degenerate) | 1.0000 |
+| **G=40** | v0.6 `PairwiseDeltaGLM` + OOF Platt + Cross-Conformal | 0.062282 | 0.000170 | 0.001194 | **91.8%** | 0.0265 |
 
-### Highlight 2: High-Refund Real Taobao Stream NetCVR (Alibaba / Alimama CASCADE, WWW 2026)
+**Conclusion**: the v0.6 pipeline fixes the legacy small-sample interval collapse and delivers near-nominal 90% coverage (the naive interval under-covers). With near-zero-signal features, however, **no model beats the pooled mean on point prediction**. The v0.6.0 claim of "-64.6% to -99.8% Log Loss variance" is withdrawn.
 
-> Streamed from Hugging Face `alimamaTech/CASCADE` (Apache-2.0) across 4 days: **64,536 real clicks**, `6.79%` gross pay rate, **`51.10%` post-pay refund rate** (median refund delay 114.5h), yielding `3.32%` overall NetCVR and `1.055%` true held-out NetCVR (`scripts/run_v1_cascade_netcvr_benchmark.py`).
+### Highlight 2: High-Refund Real Taobao Stream NetCVR (Alibaba / Alimama CASCADE, WWW 2026 — v0.6.1 corrected)
 
-| Model | True NetCVR Log Loss ↓ | Net Brier ↓ | Net ECE ↓ | Mean Pred (True 1.055%) | 90% Width ↓ |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Naive Gross: CatBoost + Platt (v0.4.1) | 0.094252 | 0.013276 | 0.053093 | 6.364% (**6.0×** high) | 0.1614 |
-| Naive Gross: Logistic + Platt (v0.4.1) | 0.092638 | 0.013141 | 0.050706 | 6.126% (**5.8×** high) | 0.1501 |
-| **v0.6.0 Two-Tower `CascadedNetCVRModel` (Raw)** | 0.059840 | 0.010478 | **0.002767 (-19.2×)** | **1.332%** | **0.0640** |
-| **v0.6.0 Two-Tower `CascadedNetCVRModel` + OOF Platt** | **0.059642 (-36.7%)** | 0.010473 | **0.004303 (-12.3×)** | 1.485% | 0.0689 |
-| **v0.6.0 `PairwiseDeltaGLM` (NetCVR + OOF Platt)** | **0.059528 (-36.8%)** | 0.010469 | 0.005487 | 1.604% | 0.0743 |
-| **v0.6.0 Logistic (NetCVR + OOF Platt)** | **0.059379 (-37.0%)** | **0.010466** | 0.004347 | 1.490% | 0.0683 |
+> Streamed from Hugging Face `alimamaTech/CASCADE` (Apache-2.0) across 4 days: **64,536 real clicks**, `6.79%` gross pay rate, **`51.10%` post-pay refund rate** (median refund delay 114.5h), `3.32%` NetCVR; 29/10 grouped split with `1.055%` held-out NetCVR (`scripts/run_v1_cascade_netcvr_benchmark.py`). The numeric feature is a slot-hash proxy and only 10 groups are held out — exploratory.
+
+| Model (scored on true NetCVR) | Net Log Loss ↓ | Net ECE ↓ | Mean Pred (true 1.055%) |
+| :--- | :---: | :---: | :---: |
+| *Reference: gross-target CatBoost + Platt (target mismatch)* | *0.094252* | *0.053093* | *6.364% (~6× high)* |
+| **Net-target historical mean (fair baseline)** | **0.059613** | 0.005507 | 1.606% |
+| Net-target Logistic + OOF Platt (single tower) | 0.059379 | 0.004347 | 1.490% |
+| Net-target CatBoost + OOF Platt (single tower) | 0.059419 | 0.005096 | 1.565% |
+| Net-target `PairwiseDeltaGLM` + OOF Platt | 0.059528 | 0.005487 | 1.604% |
+| Two-tower `CascadedNetCVRModel` + OOF Platt | 0.059642 | 0.004303 | 1.485% |
+
+**Paired campaign bootstrap (95%)**: two-tower + Platt vs single-tower Logistic Log Loss gain `-0.000263 [-0.000958, +0.000107]`; vs historical mean `-0.000029 [-0.001119, +0.000747]` — both cross zero. Only single-tower CatBoost shows a tiny non-zero gain over the historical mean (`+0.000194`).
+
+**Conclusion**: what holds is the **target-definition** finding — scoring NetCVR with a gross-CVR model overestimates it ~6× in high-refund streams, so the training target must be net conversion. **The two-tower architecture shows no gain on this data.** The v0.6.0 claim attributing "-37% Net Log Loss" to the two-tower design is withdrawn.
 
 ### Full 11-Benchmark Summary
 
 | Evaluation Axis | Public Dataset / Task | Key Empirical Results | Scientific Conclusion & Boundary | Report |
 | :--- | :--- | :--- | :--- | :--- |
-| **v0.6.0 Small-Sample OOF Stability** | **Upworthy Confirmatory** (200-exp holdout, 1.44M impressions, 12 draws at $G=20/30/40$) | Log Loss variance **-64.6% to -99.8%**, ECE **-34.9% to -75.0%**, 90% width `1.0000 → 0.0265–0.0365` (coverage `91.8%–96.5%`) | Confirms Grouped OOF + Cross-Conformal prevents small-sample variance explosion & interval collapse; CTR target | [Report (zh)](reports/v1-public-empirical-benchmarks.md) |
-| **v0.6.0 High-Refund Two-Tower NetCVR** | **Alibaba CASCADE** (WWW 2026; 64,536 clicks, 51.10% post-pay refund rate) | Net Log Loss **-36.7% to -37.0%**, Net ECE **12.3×–19.2× lower**, 90% width **2.5× tighter** | Proves separating gross conversion & refund risk is essential in high-refund streams; observational data | [Report (zh)](reports/v1-public-empirical-benchmarks.md) |
+| **v0.6 Small-Sample OOF Coverage** | **Upworthy Confirmatory** (200-exp holdout, 1.44M impressions, 12 draws at $G=20/30/40$) | 90% width restored from degenerate `1.0000` to `0.0265–0.0365` (coverage `91.8%–96.5%`); point prediction ties or trails the pooled-mean baseline | Engineering correctness only; near-zero-signal features, no AI features, CTR target | [Report (zh)](reports/v1-public-empirical-benchmarks.md) |
+| **v0.6 High-Refund NetCVR Target** | **Alibaba CASCADE** (WWW 2026; 64,536 clicks, 51.10% post-pay refund rate) | Gross-as-net overestimates ~6×; net-target models are near-indistinguishable from the historical mean; two-tower shows no gain over single tower | Supports "train on net conversion"; does not support "two-tower is better"; observational, not copy A/B | [Report (zh)](reports/v1-public-empirical-benchmarks.md) |
 | **A/B Business Modeling + AI Ablations** | **Upworthy Research Archive** (120 A/B tests, 937K impressions + 60-exp replay) | `catboost_plus_ssr_platt` Log Loss **0.063455** / ECE **0.00102** (**32×** better); 60-exp replay point estimates improved, 95% CIs cross zero | Probability calibration drives largest gain; SSR delta is exploratory on clicks | [Ablation](reports/开源案例-Upworthy真实AB文案AI特征消融.md) / [Replay](reports/release-041-validation.md) |
 | **Human 5-Point Intent & 40-Product Pricing** | **Twin-2K-500** (4,410 five-point labels + 40 priced products, N=2,058/item) | 5-point: `BGE-M3 SSR` KS **0.8378** / Wasserstein **0.3647**; 40-product zero-shot: **`ρ ≈ -0.10`** (human test-retest `+0.735`) | Confirms SSR's distributional fidelity while proving **uncalibrated zero-shot simulation cannot replace real conversion data** | [Report (zh)](reports/开源案例-Twin2K500真人五级意向分布复现.md) |
 | **Chinese SSR Root-Cause & Embeddings** | 4 control logs (180 vectors) + 60-item Chinese appliance stress set | `nomic-embed-text-v1.5` collapses (`cos=0.9468`); **`bge-m3`** restores `cos=0.5758`, 0 flags, 5/5 groups; Direct sharper on polite refusal (`ρ=0.940 vs. 0.808`) | Directly motivated `v0.6.0`'s `hybrid_gated` gating & polarity diagnostics | [Audit](reports/SSR-中文测量失真根因诊断.md) / [Benchmark](reports/中文向量模型-SSR压测横评.md) |
@@ -326,7 +335,7 @@ python -m trueintent.mcp_server
 ## Testing, Repository Structure & Roadmap
 
 ```bash
-# Fast regression suite (200 passed: isolation, pairwise, 3D appliance, PDP sequence, OOF & NetCVR)
+# Fast regression suite (203 passed: isolation, pairwise, 3D appliance, PDP sequence, OOF & NetCVR)
 PYTHONPATH=backend python -m pytest backend/tests -m "not slow" -q
 
 # Type-check & build frontend
@@ -348,7 +357,7 @@ TrueIntent/
 │   └── api.py / storage.py      # FastAPI backend & backward-compatible SQLite persistence
 ├── frontend/src/                # React 19 + TypeScript 4-workspace frontend
 ├── .agents/
-│   ├── plugins/trueintent/      # Official v0.6.0 plugin bundle (7 rules + 16-tool reference)
+│   ├── plugins/trueintent/      # Official v0.6.1 plugin bundle (7 rules + 16-tool reference)
 │   └── skills/trueintent/       # Standalone Agent Skill + references/tools-v0.6.md
 ├── extensions/chrome-sidebar/   # Manifest V3 viewport screenshot + carousel/coupon capture sidebar
 ├── scripts/                     # Public benchmark reproduction & Windows quick-start scripts
@@ -356,9 +365,10 @@ TrueIntent/
 └── docs/ & reports/             # Engineering logs, benchmark index & reproducible reports
 ```
 
-### Roadmap (`v0.6.0 → v1.0.0`)
+### Roadmap (`v0.6.1 → v1.0.0`)
 
-- **`v0.6.0` (Current)**: Full architectural upgrade, 16-tool MCP/Skill plugin, Chrome visual capture extension, `200/200` fast regression pass, and 11 reproducible public/controlled benchmarks (including Upworthy OOF stability and Alibaba CASCADE NetCVR).
+- **`v0.6.1` (Current, honesty patch)**: naive baselines added and the two public benchmark claims corrected (two-tower shows no gain; with near-zero-signal features no model beats the pooled mean); early stopping now batches personas in seeded segment-stratified order; truth isolation is now auto (on whenever a VisibleStimulus or GroundTruthLedger is supplied, otherwise every run is flagged `ground_truth_exposed_legacy`); `203/203` fast regression pass.
+- **`v0.6.0`**: Full architectural upgrade, 16-tool MCP/Skill plugin, Chrome visual capture extension, and 11 reproducible public/controlled benchmarks.
 - **Formal `v1.0.0` Gate**: Requires **15–25 SHA-256 pre-launch frozen prospective enterprise A/B tests** passing real business reconciliation on NetCVR and ITT net contribution profit regret (`prospectively_validated`).
 
 ---

@@ -1,4 +1,4 @@
-# TrueIntent Scientific Honesty Rules (v0.6.0)
+# TrueIntent Scientific Honesty Rules (v0.6.1)
 
 When using TrueIntent tools, skills, or scripts:
 

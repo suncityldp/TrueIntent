@@ -1,6 +1,6 @@
 {
   "benchmark": "alibaba_cascade_real_netcvr_empirical",
-  "created_at": "2026-12-06T17:04:35.169265+00:00",
+  "created_at": "2026-12-07T17:30:50.583627+00:00",
   "evaluation_status": "empirical_public_benchmark",
   "dataset": "alimamaTech/CASCADE (WWW 2026, Apache-2.0)",
   "source_slices_sha256": {
@@ -200,5 +200,55 @@
       "net_decision_regret_pp": null
     }
   },
-  "scientific_note": "基于阿里妈妈真实淘宝 CASCADE 流水切片（点击→支付→退单真实时间戳），对比忽略退单的毛转化模型与 TrueIntent v1.0 双塔级联 NetCVR + Grouped OOF 校准在独立分组留出集上的真实净转化预测表现。"
+  "fair_comparisons_log_loss_gain": {
+    "net_logistic_platt_vs_net_historical": {
+      "log_loss_gain_vs_baseline": 0.000234,
+      "paired_campaign_bootstrap_95pct": [
+        -0.0005815,
+        0.0009768
+      ],
+      "interval_crosses_zero": true
+    },
+    "net_catboost_platt_vs_net_historical": {
+      "log_loss_gain_vs_baseline": 0.0001938,
+      "paired_campaign_bootstrap_95pct": [
+        8.13e-05,
+        0.0003258
+      ],
+      "interval_crosses_zero": false
+    },
+    "net_pairwise_delta_glm_platt_vs_net_historical": {
+      "log_loss_gain_vs_baseline": 8.51e-05,
+      "paired_campaign_bootstrap_95pct": [
+        -0.000466,
+        0.0006379
+      ],
+      "interval_crosses_zero": true
+    },
+    "cascaded_netcvr_raw_vs_net_historical": {
+      "log_loss_gain_vs_baseline": -0.0002271,
+      "paired_campaign_bootstrap_95pct": [
+        -0.0022722,
+        0.0011156
+      ],
+      "interval_crosses_zero": true
+    },
+    "cascaded_netcvr_platt_vs_net_historical": {
+      "log_loss_gain_vs_baseline": -2.93e-05,
+      "paired_campaign_bootstrap_95pct": [
+        -0.0011186,
+        0.000747
+      ],
+      "interval_crosses_zero": true
+    },
+    "cascaded_netcvr_platt_vs_single_tower_net_logistic_platt": {
+      "log_loss_gain_vs_baseline": -0.0002634,
+      "paired_campaign_bootstrap_95pct": [
+        -0.0009583,
+        0.0001067
+      ],
+      "interval_crosses_zero": true
+    }
+  },
+  "scientific_note": "基于阿里妈妈真实淘宝 CASCADE 流水切片（点击→支付→退单真实时间戳）。v0.6.1 更正：毛转化模型去预测净转化属于目标错配，只能证明“不能用 Gross CVR 冒充 NetCVR”，不能作为模型收益的基线；公平对照为净转化历史均值与单塔净转化 Logistic，见 fair_comparisons_log_loss_gain。数值特征 final_price 为 slot 哈希代理，无语义；仅 10 个留出组，结论为探索性。"
 }

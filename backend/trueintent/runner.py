@@ -80,10 +80,18 @@ def effective_scoring_mode(provider: Provider) -> str:
 
 
 def is_isolated_experiment(experiment: ExperimentInput) -> bool:
+    if experiment.isolate_ground_truth is False:
+        # Explicit legacy request; an explicit VisibleStimulus still forces isolation.
+        return bool(
+            experiment.product.visible_stimulus is not None
+            or any(v.visible_stimulus is not None for v in experiment.variants)
+        )
     return bool(
         experiment.isolate_ground_truth
         or experiment.product.visible_stimulus is not None
         or any(v.visible_stimulus is not None for v in experiment.variants)
+        or experiment.product.ground_truth_ledger is not None
+        or any(v.ground_truth_ledger is not None for v in experiment.variants)
     )
 
 
@@ -404,6 +412,32 @@ def _load_vision_data_urls(experiment: ExperimentInput, variant) -> list[str]:
     return urls
 
 
+def stratified_persona_order(personas: list, seed: int) -> list:
+    """Seeded, segment-stratified round-robin order for sequential early stopping.
+
+    Panels are usually authored grouped by segment; batching them in input order means an
+    early stop silently drops the trailing segments. Interleaving shuffled segments makes
+    every batch prefix approximately representative of the full panel composition.
+    """
+    rng = random.Random(seed)
+    by_segment: dict[str, list] = {}
+    for persona in personas:
+        by_segment.setdefault(str(getattr(persona, "segment", "")), []).append(persona)
+    segments = list(by_segment)
+    rng.shuffle(segments)
+    queues = []
+    for name in segments:
+        members = list(by_segment[name])
+        rng.shuffle(members)
+        queues.append(members)
+    ordered: list = []
+    while any(queues):
+        for queue in queues:
+            if queue:
+                ordered.append(queue.pop(0))
+    return ordered
+
+
 def _exact_two_sided_binomial_p(k: int, n: int) -> float:
     if n <= 0:
         return 1.0
@@ -449,7 +483,10 @@ async def _run_counterbalanced_pairwise(
     vision_urls_b = _load_vision_data_urls(experiment, v_b)
 
     personas = list(experiment.personas)
-    random.Random(experiment.seed).shuffle(personas)
+    if experiment.early_stopping:
+        personas = stratified_persona_order(personas, experiment.seed)
+    else:
+        random.Random(experiment.seed).shuffle(personas)
     dual_pass = len(personas) <= 12
 
     # Deterministic balanced ordering across personas
@@ -717,6 +754,9 @@ async def _run_counterbalanced_pairwise(
             "calls_saved": calls_saved,
             "convergence_tier": (early_stop_cs or final_cs)["convergence_tier"],
             "confidence_sequence": early_stop_cs or final_cs,
+            "persona_order": "segment_stratified_seeded" if experiment.early_stopping else "seeded_shuffle",
+            "stopping_statistic": "persona_mean_directional_vote",
+            "stopping_statistic_note": "置信序列只覆盖 LLM 采样噪声，不代表真实人群差异。",
         }
         comp_audit = audit_experiment_comprehension(monadic_compat_records, experiment)
         output = {
@@ -739,7 +779,8 @@ async def _run_counterbalanced_pairwise(
                 "response_count": len(pairwise_records),
                 "mean_similarity_spread": None,
                 "mean_anchor_set_disagreement": None,
-                "health_flags": ["position_bias_alert"] if pairwise_summary["position_bias_audit"]["position_bias_alert"] else [],
+                "health_flags": (["position_bias_alert"] if pairwise_summary["position_bias_audit"]["position_bias_alert"] else [])
+        + ([] if isolated else ["ground_truth_exposed_legacy"]),
                 "note": "已启用双盲顺序对冲成对比较（方案甲/方案乙 + neither 第三选项）。",
             },
             "scoring_mode": scoring_mode,
@@ -911,7 +952,10 @@ async def _run_single_model(
         if experiment.early_stopping and len(experiment.variants) == 2:
             v0_id, v1_id = experiment.variants[0].id, experiment.variants[1].id
             persona_weight_map = {p.id: float(p.weight) for p in experiment.personas}
-            # Group pending by persona preserving order
+            # Segment-stratified seeded order so an early stop never drops trailing segments
+            stop_order = {p.id: idx for idx, p in enumerate(stratified_persona_order(list(experiment.personas), experiment.seed))}
+            pending = sorted(pending, key=lambda item: stop_order.get(item[0].id, len(stop_order)))
+            # Group pending by persona preserving (stratified) order
             persona_buckets: list[list[tuple[Any, Any]]] = []
             seen_p: dict[str, int] = {}
             for item in pending:
@@ -1119,6 +1163,17 @@ async def _run_single_model(
             "ssr_algorithm_version": ssr_alg_ver,
             "seed": experiment.seed,
         }
+        output["ground_truth_isolation"] = {
+            "isolated": isolated,
+            "mode": "isolated" if isolated else "legacy_unisolated",
+            "note": (
+                "消费者提示词仅包含页面可见刺激；后台到手价/补贴规则保留在 ground_truth_ledger 中用于理解审计。"
+                if isolated
+                else "isolate_ground_truth=False：后台商品事实（到手价、权益规则）直接注入消费者提示词，存在真值泄漏，结果仅用于复现旧版运行。"
+            ),
+        }
+        if not isolated:
+            output["health_flags"] = ["ground_truth_exposed_legacy"]
         if experiment.early_stopping:
             executed_persona_count = len({r["persona_id"] for r in records})
             output["early_stopping"] = {
@@ -1129,6 +1184,9 @@ async def _run_single_model(
                 "calls_saved": calls_saved,
                 "convergence_tier": early_stop_cs["convergence_tier"] if early_stop_cs else "full_panel_completed",
                 "confidence_sequence": early_stop_cs,
+                "persona_order": "segment_stratified_seeded",
+                "stopping_statistic": "direct_likert_or_action_proxy",
+                "stopping_statistic_note": "早停判据使用 Direct Likert / 动作代理分；若最终报告为 SSR 或 hybrid_gated 分数，二者口径可能不一致。置信序列只覆盖 LLM 采样噪声，不代表真实人群差异。",
             }
             output["resource_usage"]["calls_saved_by_early_stopping"] = calls_saved
         comp_audit = audit_experiment_comprehension(records, experiment)

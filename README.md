@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>AI 消费者感知审计、双盲 SSR 模拟与 NetCVR 转化校准工作台 · 源码公开，限非商业使用</strong><br/>
-  <sub>Web 工作台 · 16 项零依赖 MCP Server · 官方 Agent Skill / Plugin (v0.6.0) · Chrome 视口视觉抓取扩展 · Docker 一键部署</sub>
+  <sub>Web 工作台 · 16 项零依赖 MCP Server · 官方 Agent Skill / Plugin (v0.6.1) · Chrome 视口视觉抓取扩展 · Docker 一键部署</sub>
 </p>
 
 <p align="center">
@@ -12,13 +12,13 @@
 </p>
 
 <p align="center">
-  <img alt="Version: v0.6.0" src="https://img.shields.io/badge/Version-v0.6.0-blue.svg" />
+  <img alt="Version: v0.6.1" src="https://img.shields.io/badge/Version-v0.6.1-blue.svg" />
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="MCP Tools: 16" src="https://img.shields.io/badge/MCP%20Tools-16-orange.svg" />
-  <img alt="Fast Regression: 200 Passed" src="https://img.shields.io/badge/Tests-200%20Passed-brightgreen.svg" />
+  <img alt="Fast Regression: 203 Passed" src="https://img.shields.io/badge/Tests-203%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 
 **TrueIntent（真意）** 是一套面向电商与增长团队的**营销方案前测、消费者感知审计与真实业务转化校准工作台**。它的核心设计原则是将**工程实现、方法有效性与商业有效性严格分层**：上半场通过真值隔离、双盲对称配对、混合门控 SSR 与多图流审计低成本暴露转化阻力；下半场通过分组防泄漏留出、Grouped OOF 无损保形校准、双塔级联 NetCVR 与 SHA-256 事前锁档，将模拟特征与真实成交/退单/利润数据闭环对齐。
 
-> **科学诚实声明**：未经真实历史成交校准的 AI 消费者模拟**仅用于探索性初筛与购买阻力诊断**，绝不可直接等同于真实 CTR、支付 CVR、NetCVR 或因果增量。系统强制报告**模拟有效样本量（ESS）**、成对位置偏置审计与模拟噪声带。当前 `v0.6.0` 已完成全套架构升级并通过两大公开真实流量基准（Upworthy 小样本 OOF 稳定性 + 阿里 CASCADE 高退单 NetCVR）验证；企业级前瞻业务有效性状态仍保持为 `exploratory`，待完成真实企业前瞻 A/B 对账后晋升正式 `v1.0.0`。
+> **科学诚实声明**：未经真实历史成交校准的 AI 消费者模拟**仅用于探索性初筛与购买阻力诊断**，绝不可直接等同于真实 CTR、支付 CVR、NetCVR 或因果增量。系统强制报告**模拟有效样本量（ESS）**、成对位置偏置审计与模拟噪声带。`v0.6.x` 已完成架构升级；两项公开真实流量检验（Upworthy、阿里 CASCADE）只证明了**校准管线的工程正确性与 NetCVR 口径的必要性**，**不证明模型或模拟层的预测增益**（v0.6.1 已补朴素基线并更正口径，见[更正版报告](reports/v1-public-empirical-benchmarks.md)）。“LLM 模拟能否挑出真实赢家”仍待决策有效性复测；企业级前瞻业务有效性状态保持 `exploratory`。
 
 ---
 
@@ -47,8 +47,8 @@
 | **1. 后台真值泄漏进提示词** | 把真实券后价、隐藏满减条件喂给 AI，导致 AI“装作看懂了”，掩盖页面价格不清与退单风险 | **刺激 / 真值物理隔离（`VisibleStimulus` vs `GroundTruthLedger`）**：AI 仅见页面文案与首屏图，自动计算到手价误算率、价格乐观偏差与条件漏读率 |
 | **2. 客套拒绝与英文向量塌缩** | 消费者说“文案不错但我预算不够不买”，纯 SSR 却打出高分；英文偏置向量导致中文 L1/L5 极性余弦达 `0.95` | **`hybrid_gated` 混合门控**拦截词汇正向陷阱（`lexical_positivity_trap`）+ **极性余弦/单调率审计** + 免向量 `direct_likert` 自动降级 |
 | **3. 位置偏置与单次随机噪声** | 把方案 A 放前面就偏爱 A；小样本 3 人面板单次波动大却误当显著胜出 | **`counterbalanced_pairwise` 双盲顺序对冲**（`方案甲/乙/neither` + `position_bias_audit`）+ **随时有效早停** + **ESS 有效样本量**与跨接口多模型评委团 |
-| **4. 小样本业务校准方差爆炸** | 企业仅有 20–40 组历史 A/B 时，传统三切分（训练/校准/区间）让模型样本饥饿，90% 区间退化为 `[0, 1]` | **Grouped K-Fold OOF + Cross-Conformal** 将样本利用率由 `41.7%` 提至 `75%–80%`，小样本自动路由至 **`PairwiseDeltaGLM`**（Upworthy 实测方差降 `64.6%–99.8%`） |
-| **5. 高退单品类毛/净转化倒挂** | 家电、服饰等品类支付后退单率高，按毛支付率选出的“赢家”可能因预期落差退单反而亏钱 | **双塔级联 `CascadedNetCVRModel`**（$f_{\text{CVR}} \times (1 - f_{\text{RFR}})$）+ **ITT 口径毛/净转化率与每百人净贡献利润三层 Regret** |
+| **4. 小样本业务校准方差爆炸** | 企业仅有 20–40 组历史 A/B 时，传统三切分（训练/校准/区间）让模型样本饥饿，90% 区间退化为 `[0, 1]` | **Grouped K-Fold OOF + Cross-Conformal** 将样本利用率由 `41.7%` 提至 `75%–80%`，90% 区间经验覆盖率恢复到 `91.8%–96.5%`；小样本自动路由至强收缩的 **`PairwiseDeltaGLM`**（注意：近零信号下其点预测不优于池化均值） |
+| **5. 高退单品类毛/净转化倒挂** | 家电、服饰等品类支付后退单率高，按毛支付率选出的“赢家”可能因预期落差退单反而亏钱 | **以净转化为训练目标（`net_paid_rate`）** + 可选双塔级联 `CascadedNetCVRModel`（$f_{\text{CVR}} \times (1 - f_{\text{RFR}})$，CASCADE 上相对单塔**未见增益**）+ **ITT 口径毛/净转化率与每百人净贡献利润三层 Regret** |
 
 ### 与典型纯模拟开源工具的定位差异
 
@@ -116,38 +116,47 @@ flowchart LR
 
 所有实证均基于**公开开源数据集或本机可控实验**，零企业私有数据，源码与脚本可直接复现（完整索引见 [`docs/experiment-results.md`](docs/experiment-results.md) 与 [`reports/v1-public-empirical-benchmarks.md`](reports/v1-public-empirical-benchmarks.md)）。
 
-### 实证焦点 1：小样本 Grouped OOF 稳定性与区间覆盖（Upworthy Confirmatory）
+### 实证焦点 1：小样本 Grouped OOF 区间覆盖（Upworthy Confirmatory，v0.6.1 更正版）
 
-> 冻结 **200 组独立随机 A/B 实验（1,441,820 次曝光）**为统一留出集，从剩余 4,948 组实验池中独立抽样 12 轮 $G \in \{20, 30, 40\}$ 小样本训练集（复现脚本：`scripts/run_v1_upworthy_fixed_holdout_variance.py`）。
+> 冻结 **200 组独立随机 A/B 实验（1,441,820 次曝光）**为统一留出集，从剩余实验池中独立抽样 12 轮 $G \in \{20, 30, 40\}$ 小样本训练集（复现脚本：`scripts/run_v1_upworthy_fixed_holdout_variance.py`）。特征仅为标题词数 / 问句 / 含数字三项近零信号表层特征，**本实验不含 AI 模拟特征**。
 
-| 训练规模 | 模型版本 | 留出 Log Loss 均值 ↓ | 估计标准差 ↓ | 方差降幅 ↑ | ECE ↓ | 90% 区间覆盖率 | 90% 区间均宽 ↓ |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **G=20** | v0.4.1 三切分 CatBoost + Platt | 0.065199 | 0.003377 | 基线 | 0.004922 | 100.0%（退化） | 1.0000 |
-| **G=20** | **v0.6.0 `PairwiseDeltaGLM` + OOF Platt** | **0.062299** | **0.000141** | **-99.82%** | **0.001229** | **96.48%** | **0.0365** |
-| **G=30** | v0.4.1 三切分 CatBoost + Platt | 0.062999 | 0.000609 | 基线 | 0.002670 | 100.0%（退化） | 1.0000 |
-| **G=30** | **v0.6.0 `PairwiseDeltaGLM` + OOF Platt** | **0.062421** | **0.000362** | **-64.59%** | **0.001738** | **94.48%** | **0.0322** |
-| **G=40** | v0.4.1 三切分 CatBoost + Platt | 0.063435 | 0.001620 | 基线 | 0.003830 | 100.0%（退化） | 1.0000 |
-| **G=40** | **v0.6.0 `PairwiseDeltaGLM` + OOF Platt** | **0.062282** | **0.000170** | **-98.90%** | **0.001194** | **91.75%** | **0.0265** |
+| 训练规模 | 方法 | 留出 Log Loss ↓ | 估计标准差 ↓ | ECE ↓ | 90% 区间覆盖率 | 90% 区间均宽 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **G=20** | 朴素池化均值 + 经验分位区间（基线） | **0.062244** | **0.000099** | 0.001323 | 85.8%（欠覆盖） | 0.0241 |
+| **G=20** | v0.4.1 三切分 CatBoost + Platt | 0.065199 | 0.003377 | 0.004922 | 100%（退化为 [0,1]） | 1.0000 |
+| **G=20** | v0.6 `PairwiseDeltaGLM` + OOF Platt + Cross-Conformal | 0.062299 | 0.000141 | **0.001229** | **96.5%** | 0.0365 |
+| **G=30** | 朴素池化均值 + 经验分位区间（基线） | **0.062292** | **0.000192** | 0.001531 | 88.0%（欠覆盖） | 0.0280 |
+| **G=30** | v0.4.1 三切分 CatBoost + Platt | 0.062999 | 0.000609 | 0.002670 | 100%（退化） | 1.0000 |
+| **G=30** | v0.6 `PairwiseDeltaGLM` + OOF Platt + Cross-Conformal | 0.062421 | 0.000362 | 0.001738 | **94.5%** | 0.0322 |
+| **G=40** | 朴素池化均值 + 经验分位区间（基线） | **0.062203** | **0.000052** | **0.001131** | 86.7%（欠覆盖） | 0.0241 |
+| **G=40** | v0.4.1 三切分 CatBoost + Platt | 0.063435 | 0.001620 | 0.003830 | 100%（退化） | 1.0000 |
+| **G=40** | v0.6 `PairwiseDeltaGLM` + OOF Platt + Cross-Conformal | 0.062282 | 0.000170 | 0.001194 | **91.8%** | 0.0265 |
 
-### 实证焦点 2：高退单真实淘宝流双塔 NetCVR（阿里妈妈 CASCADE，WWW 2026）
+**结论**：v0.6 管线修复了旧版小样本区间退化，90% 区间覆盖率接近名义水平（朴素区间系统性欠覆盖）；但在近零信号特征下，**任何模型的点预测都不优于池化均值**。v0.6.0 版本“方差降 64.6%–99.8%”的表述已撤回。
 
-> 来自 Hugging Face `alimamaTech/CASCADE`（Apache-2.0）4 个自然日真实淘宝流水：**64,536 次点击**，毛支付率 `6.79%`，**支付后退单率高达 `51.10%`**（中位退单延迟 114.5 小时），真实 NetCVR 仅 `3.32%`；留出测试集真实 NetCVR = `1.055%`（复现脚本：`scripts/run_v1_cascade_netcvr_benchmark.py`）。
+### 实证焦点 2：高退单真实淘宝流 NetCVR（阿里妈妈 CASCADE，WWW 2026，v0.6.1 更正版）
 
-| 模型口径 | 真实 NetCVR Log Loss ↓ | Net Brier ↓ | Net ECE ↓ | 预测均值（真实 1.055%） | 90% 区间均宽 ↓ |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| 忽略退单：Gross CatBoost + Platt（v0.4.1 口径） | 0.094252 | 0.013276 | 0.053093 | 6.364%（虚高 **6.0×**） | 0.1614 |
-| 忽略退单：Gross Logistic + Platt（v0.4.1 口径） | 0.092638 | 0.013141 | 0.050706 | 6.126%（虚高 **5.8×**） | 0.1501 |
-| **v0.6.0 双塔级联 `CascadedNetCVRModel`（Raw）** | 0.059840 | 0.010478 | **0.002767（降 19.2×）** | **1.332%** | **0.0640** |
-| **v0.6.0 双塔级联 `CascadedNetCVRModel` + OOF Platt** | **0.059642（-36.7%）** | 0.010473 | **0.004303（降 12.3×）** | 1.485% | 0.0689 |
-| **v0.6.0 `PairwiseDeltaGLM`（NetCVR + OOF Platt）** | **0.059528（-36.8%）** | 0.010469 | 0.005487 | 1.604% | 0.0743 |
-| **v0.6.0 Logistic（NetCVR + OOF Platt）** | **0.059379（-37.0%）** | **0.010466** | 0.004347 | 1.490% | 0.0683 |
+> 来自 Hugging Face `alimamaTech/CASCADE`（Apache-2.0）4 个自然日真实淘宝流水：**64,536 次点击**，毛支付率 `6.79%`，**支付后退单率 `51.10%`**（中位退单延迟 114.5 小时），NetCVR `3.32%`；29/10 组分组留出，留出集 NetCVR = `1.055%`（复现脚本：`scripts/run_v1_cascade_netcvr_benchmark.py`）。数值特征为 slot 哈希代理，仅 10 个留出组，属探索性。
+
+| 模型（在真实 NetCVR 上评估） | Net Log Loss ↓ | Net ECE ↓ | 预测均值（真实 1.055%） |
+| :--- | :---: | :---: | :---: |
+| *参照：毛转化 CatBoost + Platt（目标错配）* | *0.094252* | *0.053093* | *6.364%（高估约 6×）* |
+| **净转化历史均值（公平基线）** | **0.059613** | 0.005507 | 1.606% |
+| 净转化 Logistic + OOF Platt（单塔） | 0.059379 | 0.004347 | 1.490% |
+| 净转化 CatBoost + OOF Platt（单塔） | 0.059419 | 0.005096 | 1.565% |
+| 净转化 `PairwiseDeltaGLM` + OOF Platt | 0.059528 | 0.005487 | 1.604% |
+| 双塔级联 `CascadedNetCVRModel` + OOF Platt | 0.059642 | 0.004303 | 1.485% |
+
+**配对 Bootstrap（按 campaign，95% 区间）**：双塔 + Platt 相对单塔 Logistic 的 Log Loss 增益 `−0.000263 [−0.000958, +0.000107]`，相对历史均值 `−0.000029 [−0.001119, +0.000747]`，均跨 0；仅单塔 CatBoost 相对历史均值有极小但不跨 0 的增益（`+0.000194`）。
+
+**结论**：能成立的是**口径**结论——高退单场景下用毛支付率冒充 NetCVR 会高估约 6 倍，训练目标必须是净转化；**双塔级联架构在该数据上未见增益**。v0.6.0 版本“Net Log Loss −37% 归功双塔”的表述已撤回。
 
 ### 全部 11 项公开与可控实证总览
 
 | 评测维度 | 数据集 / 任务 | 核心实证结果 | 科学结论与边界 | 报告 |
 | :--- | :--- | :--- | :--- | :--- |
-| **v0.6.0 小样本 OOF 稳定性** | **Upworthy Confirmatory**（固定 200 组留出、144 万曝光、12 轮 $G=20/30/40$） | Log Loss 方差降 **-64.6%～-99.8%**，ECE 降 **34.9%–75.0%**，90% 区间由 `1.0000` 恢复至 `0.0265–0.0365`（覆盖 `91.8%–96.5%`） | 验证 Grouped OOF + Cross-Conformal 消除小样本方差爆炸与区间塌缩；标签为点击率 | [报告](reports/v1-public-empirical-benchmarks.md) |
-| **v0.6.0 高退单双塔 NetCVR** | **Alibaba CASCADE**（WWW 2026，64,536 点击、退单率 51.10%） | Net Log Loss 降 **-36.7%～-37.0%**，Net ECE 降 **12.3×～19.2×**，90% 区间收窄 **2.5×** | 证明高退单电商必须分离毛转化与退单率建模；属观察性流量，非营销文案 A/B | [报告](reports/v1-public-empirical-benchmarks.md) |
+| **v0.6 小样本 OOF 区间覆盖** | **Upworthy Confirmatory**（固定 200 组留出、144 万曝光、12 轮 $G=20/30/40$） | 90% 区间由退化的 `1.0000` 恢复至 `0.0265–0.0365`（覆盖 `91.8%–96.5%`）；点预测与池化均值基线持平或略差 | 只证明管线工程正确性；近零信号特征、无 AI 特征、标签为点击率 | [报告](reports/v1-public-empirical-benchmarks.md) |
+| **v0.6 高退单 NetCVR 口径** | **Alibaba CASCADE**（WWW 2026，64,536 点击、退单率 51.10%） | 毛转化冒充净转化高估约 6×；净转化模型之间及与历史均值基本不可区分；双塔相对单塔未见增益 | 支持“训练目标须为净转化”；不支持“双塔架构更优”；观察性流量，非文案 A/B | [报告](reports/v1-public-empirical-benchmarks.md) |
 | **A/B 业务建模 + AI 特征消融** | **Upworthy Research Archive**（120 组随机 A/B、93.7 万曝光 + 60 组独立复测） | `catboost_plus_ssr_platt` Log Loss **0.063455** / ECE **0.00102**（降 **32×**）；60 组复测点估计均优但按实验 95% 区间跨零 | 概率校准贡献最大；SSR 增量在点击基准上为探索性正方向 | [消融](reports/开源案例-Upworthy真实AB文案AI特征消融.md) / [复测](reports/release-041-validation.md) |
 | **真人 5 级意向 & 40 商品定价** | **Twin-2K-500**（4,410 份 5 级调查 + 40 款带价商品 N=2,058/款） | 5 级分布：`BGE-M3 SSR` KS **0.8378** / Wasserstein **0.3647**（优于 Direct 与均匀基线）；40 商品零样本：`ρ ≈ -0.10`（真人重测 `+0.735`） | 复现 SSR 分布平滑优势，同时反证**未校准零样本模拟不可替代真实转化数据** | [报告](reports/开源案例-Twin2K500真人五级意向分布复现.md) |
 | **中文 SSR 根因与向量横评** | 4 份历史控制日志（180 向量）+ 60 条 9 类中文家电压测语料 | `nomic-embed-text-v1.5` 极性塌缩（`cos=0.9468`）；换 **`bge-m3`** 后 `cos=0.5758`、0 预警、5/5 对比组通过；Direct 对客套拒绝/反讽更准（`ρ=0.940 vs 0.808`） | 直接催生 `v0.6.0` 的 `hybrid_gated` 混合门控与极性健康检查 | [根因](reports/SSR-中文测量失真根因诊断.md) / [横评](reports/中文向量模型-SSR压测横评.md) |
@@ -326,7 +335,7 @@ python -m trueintent.mcp_server
 ## 测试、目录结构与演进路线
 
 ```powershell
-# 后端快速回归测试（200 passed，覆盖真值隔离、对称配对、3D 家电、PDP 序列、OOF 与 NetCVR）
+# 后端快速回归测试（203 passed，覆盖真值隔离、对称配对、3D 家电、PDP 序列、OOF 与 NetCVR）
 $env:PYTHONPATH = 'backend'
 .\.venv\Scripts\python.exe -m pytest backend\tests -m "not slow" -q
 
@@ -349,7 +358,7 @@ TrueIntent/
 │   └── api.py / storage.py      # FastAPI 服务与向后兼容 SQLite 持久化
 ├── frontend/src/                # React 19 + TypeScript 模块化 4 工作区前端
 ├── .agents/
-│   ├── plugins/trueintent/      # 官方 v0.6.0 智能体插件包（含 7 条红线与 16 工具速查）
+│   ├── plugins/trueintent/      # 官方 v0.6.1 智能体插件包（含 7 条红线与 16 工具速查）
 │   └── skills/trueintent/       # 独立 Agent Skill 与 references/tools-v0.6.md
 ├── extensions/chrome-sidebar/   # Manifest V3 浏览器视口截图 + 商详抓取侧边栏
 ├── scripts/                     # 公开基准复现脚本与 Windows 一键启动脚本
@@ -357,9 +366,10 @@ TrueIntent/
 └── docs/ & reports/             # 研发日志、实验总索引与全部可复现实验报告
 ```
 
-### 从 `v0.6.0` 到正式 `v1.0.0` 的晋升标准
+### 从 `v0.6.1` 到正式 `v1.0.0` 的晋升标准
 
-- **`v0.6.0`（当前版本）**：全套架构能力、16 工具 MCP/Skill 插件、Chrome 视觉扩展与 11 项公开/可控实证（含 Upworthy 小样本 OOF 与阿里 CASCADE NetCVR）已落地并通过 `200/200` 快速回归；
+- **`v0.6.1`（当前版本，诚实性补丁）**：补朴素基线并更正两项公开实证口径（双塔未见增益、近零信号下模型不优于池化均值）；早停改为按种子分群分层轮转取画像；真值隔离改为自动模式（提供可见刺激或真值账本即隔离，否则每次运行标记 `ground_truth_exposed_legacy`）；`203/203` 快速回归通过。
+- **`v0.6.0`**：全套架构能力、16 工具 MCP/Skill 插件、Chrome 视觉扩展与 11 项公开/可控实证；
 - **正式 `v1.0.0` 门槛**：需在真实企业/店铺环境中完成 **15～25 组事前 SHA-256 锁档的前瞻随机 A/B 对账**，并验证真实业务口径下的 NetCVR 与净贡献利润决策遗憾改善，达成 `prospectively_validated`。
 
 ---
