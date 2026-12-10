@@ -32,6 +32,12 @@ from .persona_tools import FollowupRequest, PersonaGenerateRequest, PersonaValid
 from .pricing import QuoteInput, quote
 from .promo_compliance import PromoComplianceRequest, run_promo_compliance_scan
 from .concept_pricing import ConceptPricingRequest, run_concept_pricing
+from .host_judging import (
+    HostAggregateRequest,
+    HostPrepareRequest,
+    aggregate_host_judging,
+    prepare_host_judging,
+)
 from .ranking_evaluation import evaluate as evaluate_ranking
 from .shelf_comparison import ShelfComparisonRequest, run_shelf_comparison
 from .runner import (
@@ -196,6 +202,26 @@ async def evaluate_concept_pricing_api(request: ConceptPricingRequest):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
         raise HTTPException(status_code=502, detail=f"新品概念与定价试探失败：{exc}") from exc
+
+
+@app.post("/api/host-judging/prepare")
+async def prepare_host_judging_api(request: HostPrepareRequest):
+    try:
+        return await prepare_host_judging(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"宿主盲评任务包生成失败：{exc}") from exc
+
+
+@app.post("/api/host-judging/aggregate")
+async def aggregate_host_judging_api(request: HostAggregateRequest):
+    try:
+        return await aggregate_host_judging(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"宿主盲评结果聚合失败：{exc}") from exc
 
 
 @app.get("/api/uncertainty/calibration")

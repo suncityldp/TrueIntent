@@ -1,59 +1,73 @@
 ---
 name: trueintent
 description: >-
-  Use TrueIntent (v0.7.0) to screen e-commerce offers before launch across four
-  everyday scenarios: two-copy/poster blind A/B testing, multi-item competitor
-  shelf comparison, zero-LLM promo anti-misleading compliance checks, and new
-  concept/pricing probes—plus PDP media sequence checks, follow-up probes on
-  hesitant shoppers, and real conversion/NetCVR calibration via 19 MCP tools.
+  Use TrueIntent (v0.7.1) across 21 MCP tools to screen e-commerce offers before
+  launch—supporting BOTH external/local OpenAI APIs AND Zero-API-Key Host-Agent
+  Blind Judging (Codex / Claude Code / Antigravity without any local model or
+  external API key)—covering A/B copy/poster blind testing, competitor shelf
+  comparison, zero-LLM promo compliance checks, concept/pricing probes, PDP
+  media audits, What-if follow-ups, and NetCVR calibration.
 ---
 
-# TrueIntent 使用与调度指南（v0.7.0 · 易用优先）
+# TrueIntent 使用与调度指南（v0.7.1 · 易用 & 零外部 Key 直跑）
 
-当用户需要验证商品页面、促销文案、定价或详情页素材时，使用本技能调用 TrueIntent 的 19 个 MCP 工具。**核心原则：替用户自动配好技术参数，用大白话汇报结论与证据，绝不向业务人员抛出一堆术语选项。**
+当用户需要验证商品页面、促销文案、定价或详情页素材时，使用本技能调用 TrueIntent 的 **21 个零依赖 MCP 工具**。
+
+## 0. 零本地模型 / 零 API Key 宿主代评模式（Codex / Claude Code 必读）
+
+如果用户**没有**提供本地推理服务（LM Studio / Ollama）也没有配置云端 `provider`（OpenAI / DeepSeek / 硅基流动 API Key），**不要卡住、不要让用户去配环境**——直接启用 **「宿主代评三步闭环」**，用你自己的模型完成全部消费模拟：
+
+1. **出题（真值隔离 + 盲测顺位打乱）**：调用 `trueintent_prepare_host_judging`
+   - 传入 `scenario`（`ab_compare` / `shelf_compare` / `concept_pricing` / `comprehension_audit` / `promo_compliance` / `followup_hesitant`）和对应 `payload`；
+   - **不用传 `provider`**，若用户未提供 `personas` 也可**直接省略 `personas`**（可设 `persona_count=6..12`，系统会自动离线生成分层消费者画像）；
+   - Engine 自动隐藏 `is_self`、真实 A/B 标签与 `ground_truth_ledger`，并生成去重后的 `system_instructions`、`expected_response_schema` 与带编号 `tasks`。
+2. **答题（严格按画像独立盲评）**：由你自身模型扮演每条 `task.prompt["消费者"]`
+   - 优先分批委托给**无工具、无后台真相上下文的子代理**独立作答，最大限度防止跨题记忆串味；若当前宿主环境无独立子代理，则在单会话中严格逐题隔离作答；
+   - **绝对禁止**将 `is_self`、后台底价公式或 `方案甲/乙` 真实对应关系泄漏进作答推理中，严格输出符合 `expected_response_schema` 的 JSON。
+3. **算账（精确统计聚合）**：调用 `trueintent_aggregate_host_judging`
+   - 传回 `packet_id` 与 `judgments: [{"task_id": "T001", "response": {...}}, ...]`（同时标注你的 `host_model` 名称）；
+   - TrueIntent 引擎负责精准计算加权选择份额、Kish 有效样本量（ESS）、二项分布位置偏置审计、Van Westendorp 心理价带（`PMC`/`PME`/`OPP`/`IDP`）与惜败归因，并在 `ab_compare` 时持久化保存 `experiment_id` 供后续追问。
+
+> **若用户已提供了本地或云端 `provider`**：直接调用对应场景的单步工具（`trueintent_compare_offers` / `trueintent_compare_shelf` / `trueintent_test_concept_pricing` / `trueintent_audit_stimulus_comprehension` / `trueintent_followup_hesitant`）即可；**促销合规规则扫描**（`trueintent_scan_promo_compliance` 默认 `run_llm_audit=false`）更是完全 0 模型瞬时完成。
 
 ## 1. 用户怎么说 → 自动选哪个工具（自然语言路由表）
 
-| 用户常见需求 / 提问方式 | 自动调用工具组合 | 默认为你填好的稳妥参数（别反问用户） |
+| 用户常见需求 / 提问方式 | 无外部 `provider`（宿主代评模式） | 已配置 `provider`（外部/本地模型模式） |
 | :--- | :--- | :--- |
-| 「这两版标题 / 海报 / 详情页文案哪个更好？」 | `trueintent_generate_personas` → `trueintent_compare_offers` | 2 方案默认 `evaluation_protocol="counterbalanced_pairwise"`（双盲对调顺序防偏心）、`isolate_ground_truth=True`、`early_stopping=True`；未指定向量模型时 `scoring_mode="direct_likert"` |
-| 「把我家商品和 2–5 个竞品放一起比，谁能赢、为啥流失？」 | `trueintent_generate_personas` → `trueintent_compare_shelf` | 隐藏 `is_self` 与内部 ID，开启 `randomize_shelf_order=True`（顺位轮换），保留 `"none"` 暂不购买逃生项 |
-| 「帮我查查这张促销图 / 文案有没有误导坑、会不会被投诉？」 | `trueintent_scan_promo_compliance` | 默认先跑零大模型调用的 5 规则扫描（`run_llm_audit=False`）；仅当用户要求「再让 AI 顾客试读核对一遍」且已配模型时设 `run_llm_audit=True` |
-| 「这个新品卖 2199 / 2599 / 2999 合适吗？心理可接受价位多少？几个卖点方向选哪个？」 | `trueintent_generate_personas` → `trueintent_test_concept_pricing` | 问阶梯价格选 `price_ladder`；问心理价位区间选 `van_westendorp`；比较 2–6 个新品概念选 `concept_compare` |
-| 「前几张主图顺序合不合理？有没有重复啰嗦或首屏就跳走？」 | `trueintent_evaluate_pdp_sequence` | 检查前 3 槽实证材料与相邻视觉余弦冗余（默认阈值 `0.88`） |
-| 「为什么还是有人不买？如果补一个无理由退换/免安装能不能挽回？」 | `trueintent_followup_hesitant` | 对分数最低的 3–5 位犹豫顾客追问 1 轮（改写时严禁捏造未提供的价格或补贴） |
-| 「我有历史 A/B 实验和退单数据，怎么校准真实净成交和利润？」 | `trueintent_import_business_data` → `trueintent_train_business_model` → `trueintent_freeze_business_forecast` → `trueintent_reconcile_business_forecast` | 默认 `strategy="oof_adaptive"`，存在退单/净支付列时 `target="net_paid_rate"`，按 `experiment`/`sku`/`time` 分组留出 |
+| 「这两版标题 / 海报 / 详情页文案哪个更好？」 | `trueintent_prepare_host_judging` (`scenario="ab_compare"`) → 盲评 → `aggregate` | `trueintent_generate_personas` → `trueintent_compare_offers` (`counterbalanced_pairwise`) |
+| 「把我家商品和 2–5 个竞品放一起比，谁能赢、为啥流失？」 | `trueintent_prepare_host_judging` (`scenario="shelf_compare"`) → 盲评 → `aggregate` | `trueintent_generate_personas` → `trueintent_compare_shelf` |
+| 「帮我查查这张促销图 / 文案有没有误导坑？」 | `trueintent_scan_promo_compliance`（默认 0 模型秒出；需顾客试读则 `prepare` `promo_compliance`） | `trueintent_scan_promo_compliance`（可选 `run_llm_audit=true`） |
+| 「新品卖哪档价格合适？心理价带多少？多个概念选哪个？」 | `trueintent_prepare_host_judging` (`scenario="concept_pricing"`) → 盲评 → `aggregate` | `trueintent_generate_personas` → `trueintent_test_concept_pricing` |
+| 「为什么还是有人不买？补一个退换/免安装承诺呢？」 | `trueintent_prepare_host_judging` (`scenario="followup_hesitant"`, 传 `experiment_id` + `question`) → 盲评 → `aggregate` | `trueintent_followup_hesitant` |
+| 「前几张主图顺序合不合理？有重复图吗？」 | `trueintent_evaluate_pdp_sequence`（非模拟规则/视觉检查可直接跑） | `trueintent_evaluate_pdp_sequence` |
+| 「有历史 A/B 实验和退单数据，怎么校准真实净成交？」 | `trueintent_import_business_data` → `train_business_model` → `freeze` → `reconcile`（全离线本地统计模型） | 同左（全离线本地训练，不依赖外部大模型） |
 
-> **选型防呆原则**：如果用户只给了商品和预算，直接用 `trueintent_generate_personas`（离线模板 `use_llm=False` 秒生成 6–12 人）即可开工；如果有脱敏埋点漏斗和 90 天差评/问答，优先用 `trueintent_ground_personas_from_logs`；中文场景严禁使用英文偏置向量（如 `nomic-embed-text-v1.5`），无 `bge-m3` / `Qwen3-Embedding` 时直接留空走 `direct_likert`。
+## 2. 大白话结果汇报规范（必守 9 条科学诚实红线）
 
-## 2. 大白话结果汇报规范（必守）
-
-向用户汇报结果时，请按以下三段式输出——少堆术语，但严格守住项目内建的 **8 条科学诚实红线**（`plugins/trueintent/rules/AGENTS.md`）：
+向用户汇报结果时，请用业务大白话分三段输出，同时严格守住项目内建的 **9 条科学诚实红线**（`plugins/trueintent/rules/AGENTS.md`）：
 
 1. **一句话结论与建议动作**
-   - 直接说清楚「哪版相对更稳 / 哪条文案触犯了几级风险 / 价格断崖出现在哪一档 / 建议下一步怎么改」，并说明本次使用的是哪类模拟（探索性初筛 / 确定性规则排查）。
+   - 直接说清「哪版相对更稳 / 哪条文案触犯几级风险 / 价格断崖在哪一档 / 建议下一步怎么改」。
 2. **最值得马上改的 2–3 个问题（附真实证据）**
-   - 文案或货架对比：引用挑刺顾客最集中的顾虑、被哪家竞品抢走、或追问后逆转的原因；
-   - 合规体检：列出触发的具体规则证据，并给出**不编造新价格/新补贴**的合规披露核对清单；
+   - 文案或货架对比：引用挑刺顾客最集中的顾虑、被哪家竞品抢走、或追问后改口原因；
+   - 合规体检：列出触发规则与**不编造新价格/新补贴**的披露核对清单；
    - 理解审计：必须报告「算不出真实到手价比例（`price_unknown_rate`）」「误以为更便宜比例（`price_optimism_bias`）」与「漏看前置条件比例（`condition_miss_rate`）」。
 3. **诚实边界与可信度提示（用通俗中文表达）**
-   - **等效独立样本与误差**：用大白话报告「参考有效样本量约 X 位独立顾客（ESS）」以及配对标准误；如果差异落入随机波动带（`noisy_indeterminate`），明确提醒「现在下赢家结论还太早，先把上述顾虑改掉再复测」。
-   - **公平性检查**：使用两两盲测或货架对比时，汇报 `position_bias_audit`（是否出现排在首位占便宜的偏置）以及早停决定（`fast_high_confidence` / `futility_equivalent` / `completed`）；货架比价同时汇报「暂不购买率（`no_buy_share`）」。
-   - **严禁越界承诺**：
-     - 绝不把未校准模拟份额、`choice_share`、`exploratory_revenue_index` 或概念得分说成真实点击率、成交率（CVR）、GMV 或市场份额；
-     - 绝不把 `promo_compliance` 规则扫描说成正式法务认证；
-     - 说明 Van Westendorp / 阶梯定价属于「模拟人群支付意愿初筛」，不替代真实价格弹性实验；
-     - 说明净转化（`NetCVR`）与毛支付不同，未通过真实前瞻 A/B 对账前不得自称 `prospectively_validated`。
+   - **宿主代评说明（第 9 条红线）**：若本次使用 `host_agent_zero_api` 模式，必须明确告知由宿主智能体自身模型完成评判，报告完成任务数 `submitted_tasks / total_tasks` 及任何 `missing_task_ids`，并如实提醒单会话串行作答可能存在的记忆串味风险（vs 无状态独立子代理）。
+   - **等效独立样本与波动带**：报告「参考有效样本量约 X 位独立顾客（ESS）」及配对误差；若差异落入随机波动带（`noisy_indeterminate`），提示「暂难区分赢家，先修上述顾虑后再复测」。
+   - **公平性检查**：成对或货架比价必报 `position_bias_audit`（首位偏置检验）；货架比价必报「暂不购买率（`no_buy_share`）」。
+   - **严禁越界承诺**：绝不把未校准模拟份额、`choice_share`、`exploratory_revenue_index` 或概念得分说成真实 CVR/GMV/市场份额；绝不把规则扫描说成正式法务认证；Van Westendorp / 阶梯定价属模拟人群 WTP 初筛；净转化 `NetCVR` 不同于毛支付率，未过真实前瞻 A/B 对账前不得自称 `prospectively_validated`。
 
-## 3. 5 句可直接复制的日常实战指令
+## 3. 6 句可直接复制的日常实战指令
 
-1. **两版文案盲测**：「用 TrueIntent 模拟 6 个空调潜在买家，盲测对比这两版 2999 元一级能效空调文案，告诉我哪个顾虑更少、大概率卡在什么地方。」
-2. **货架抢客排查**：「把我家这款 2699 元空调和另外 3 款竞品放同一货架比价，顺位打乱，看看会被谁抢走顾客、有多少人干脆都不买。」
-3. **促销合规秒查**：「用 TrueIntent 检查这张图写‘全员无门槛 2499、免费全包’，但后台真实要 2999 且限地区旧机、高空费另计——帮我扫一遍有什么误导风险，输出防客诉核对清单。」
-4. **新品价格摸底**：「先对我们这款 16 分贝超静音新风空调做一次阶梯定价试探（2199 / 2599 / 2999 / 3499）再跑一次 Van Westendorp 心理价带，看看涨到哪一档开始掉单。」
-5. **真实数据校准**：「把这份包含退单率的历史实验 CSV 导入 TrueIntent，按实验分组训练净转化（`net_paid_rate`）校准模型并冻结预测包。」
+1. **零 API Key 两版文案盲测**：「本地没装模型也没配 API Key，直接用 TrueIntent 的宿主代评模式，找 6 个空调潜在买家盲测对比这两版 2999 元空调文案，告诉我哪个更稳、主要卡在哪。」
+2. **零 API Key 货架抢客排查**：「用 TrueIntent 宿主代评把我家 2699 元空调和 3 个竞品放同一货架盲测比价，看看会被谁抢走顾客、多少人不买。」
+3. **免模型促销合规秒查**：「用 TrueIntent 扫一下这张促销图：页面写‘全员无门槛 2499、免费全包’，后台实际要 2999 且限地区旧机、高空费另计——列出误导风险和核对清单。」
+4. **零 API Key 新品测款定价**：「用 TrueIntent 宿主代评对这款 16 分贝超静音新风空调先测一轮 2199 / 2599 / 2999 / 3499 阶梯价，再测一次 Van Westendorp 心理价带。」
+5. **追问犹豫顾客**：「基于刚才那次对比结果，用 TrueIntent 追问最犹豫的那几位顾客：如果补上‘7 天无理由包运费退换且高空费官方明码标价’，他们会改口吗？」
+6. **真实数据净转化校准**：「把这份含退单率的历史实验 CSV 导入 TrueIntent，按实验分组训练净转化（`net_paid_rate`）校准模型并冻结预测包。」
 
 ## 4. 工具与参数完整参考
 
 - 快速命令行启动零依赖 MCP Server：`PYTHONPATH=backend python -m trueintent.mcp_server`
-- 完整 19 项 MCP 工具入参及示例配方：[references/tools-v0.7.md](references/tools-v0.7.md)（历史 16 工具版本保留于 [references/tools-v0.6.md](references/tools-v0.6.md)）
+- 完整 21 项 MCP 工具入参及示例配方：[references/tools-v0.7.md](references/tools-v0.7.md)（历史 16 工具版本保留于 [references/tools-v0.6.md](references/tools-v0.6.md)）

@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Catch misleading promo claims, competitor shelf losses, and pricing cliffs before launch</strong><br/>
-  <sub>4-Scenario Web Workbench · 3-Tab Browser Extension · 19-Tool Zero-Dependency MCP Server &amp; Agent Skill (v0.7.0) · Source-Available, Noncommercial</sub>
+  <sub>4-Scenario Web Workbench · 3-Tab Browser Extension · 21-Tool Zero-Dependency MCP Server &amp; Zero-API Host-Agent Skill (v0.7.1) · Source-Available, Noncommercial</sub>
 </p>
 
 <p align="center">
@@ -12,13 +12,13 @@
 </p>
 
 <p align="center">
-  <img alt="Version: v0.7.0" src="https://img.shields.io/badge/Version-v0.7.0-blue.svg" />
+  <img alt="Version: v0.7.1" src="https://img.shields.io/badge/Version-v0.7.1-blue.svg" />
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="MCP Tools: 19" src="https://img.shields.io/badge/MCP%20Tools-19-orange.svg" />
-  <img alt="Fast Regression: 210 Passed" src="https://img.shields.io/badge/Tests-210%20Passed-brightgreen.svg" />
+  <img alt="MCP Tools: 21" src="https://img.shields.io/badge/MCP%20Tools-21-orange.svg" />
+  <img alt="Fast Regression: 215 Passed" src="https://img.shields.io/badge/Tests-215%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
@@ -96,16 +96,17 @@ Visit any JD, Tmall, Amazon, or content page and click **Grab Current Page** to 
 
 See [`extensions/chrome-sidebar/README.md`](extensions/chrome-sidebar/README.md) for setup details.
 
-### Option 3: AI Agent Skill & 19-Tool MCP Server (Claude Code, Cursor, Antigravity)
+### Option 3: AI Agent Skill & 21-Tool MCP Server (Claude Code, Cursor, Antigravity)
 
-Use everyday plain language directly inside your AI coding/agent client with zero frontend build:
+Use everyday plain language directly inside your AI coding/agent client with zero frontend build. **No local model server or external LLM API key is required either**: `v0.7.1` adds **Zero-API Host-Agent Blind Judging Mode**, where your host coding agent evaluates isolated, position-rotated blind prompts using its own built-in model and sends the JSON verdicts back to TrueIntent for Kish ESS, position-bias audit, and pricing/choice aggregation:
 
 > **Example Prompts You Can Copy:**
+> - *"I have no external LLM API key configured—run TrueIntent in Zero-API Host-Agent Blind Judging mode using your own model to compare these two ¥2,999 AC offer drafts and summarize purchase barriers."*
 > - *"Use TrueIntent to simulate 6 air-conditioner shoppers blindly comparing these two offer drafts and tell me the top purchase barriers."*
 > - *"Put our ¥2,699 AC next to 3 competitors on a rotated shelf with a walk-away option and show who steals our shoppers."*
 > - *"Run a zero-LLM TrueIntent compliance scan on this banner claiming ¥2,499 free-for-all installation when the real net price is ¥2,999 with regional trade-in and extra high-altitude fees."*
 
-- **Official Plugin Bundle (Antigravity / Claude Code)**: [`.agents/plugins/trueintent/`](.agents/plugins/trueintent/plugin.json) (includes `mcp_config.json`, [plain-language routing Skill](.agents/plugins/trueintent/skills/trueintent/SKILL.md), and [8 scientific honesty rules](.agents/plugins/trueintent/rules/AGENTS.md)).
+- **Official Plugin Bundle (Antigravity / Claude Code)**: [`.agents/plugins/trueintent/`](.agents/plugins/trueintent/plugin.json) (includes `mcp_config.json`, [plain-language routing Skill](.agents/plugins/trueintent/skills/trueintent/SKILL.md), and [9 scientific honesty rules](.agents/plugins/trueintent/rules/AGENTS.md)).
 - **Standalone Agent Skill**: [`.agents/skills/trueintent/`](.agents/skills/trueintent/SKILL.md).
 
 <details>
@@ -226,9 +227,9 @@ All benchmarks use public datasets or reproducible local controls with zero prop
 ## Tools and API Reference
 
 <details>
-<summary>Expand All 19 MCP Tools, REST Endpoints, Tests, Repository Structure &amp; Roadmap</summary>
+<summary>Expand All 21 MCP Tools, REST Endpoints, Tests, Repository Structure &amp; Roadmap</summary>
 
-### 1. All 19 MCP Tools (`PYTHONPATH=backend python -m trueintent.mcp_server`)
+### 1. All 21 MCP Tools (`PYTHONPATH=backend python -m trueintent.mcp_server`)
 
 | Category | Tool Name | Purpose |
 | :--- | :--- | :--- |
@@ -236,6 +237,8 @@ All benchmarks use public datasets or reproducible local controls with zero prop
 | | `trueintent_generate_personas` | Generate stratified, audited personas (instant offline template or LLM) |
 | | `trueintent_validate_personas` | Audit persona panels for budget contradictions, duplicates, and diversity |
 | | `trueintent_ground_personas_from_logs` | Invert grounded 5D personas from funnel clusters + 90-day Q&A/review pain points |
+| **Zero-API Host Judging (2)** | `trueintent_prepare_host_judging` | **v0.7.1**: Compile truth-isolated, blind-masked (`方案甲`/`方案乙`, hidden `is_self`), slot-rotated prompts across all 6 scenarios with zero external API keys |
+| | `trueintent_aggregate_host_judging` | **v0.7.1**: Replay host-agent blind JSON verdicts (FIFO `prompt_hash` alignment) into Kish ESS, position-bias audit, and pricing/shelf statistics |
 | **4-Scenario Screening & Audits (10)** | `trueintent_compare_shelf` | **v0.7.0**: Competitor shelf comparison (2–6 items + `"none"`), hidden `is_self`/ID, slot rotation, ESS & loss reasons |
 | | `trueintent_scan_promo_compliance` | **v0.7.0**: Promo anti-misleading scan (0-LLM 5-rule diagnostics + checklist + optional isolated LLM re-check) |
 | | `trueintent_test_concept_pricing` | **v0.7.0**: Concept & pricing probe (`price_ladder` cliff, `van_westendorp` PMC–PME/OPP/IDP, `concept_compare`) |
@@ -256,31 +259,33 @@ Full parameter specs: [`.agents/skills/trueintent/references/tools-v0.7.md`](.ag
 
 ### 2. Core REST Endpoints & Local Verification
 
+- **Zero-API Host Judging**: `POST /api/host-judging/prepare` · `POST /api/host-judging/aggregate`
 - **4-Scenario Screening**: `POST /api/shelf/compare` · `POST /api/compliance/scan` · `POST /api/concept-pricing/evaluate` · `POST /api/experiments`
 - **Audits / PDP / Personas**: `POST /api/comprehension/audit` · `POST /api/pdp-sequence/evaluate` · `POST /api/personas/ground` · `POST /api/personas/generate` · `POST /api/personas/validate` · `POST /api/materials/upload`
 - **Business Calibration**: `POST /api/business-data/imports` · `POST /api/business-models/train` · `POST /api/business-forecasts` · `POST /api/business-forecasts/{id}/reconciliations`
 
 ```bash
-# Backend fast regression suite (210 passed)
+# Backend fast regression suite (215 passed)
 PYTHONPATH=backend python -m pytest backend/tests -m "not slow" -q
 
 # Frontend type-check & production build
 (cd frontend && npm run build)
 ```
 
-### 3. Repository Structure & Roadmap (`v0.7.0 → v1.0.0`)
+### 3. Repository Structure & Roadmap (`v0.7.1 → v1.0.0`)
 
 ```text
 TrueIntent/
-├── backend/trueintent/          # Core engines (shelf_comparison, promo_compliance, concept_pricing, etc.) & 19-tool mcp_server.py
+├── backend/trueintent/          # Core engines (host_judging, shelf_comparison, promo_compliance, concept_pricing, etc.) & 21-tool mcp_server.py
 ├── frontend/src/                # React 19 + TypeScript 4-scenario workbench (App, ShelfStudio, ComplianceStudio, ConceptPricingStudio)
-├── .agents/                     # Official v0.7.0 plugin bundle & standalone Agent Skill
+├── .agents/                     # Official v0.7.1 plugin bundle & standalone Agent Skill
 ├── extensions/chrome-sidebar/   # Chrome / Edge Manifest V3 3-tab visual & shelf sidebar
 ├── scripts/ & examples/         # Quickstart scripts, benchmark reproductions & demo CSVs
 └── docs/ & reports/             # Engineering logs, benchmark index & reproducible reports
 ```
 
-- **`v0.7.0` (Current)**: 4-scenario Web workbench + API + 19-tool MCP/Skill + 3-tab Chrome extension + plain-language UX & documentation overhaul.
+- **`v0.7.1` (Current)**: Added **Zero-API Host-Agent Blind Judging Mode** (`trueintent_prepare_host_judging` + `trueintent_aggregate_host_judging`, plus `POST /api/host-judging/*`), allowing Codex, Claude Code, Antigravity, and MCP hosts to judge truth-isolated, blind-masked, slot-rotated tasks with their own built-in model before replaying verdicts through TrueIntent's statistical aggregation engine.
+- **`v0.7.0`**: 4-scenario Web workbench + API + MCP/Skill + 3-tab Chrome extension + plain-language UX & documentation overhaul.
 - **`v0.6.1`**: Added naive baselines, corrected empirical claims, and enabled automatic stimulus/truth isolation.
 - **Formal `v1.0.0` Gate**: Requires **15–25 SHA-256 pre-launch frozen prospective enterprise A/B tests** passing real business reconciliation on NetCVR and ITT net contribution profit regret (`prospectively_validated`).
 

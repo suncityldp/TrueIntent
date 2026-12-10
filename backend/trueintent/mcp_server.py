@@ -14,6 +14,12 @@ from . import __version__, business_forecasts, business_models, persona_tools, s
 from .business_data import parse as parse_business_data, quality_report
 from .comprehension_audit import run_stimulus_comprehension_audit
 from .concept_pricing import ConceptPricingRequest, run_concept_pricing
+from .host_judging import (
+    HostAggregateRequest,
+    HostPrepareRequest,
+    aggregate_host_judging,
+    prepare_host_judging,
+)
 from .models import ExperimentInput, GroundTruthLedger, Persona, Provider, VisibleStimulus
 from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
 from .persona_grounding import PersonaGroundingRequest, ground_personas_from_logs
@@ -303,6 +309,47 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["personas", "provider"],
         },
     },
+    {
+        "name": "trueintent_prepare_host_judging",
+        "description": "【零本地模型 / 零 API Key 宿主代评 · 第一步】生成物理隔离、盲测伪装且顺位轮换的消费者评判任务包（支持 ab_compare、shelf_compare、concept_pricing、comprehension_audit、promo_compliance、followup_hesitant；省略 personas 时自动离线生成分层画像）。不调用任何外部大模型接口。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "scenario": {
+                    "type": "string",
+                    "enum": [
+                        "ab_compare",
+                        "shelf_compare",
+                        "concept_pricing",
+                        "comprehension_audit",
+                        "promo_compliance",
+                        "followup_hesitant",
+                    ],
+                },
+                "payload": {"type": "object", "description": "对应场景输入（无需填写 provider，可省略 personas）"},
+                "persona_count": {"type": "integer", "minimum": 3, "maximum": 48, "default": 6},
+                "host_model": {"type": "string", "default": "host-agent"},
+                "seed": {"type": "integer", "default": 42},
+            },
+            "required": ["scenario", "payload"],
+        },
+    },
+    {
+        "name": "trueintent_aggregate_host_judging",
+        "description": "【零本地模型 / 零 API Key 宿主代评 · 第二步】回传宿主智能体（如 Codex / Claude Code）对任务包的盲评 JSON 结果，交由 TrueIntent 引擎计算加权选择份额、Kish ESS、精确位置偏置检验、Van Westendorp 心理价带与惜败归因。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "packet_id": {"type": "string"},
+                "judgments": {
+                    "description": "按 task_id 对应的宿主评判结果列表（[{\"task_id\": \"T001\", \"response\": {...}}]）或字典（{\"T001\": {...}}）",
+                },
+                "host_model": {"type": "string"},
+                "save": {"type": "boolean", "default": True},
+            },
+            "required": ["packet_id", "judgments"],
+        },
+    },
 ]
 
 
@@ -503,6 +550,14 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
     if name == "trueintent_test_concept_pricing":
         req = ConceptPricingRequest.model_validate(args)
         return await run_concept_pricing(req)
+
+    if name == "trueintent_prepare_host_judging":
+        req = HostPrepareRequest.model_validate(args)
+        return await prepare_host_judging(req)
+
+    if name == "trueintent_aggregate_host_judging":
+        req = HostAggregateRequest.model_validate(args)
+        return await aggregate_host_judging(req)
 
     raise ValueError(f"未知的 TrueIntent MCP 工具：{name}")
 

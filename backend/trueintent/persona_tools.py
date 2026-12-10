@@ -387,6 +387,7 @@ async def run_followup(
     persona_ids: list[str] | None = None,
     max_personas: int = 5,
     client: ModelClient | None = None,
+    save: bool = True,
 ) -> dict:
     """Run a 1-round targeted What-if follow-up on hesitant or selected personas."""
     variants = experiment_result.get("input", {}).get("variants", [])
@@ -519,7 +520,8 @@ async def run_followup(
             "mean_delta": round(sum(deltas) / len(deltas), 4) if deltas else None,
             "items": items,
         }
-        storage.save_followup(record)
+        if save:
+            storage.save_followup(record)
         return record
     finally:
         if owned:

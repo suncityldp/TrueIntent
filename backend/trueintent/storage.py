@@ -41,6 +41,7 @@ def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
     connection.execute("CREATE TABLE IF NOT EXISTS comprehension_audits (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS pdp_sequence_evals (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS grounded_panels (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS host_judging_packets (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     # Sidecar extension tables preserve strict 3-column positional compatibility for legacy SQLite tables
     connection.execute(
         "CREATE TABLE IF NOT EXISTS experiment_v1_metadata ("
@@ -429,3 +430,17 @@ def list_followups(experiment_id: str) -> list[dict]:
             (experiment_id,),
         ).fetchall()
     return [json.loads(row[0]) for row in rows]
+
+
+def save_host_judging_packet(packet: dict):
+    with connect() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO host_judging_packets VALUES (?, ?, ?)",
+            (packet["id"], packet["created_at"], json.dumps(packet, ensure_ascii=False)),
+        )
+
+
+def get_host_judging_packet(packet_id: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT payload FROM host_judging_packets WHERE id = ?", (packet_id,)).fetchone()
+    return json.loads(row[0]) if row else None

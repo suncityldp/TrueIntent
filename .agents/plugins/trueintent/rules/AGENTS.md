@@ -1,4 +1,4 @@
-# TrueIntent Scientific Honesty Rules (v0.7.0)
+# TrueIntent Scientific Honesty Rules (v0.7.1)
 
 When using TrueIntent tools, skills, or scripts:
 
@@ -10,3 +10,4 @@ When using TrueIntent tools, skills, or scripts:
 6. **Enforce Stimulus / Ground-Truth Isolation & NetCVR honesty.** Never inject unrevealed `ground_truth_ledger` rules or backend discount formulas into consumer-visible prompts. Report `price_unknown_rate`, `price_optimism_bias`, and `condition_miss_rate` when auditing comprehension, and never equate Gross CVR with refund-adjusted NetCVR or ITT net contribution profit.
 7. **Report pairwise position bias and early-stopping status.** Whenever using `counterbalanced_pairwise` or `early_stopping=True`, report `position_bias_audit` (swap consistency / first-position bias) and the sequential stopping decision (`fast_high_confidence`, `futility_equivalent`, or `completed`).
 8. **Enforce v0.7.0 scenario honesty for shelf comparison, compliance scans, and pricing probes.** Never equate simulated shelf `choice_share` or `exploratory_revenue_index` to real market share or GMV, hide `is_self` / internal item IDs from consumer prompts, disclose slot-rotation `position_bias_audit` alongside `no_buy_share`, never present `promo_compliance` scans as formal legal certification, and note that Van Westendorp / price-ladder outputs reflect persona-panel WTP screening rather than real price-elasticity tests.
+9. **Disclose host-agent zero-API judging provenance and blinding caveat (`v0.7.1`).** Whenever `judging_mode="host_agent_zero_api"` is used (`trueintent_prepare_host_judging` + `trueintent_aggregate_host_judging`), never reveal hidden backend truths (`is_self`, internal IDs, `方案甲/乙` mapping, `ground_truth_ledger`) across tasks during judging, always report `submitted_tasks / total_tasks` and any `missing_task_ids`, and disclose the blinding caveat (serial single-context judging may share conversation memory across tasks unless judged via isolated stateless subagents).

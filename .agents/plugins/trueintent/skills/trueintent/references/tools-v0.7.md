@@ -1,15 +1,25 @@
-# TrueIntent v0.7.0 — 19 MCP Tools Reference
+# TrueIntent v0.7.1 — 21 MCP Tools Reference
 
-All 19 tools are exposed by the zero-dependency JSON-RPC 2.0 stdio server (`PYTHONPATH=backend python -m trueintent.mcp_server`).
+All 21 tools are exposed by the zero-dependency JSON-RPC 2.0 stdio server (`PYTHONPATH=backend python -m trueintent.mcp_server`).
 
-## 大白话速查示例（给非技术同事看这一段就够了）
+## 大白话速查示例（给非技术同事与零 Key 智能体看这一段）
 
+- **零本地模型 / 零 API Key 宿主代评（Codex / Claude Code 直跑）**：
+  1. 调 `trueintent_prepare_host_judging`，传 `scenario`（如 `"ab_compare"` / `"shelf_compare"` / `"concept_pricing"` / `"promo_compliance"` / `"followup_hesitant"`）和 `payload`（不用 `provider`，可省 `personas`）；
+  2. 由你（宿主智能体，优先无工具独立子代理分批）逐条扮演 `task.prompt["消费者"]` 打分，严格按 `expected_response_schema` 返回 JSON；
+  3. 调 `trueintent_aggregate_host_judging` 传回 `packet_id` 和 `judgments`，拿精准份额、ESS、位置偏置审计与 Van Westendorp 区间。
 - **查促销坑（0 模型秒出）**：调用 `trueintent_scan_promo_compliance`，把页面看到的标题/文案/价格横幅放进 `visible_stimulus`，把后台真实最低价与门槛条件放进 `ground_truth_ledger`，立刻返回风险分（0–100）和核对清单。
-- **对比竞品货架**：先用 `trueintent_generate_personas`（`use_llm=false`）瞬间生成 6–12 位挑刺顾客，再把 2–6 个商品传给 `trueintent_compare_shelf`，系统会自动隐藏 `is_self` 标记并轮换货架顺位。
-- **测新品定价 & 心理价带**：用 `trueintent_test_concept_pricing`，分别设 `mode="price_ladder"` 找涨价断崖、设 `mode="van_westendorp"` 算 `PMC–PME` 心理可接受价带、或设 `mode="concept_compare"` 让顾客盲评 2–6 个新品概念。
-- **两两文案/海报盲测**：用 `trueintent_compare_offers`（设 `evaluation_protocol="counterbalanced_pairwise"` + `isolate_ground_truth=True`），系统会自动对调顺序消除偏心；若只想追问最犹豫的人为什么不买，再调 `trueintent_followup_hesitant`。
+- **对比竞品货架（外部模型版）**：先用 `trueintent_generate_personas`（`use_llm=false`）瞬间生成 6–12 位挑刺顾客，再把 2–6 个商品传给 `trueintent_compare_shelf`，系统会自动隐藏 `is_self` 标记并轮换货架顺位。
+- **测新品定价 & 心理价带（外部模型版）**：用 `trueintent_test_concept_pricing`，分别设 `mode="price_ladder"` 找涨价断崖、设 `mode="van_westendorp"` 算 `PMC–PME` 心理可接受价带、或设 `mode="concept_compare"` 让顾客盲评 2–6 个新品概念。
 
 ---
+
+## 0. Zero-API-Key Host-Agent Blind Judging (2 tools, v0.7.1)
+
+| Tool | Purpose | Key Arguments |
+| :--- | :--- | :--- |
+| `trueintent_prepare_host_judging` *(v0.7.1)* | Step 1 of zero-API mode: synthesize offline personas if omitted, enforce truth isolation / slot rotation / `方案甲乙` masking, and emit a blinded task packet without external LLM calls | `scenario` (`ab_compare` \| `shelf_compare` \| `concept_pricing` \| `comprehension_audit` \| `promo_compliance` \| `followup_hesitant`), `payload` (no `provider` needed), `persona_count` (`6`), `host_model`, `seed` |
+| `trueintent_aggregate_host_judging` *(v0.7.1)* | Step 2 of zero-API mode: align host-agent JSON responses by `prompt_hash` FIFO queue and compute weighted shares, Kish ESS, position-bias p-value, Van Westendorp curves & loss diagnostics | `packet_id` (req), `judgments` (list or `{task_id: response}` dict), `host_model`, `save` (`true`) |
 
 ## 1. Scenarios & Persona Panels (4 tools)
 
@@ -47,18 +57,16 @@ All 19 tools are exposed by the zero-dependency JSON-RPC 2.0 stdio server (`PYTH
 
 ## Recommended Decision Recipes
 
-### Recipe A: 4-Scenario Fast Pre-Launch Screening (v0.7.0)
+### Recipe A: Zero-API Host-Agent Loop (`v0.7.1`, No Local Model / No Cloud Key)
+1. Call `trueintent_prepare_host_judging` (`scenario="ab_compare" | "shelf_compare" | "concept_pricing" | "promo_compliance" | "followup_hesitant"`).
+2. Host agent judges each `task` independently strictly matching `expected_response_schema` (ideally via stateless subagents).
+3. Call `trueintent_aggregate_host_judging` with `packet_id` and `judgments` to obtain full calibrated metrics & caveats.
+
+### Recipe B: 4-Scenario External/Local API Screening (`v0.7.0+`)
 - **Competitor Shelf Check**: `trueintent_compare_shelf` (hide `is_self`, enable `randomize_shelf_order=True`, report `choice_share`, `no_buy_share`, `self_diagnostics.lost_to_competitors`, ESS & `position_bias_audit`).
 - **Promo Compliance Pre-Check**: `trueintent_scan_promo_compliance` with `run_llm_audit=False` for instant 0-LLM 5-rule diagnostics, or `run_llm_audit=True` to pair deterministic findings with isolated AI perception metrics.
 - **New Concept & Pricing Probe**: `trueintent_test_concept_pricing` (`price_ladder` for cliff checks, `van_westendorp` for PMC–PME / OPP / IDP acceptable band, `concept_compare` for 2–6 concept ranking; always report paired SE & ESS and frame `exploratory_revenue_index` as exploratory only).
 - **A/B Copy & Poster Screening**: `trueintent_compare_offers` with `isolate_ground_truth=True`, `evaluation_protocol="counterbalanced_pairwise"`, `scoring_mode="hybrid_gated"`, `early_stopping=True`.
-
-### Recipe B: Full Appliance / E-Commerce Audit + PDP Media
-1. `trueintent_ground_personas_from_logs` (or `trueintent_generate_personas` + `trueintent_validate_personas`)
-2. `trueintent_scan_promo_compliance` (`run_llm_audit=True`) or `trueintent_audit_stimulus_comprehension`
-3. `trueintent_evaluate_pdp_sequence` (check above-the-fold retention & adjacent visual redundancy `> 0.88`)
-4. `trueintent_compare_offers` (`appliance_3d_zh_v1` + `counterbalanced_pairwise`)
-5. `trueintent_followup_hesitant` on hesitant personas before changing copy
 
 ### Recipe C: Small-Sample Business Calibration ($G = 15\text{–}79$) or High-Refund NetCVR
 1. `trueintent_import_business_data`
