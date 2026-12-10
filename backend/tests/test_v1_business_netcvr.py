@@ -237,11 +237,14 @@ def test_mcp_server_exposes_16_tools_and_executes_v1_tools(tmp_path, monkeypatch
     monkeypatch.setattr(storage, "DB_PATH", tmp_path / "mcp_v1.sqlite3")
     listed = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}))
     tool_names = [t["name"] for t in listed["result"]["tools"]]
-    assert len(tool_names) == 16
+    assert len(tool_names) == 19
     assert {
         "trueintent_audit_stimulus_comprehension",
         "trueintent_evaluate_pdp_sequence",
         "trueintent_ground_personas_from_logs",
+        "trueintent_compare_shelf",
+        "trueintent_scan_promo_compliance",
+        "trueintent_test_concept_pricing",
     }.issubset(set(tool_names))
 
     # Execute trueintent_ground_personas_from_logs via JSON-RPC

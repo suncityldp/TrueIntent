@@ -1,4 +1,4 @@
-# TrueIntent Scientific Honesty Rules (v0.6.1)
+# TrueIntent Scientific Honesty Rules (v0.7.0)
 
 When using TrueIntent tools, skills, or scripts:
 
@@ -9,3 +9,4 @@ When using TrueIntent tools, skills, or scripts:
 5. **Preserve anti-leakage boundaries** in business modeling: split by experiment, SKU, or time; use Grouped K-Fold OOF + Cross-Conformal for small-sample stability; freeze predictions with SHA-256 before reconciling real outcomes; never claim `prospectively_validated` before real prospective business A/B reconciliation passes.
 6. **Enforce Stimulus / Ground-Truth Isolation & NetCVR honesty.** Never inject unrevealed `ground_truth_ledger` rules or backend discount formulas into consumer-visible prompts. Report `price_unknown_rate`, `price_optimism_bias`, and `condition_miss_rate` when auditing comprehension, and never equate Gross CVR with refund-adjusted NetCVR or ITT net contribution profit.
 7. **Report pairwise position bias and early-stopping status.** Whenever using `counterbalanced_pairwise` or `early_stopping=True`, report `position_bias_audit` (swap consistency / first-position bias) and the sequential stopping decision (`fast_high_confidence`, `futility_equivalent`, or `completed`).
+8. **Enforce v0.7.0 scenario honesty for shelf comparison, compliance scans, and pricing probes.** Never equate simulated shelf `choice_share` or `exploratory_revenue_index` to real market share or GMV, hide `is_self` / internal item IDs from consumer prompts, disclose slot-rotation `position_bias_audit` alongside `no_buy_share`, never present `promo_compliance` scans as formal legal certification, and note that Van Westendorp / price-ladder outputs reflect persona-panel WTP screening rather than real price-elasticity tests.

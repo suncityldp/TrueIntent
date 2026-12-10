@@ -13,10 +13,13 @@ from uuid import UUID
 from . import __version__, business_forecasts, business_models, persona_tools, storage
 from .business_data import parse as parse_business_data, quality_report
 from .comprehension_audit import run_stimulus_comprehension_audit
+from .concept_pricing import ConceptPricingRequest, run_concept_pricing
 from .models import ExperimentInput, GroundTruthLedger, Persona, Provider, VisibleStimulus
 from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
 from .persona_grounding import PersonaGroundingRequest, ground_personas_from_logs
+from .promo_compliance import PromoComplianceRequest, run_promo_compliance_scan
 from .runner import run as run_experiment
+from .shelf_comparison import ShelfComparisonRequest, run_shelf_comparison
 from .ssr import list_anchor_packs, optimize_ssr_temperature
 from .uncertainty import estimate_empirical_rho_from_storage
 
@@ -245,6 +248,61 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["scenario", "session_clusters"],
         },
     },
+    {
+        "name": "trueintent_compare_shelf",
+        "description": "竞品货架同屏比价模拟（2～6 款商品，屏蔽 is_self 标记并轮换货架位置防位置偏置），输出各自选择份额、\"暂不购买\"观望率、自家流失竞品归因、有效样本量（ESS）与货架位置偏置检验。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "category_context": {"type": "string", "default": "电商搜索货架"},
+                "items": {"type": "array", "items": {"type": "object"}},
+                "personas": {"type": "array", "items": {"type": "object"}},
+                "provider": {"type": "object"},
+                "seed": {"type": "integer", "default": 42},
+                "cautious_prior": {"type": "boolean", "default": True},
+                "randomize_shelf_order": {"type": "boolean", "default": True},
+            },
+            "required": ["items", "personas", "provider"],
+        },
+    },
+    {
+        "name": "trueintent_scan_promo_compliance",
+        "description": "促销防误导与合规风险体检（支持零大模型调用的 5 项确定性规则扫描，以及可选的真值隔离 AI 感知复核），识别低标到手价、漏写强制条件、绝对化用语、补贴封顶未明示与免费服务附加收费冲突。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "visible_stimulus": {"type": "object"},
+                "ground_truth_ledger": {"type": "object"},
+                "run_llm_audit": {"type": "boolean", "default": False},
+                "personas": {"type": "array", "items": {"type": "object"}},
+                "provider": {"type": "object"},
+                "seed": {"type": "integer", "default": 42},
+                "cautious_prior": {"type": "boolean", "default": True},
+            },
+            "required": ["visible_stimulus", "ground_truth_ledger"],
+        },
+    },
+    {
+        "name": "trueintent_test_concept_pricing",
+        "description": "新品概念与定价试探引擎，支持三种模式：price_ladder（阶梯价格弹性与价格悬崖）、van_westendorp（4 问心理价格带 PMC-PME/OPP/IDP）与 concept_compare（2～6 个新品概念横评）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mode": {"type": "string", "enum": ["price_ladder", "van_westendorp", "concept_compare"], "default": "price_ladder"},
+                "concept_title": {"type": "string"},
+                "concept_description": {"type": "string"},
+                "core_benefits": {"type": "array", "items": {"type": "string"}},
+                "price_points": {"type": "array", "items": {"type": "number"}},
+                "concepts": {"type": "array", "items": {"type": "object"}},
+                "personas": {"type": "array", "items": {"type": "object"}},
+                "provider": {"type": "object"},
+                "anchor_version": {"type": "string", "default": "zh-v0.2"},
+                "seed": {"type": "integer", "default": 42},
+                "cautious_prior": {"type": "boolean", "default": True},
+            },
+            "required": ["personas", "provider"],
+        },
+    },
 ]
 
 
@@ -433,6 +491,18 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
     if name == "trueintent_ground_personas_from_logs":
         req = PersonaGroundingRequest.model_validate(args)
         return ground_personas_from_logs(req)
+
+    if name == "trueintent_compare_shelf":
+        req = ShelfComparisonRequest.model_validate(args)
+        return await run_shelf_comparison(req)
+
+    if name == "trueintent_scan_promo_compliance":
+        req = PromoComplianceRequest.model_validate(args)
+        return await run_promo_compliance_scan(req)
+
+    if name == "trueintent_test_concept_pricing":
+        req = ConceptPricingRequest.model_validate(args)
+        return await run_concept_pricing(req)
 
     raise ValueError(f"未知的 TrueIntent MCP 工具：{name}")
 

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import AudiencePanel from './AudiencePanel'
 import BenchmarkHub from './BenchmarkHub'
+import ComplianceStudio from './ComplianceStudio'
+import ConceptPricingStudio from './ConceptPricingStudio'
 import DataModelsHub from './DataModelsHub'
 import ModelDrawer from './ModelDrawer'
 import QuickToolsModal from './QuickToolsModal'
 import ResultsView from './ResultsView'
+import ShelfStudio from './ShelfStudio'
 import {
   api,
   runStatusLabel,
@@ -16,6 +19,8 @@ import {
   type BusinessContext,
   type BusinessImport,
   type CalibrationResult,
+  type CompliancePreset,
+  type ConceptPricingPreset,
   type ExperimentPreset,
   type ExperimentResult,
   type GenerationResult,
@@ -27,6 +32,7 @@ import {
   type RunState,
   type RunSummary,
   type SamplingResult,
+  type ShelfPreset,
   type Variant,
 } from './types'
 
@@ -96,10 +102,14 @@ function nextVariantId(variants: Variant[]) {
 
 export default function App() {
   const [workspace, setWorkspace] = useState<'studio' | 'history' | 'data' | 'research'>('studio')
+  const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept'>('ab')
   const [modelDrawerOpen, setModelDrawerOpen] = useState(false)
   const [activeTool, setActiveTool] = useState<'image' | 'pricing' | null>(null)
 
   const [presets, setPresets] = useState<ExperimentPreset[]>([])
+  const [shelfPresets, setShelfPresets] = useState<ShelfPreset[]>([])
+  const [compliancePresets, setCompliancePresets] = useState<CompliancePreset[]>([])
+  const [conceptPricingPresets, setConceptPricingPresets] = useState<ConceptPricingPreset[]>([])
   const [audienceTemplates, setAudienceTemplates] = useState<AudienceTemplate[]>([])
   const [anchorPacks, setAnchorPacks] = useState<AnchorPack[]>([])
   const [activePresetId, setActivePresetId] = useState<string>('ac-subsidy-vs-service')
@@ -165,11 +175,21 @@ export default function App() {
   }
 
   useEffect(() => {
-    api<{ experiments: ExperimentPreset[]; audiences: AudienceTemplate[]; anchor_packs?: AnchorPack[] }>('/api/presets')
+    api<{
+      experiments: ExperimentPreset[]
+      audiences: AudienceTemplate[]
+      anchor_packs?: AnchorPack[]
+      shelf_presets?: ShelfPreset[]
+      compliance_presets?: CompliancePreset[]
+      concept_pricing_presets?: ConceptPricingPreset[]
+    }>('/api/presets')
       .then(data => {
         setPresets(data.experiments)
         setAudienceTemplates(data.audiences)
         if (data.anchor_packs) setAnchorPacks(data.anchor_packs)
+        if (data.shelf_presets) setShelfPresets(data.shelf_presets)
+        if (data.compliance_presets) setCompliancePresets(data.compliance_presets)
+        if (data.concept_pricing_presets) setConceptPricingPresets(data.concept_pricing_presets)
       })
       .catch(() => {})
     api<PastExperiment[]>('/api/experiments').then(setPast).catch(() => {})
@@ -546,16 +566,16 @@ export default function App() {
 
           <nav className="top-nav" aria-label="主工作区">
             <button className={workspace === 'studio' ? 'active' : ''} onClick={() => setWorkspace('studio')}>
-              方案对比
+              营销体检台
             </button>
             <button className={workspace === 'history' ? 'active' : ''} onClick={() => setWorkspace('history')}>
               历史记录
             </button>
             <button className={workspace === 'data' ? 'active' : ''} onClick={() => setWorkspace('data')}>
-              业务建模
+              真实数据校准
             </button>
             <button className={workspace === 'research' ? 'active' : ''} onClick={() => setWorkspace('research')}>
-              基准与诊断
+              实证与原理
             </button>
           </nav>
 
@@ -573,16 +593,28 @@ export default function App() {
           <div>
             <h1>
               {workspace === 'studio'
-                ? '比较营销方案，观察消费者真实顾虑'
+                ? studioScenario === 'ab'
+                  ? '两版文案或海报上线前，先让模拟顾客盲测挑刺'
+                  : studioScenario === 'shelf'
+                    ? '把自家商品放进竞品货架，看清会被谁抢走顾客'
+                    : studioScenario === 'compliance'
+                      ? '促销海报上线前防误导自查，免模型秒排客诉隐患'
+                      : '新品上线前测卖点、找涨价断崖与心理可接受价带'
                 : workspace === 'history'
                   ? '历史实验与断点恢复'
                   : workspace === 'data'
-                    ? '业务数据导入、模型训练与预测回流'
-                    : '公开基准评测与 SSR 测量诊断'}
+                    ? '导入真实历史成交数据，校准 AI 模拟门槛与净转化'
+                    : '公开数据集实证与模型防坑原理'}
             </h1>
             <p className="muted-inline">
               {workspace === 'studio'
-                ? '同一商品与同一人群独立模拟各方案；当前输出为探索性购买意向，真实成交能力需经业务数据独立验证。'
+                ? studioScenario === 'ab'
+                  ? '自动打乱顺序防偏心，快速找出让顾客犹豫的顾虑点（探索性排雷，不等同真实成交率）。'
+                  : studioScenario === 'shelf'
+                    ? '2–6 款同屏比价并允许选「暂不购买」，定位自家掉队原因与竞品卖点差距。'
+                    : studioScenario === 'compliance'
+                      ? '核对页面宣传与后台真实门槛，零成本查出低标到手价、隐藏条件与绝对化用语。'
+                      : '用低成本问卷式模拟先筛掉明显不受欢迎的方向或过贵定价，再做真实投放。'
                 : workspace === 'history'
                   ? '恢复中断的长任务，或零调用重放已保存的实验向量与结果。'
                   : workspace === 'data'
@@ -602,6 +634,143 @@ export default function App() {
 
         {workspace === 'studio' && (
           <div className="form-stack">
+            <div className="scenario-tabs" role="tablist" aria-label="营销体检实战场景">
+              <button type="button" role="tab" aria-selected={studioScenario === 'ab'} className={`scenario-tab${studioScenario === 'ab' ? ' active' : ''}`} onClick={() => setStudioScenario('ab')}>
+                <strong>两两文案 / 海报筛稿</strong>
+                <span>盲测 PK，挑出犹豫顾虑</span>
+              </button>
+              <button type="button" role="tab" aria-selected={studioScenario === 'shelf'} className={`scenario-tab${studioScenario === 'shelf' ? ' active' : ''}`} onClick={() => setStudioScenario('shelf')}>
+                <strong>竞品货架比价</strong>
+                <span>2–6 款同屏挑一，查流失归因</span>
+              </button>
+              <button type="button" role="tab" aria-selected={studioScenario === 'compliance'} className={`scenario-tab${studioScenario === 'compliance' ? ' active' : ''}`} onClick={() => setStudioScenario('compliance')}>
+                <strong>促销防误导体检</strong>
+                <span>免模型秒查 5 大客诉坑</span>
+              </button>
+              <button type="button" role="tab" aria-selected={studioScenario === 'concept'} className={`scenario-tab${studioScenario === 'concept' ? ' active' : ''}`} onClick={() => setStudioScenario('concept')}>
+                <strong>新品测款与定价</strong>
+                <span>测价格断崖、心理价带与概念</span>
+              </button>
+            </div>
+
+            {!modelConfigured && studioScenario !== 'compliance' && (
+              <div className="setup-hint">
+                <span>尚未连接大模型：你可以先切到「促销防误导体检」免模型立即体验，或点击右侧快速配置本机/云端接口。</span>
+                <div className="action-row">
+                  <button type="button" className="subtle-button" onClick={() => setStudioScenario('compliance')}>
+                    立即体验免模型体检
+                  </button>
+                  <button type="button" className="primary" onClick={() => setModelDrawerOpen(true)}>
+                    配置模型连接
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {studioScenario === 'shelf' && (
+              <>
+                <ShelfStudio
+                  presets={shelfPresets}
+                  personas={personas}
+                  provider={provider}
+                  onOpenModelDrawer={() => setModelDrawerOpen(true)}
+                />
+                <AudiencePanel
+                  personas={personas}
+                  templates={audienceTemplates}
+                  calibration={audienceCalibration}
+                  sampling={audienceSampling}
+                  seed={seed}
+                  productPrice={product.final_price}
+                  productTitle={product.title}
+                  provider={provider}
+                  busy={busy}
+                  onUpdatePanel={editPanel}
+                  onApplyCalibration={(res: CalibrationResult) => {
+                    setPersonas(res.personas)
+                    setAudienceCalibration(res.metadata)
+                    setAudienceSampling(null)
+                  }}
+                  onApplySampling={(res: SamplingResult) => {
+                    setPersonas(res.personas)
+                    setAudienceSampling(res.metadata)
+                    setAudienceCalibration(null)
+                  }}
+                  onError={setError}
+                />
+              </>
+            )}
+
+            {studioScenario === 'compliance' && (
+              <>
+                <ComplianceStudio
+                  presets={compliancePresets}
+                  personas={personas}
+                  provider={provider}
+                  onOpenModelDrawer={() => setModelDrawerOpen(true)}
+                />
+                <AudiencePanel
+                  personas={personas}
+                  templates={audienceTemplates}
+                  calibration={audienceCalibration}
+                  sampling={audienceSampling}
+                  seed={seed}
+                  productPrice={product.final_price}
+                  productTitle={product.title}
+                  provider={provider}
+                  busy={busy}
+                  onUpdatePanel={editPanel}
+                  onApplyCalibration={(res: CalibrationResult) => {
+                    setPersonas(res.personas)
+                    setAudienceCalibration(res.metadata)
+                    setAudienceSampling(null)
+                  }}
+                  onApplySampling={(res: SamplingResult) => {
+                    setPersonas(res.personas)
+                    setAudienceSampling(res.metadata)
+                    setAudienceCalibration(null)
+                  }}
+                  onError={setError}
+                />
+              </>
+            )}
+
+            {studioScenario === 'concept' && (
+              <>
+                <ConceptPricingStudio
+                  presets={conceptPricingPresets}
+                  personas={personas}
+                  provider={provider}
+                  onOpenModelDrawer={() => setModelDrawerOpen(true)}
+                />
+                <AudiencePanel
+                  personas={personas}
+                  templates={audienceTemplates}
+                  calibration={audienceCalibration}
+                  sampling={audienceSampling}
+                  seed={seed}
+                  productPrice={product.final_price}
+                  productTitle={product.title}
+                  provider={provider}
+                  busy={busy}
+                  onUpdatePanel={editPanel}
+                  onApplyCalibration={(res: CalibrationResult) => {
+                    setPersonas(res.personas)
+                    setAudienceCalibration(res.metadata)
+                    setAudienceSampling(null)
+                  }}
+                  onApplySampling={(res: SamplingResult) => {
+                    setPersonas(res.personas)
+                    setAudienceSampling(res.metadata)
+                    setAudienceCalibration(null)
+                  }}
+                  onError={setError}
+                />
+              </>
+            )}
+
+            {studioScenario === 'ab' && (
+              <>
             <details className="section-block">
               <summary><strong>打开示例</strong> · 免配置查看家电方案对比</summary>
               <h2>同款空调跨预算降价</h2>
@@ -878,21 +1047,21 @@ export default function App() {
                   {activeRun
                     ? activeRun.error || `任务 ID ${activeRun.id}`
                     : modelConfigured
-                      ? `聊天：${provider.chat_model} · ${provider.embedding_model ? `向量：${provider.embedding_model}` : '免向量 Direct Likert（含 0–100 精细分）'}${provider.enable_vision ? ' · VLM 读图' : ''} · 锚点：${anchorVersion}`
+                      ? `当前模型：${provider.chat_model} · ${provider.embedding_model ? '语义向量增强打分' : '免向量直打分（0–100 精细分）'}${provider.enable_vision ? ' · 读图开启' : ''}`
                       : '尚未配置模型连接，点击右侧按钮或顶栏「配置模型连接」快速检测本机服务'}
                 </span>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12 }}>
-                  <span>对比协议</span>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 13 }}>
+                  <span>对比方式</span>
                   <select
                     value={effectiveProtocol}
                     disabled={busy || variants.length !== 2}
                     onChange={e => setEvaluationProtocol(e.target.value as 'counterbalanced_pairwise' | 'monadic')}
                   >
                     <option value="counterbalanced_pairwise" disabled={variants.length !== 2}>
-                      双盲顺序对冲成对比较（2 方案推荐，实测比 1–5 单体准 +10.7 pp）
+                      两两盲测比拼（2 方案推荐，自动对调顺序防偏心）
                     </option>
                     <option value="monadic">
-                      独立打分 Monadic（含 0–100 精细分，支持 2–8 方案）
+                      逐一独立打分（支持 2–8 方案同时比对）
                     </option>
                   </select>
                 </label>
@@ -932,6 +1101,8 @@ export default function App() {
                 onGenerateForBarriers={barriers => void generateDrafts(barriers)}
                 onDownloadSsrFeatures={file => void downloadSsrFeatures(file)}
               />
+            )}
+              </>
             )}
           </div>
         )}

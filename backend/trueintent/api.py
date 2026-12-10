@@ -30,7 +30,10 @@ from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
 from .persona_grounding import PersonaGroundingRequest, ground_personas_from_logs
 from .persona_tools import FollowupRequest, PersonaGenerateRequest, PersonaValidateRequest
 from .pricing import QuoteInput, quote
+from .promo_compliance import PromoComplianceRequest, run_promo_compliance_scan
+from .concept_pricing import ConceptPricingRequest, run_concept_pricing
 from .ranking_evaluation import evaluate as evaluate_ranking
+from .shelf_comparison import ShelfComparisonRequest, run_shelf_comparison
 from .runner import (
     CACHE_KEY_VERSION,
     PROMPT_VERSION,
@@ -80,6 +83,9 @@ def get_presets():
         "experiments": presets.EXPERIMENT_PRESETS,
         "audiences": presets.AUDIENCE_TEMPLATES,
         "anchor_packs": list_anchor_packs(),
+        "shelf_presets": presets.SHELF_PRESETS,
+        "compliance_presets": presets.COMPLIANCE_PRESETS,
+        "concept_pricing_presets": presets.CONCEPT_PRICING_PRESETS,
     }
 
 
@@ -160,6 +166,36 @@ async def evaluate_pdp_sequence_api(request: PdpSequenceRequest):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
         raise HTTPException(status_code=502, detail=f"商详多槽位序列模拟失败：{exc}") from exc
+
+
+@app.post("/api/shelf/compare")
+async def compare_shelf_api(request: ShelfComparisonRequest):
+    try:
+        return await run_shelf_comparison(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"竞品货架比价模拟失败：{exc}") from exc
+
+
+@app.post("/api/compliance/scan")
+async def scan_compliance_api(request: PromoComplianceRequest):
+    try:
+        return await run_promo_compliance_scan(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"促销防误导体检失败：{exc}") from exc
+
+
+@app.post("/api/concept-pricing/evaluate")
+async def evaluate_concept_pricing_api(request: ConceptPricingRequest):
+    try:
+        return await run_concept_pricing(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"新品概念与定价试探失败：{exc}") from exc
 
 
 @app.get("/api/uncertainty/calibration")

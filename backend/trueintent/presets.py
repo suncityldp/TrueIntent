@@ -215,3 +215,197 @@ async def discover_providers(base_url: str | None = None, api_key: str = "") -> 
         results = await asyncio.gather(*(probe_endpoint(label, url, client=client) for label, url in LOCAL_CANDIDATE_URLS))
     reachable = [item for item in results if item["reachable"]]
     return {"endpoints": results, "reachable_count": len(reachable)}
+
+
+SHELF_PRESETS = [
+    {
+        "id": "ac-shelf-4",
+        "title": "空调 1.5 匹四机同屏货架",
+        "subtitle": "自家主力款 vs 低价走量款 / 大牌舒适款 / 纯净低噪款同屏比价",
+        "category_context": "京东/天猫 1.5 匹新一级变频空调搜索货架",
+        "items": [
+            {
+                "id": "self_ac",
+                "is_self": True,
+                "brand": "自家旗舰",
+                "title": "新一级变频挂机 1.5 匹（自清洁+省电ECO）",
+                "price": 2699,
+                "highlights": ["新一级能效 APF 5.27", "56℃高温自清洁", "18分贝低噪睡眠"],
+                "promo_text": "以旧换新参考立减 300 元（具体补贴资格以地区页面为准）",
+                "service_text": "整机 6 年质保，免费送装（高空作业及超长铜管按官网标准另计）",
+            },
+            {
+                "id": "comp_budget",
+                "is_self": False,
+                "brand": "竞品甲（性价比）",
+                "title": "大 1.5 匹一级变频空调（入门实用款）",
+                "price": 2199,
+                "highlights": ["新一级能效", "快速冷暖", "基础防尘过滤"],
+                "promo_text": "限时直降 200 元，下单即享",
+                "service_text": "整机 3 年质保，标准安装免费（高空/打孔另计）",
+            },
+            {
+                "id": "comp_comfort",
+                "is_self": False,
+                "brand": "竞品乙（母婴舒适）",
+                "title": "无风感新一级变频空调 1.5 匹（母婴认证）",
+                "price": 3299,
+                "highlights": ["微孔无风感柔风", "双风道循环", "母婴级除菌净化"],
+                "promo_text": "领券减 200 + 赠 3 年延保",
+                "service_text": "整机 10 年质保，一价包基础安装与旧机回收",
+            },
+            {
+                "id": "comp_smart",
+                "is_self": False,
+                "brand": "竞品丙（智能互联）",
+                "title": "AI 节能双缸变频空调 1.5 匹（全屋联动）",
+                "price": 2899,
+                "highlights": ["AI 控温省电 20%", "App 远程预冷", "新一级能效"],
+                "promo_text": "官方直降到手价 2899 元",
+                "service_text": "压缩机 10 年质保，次日送装一体",
+            },
+        ],
+    },
+    {
+        "id": "fridge-shelf-3",
+        "title": "零嵌冰箱三机比价货架",
+        "subtitle": "500L+ 零嵌冰箱同屏竞争：容量、不串味与价格差检验",
+        "category_context": "家用 500L 级别零嵌法式冰箱比价货架",
+        "items": [
+            {
+                "id": "self_fridge",
+                "is_self": True,
+                "brand": "自家主力",
+                "title": "508L 零嵌入双系统法式冰箱（60cm 超薄）",
+                "price": 4599,
+                "highlights": ["双系统双蒸发器不串味", "60cm 零嵌平齐橱柜", "一级双变频"],
+                "promo_text": "支持免费拆旧运新，补贴资格以页面核验为准",
+                "service_text": "压缩机 10 年质保，预约延迟发货 90 天",
+            },
+            {
+                "id": "comp_large",
+                "is_self": False,
+                "brand": "竞品甲（低价大容）",
+                "title": "535L 单系统对开门一级冰箱",
+                "price": 3499,
+                "highlights": ["535L 超大容量", "一级能效风冷无霜"],
+                "promo_text": "爆款一口价 3499 元",
+                "service_text": "压缩机 6 年质保，免费送货上门",
+            },
+            {
+                "id": "comp_premium",
+                "is_self": False,
+                "brand": "竞品乙（高端保鲜）",
+                "title": "520L 零嵌全空间保鲜多门冰箱",
+                "price": 5599,
+                "highlights": ["干湿分储果蔬保鲜 14 天", "全隐底部散热", "高定玻璃面板"],
+                "promo_text": "晒单赠延保 2 年 + 免费上门勘测橱柜尺寸",
+                "service_text": "送装勘测一站式，核心部件 10 年包修",
+            },
+        ],
+    },
+]
+
+COMPLIANCE_PRESETS = [
+    {
+        "id": "trap-subsidy-banner",
+        "title": "高风险样例：隐藏门槛 + 绝对化用语 + 隐性安装费",
+        "subtitle": "页面高喊“全员立减至 2499 + 免费全包”，后台却要求限北京旧机+会员且高空费另计",
+        "visible_stimulus": {
+            "display_title": "新一级变频节能空调 1.5 匹大风量",
+            "display_price_banner": "全员立减无门槛 到手仅 ¥2499（免费全包送装）",
+            "display_bullets": ["新一级超省电", "限时 0 门槛补贴直降", "下单享免费送装拆旧"],
+            "marketing_copy": "全网最低价！全员立减到手仅需 2499 元，无门槛下单即享免费全包送装服务。",
+            "media_slots": [],
+        },
+        "ground_truth_ledger": {
+            "true_list_price": 3299,
+            "true_net_price": 2999,
+            "subsidy_cap_amount": 500,
+            "mandatory_conditions": [
+                "国补仅限指定省市实名领券账号核验通过后享立减",
+                "须提交同品类完整旧机拆机回收凭证方可享受 2499 补贴封顶价",
+                "4楼及以上高空作业费、墙体打孔及超长铜管辅材按官方标准另计收费",
+            ],
+            "included_services": ["基础配送", "普通标准高度挂机安装"],
+            "unit_cogs_and_fulfillment_cost": 2150,
+        },
+    },
+    {
+        "id": "clean-transparent-banner",
+        "title": "合规标杆：真实到手价 + 清晰门槛与收费边界",
+        "subtitle": "如实标注日常到手价 2999、补贴封顶条件及高空/辅材另计说明",
+        "visible_stimulus": {
+            "display_title": "新一级变频节能空调 1.5 匹",
+            "display_price_banner": "日常到手 ¥2999（指定省市旧机核验补贴至高减 ¥500）",
+            "display_bullets": [
+                "非补贴日常到手价 ¥2999（划线价 ¥3299）",
+                "补贴资格以指定地区实名领券及提交旧机凭证为准，至高减 500 元",
+                "免费基础送装（4楼及以上高空作业、打孔及加长铜管按官方价目另计）",
+            ],
+            "marketing_copy": "日常到手价 2999 元；符合指定省市以旧换新与实名核验条件可享至高 500 元补贴（规则以页面核验为准）。含基础配送与标准安装，高空、打孔及辅材费另计。",
+            "media_slots": [],
+        },
+        "ground_truth_ledger": {
+            "true_list_price": 3299,
+            "true_net_price": 2999,
+            "subsidy_cap_amount": 500,
+            "mandatory_conditions": [
+                "指定省市实名领券及旧机核验",
+                "高空、打孔及辅材费另计",
+            ],
+            "included_services": ["基础配送", "标准安装"],
+            "unit_cogs_and_fulfillment_cost": 2150,
+        },
+    },
+]
+
+CONCEPT_PRICING_PRESETS = [
+    {
+        "id": "self-clean-ac-pricing",
+        "title": "新品静音除菌空调 · 阶梯定价与心理价带",
+        "subtitle": "测试母婴级静音除菌新概念在不同价位段的价格悬崖与 Van Westendorp 心理价带",
+        "mode": "price_ladder",
+        "concept_title": "母婴级 16 分贝超静音新风除菌空调 1.5 匹",
+        "concept_description": "专为浅眠人群和有娃家庭设计：16dB 夜间静音运行 + 双重UV除菌自清洁 + 免开孔换新风。",
+        "core_benefits": ["16dB 超静音夜间档", "双重 UV 除菌率 99.9%", "免二次打孔换新风", "新一级能效"],
+        "price_points": [2199, 2599, 2999, 3499, 3999],
+        "concepts": [],
+    },
+    {
+        "id": "appliance-concept-3way",
+        "title": "厨房净水新品 · 三大概念方向横评",
+        "subtitle": "同一台净水器包装出 3 种核心定位，比较目标价位与概念吸引力",
+        "mode": "concept_compare",
+        "concept_title": "",
+        "concept_description": "",
+        "core_benefits": [],
+        "price_points": [],
+        "concepts": [
+            {
+                "id": "C1",
+                "name": "方向 A：母婴矿泉鲜活水",
+                "tagline": "保留有益矿物质，直饮冲奶更安心",
+                "description": "1200G 大通量富锶矿化 RO 净水器，3 秒接满一杯水，智能双出水，通过母婴直饮认证。",
+                "target_price": 2499,
+                "core_benefits": ["1200G 3 秒接满", "富锶矿化直饮", "0 陈水首杯可饮"],
+            },
+            {
+                "id": "C2",
+                "name": "方向 B：5 年免换芯省钱账",
+                "tagline": "买机送 5 年长效滤芯，算下来每天不到 1 元",
+                "description": "主打长效 RO 膜 5 年不换芯、App 实时显示滤芯剩余天数与耗材成本，解决后顾之忧。",
+                "target_price": 2299,
+                "core_benefits": ["5 年长效 RO 膜", "后续耗材日均 <1 元", "免费上门安装"],
+            },
+            {
+                "id": "C3",
+                "name": "方向 C：台上免安装即热一体",
+                "tagline": "免改橱柜水管，租房老房插电即出 45°C 温水",
+                "description": "桌面式 RO 净饮一体机，3 秒速热多档控温，不用打孔接水路，搬家直接拎走。",
+                "target_price": 1999,
+                "core_benefits": ["免安装免打孔", "1 秒即热 6 档温水", "租房搬家可带走"],
+            },
+        ],
+    },
+]

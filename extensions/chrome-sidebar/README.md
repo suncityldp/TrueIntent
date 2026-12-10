@@ -1,15 +1,13 @@
-# TrueIntent Chrome / Edge 侧边栏扩展（v0.6.0）
+# TrueIntent Chrome / Edge 现场排雷侧边栏（v0.7.0）
 
-在京东、天猫、Amazon 等任意商品详情页、小红书/公众号创作页或招聘岗位页，一键抓取页面文案、**首屏视口截图（直传 `/api/materials/upload` 供 VLM 视觉分析）**、主图轮播与价格/促销券标浮层，直连本地或自建 TrueIntent 后端（默认 `http://127.0.0.1:8000`），运行**刺激-真值物理隔离**、**双盲对称配对（`counterbalanced_pairwise`）**、6 人分层挑刺与犹豫顾客 What-if 追问。
+打开任意京东、天猫、Amazon 等商品详情页、小红书/公众号创作页或招聘页，无需复制粘贴，点一下 **「一键抓取当前页面」** 即可捕获首屏视口截图、主图轮播与价格/券标浮层，在侧边栏三标签页中直接完成上线前排雷：
 
-## 3 步加载方式（Manifest V3）
+- **A/B 改稿**：把当前网页原文当方案 A，写一版更透明的新文案当方案 B，召唤 6 位分层挑刺顾客盲测比拼（支持追问最犹豫的 3 位为什么还不下单）。
+- **货架比价（2–6 个 SKU）**：先在自家商品页抓取并点「加入货架（设为自家）」，再去竞品页抓取并点「设为竞品」，一键跑同屏货架比价，查看选择份额、全不买观望率与自家惜败原因（探索性初筛，不代表真实市场份额）。
+- **防误导体检（免大模型 · 0 成本秒查）**：复用抓取到的标题、文案与价格浮层，填入后台真实到手价和限制条件，零 Token 瞬间排查低标价、漏写门槛、绝对化用语等 5 类客诉/退单风险（仅供内部自查，不替代正式法务审查）。
 
-1. 先启动 TrueIntent 后端服务（本地 `scripts\start-trueintent.ps1` 或 `docker compose up`）；
-2. 在 Chrome 或 Edge 地址栏打开 `chrome://extensions`（或 `edge://extensions`），打开右上角 **开发者模式**；
-3. 点击 **加载已解压的扩展程序**，选择本目录 `extensions/chrome-sidebar`，点击浏览器工具栏图标即可唤出侧边栏。
+## 3 步安装使用（Manifest V3）
 
-## v0.6.0 新增能力
-
-- **首屏视口截图直传 VLM**：通过 `chrome.tabs.captureVisibleTab` 捕获当前所见即所得首屏截图并上传到 TrueIntent 后端素材库；
-- **多平台商详结构化提取**：自动提取京东、天猫、Amazon 等页面的主图轮播、促销标签与价格/券后浮层；
-- **高级实验协议开关**：侧边栏直接支持开启刺激/真值隔离（`isolate_ground_truth`）与双盲顺序对冲成对比较（`counterbalanced_pairwise`）。
+1. 先启动本地 TrueIntent 服务（Windows 运行 `scripts\start-trueintent.ps1` 或执行 `docker compose up`）；
+2. 在 Chrome / Edge 地址栏打开 `chrome://extensions`（或 `edge://extensions`），开启右上角 **开发者模式**；
+3. 点击 **加载已解压的扩展程序**，选择本目录 [`extensions/chrome-sidebar`](.)，点击浏览器工具栏扩展图标即可打开侧边栏；连接好模型并成功连上本地后端后，连接设置面板会自动折叠收起，方便随时查看抓屏与对比结果。

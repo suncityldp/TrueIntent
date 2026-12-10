@@ -81,19 +81,26 @@ class ModelClient:
         *,
         use_cache: bool | None = None,
         cache_namespace: str = "json",
+        image_data_urls: list[str] | None = None,
     ) -> tuple[dict | list, dict, bool]:
         cache_enabled = self.config.use_cache if use_cache is None else use_cache
-        cache_key = self._chat_cache_key(system, user, namespace=cache_namespace)
+        image_hashes = [hashlib.sha256(u.encode("utf-8")).hexdigest() for u in (image_data_urls or [])]
+        cache_key = self._chat_cache_key(system, user, namespace=cache_namespace, image_hashes=image_hashes or None)
         if cache_enabled:
             cached = storage.get_model_cache(cache_key)
             if cached and "parsed" in cached and "raw" in cached:
                 self.chat_cache_hits += 1
                 return cached["parsed"], cached["raw"], True
         self.chat_cache_misses += 1
+        user_content: str | list[dict] = (
+            [{"type": "text", "text": user}] + [{"type": "image_url", "image_url": {"url": url}} for url in image_data_urls]
+            if image_data_urls
+            else user
+        )
         payload = {
             "model": self.config.chat_model,
             "temperature": self.config.temperature,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_content}],
         }
         headers = {"Authorization": f"Bearer {self.config.api_key}"} if self.config.api_key else {}
         response = await self.client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)

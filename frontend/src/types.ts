@@ -487,6 +487,222 @@ export type MaterialRecord = {
 
 export type MaterialSummary = Pick<MaterialRecord, 'id' | 'created_at' | 'filename' | 'sha256' | 'model_id'>
 
+export type ShelfItem = {
+  id: string
+  is_self: boolean
+  brand: string
+  title: string
+  price: number
+  highlights: string[]
+  promo_text: string
+  service_text: string
+  image_material_id?: string | null
+}
+
+export type ShelfPreset = {
+  id: string
+  title: string
+  subtitle: string
+  category_context: string
+  items: ShelfItem[]
+}
+
+export type ShelfComparisonResult = {
+  id: string
+  created_at: string
+  category_context: string
+  status: string
+  executed_personas: number
+  total_personas: number
+  effective_sample_size: number
+  no_buy_share: number
+  items: {
+    id: string
+    is_self: boolean
+    brand: string
+    title: string
+    price: number
+    choice_share: number
+    runner_up_share: number
+    mean_score_0_100: number | null
+    win_count: number
+    top_rejection_reasons: [string, number][]
+    hard_veto_counts: Record<string, number>
+  }[]
+  self_diagnostics?: {
+    self_item_id: string
+    self_title: string
+    self_choice_share: number
+    no_buy_share: number
+    lost_to_competitors: {
+      competitor_id: string
+      competitor_title: string
+      stolen_share: number
+      reasons_against_self: [string, number][]
+      competitor_win_reasons: [string, number][]
+      segments: string[]
+    }[]
+  } | null
+  segment_breakdown: Record<string, {
+    persona_count: number
+    chosen_counts: Record<string, number>
+    share_by_item: Record<string, number>
+    no_buy_share: number
+  }>
+  position_bias_audit: {
+    slot_count: number
+    decided_choices: number
+    no_buy_choices: number
+    slot_1_choices: number
+    slot_1_share_among_decided: number | null
+    expected_uniform_share: number
+    binomial_two_sided_p: number
+    position_bias_alert: boolean
+  }
+  note: string
+}
+
+export type VisibleStimulus = {
+  display_title: string
+  display_price_banner: string
+  display_bullets: string[]
+  marketing_copy: string
+  media_slots?: unknown[]
+}
+
+export type GroundTruthLedger = {
+  true_list_price: number
+  true_net_price: number
+  subsidy_cap_amount: number | null
+  mandatory_conditions: string[]
+  included_services: string[]
+  unit_cogs_and_fulfillment_cost?: number | null
+}
+
+export type CompliancePreset = {
+  id: string
+  title: string
+  subtitle: string
+  visible_stimulus: VisibleStimulus
+  ground_truth_ledger: GroundTruthLedger
+}
+
+export type ComplianceScanResult = {
+  id: string
+  created_at: string
+  status: string
+  overall_risk_score: number
+  overall_risk_level: 'low' | 'medium' | 'high'
+  rule_scan: {
+    advertised_prices_detected: number[]
+    true_net_price: number
+    true_list_price: number
+    condition_coverage_rate: number
+    missed_conditions: string[]
+    rule_risk_score: number
+    rule_risk_level: 'low' | 'medium' | 'high'
+    findings: {
+      code: string
+      severity: 'low' | 'medium' | 'high'
+      title: string
+      evidence: string
+      suggested_fix: string
+    }[]
+    compliant_disclosure_checklist: string[]
+  }
+  perception_audit?: {
+    price_unknown_rate: number | null
+    price_optimism_bias: number | null
+    mean_perceived_price: number | null
+    condition_miss_rate: number | null
+    high_refund_risk_warning: boolean
+    hard_veto_counts?: Record<string, number>
+  } | null
+  note: string
+}
+
+export type ConceptOption = {
+  id: string
+  name: string
+  tagline: string
+  description: string
+  target_price: number
+  core_benefits: string[]
+}
+
+export type ConceptPricingPreset = {
+  id: string
+  title: string
+  subtitle: string
+  mode: 'price_ladder' | 'van_westendorp' | 'concept_compare'
+  concept_title: string
+  concept_description: string
+  core_benefits: string[]
+  price_points: number[]
+  concepts: ConceptOption[]
+}
+
+export type ConceptPricingResult = {
+  id: string
+  created_at: string
+  mode: 'price_ladder' | 'van_westendorp' | 'concept_compare'
+  status: string
+  scoring_mode?: string
+  concept_title?: string
+  effective_sample_size: number
+  mean_concept_appeal_0_100?: number | null
+  price_points?: {
+    price: number
+    n_responses: number
+    expected_intent_score: number
+    mean_score_0_100: number
+    top_two_box_probability: number
+    over_budget_veto_rate: number
+    exploratory_revenue_index: number
+    top_barriers: [string, number][]
+  }[]
+  demand_monotonic_decreasing?: { mean_score_0_100: boolean; top_two_box: boolean }
+  steepest_price_cliff?: {
+    from_price: number
+    to_price: number
+    drop_score_0_100: number
+    drop_top_two_box: number
+    over_budget_segments_at_upper: string[]
+  } | null
+  van_westendorp?: {
+    n_respondents: number
+    acceptable_price_range: [number, number] | null
+    pmc: number | null
+    pme: number | null
+    optimal_price_point_opp: number | null
+    indifference_price_point_idp: number | null
+    inconsistent_order_count: number
+    diagnostic_note: string
+  }
+  top_value_drivers?: [string, number][]
+  top_concerns?: [string, number][]
+  concepts?: {
+    id: string
+    name: string
+    tagline: string
+    target_price: number
+    mean_score_0_100: number
+    expected_intent_score: number
+    top_two_box_probability: number
+    value_for_money_0_100: number
+    uniqueness_0_100: number
+    top_motives: [string, number][]
+    top_barriers: [string, number][]
+  }[]
+  leader_gap?: {
+    leader_id: string
+    runner_up_id: string
+    mean_diff_0_100: number
+    paired_se_0_100: number | null
+  } | null
+  note: string
+}
+
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options)
   const body = await response.json()

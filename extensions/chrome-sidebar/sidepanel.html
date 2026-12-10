@@ -3,99 +3,163 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TrueIntent 侧边栏</title>
+    <title>TrueIntent 现场排雷侧边栏</title>
     <link rel="stylesheet" href="sidepanel.css" />
   </head>
   <body>
     <header class="head">
       <div>
-        <h1>TrueIntent</h1>
-        <p class="sub">网页现场一键挑刺 · 探索性初筛（非真实转化承诺）</p>
+        <h1>TrueIntent · 现场排雷</h1>
+        <p class="sub">商品页抓取 + 模拟顾客挑刺（探索性初筛）</p>
       </div>
       <span id="healthBadge" class="badge">检测中…</span>
     </header>
 
-    <section class="card">
-      <div class="row-between">
-        <strong>1. 连接设置</strong>
-        <button id="detectBtn" class="btn subtle">探测本地模型</button>
-      </div>
-      <label>后端地址
-        <input id="serverUrl" value="http://127.0.0.1:8000" />
-      </label>
-      <label>聊天接口 Base URL
-        <input id="baseUrl" value="http://127.0.0.1:1234/v1" />
-      </label>
-      <div class="grid-2">
-        <label>聊天模型
-          <input id="chatModel" placeholder="如 qwen3-14b / deepseek-chat" />
+    <details id="connPanel" class="card conn-panel" open>
+      <summary>
+        <span>模型与服务连接</span>
+        <span id="connSummary" class="conn-summary-meta">点此配置或探测本机模型</span>
+      </summary>
+      <div class="conn-body">
+        <div class="row-between">
+          <span class="muted" style="margin:0;">接本地免费模型或云端接口</span>
+          <button id="detectBtn" class="btn subtle" type="button">探测本地模型</button>
+        </div>
+        <label>TrueIntent 本地服务地址
+          <input id="serverUrl" value="http://127.0.0.1:8000" />
         </label>
-        <label>向量模型（留空自动免向量 Direct 模式）
-          <input id="embedModel" placeholder="选填 bge-m3" />
+        <label>大模型接口地址（Base URL）
+          <input id="baseUrl" value="http://127.0.0.1:1234/v1" />
+        </label>
+        <div class="grid-2">
+          <label>聊天模型
+            <input id="chatModel" placeholder="如 qwen3-14b / deepseek-chat" />
+          </label>
+          <label>向量模型（可留空）
+            <input id="embedModel" placeholder="留空即免向量直打分" />
+          </label>
+        </div>
+        <label>API Key（本地模型留空，不写入数据库）
+          <input id="apiKey" type="password" placeholder="可选" />
         </label>
       </div>
-      <label>API Key（本地模型留空，仅存内存不落库）
-        <input id="apiKey" type="password" placeholder="可选" />
-      </label>
-    </section>
+    </details>
 
     <section class="card">
-      <div class="row-between">
-        <strong>2. 抓取当前网页并设置 A/B</strong>
-        <button id="grabBtn" class="btn subtle">一键抓取当前页面</button>
+      <div class="row-between" style="margin-bottom:6px;">
+        <strong>抓取当前商品详情页</strong>
+        <span class="muted" style="margin:0;">首屏截图 + 卖点 + 浮层价格</span>
       </div>
-      <div class="grid-2">
-        <label>场景锚点包
-          <select id="anchorPack">
-            <option value="appliance_3d_zh_v1">家电家居三维正交（性价比×紧迫×履约）</option>
-            <option value="ecommerce_zh_v2">电商下单 / 防坑对比</option>
-            <option value="content_click_zh_v1">内容标题点击（小红书/B站）</option>
-            <option value="saas_trial_zh_v1">SaaS / 软件试用付费</option>
-            <option value="event_signup_zh_v1">活动 / 课程报名</option>
-            <option value="resume_interview_zh_v1">简历 / 岗位 JD 匹配</option>
-          </select>
+      <button id="grabBtn" class="btn primary full" type="button">一键抓取当前页面</button>
+      <div id="captureSummary" class="muted"></div>
+      <div id="statusMsg" class="status-bar">打开任意商品页点上方抓取；或切换「防误导体检」免模型秒查规则风险。</div>
+    </section>
+
+    <div class="mode-tabs" role="tablist" aria-label="侧边栏实战场景">
+      <button id="tabBtnAb" class="mode-tab active" type="button" role="tab" aria-selected="true" data-tab="ab">A/B 改稿</button>
+      <button id="tabBtnShelf" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="shelf">货架比价 (<span id="shelfTabCount">0</span>/6)</button>
+      <button id="tabBtnCompliance" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="compliance">防误导体检</button>
+    </div>
+
+    <div id="tabPanelAb">
+      <section class="card">
+        <label>商品 / 主题名称
+          <input id="title" placeholder="点「一键抓取当前页面」自动填入，也可手写" />
         </label>
-        <label>参考价格（元）
+        <label>参考到手价（元）
           <input id="price" type="number" min="0" value="199" />
         </label>
-      </div>
-      <div class="grid-2">
-        <label>评测协议
-          <select id="evalProtocol">
-            <option value="counterbalanced_pairwise">双盲顺序对冲成对比较（推荐）</option>
-            <option value="monadic">经典独立打分（Monadic）</option>
-          </select>
+        <label>方案 A（当前页面原文 / 基线文案）
+          <textarea id="copyA" rows="3" placeholder="抓取后自动填入，或手动粘贴当前主卖点"></textarea>
         </label>
-        <label style="display:flex;align-items:center;gap:6px;margin-top:18px;">
-          <input id="isolateTruth" type="checkbox" checked style="width:auto;" />
-          隔离真值（仅喂页面刺激）
+        <label>方案 B（准备测试的新文案 / 新承诺）
+          <textarea id="copyB" rows="3" placeholder="写一版你想对比的透明改写文案"></textarea>
         </label>
-      </div>
-      <div id="captureSummary" class="muted" style="margin:6px 0;"></div>
-      <label>商品 / 主题标题
-        <input id="title" placeholder="点「一键抓取当前页面」或手动输入" />
-      </label>
-      <label>方案 A（页面原文 / 基线文案）
-        <textarea id="copyA" rows="3" placeholder="当前页面主卖点或原版文案"></textarea>
-      </label>
-      <label>方案 B（改写对照文案 / 备选标题）
-        <textarea id="copyB" rows="3" placeholder="输入你想对比的新文案或新优惠承诺"></textarea>
-      </label>
-      <button id="runBtn" class="btn primary full">生成 6 人分层挑刺团并运行对比</button>
-      <p id="statusMsg" class="muted"></p>
-    </section>
 
-    <section id="resultCard" class="card hidden">
-      <strong>3. 对比结果</strong>
-      <div id="essBox" class="notice"></div>
-      <div id="variantsBox" class="variants"></div>
-      <div class="divider"></div>
-      <label>针对犹豫顾客发起 1 轮假设追问（What-if）
-        <input id="followupInput" value="如果明确承诺 7 天无理由包运费退换且无隐形收费，你现在会选择吗？" />
-      </label>
-      <button id="followupBtn" class="btn subtle full">追问最犹豫的 3 位顾客</button>
-      <div id="followupBox"></div>
-    </section>
+        <details class="adv-panel">
+          <summary>
+            <span>进阶评测选项</span>
+            <span class="conn-summary-meta">默认：盲测对调顺序 + 隔离后台规则</span>
+          </summary>
+          <div style="margin-top:8px;">
+            <label>行业词典包
+              <select id="anchorPack">
+                <option value="appliance_3d_zh_v1">家电家居（性价比×紧迫×履约）</option>
+                <option value="ecommerce_zh_v2">通用电商下单 / 防坑对比</option>
+                <option value="content_click_zh_v1">内容标题点击（小红书/B站）</option>
+                <option value="saas_trial_zh_v1">SaaS / 软件试用付费</option>
+                <option value="event_signup_zh_v1">活动 / 课程报名</option>
+                <option value="resume_interview_zh_v1">简历 / 岗位匹配</option>
+              </select>
+            </label>
+            <label>对比方式
+              <select id="evalProtocol">
+                <option value="counterbalanced_pairwise">两两盲测比拼（对调顺序防偏心，推荐）</option>
+                <option value="monadic">逐一独立打分</option>
+              </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0;font-weight:500;">
+              <input id="isolateTruth" type="checkbox" checked />
+              隔离真值（不向模拟顾客剧透后台规则）
+            </label>
+          </div>
+        </details>
+
+        <button id="runBtn" class="btn primary full" type="button">生成 6 位挑刺顾客并对比</button>
+      </section>
+
+      <section id="resultCard" class="card hidden">
+        <strong>对比结果与顾虑拆解</strong>
+        <div id="essBox" class="notice"></div>
+        <div id="variantsBox" class="variants"></div>
+        <div class="divider"></div>
+        <label>针对最犹豫的 3 位顾客追问 1 句（What-if）
+          <input id="followupInput" value="如果明确承诺 7 天无理由包运费退换且无隐形收费，你现在会选择吗？" />
+        </label>
+        <button id="followupBtn" class="btn subtle full" type="button">追问最犹豫的 3 位顾客</button>
+        <div id="followupBox"></div>
+      </section>
+    </div>
+
+    <div id="tabPanelShelf" class="hidden">
+      <section class="card">
+        <strong>同屏货架对比池（2–6 个 SKU）</strong>
+        <p class="muted">先浏览并抓取自家商品点「设为自家」，再去竞品页抓取并点「设为竞品」，收集 2–6 个即可一键同屏挑一。</p>
+        <div class="row-gap">
+          <button id="addSelfBtn" class="btn subtle" type="button" style="flex:1;">加入货架（设为自家）</button>
+          <button id="addCompetitorBtn" class="btn subtle" type="button" style="flex:1;">加入货架（设为竞品）</button>
+        </div>
+        <div id="shelfPoolList" class="muted"></div>
+        <div class="row-gap" style="margin-top:8px;">
+          <button id="runShelfBtn" class="btn primary" type="button" style="flex:1;">运行 6 人货架比价</button>
+          <button id="clearShelfBtn" class="btn subtle" type="button">清空</button>
+        </div>
+        <div id="shelfResultBox" class="hidden" style="margin-top:8px;"></div>
+      </section>
+    </div>
+
+    <div id="tabPanelCompliance" class="hidden">
+      <section class="card">
+        <strong>促销防误导体检（免大模型 · 0 成本秒查）</strong>
+        <p class="muted">自动复用已抓取的标题、文案与价格浮层；在下方填好后台真实底价与门槛，立刻查出低标、漏写条件与绝对化用语。</p>
+        <div class="grid-2" style="margin-top:8px;">
+          <label>后台真实到手价（元）
+            <input id="compTrueNetPrice" type="number" min="0" value="2999" />
+          </label>
+          <label>划线原价（元，选填）
+            <input id="compTrueListPrice" type="number" min="0" placeholder="如 3299" />
+          </label>
+        </div>
+        <label>补贴/立减封顶额（元，无则留空）
+          <input id="compSubsidyCap" type="number" min="0" placeholder="如 500" />
+        </label>
+        <label>后台强制门槛 / 另计费项（每行一条）
+          <textarea id="compConditions" rows="3" placeholder="例如：&#10;限指定省市实名领券及旧机核验&#10;4楼以上高空费与打孔辅材另计"></textarea>
+        </label>
+        <button id="runComplianceBtn" class="btn primary full" type="button">免大模型秒查 5 类误导坑</button>
+        <div id="complianceResultBox" class="hidden" style="margin-top:8px;"></div>
+      </section>
+    </div>
 
     <script src="sidepanel.js"></script>
   </body>

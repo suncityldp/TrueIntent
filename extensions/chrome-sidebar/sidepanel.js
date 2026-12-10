@@ -3,33 +3,80 @@ let lastExperimentId = null;
 let capturedViewportMaterialId = null;
 let capturedCarouselUrls = [];
 let capturedPriceBanner = "";
+let shelfPool = [];
 
 function getServerUrl() {
-  return $("serverUrl").value.trim().replace(/\/$/, "");
+  return ($("serverUrl")?.value || "").trim().replace(/\/+$/, "") || "http://127.0.0.1:8000";
+}
+
+function updateConnSummary(onlineText) {
+  const summaryEl = $("connSummary");
+  if (!summaryEl) return;
+  const chatModel = ($("chatModel")?.value || "").trim();
+  if (chatModel && onlineText) {
+    summaryEl.textContent = `${onlineText} · ${chatModel}`;
+  } else if (chatModel) {
+    summaryEl.textContent = `已填 ${chatModel}`;
+  } else {
+    summaryEl.textContent = "点此配置或探测本机模型";
+  }
 }
 
 function saveNonSecretConfig() {
+  updateConnSummary("");
   if (!chrome.storage?.local) return;
   chrome.storage.local.set({
-    serverUrl: $("serverUrl").value.trim(),
-    baseUrl: $("baseUrl").value.trim(),
-    chatModel: $("chatModel").value.trim(),
-    embedModel: $("embedModel").value.trim(),
-    anchorPack: $("anchorPack").value,
+    serverUrl: ($("serverUrl")?.value || "").trim(),
+    baseUrl: ($("baseUrl")?.value || "").trim(),
+    chatModel: ($("chatModel")?.value || "").trim(),
+    embedModel: ($("embedModel")?.value || "").trim(),
+    anchorPack: $("anchorPack")?.value || "appliance_3d_zh_v1",
   });
+}
+
+function switchTab(tabName) {
+  const tabs = [
+    { key: "ab", btn: "tabBtnAb", panel: "tabPanelAb" },
+    { key: "shelf", btn: "tabBtnShelf", panel: "tabPanelShelf" },
+    { key: "compliance", btn: "tabBtnCompliance", panel: "tabPanelCompliance" },
+  ];
+  const valid = tabs.some((t) => t.key === tabName) ? tabName : "ab";
+  tabs.forEach((t) => {
+    const btnEl = $(t.btn);
+    const panelEl = $(t.panel);
+    const active = t.key === valid;
+    if (btnEl) {
+      btnEl.classList.toggle("active", active);
+      btnEl.setAttribute("aria-selected", active ? "true" : "false");
+    }
+    if (panelEl) {
+      panelEl.classList.toggle("hidden", !active);
+    }
+  });
+  if (chrome.storage?.local) {
+    chrome.storage.local.set({ activeExtTab: valid });
+  }
 }
 
 async function checkHealth() {
   const badge = $("healthBadge");
+  const connPanel = $("connPanel");
   try {
     const res = await fetch(`${getServerUrl()}/api/health`);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    badge.textContent = `已连接 v${data.version || "0.4"}`;
+    const ver = data.version || "0.7";
+    badge.textContent = `后端就绪 v${ver}`;
     badge.classList.remove("off");
+    updateConnSummary(`已连 v${ver}`);
+    if (connPanel && ($("chatModel")?.value || "").trim()) {
+      connPanel.open = false;
+    }
   } catch {
     badge.textContent = "后端未启动";
     badge.classList.add("off");
+    updateConnSummary("");
+    if (connPanel) connPanel.open = true;
   }
 }
 
@@ -40,14 +87,15 @@ async function detectLocalModel() {
     const data = await res.json();
     const first = (data.endpoints || []).find((ep) => ep.reachable);
     if (!first) {
-      $("statusMsg").textContent = "未探测到本机模型服务，可手动填写云端 OpenAI 兼容接口。";
+      $("statusMsg").textContent = "未探测到本机模型服务，可手动填写云端 DeepSeek / 硅基流动 / OpenAI 接口。";
       return;
     }
     $("baseUrl").value = first.base_url;
     if (first.suggested_chat_model) $("chatModel").value = first.suggested_chat_model;
     if (first.suggested_embedding_model) $("embedModel").value = first.suggested_embedding_model;
     saveNonSecretConfig();
-    $("statusMsg").textContent = `已填入 ${first.label}（${first.models.length} 个模型）。`;
+    updateConnSummary("已连本地服务");
+    $("statusMsg").textContent = `已填入 ${first.label}（检测到 ${first.models.length} 个模型）。`;
   } catch (err) {
     $("statusMsg").textContent = `探测失败：${err}`;
   }
@@ -67,7 +115,7 @@ async function uploadDataUrlAsMaterial(dataUrl, filename) {
 }
 
 async function grabCurrentPage() {
-  $("statusMsg").textContent = "正在截取首屏视口并抓取主图轮播与优惠浮层…";
+  $("statusMsg").textContent = "正在截取首屏视口并抓取主图轮播与价格/券浮层…";
   capturedViewportMaterialId = null;
   capturedCarouselUrls = [];
   capturedPriceBanner = "";
@@ -75,7 +123,6 @@ async function grabCurrentPage() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) throw new Error("未找到活动标签页");
 
-    // 1. Capture 1:1 visible viewport screenshot and upload to /api/materials/upload
     let captureNote = "";
     try {
       const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
@@ -88,7 +135,6 @@ async function grabCurrentPage() {
       captureNote = `视口截图跳过（${capErr?.message || capErr}）`;
     }
 
-    // 2. Parse mainstream e-commerce DOM (JD, Tmall/Taobao, Amazon, generic PDP)
     const [{ result }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: () => {
@@ -160,7 +206,12 @@ async function grabCurrentPage() {
       },
     });
     if (result?.title) $("title").value = result.title;
-    if (result?.price) $("price").value = String(result.price);
+    if (result?.price) {
+      $("price").value = String(result.price);
+      if ($("compTrueNetPrice") && (!$("compTrueNetPrice").value || $("compTrueNetPrice").value === "2999")) {
+        $("compTrueNetPrice").value = String(result.price);
+      }
+    }
     if (result?.priceBanner) capturedPriceBanner = result.priceBanner;
     if (Array.isArray(result?.carouselUrls)) capturedCarouselUrls = result.carouselUrls;
     if (result?.snippet) {
@@ -173,7 +224,7 @@ async function grabCurrentPage() {
     if (summaryEl) {
       summaryEl.textContent = `${captureNote} · 识别轮播主图 ${capturedCarouselUrls.length} 张${capturedPriceBanner ? " · 已提取价格/券浮层" : ""}`;
     }
-    $("statusMsg").textContent = "已抓取当前商详页首屏视口、价格浮层与主图轮播信息，可微调方案 B 后运行对比。";
+    $("statusMsg").textContent = "已抓取当前商品页！可直接在「A/B 改稿」「货架比价」或「防误导体检」中使用。";
   } catch (err) {
     $("statusMsg").textContent = `抓取失败（系统受保护页面无法读取）：${err}`;
   }
@@ -204,7 +255,8 @@ async function runComparison() {
   const isolateTruth = $("isolateTruth") ? $("isolateTruth").checked : false;
   const provider = buildProvider();
   if (!provider.chat_model) {
-    $("statusMsg").textContent = "请先填写聊天模型名称，或点击「探测本地模型」。";
+    if ($("connPanel")) $("connPanel").open = true;
+    $("statusMsg").textContent = "请先展开上方「模型与服务连接」填写聊天模型，或点击「探测本地模型」。";
     return;
   }
   if (!copyA || !copyB) {
@@ -212,7 +264,7 @@ async function runComparison() {
     return;
   }
   $("runBtn").disabled = true;
-  $("statusMsg").textContent = "正在自动生成 6 人分层挑刺团并运行对比…";
+  $("statusMsg").textContent = "正在生成 6 位挑刺顾客并对比方案 A / B…";
   try {
     const genRes = await fetch(`${getServerUrl()}/api/personas/generate`, {
       method: "POST",
@@ -265,7 +317,7 @@ async function runComparison() {
           },
           {
             id: "B",
-            name: "方案 B（对照方案）",
+            name: "方案 B（对照改写）",
             copy: copyB,
             visible_stimulus: isolateTruth
               ? {
@@ -292,9 +344,9 @@ async function runComparison() {
     lastExperimentId = result.id;
     renderResult(result);
     const modeLabel = result.evaluation_protocol === "counterbalanced_pairwise"
-      ? "双盲顺序对冲成对比较"
-      : (result.scoring_mode === "hybrid_gated" ? "混合双通道门控 SSR" : (result.scoring_mode === "direct_likert" ? "免向量 Direct Likert" : "中文 SSR"));
-    $("statusMsg").textContent = `完成！模式：${modeLabel} · 缓存命中 ${result.resource_usage?.chat_cache_hits || 0} 次。`;
+      ? "两两盲测对调防偏心"
+      : (result.scoring_mode === "hybrid_gated" ? "语义向量增强" : "免向量直打分");
+    $("statusMsg").textContent = `对比完成（${modeLabel} · 缓存命中 ${result.resource_usage?.chat_cache_hits || 0} 次）。`;
   } catch (err) {
     $("statusMsg").textContent = `运行失败：${err}`;
   } finally {
@@ -303,31 +355,46 @@ async function runComparison() {
 }
 
 function renderResult(result) {
-  $("resultCard").classList.remove("hidden");
+  const card = $("resultCard");
+  if (!card) return;
+  card.classList.remove("hidden");
   const unc = result.summary?.uncertainty;
   const topId = unc?.interpretation_version === 1 && unc.confidence_level === "high_separation"
     ? unc.top_pair?.leader_id : undefined;
-  $("essBox").textContent = unc
-    ? `模拟有效样本量 ESS ${unc.equivalent_human_sample_size}（假设 ρ=${unc.assumed_intra_model_correlation}） · ${topId ? unc.verdict_text : "暂无法区分方案。"}`
-    : "已完成探索性初筛。";
+  const essBox = $("essBox");
+  essBox.className = topId ? "notice" : "notice warn";
+  essBox.textContent = unc
+    ? `探索性初筛 · 参考有效样本量 ESS ${unc.equivalent_human_sample_size} · ${topId ? unc.verdict_text : "两版差距处于随机波动范围内，建议优先修下方顾虑后再测。"}`
+    : "已完成探索性初筛（不等同真实转化率）。";
 
+  const variantsBox = $("variantsBox");
+  variantsBox.innerHTML = "";
   const variants = [...(result.summary?.variants || [])].sort(
     (a, b) => (b.expected_intent_score || 0) - (a.expected_intent_score || 0),
   );
-  $("variantsBox").innerHTML = variants
-    .map((v) => {
-      const barriers = (v.barriers || []).map(([b, c]) => `${b}(${c})`).join(" · ") || "无明显障碍";
-      return `
-        <div class="variant-box${v.id === topId ? " lead" : ""}">
-          <div class="row-between">
-            <strong>方案 ${v.id} · ${v.name}</strong>
-            <span class="score">${(v.expected_intent_score || 0).toFixed(2)} / 5</span>
-          </div>
-          <div class="muted">主要顾虑：${barriers}</div>
-        </div>
-      `;
-    })
-    .join("");
+  variants.forEach((v) => {
+    const box = document.createElement("div");
+    box.className = `variant-box${v.id === topId ? " lead" : ""}`;
+    const row = document.createElement("div");
+    row.className = "row-between";
+    const strong = document.createElement("strong");
+    strong.textContent = `方案 ${v.id} · ${v.name}`;
+    const score = document.createElement("span");
+    score.className = "score";
+    score.textContent = `${(v.expected_intent_score || 0).toFixed(2)} / 5`;
+    row.appendChild(strong);
+    row.appendChild(score);
+
+    const barriers = document.createElement("div");
+    barriers.className = "muted";
+    const barrierText = (v.barriers || []).map(([b, c]) => `${b}(${c})`).join(" · ") || "未见集中购买障碍";
+    barriers.textContent = `主要顾虑：${barrierText}`;
+
+    box.appendChild(row);
+    box.appendChild(barriers);
+    variantsBox.appendChild(box);
+  });
+
   $("followupBox").innerHTML = "";
 }
 
@@ -344,18 +411,27 @@ async function runFollowup() {
     });
     if (!res.ok) throw new Error(await res.text());
     const data = await res.json();
-    $("followupBox").innerHTML = `
-      <div class="muted" style="margin-top:8px;">回访 ${data.probed_count} 人 · 态度转化 ${data.reconsidered_count} 人 · 平均分变化 ${data.mean_delta ?? "—"}</div>
-      ${(data.items || [])
-        .map(
-          (item) => `
-          <div class="follow-item">
-            <strong>${item.segment}</strong>（${item.previous_action} → ${item.followup_response.selected_action}，${item.previous_score?.toFixed?.(2) ?? "—"} → ${item.followup_score?.toFixed?.(2) ?? "—"}）
-            <div>${item.followup_response.natural_response}</div>
-          </div>`,
-        )
-        .join("")}
-    `;
+    const box = $("followupBox");
+    box.innerHTML = "";
+    const summary = document.createElement("div");
+    summary.className = "muted";
+    summary.style.marginTop = "8px";
+    summary.textContent = `已追问 ${data.probed_count} 人 · 改口愿意买 ${data.reconsidered_count} 人 · 平均意愿变化 ${data.mean_delta ?? "—"}`;
+    box.appendChild(summary);
+    (data.items || []).forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "follow-item";
+      const head = document.createElement("strong");
+      head.textContent = `${item.segment}`;
+      const meta = document.createElement("span");
+      meta.textContent = `（${item.previous_action} → ${item.followup_response.selected_action}，${item.previous_score?.toFixed?.(2) ?? "—"} → ${item.followup_score?.toFixed?.(2) ?? "—"}）`;
+      const body = document.createElement("div");
+      body.textContent = item.followup_response.natural_response;
+      row.appendChild(head);
+      row.appendChild(meta);
+      row.appendChild(body);
+      box.appendChild(row);
+    });
   } catch (err) {
     $("followupBox").textContent = `追问失败：${err}`;
   } finally {
@@ -363,22 +439,370 @@ async function runFollowup() {
   }
 }
 
+function saveShelfPool() {
+  if (chrome.storage?.local) {
+    chrome.storage.local.set({ shelfPool });
+  }
+}
+
+function renderShelfPool() {
+  const countEl = $("shelfTabCount");
+  if (countEl) countEl.textContent = String(shelfPool.length);
+
+  const listEl = $("shelfPoolList");
+  if (!listEl) return;
+  listEl.innerHTML = "";
+  if (!shelfPool.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "货架暂为空：先抓自家页点「设为自家」，再去竞品页抓取并点「设为竞品」（2–6 个）。";
+    listEl.appendChild(empty);
+    return;
+  }
+  shelfPool.forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.className = `shelf-item-row${item.is_self ? " is-self" : ""}`;
+    const info = document.createElement("div");
+    info.style.cssText = "flex:1;min-width:0;";
+    const badge = document.createElement("strong");
+    badge.textContent = item.is_self ? "[自家] " : "[竞品] ";
+    const text = document.createElement("span");
+    text.textContent = `${item.title} · ¥${item.price}${item.promo_text ? " · 含浮层" : ""}${item.image_material_id ? " · 含截图" : ""}`;
+    info.appendChild(badge);
+    info.appendChild(text);
+
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;gap:4px;flex-shrink:0;";
+    if (!item.is_self) {
+      const selfBtn = document.createElement("button");
+      selfBtn.className = "btn subtle mini";
+      selfBtn.type = "button";
+      selfBtn.textContent = "设自家";
+      selfBtn.addEventListener("click", () => {
+        shelfPool = shelfPool.map((x, i) => ({ ...x, is_self: i === idx }));
+        saveShelfPool();
+        renderShelfPool();
+      });
+      actions.appendChild(selfBtn);
+    }
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn subtle mini";
+    delBtn.type = "button";
+    delBtn.textContent = "删";
+    delBtn.addEventListener("click", () => {
+      shelfPool = shelfPool.filter((_, i) => i !== idx);
+      saveShelfPool();
+      renderShelfPool();
+    });
+    actions.appendChild(delBtn);
+
+    row.appendChild(info);
+    row.appendChild(actions);
+    listEl.appendChild(row);
+  });
+}
+
+function addToShelf(isSelf) {
+  const title = ($("title")?.value || "").trim();
+  if (!title) {
+    $("statusMsg").textContent = "请先点击「一键抓取当前页面」，或在「A/B 改稿」填写商品名称后再加入货架。";
+    return;
+  }
+  if (shelfPool.length >= 6) {
+    $("statusMsg").textContent = "货架对比池最多支持 6 个商品，请先删掉不需要的旧商品。";
+    return;
+  }
+  const price = Math.max(0, Number($("price")?.value) || 0);
+  const rawSnippet = ($("copyA")?.value || "").trim();
+  const highlights = rawSnippet
+    ? rawSnippet.split(/\r?\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 5).map((s) => s.slice(0, 120))
+    : [];
+  if (isSelf) {
+    shelfPool = shelfPool.map((item) => ({ ...item, is_self: false }));
+  }
+  shelfPool.push({
+    id: `shelf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    is_self: Boolean(isSelf),
+    brand: "",
+    title,
+    price,
+    highlights,
+    promo_text: capturedPriceBanner || "",
+    service_text: "",
+    image_material_id: capturedViewportMaterialId || null,
+  });
+  saveShelfPool();
+  renderShelfPool();
+  $("statusMsg").textContent = `已将「${title}」加入货架（${isSelf ? "自家" : "竞品"}，当前 ${shelfPool.length}/6 个）。`;
+}
+
+function renderShelfResult(data) {
+  const box = $("shelfResultBox");
+  if (!box) return;
+  box.innerHTML = "";
+  box.classList.remove("hidden");
+
+  const audit = data.position_bias_audit || {};
+  const noBuyPct = ((data.no_buy_share || 0) * 100).toFixed(1);
+  const biasText = audit.position_bias_alert ? "注意：模型疑似偏爱排在第一位的商品" : "顺位轮换未发现首位偏心偏差";
+
+  const notice = document.createElement("div");
+  notice.className = audit.position_bias_alert ? "notice warn" : "notice";
+  notice.textContent = `探索性货架初筛（非真实市场份额）· ESS: ${Number(data.effective_sample_size || 0).toFixed(1)} · 全不买率: ${noBuyPct}% · ${biasText} (p=${audit.binomial_two_sided_p ?? "-"})`;
+  box.appendChild(notice);
+
+  const ranked = [...(data.items || [])].sort((a, b) => (b.choice_share || 0) - (a.choice_share || 0));
+  ranked.forEach((item, i) => {
+    const card = document.createElement("div");
+    card.className = `variant-box${item.is_self ? " lead" : ""}`;
+    card.style.marginTop = "6px";
+    const head = document.createElement("div");
+    head.style.fontWeight = "600";
+    head.textContent = `#${i + 1} ${item.is_self ? "[自家] " : "[竞品] "}${item.brand ? `${item.brand} · ` : ""}${item.title} (¥${item.price})`;
+    const stat = document.createElement("div");
+    stat.textContent = `选择份额 ${((item.choice_share || 0) * 100).toFixed(1)}% · 均值 ${Number(item.mean_score_0_100 || 0).toFixed(1)}/100 · 首选 ${item.win_count || 0} 人`;
+    card.appendChild(head);
+    card.appendChild(stat);
+    if (Array.isArray(item.top_rejection_reasons) && item.top_rejection_reasons.length) {
+      const reason = document.createElement("div");
+      reason.className = "muted";
+      const fmtRej = item.top_rejection_reasons
+        .slice(0, 2)
+        .map((r) => (Array.isArray(r) ? `${r[0]}(${r[1]}人)` : String(r)))
+        .join("；");
+      reason.textContent = `主要顾虑: ${fmtRej}`;
+      card.appendChild(reason);
+    }
+    box.appendChild(card);
+  });
+
+  const lost = data.self_diagnostics?.lost_to_competitors;
+  if (Array.isArray(lost) && lost.length) {
+    const diag = document.createElement("p");
+    diag.className = "muted";
+    diag.style.marginTop = "8px";
+    diag.textContent = `自家惜败归因: ${lost.slice(0, 3).map((x) => `${x.competitor_title || x.competitor_id} 抢走 ${(Number(x.stolen_share || 0) * 100).toFixed(1)}%`).join("；")}`;
+    box.appendChild(diag);
+  }
+}
+
+async function runShelfComparison() {
+  saveNonSecretConfig();
+  if (shelfPool.length < 2 || shelfPool.length > 6) {
+    $("statusMsg").textContent = "货架比价需要 2–6 个商品，请先抓取并加入足够商品。";
+    return;
+  }
+  const provider = buildProvider();
+  provider.enable_vision = shelfPool.some((x) => Boolean(x.image_material_id)) || Boolean(capturedViewportMaterialId);
+  if (!provider.chat_model) {
+    if ($("connPanel")) $("connPanel").open = true;
+    $("statusMsg").textContent = "请先展开上方「模型与服务连接」填写聊天模型，或点击「探测本地模型」。";
+    return;
+  }
+  const btn = $("runShelfBtn");
+  if (btn) btn.disabled = true;
+  $("statusMsg").textContent = `正在生成 6 人挑刺团并对 ${shelfPool.length} 个商品运行顺位轮换货架比价…`;
+  try {
+    const avgPrice = Math.round(shelfPool.reduce((acc, x) => acc + (Number(x.price) || 0), 0) / shelfPool.length) || 2999;
+    const base = getServerUrl();
+    const personaResp = await fetch(`${base}/api/personas/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scenario: "电商品类货架多品比价",
+        count: 6,
+        product_price: avgPrice,
+        use_llm: false,
+      }),
+    });
+    const personaData = await personaResp.json();
+    if (!personaResp.ok) throw new Error(personaData.detail || personaResp.statusText);
+
+    const normalizedItems = shelfPool.map((x) => ({
+      ...x,
+      highlights: Array.isArray(x.highlights) ? x.highlights : (x.highlights ? [String(x.highlights)] : []),
+    }));
+
+    const shelfResp = await fetch(`${base}/api/shelf/compare`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        category_context: "电商品类货架多品对比（抓取实测）",
+        items: normalizedItems,
+        personas: personaData.personas,
+        provider,
+        cautious_prior: true,
+        randomize_shelf_order: true,
+      }),
+    });
+    const shelfData = await shelfResp.json();
+    if (!shelfResp.ok) throw new Error(shelfData.detail || shelfResp.statusText);
+
+    renderShelfResult(shelfData);
+    $("statusMsg").textContent = "货架比价完成（探索性初筛，不代表真实成交率）。";
+  } catch (err) {
+    $("statusMsg").textContent = `货架比价失败：${err}`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderComplianceResult(data) {
+  const box = $("complianceResultBox");
+  if (!box) return;
+  box.innerHTML = "";
+  box.classList.remove("hidden");
+
+  const levelMap = { high: "高风险（易引发退单/投诉）", medium: "中风险（建议补充披露）", low: "低风险（披露较清楚）" };
+  const sevMap = { high: "高风险", medium: "中风险", low: "低风险" };
+
+  const notice = document.createElement("div");
+  const lvl = data.overall_risk_level || "low";
+  notice.className = lvl === "high" ? "notice danger" : (lvl === "medium" ? "notice warn" : "notice");
+  notice.textContent = `风险评分 ${data.overall_risk_score ?? 0}/100 · ${levelMap[lvl] || lvl}（规则覆盖率 ${Math.round(((data.rule_scan?.condition_coverage_rate) || 0) * 100)}%）`;
+  box.appendChild(notice);
+
+  const findings = data.rule_scan?.findings || [];
+  if (!findings.length) {
+    const ok = document.createElement("p");
+    ok.className = "muted";
+    ok.textContent = "未触发明确低标价、隐藏强制条件或绝对化误导规则。";
+    box.appendChild(ok);
+  } else {
+    findings.forEach((f) => {
+      const card = document.createElement("div");
+      card.className = `finding-item ${f.severity || "low"}`;
+      const title = document.createElement("strong");
+      title.textContent = `【${sevMap[f.severity] || f.severity}】${f.title}`;
+      const ev = document.createElement("div");
+      ev.textContent = f.evidence || "";
+      const fix = document.createElement("div");
+      fix.className = "muted";
+      fix.textContent = `建议：${f.suggested_fix || ""}`;
+      card.appendChild(title);
+      card.appendChild(ev);
+      card.appendChild(fix);
+      box.appendChild(card);
+    });
+  }
+
+  const checklist = data.rule_scan?.compliant_disclosure_checklist || [];
+  if (checklist.length) {
+    const head = document.createElement("div");
+    head.style.cssText = "font-weight:600;margin-top:8px;font-size:12px;";
+    head.textContent = "合规披露核对清单（基于真实账本）：";
+    box.appendChild(head);
+    const ul = document.createElement("ul");
+    ul.style.cssText = "margin:4px 0 0 16px;padding:0;font-size:12px;";
+    checklist.forEach((line) => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+}
+
+async function runComplianceScan() {
+  saveNonSecretConfig();
+  const displayTitle = ($("title")?.value || "").trim() || "当前网页促销商品";
+  const marketingCopy = ($("copyA")?.value || "").trim();
+  if (!marketingCopy && !capturedPriceBanner) {
+    $("statusMsg").textContent = "请先点击「一键抓取当前页面」，或在「A/B 改稿」粘贴当前页面文案后再体检。";
+    return;
+  }
+  const trueNetPrice = Number($("compTrueNetPrice")?.value || 0);
+  if (!Number.isFinite(trueNetPrice) || trueNetPrice <= 0) {
+    $("statusMsg").textContent = "请填写有效的后台真实到手价（大于 0）。";
+    return;
+  }
+  const rawList = Number($("compTrueListPrice")?.value || 0);
+  const trueListPrice = Number.isFinite(rawList) && rawList >= trueNetPrice ? rawList : trueNetPrice;
+  const rawCap = ($("compSubsidyCap")?.value || "").trim();
+  const subsidyCap = rawCap === "" ? null : Number(rawCap);
+  const conditions = ($("compConditions")?.value || "")
+    .split(/\r?\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const btn = $("runComplianceBtn");
+  if (btn) btn.disabled = true;
+  $("statusMsg").textContent = "正在执行 0 模型调用规则扫描…";
+  try {
+    const resp = await fetch(`${getServerUrl()}/api/compliance/scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        visible_stimulus: {
+          display_title: displayTitle,
+          display_price_banner: capturedPriceBanner || marketingCopy.split(/\n/)[0]?.slice(0, 120) || "",
+          display_bullets: [],
+          marketing_copy: marketingCopy,
+          media_slots: [],
+        },
+        ground_truth_ledger: {
+          true_list_price: trueListPrice,
+          true_net_price: trueNetPrice,
+          subsidy_cap_amount: Number.isFinite(subsidyCap) ? subsidyCap : null,
+          mandatory_conditions: conditions,
+          included_services: [],
+        },
+        run_llm_audit: false,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || resp.statusText);
+    renderComplianceResult(data);
+    $("statusMsg").textContent = `防误导体检完成（风险分 ${data.overall_risk_score}/100，未消耗大模型 Token，不构成正式法务意见）。`;
+  } catch (err) {
+    $("statusMsg").textContent = `体检失败：${err}`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   if (chrome.storage?.local) {
-    chrome.storage.local.get(["serverUrl", "baseUrl", "chatModel", "embedModel", "anchorPack"], (saved) => {
-      if (saved.serverUrl) $("serverUrl").value = saved.serverUrl;
-      if (saved.baseUrl) $("baseUrl").value = saved.baseUrl;
-      if (saved.chatModel) $("chatModel").value = saved.chatModel;
-      if (saved.embedModel) $("embedModel").value = saved.embedModel;
-      if (saved.anchorPack) $("anchorPack").value = saved.anchorPack;
-      void checkHealth();
-    });
+    chrome.storage.local.get(
+      ["serverUrl", "baseUrl", "chatModel", "embedModel", "anchorPack", "shelfPool", "activeExtTab"],
+      (saved) => {
+        if (saved.serverUrl) $("serverUrl").value = saved.serverUrl;
+        if (saved.baseUrl) $("baseUrl").value = saved.baseUrl;
+        if (saved.chatModel) $("chatModel").value = saved.chatModel;
+        if (saved.embedModel) $("embedModel").value = saved.embedModel;
+        if (saved.anchorPack) $("anchorPack").value = saved.anchorPack;
+        if (Array.isArray(saved.shelfPool)) shelfPool = saved.shelfPool;
+        renderShelfPool();
+        switchTab(saved.activeExtTab || "ab");
+        void checkHealth();
+      },
+    );
   } else {
+    renderShelfPool();
+    switchTab("ab");
     void checkHealth();
   }
   $("detectBtn").addEventListener("click", () => void detectLocalModel());
   $("grabBtn").addEventListener("click", () => void grabCurrentPage());
   $("runBtn").addEventListener("click", () => void runComparison());
   $("followupBtn").addEventListener("click", () => void runFollowup());
+  $("addSelfBtn")?.addEventListener("click", () => addToShelf(true));
+  $("addCompetitorBtn")?.addEventListener("click", () => addToShelf(false));
+  $("runShelfBtn")?.addEventListener("click", () => void runShelfComparison());
+  $("clearShelfBtn")?.addEventListener("click", () => {
+    shelfPool = [];
+    saveShelfPool();
+    renderShelfPool();
+    const box = $("shelfResultBox");
+    if (box) { box.innerHTML = ""; box.classList.add("hidden"); }
+    $("statusMsg").textContent = "已清空货架对比池。";
+  });
+  $("runComplianceBtn")?.addEventListener("click", () => void runComplianceScan());
+  document.querySelectorAll(".mode-tab").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab") || "ab"));
+  });
+  $("chatModel").addEventListener("change", saveNonSecretConfig);
+  $("baseUrl").addEventListener("change", saveNonSecretConfig);
+  $("embedModel").addEventListener("change", saveNonSecretConfig);
   $("serverUrl").addEventListener("change", () => { saveNonSecretConfig(); void checkHealth(); });
 });

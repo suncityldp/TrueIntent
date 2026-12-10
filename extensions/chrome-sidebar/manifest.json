@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TrueIntent 侧边栏实验台",
-  "version": "0.6.1",
-  "description": "抓取当前商详页首屏视口截图、主图轮播与促销浮层，连接本地或自建 TrueIntent 服务，运行隔离刺激、双盲成对对比与购买阻力诊断。",
+  "version": "0.7.0",
+  "description": "抓取当前商详页首屏视口截图、主图轮播与促销浮层，加入货架比价池（2-6品）或运行双盲成对对比、隔离刺激体检与购买阻力诊断。",
   "permissions": ["sidePanel", "activeTab", "tabs", "scripting", "storage"],
   "host_permissions": [
     "http://127.0.0.1/*",

@@ -112,7 +112,7 @@ export default function ModelDrawer({
         <div className="drawer-head">
           <div>
             <h2>模型连接设置</h2>
-            <p className="muted-inline">仅需填写接口地址、聊天模型和向量模型；其余参数均已设好默认值。API Key 仅用于当次请求，不写入数据库。</p>
+            <p className="muted-inline">只需要填聊天接口地址和模型名就能用（向量模型可留空跳过）；API Key 仅保存在当前页面内存，绝不写入数据库。</p>
           </div>
           <button className="icon-close" onClick={onClose} aria-label="关闭">×</button>
         </div>
@@ -127,6 +127,45 @@ export default function ModelDrawer({
             onClick={() => void detectLocal(provider.base_url.trim())}
           >
             拉取当前地址模型列表
+          </button>
+        </div>
+
+        <div className="provider-pills">
+          <span className="muted-inline">常用模型一键填入：</span>
+          <button
+            type="button"
+            className="subtle-button"
+            onClick={() => onChange({ ...provider, base_url: 'http://127.0.0.1:1234/v1' })}
+          >
+            本地 LM Studio
+          </button>
+          <button
+            type="button"
+            className="subtle-button"
+            onClick={() => onChange({ ...provider, base_url: 'http://127.0.0.1:11434/v1' })}
+          >
+            本地 Ollama
+          </button>
+          <button
+            type="button"
+            className="subtle-button"
+            onClick={() => onChange({ ...provider, base_url: 'https://api.deepseek.com/v1', chat_model: 'deepseek-chat', embedding_model: '' })}
+          >
+            DeepSeek
+          </button>
+          <button
+            type="button"
+            className="subtle-button"
+            onClick={() => onChange({ ...provider, base_url: 'https://api.siliconflow.cn/v1', chat_model: 'Qwen/Qwen2.5-72B-Instruct', embedding_model: '' })}
+          >
+            硅基流动 SiliconFlow
+          </button>
+          <button
+            type="button"
+            className="subtle-button"
+            onClick={() => onChange({ ...provider, base_url: 'https://api.openai.com/v1', chat_model: 'gpt-4o-mini', embedding_model: '' })}
+          >
+            OpenAI
           </button>
         </div>
 
@@ -177,20 +216,20 @@ export default function ModelDrawer({
             </label>
 
             <label>
-              语义向量模型（选填；留空自动启用免向量 Direct Likert 模式）
+              语义向量模型（选填；留空也能直接运行，无需额外配置）
               {activeModels && activeModels.models.length > 0 ? (
                 <select
                   value={provider.embedding_model}
                   onChange={e => onChange({ ...provider, embedding_model: e.target.value })}
                 >
-                  <option value="">留空（免向量 Direct Likert 打分）</option>
+                  <option value="">留空（免向量直打分，推荐新手）</option>
                   {activeModels.models.map(id => <option key={id} value={id}>{id}</option>)}
                 </select>
               ) : (
                 <input
                   value={provider.embedding_model}
                   onChange={e => onChange({ ...provider, embedding_model: e.target.value })}
-                  placeholder="留空免向量；或填 bge-m3 / qwen3-embedding"
+                  placeholder="留空即可；进阶可填 bge-m3 / qwen3-embedding"
                 />
               )}
             </label>
@@ -212,7 +251,7 @@ export default function ModelDrawer({
         <div className="divider" />
 
         <button className="collapse-toggle" onClick={() => setShowAdvanced(prev => !prev)}>
-          <span>{showAdvanced ? '收起高级运行参数' : '展开高级运行参数（场景锚点包、请求缓存、多模型评委团、并发与预算）'}</span>
+          <span>{showAdvanced ? '收起进阶运行参数' : '展开进阶参数（行业词典、请求缓存、多模型共同打分、并发与预算）'}</span>
           <span>{showAdvanced ? '−' : '+'}</span>
         </button>
 
