@@ -169,6 +169,29 @@ export default function ResultsView({
         </div>
       )}
 
+      {result.pairwise_summary && (() => {
+        const pw = result.pairwise_summary
+        const pba = pw.position_bias_audit
+        return (
+          <div className={pba?.position_bias_alert ? 'notice warn' : 'notice'}>
+            <strong>
+              双盲顺序对冲成对比较 · {pw.dual_pass_counterbalanced ? '双通正反互换' : '50/50 分层平衡对调'}
+            </strong>
+            <p>
+              各方案加权胜率：{pw.variants.map(vid => `${vid} ${Math.round((pw.win_rate_by_variant[vid] ?? 0) * 100)}%`).join(' / ')} ·
+              中立/平局（neither）率 <span className="num">{Math.round(pw.neither_or_tie_rate * 100)}%</span>
+              {pba && (
+                <>
+                  {' '}· 首位置「方案甲」占比 <span className="num">{pba.jia_share_among_decided == null ? '—' : `${(pba.jia_share_among_decided * 100).toFixed(1)}%`}</span>
+                  （精确二项 p=<span className="num">{pba.two_sided_binomial_p_value}</span>
+                  {pba.position_bias_alert ? ' · 已触发位置偏置告警' : ' · 位置均衡无显著偏置'}）
+                </>
+              )}
+            </p>
+          </div>
+        )
+      })()}
+
       <div className="result-grid">
         {result.summary.variants.map(v => {
           const leads = v.id === leaderId
@@ -185,6 +208,12 @@ export default function ResultsView({
               <p className="muted-inline">到手价 ¥{effectivePrice} · {effectiveBenefits || '默认权益'}</p>
               <div className="score-row">
                 <div className="big-number num">{fmt(v.expected_intent_score)} <small>/ 5</small></div>
+                {v.mean_intent_score_0_100 != null && (
+                  <div className="score-meta">
+                    <span>0–100 精细均分</span>
+                    <strong className="num">{fmt(v.mean_intent_score_0_100, 1)}</strong>
+                  </div>
+                )}
                 <div className="score-meta">
                   <span>4–5 级高意向占比</span>
                   <strong className="num">

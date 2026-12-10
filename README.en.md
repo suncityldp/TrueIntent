@@ -18,7 +18,7 @@
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="MCP Tools: 16" src="https://img.shields.io/badge/MCP%20Tools-16-orange.svg" />
-  <img alt="Fast Regression: 203 Passed" src="https://img.shields.io/badge/Tests-203%20Passed-brightgreen.svg" />
+  <img alt="Fast Regression: 206 Passed" src="https://img.shields.io/badge/Tests-206%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 
 **TrueIntent** is an experimentation, perception-auditing, and conversion-calibration workbench built for e-commerce and growth teams. Its core engineering principle is to **strictly separate engineering validity, methodological validity, and business validity**: the first half exposes copy, pricing, and visual friction using truth-isolated audits, double-blind counterbalanced pairwise simulation, hybrid-gated SSR, and progressive PDP media analysis; the second half grounds AI signals in real outcomes through leak-free grouped holdouts, Grouped K-Fold OOF + Cross-Conformal calibration, Two-Tower Cascaded NetCVR, and SHA-256 frozen pre-launch reconciliation.
 
-> **Scientific Honesty Statement**: Uncalibrated LLM consumer simulation is strictly for **exploratory screening and barrier diagnosis**—it must **never** be equated to real-world CTR, paid CVR, NetCVR, or causal uplift. TrueIntent enforces **Simulation Effective Sample Size (ESS)**, pairwise position-bias audits, and simulation noise bands. `v0.6.x` completes the architectural upgrade; the two public real-traffic checks (Upworthy, Alibaba CASCADE) establish only **calibration-pipeline engineering correctness and the necessity of a net-conversion target**—they **do not demonstrate predictive gains from the models or the simulation layer** (v0.6.1 adds naive baselines and corrects the wording; see the [corrected report](reports/v1-public-empirical-benchmarks.md)). Whether LLM simulation can pick real winners still awaits a decision-validity retest; enterprise prospective business validity remains `exploratory`.
+> **Scientific Honesty Statement**: Uncalibrated LLM consumer simulation is strictly for **exploratory screening, price/condition misreading audits, and barrier diagnosis**—it must **never** be equated to real-world CTR, paid CVR, NetCVR, or causal uplift. TrueIntent enforces **Simulation Effective Sample Size (ESS)**, pairwise position-bias audits, and simulation noise bands. The Upworthy Part C (439-pair) + Part A (100-pair) decision-validity retest is now complete: on significant pairs, counterbalanced pairwise reaches `68.57%` (clearing `50%` and beating 1–5 discrete monadic by `+10.71 pp`), but **does not significantly beat a local TF-IDF baseline** and OOF AI-feature increments cross zero; Twin-2K-500 confirms 5-point survey fidelity (`KS=0.84`) while showing `ρ ≈ -0.10` on zero-shot product pricing; Upworthy OOF and Alibaba CASCADE establish pipeline correctness and NetCVR target necessity, not model lift (see [corrected benchmarks](reports/v1-public-empirical-benchmarks.md) and the [Upworthy validity retest](reports/v061-upworthy-decision-validity-retest.md)). Enterprise prospective business validity remains `exploratory`.
 
 ---
 
@@ -76,7 +76,7 @@ flowchart LR
 
   subgraph S3["Lightweight Ecosystem & Public Benchmarks"]
     F["16-Tool Zero-Dep MCP Server<br/>Official Plugin & Standalone Skill<br/>Chrome Viewport + Carousel Capture Sidebar"]
-    G["11 Public Empirical Benchmarks<br/>Upworthy OOF / Alibaba CASCADE NetCVR<br/>Twin-2K-500 / REES46 / Hillstrom"]
+    G["12 Public Empirical Benchmarks<br/>Upworthy Part C+A / OOF / Alibaba CASCADE<br/>Twin-2K-500 / REES46 / Hillstrom"]
   end
 
   C -->|"Export Pre-Launch SSR / Audit / 3D Features"| D
@@ -151,10 +151,27 @@ All empirical results use **public open-source datasets or reproducible local co
 
 **Conclusion**: what holds is the **target-definition** finding — scoring NetCVR with a gross-CVR model overestimates it ~6× in high-refund streams, so the training target must be net conversion. **The two-tower architecture shows no gain on this data.** The v0.6.0 claim attributing "-37% Net Log Loss" to the two-tower design is withdrawn.
 
-### Full 11-Benchmark Summary
+### Highlight 3: Upworthy Decision-Validity Retest (Part C + Part A — v0.6.1)
+
+> **Part C** re-analyzes 2,634 existing `qwen3.8-27b` calls across 439 `exploratory.csv` holdout pairs by effect-size $z$ stratum & EB-deconvolved noise ceilings; **Part A** freezes 100 strictly disjoint `confirmatory.csv` pairs (`35/35/15/15` from a 4,073-pair pool; 40 batches / 400 zero-tool blind agent judgments) comparing `Monadic 1–5`, `Monadic 0–100`, `Dual Counterbalanced Pairwise`, and Confirmatory TF-IDF (full report in [`reports/v061-upworthy-decision-validity-retest.md`](reports/v061-upworthy-decision-validity-retest.md)).
+
+| Arm (Part A Confirmatory Blind Retest) | Significant $z \ge 1.96$ (70) | 95% CI | Macro Regret (pp) | Tie Rate | Pop-Reweighted (4,073) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **EB Oracle Ceiling** | **98.94%** | — | **0.0073** | — | **81.75%** |
+| Confirmatory TF-IDF + Logistic | 62.86% | `[51.4%, 74.3%]` | **0.2811** | 0% | **52.46%** |
+| Monadic 1–5 Discrete | 57.86% (fails >50% gate) | `[48.6%, 67.1%]` | 0.3546 | **35.7%** | 47.80% |
+| Monadic 0–100 Fine Scale | 62.86% | `[50.7%, 73.6%]` | 0.3128 | 2.9% | 46.45% |
+| **Dual Counterbalanced Pairwise (`neither`)** | **68.57%** (passes gate) | **`[58.6%, 77.9%]`** | 0.2907 | 8.6% | 48.67% |
+| **Dual Counterbalanced + Score Tiebreak** | **67.86%** | `[57.1%, 77.9%]` | 0.2961 | 7.1% | **50.75%** |
+
+- **Protocol & Position-Bias Audit**: on $z \ge 1.96$, dual counterbalanced pairwise reaches `68.57%`, significantly beating 1–5 Monadic by **`+10.71 pp`** (`[+0.71, +20.71]`, non-zero); Part C `qwen3.8-27b` reaches `68.09%` (`76.36%` at $z \ge 3.0$) on significant pairs while exposing heavy first-position bias (`43.13%` A-share, $p=6.8\times 10^{-7}$), whereas Part A counterbalanced judging achieves `49.46%` (`50.00%` forced, $p \ge 0.94$).
+- **Honest Boundaries**: does not significantly beat local TF-IDF (`[-8.57, +20.02]` crosses zero); drops to `48.7%–50.7%` when population-reweighted across all 4,073 pairs (69.9% are low-effect $z < 1.96$); Grouped OOF AI-feature increment crosses zero on `PairwiseDeltaGLM` (`[-0.000048, +0.000308]`). Position TrueIntent for **pre-launch screening, compliance/perception audit, and barrier diagnosis**, not replacing live A/B tests.
+
+### Full 12-Benchmark Summary
 
 | Evaluation Axis | Public Dataset / Task | Key Empirical Results | Scientific Conclusion & Boundary | Report |
 | :--- | :--- | :--- | :--- | :--- |
+| **v0.6.1 Decision-Validity Retest** | **Upworthy Part C + Part A** (439-pair stratification + 100 disjoint confirmatory pairs) | $z \ge 1.96$ counterbalanced pairwise **`68.57%`** (`qwen27b` `68.09%`), **`+10.71 pp`** over 1–5 Monadic, near-zero position bias (`49.46%`); vs. TF-IDF crosses zero; reweighted `48.7%–50.7%` | Supports pre-launch screening & `counterbalanced_pairwise` / `0–100` over 1–5 discrete monadic; does not beat TF-IDF or replace A/B; CTR proxy | [Report (zh)](reports/v061-upworthy-decision-validity-retest.md) |
 | **v0.6 Small-Sample OOF Coverage** | **Upworthy Confirmatory** (200-exp holdout, 1.44M impressions, 12 draws at $G=20/30/40$) | 90% width restored from degenerate `1.0000` to `0.0265–0.0365` (coverage `91.8%–96.5%`); point prediction ties or trails the pooled-mean baseline | Engineering correctness only; near-zero-signal features, no AI features, CTR target | [Report (zh)](reports/v1-public-empirical-benchmarks.md) |
 | **v0.6 High-Refund NetCVR Target** | **Alibaba CASCADE** (WWW 2026; 64,536 clicks, 51.10% post-pay refund rate) | Gross-as-net overestimates ~6×; net-target models are near-indistinguishable from the historical mean; two-tower shows no gain over single tower | Supports "train on net conversion"; does not support "two-tower is better"; observational, not copy A/B | [Report (zh)](reports/v1-public-empirical-benchmarks.md) |
 | **A/B Business Modeling + AI Ablations** | **Upworthy Research Archive** (120 A/B tests, 937K impressions + 60-exp replay) | `catboost_plus_ssr_platt` Log Loss **0.063455** / ECE **0.00102** (**32×** better); 60-exp replay point estimates improved, 95% CIs cross zero | Probability calibration drives largest gain; SSR delta is exploratory on clicks | [Ablation](reports/开源案例-Upworthy真实AB文案AI特征消融.md) / [Replay](reports/release-041-validation.md) |
@@ -176,7 +193,7 @@ Works with any OpenAI-compatible `/v1/chat/completions` provider (local LM Studi
 | Scoring Mode | Embedding Requirement | Best For |
 | :--- | :--- | :--- |
 | **`hybrid_gated` (Recommended in v0.6.0)** | `text-embedding-bge-m3` or `Qwen3-Embedding` | Combines SSR distributional fidelity with explicit refusal gating (`lexical_positivity_trap` defense) and 3D appliance orthogonal projection |
-| **`direct_likert` (Zero-Embedding Quickstart)** | **None (leave embedding blank)** | Fastest setup with zero local embedding server; supports pairwise judging, ESS, and What-if follow-ups |
+| **`direct_likert` (Zero-Embedding Quickstart)** | **None (leave embedding blank)** | Fastest setup with zero local embedding server; structured 1–5 + **0–100 fine scoring (`intent_score_0_100`)** tie-breaker, pairwise judging, ESS, and What-if follow-ups |
 | **`ssr` (Pure Semantic Similarity)** | `text-embedding-bge-m3` (avoid `nomic-embed-text-v1.5`) | Strict comparability with classic SSR papers & legacy benchmarks |
 
 ### 2. Deployment Options
@@ -215,7 +232,7 @@ Select **打开示例 (Open example)** on launch to inspect a saved appliance co
 
 1. **Connect Model**: Click **Model Settings → Auto-Detect Local** (probes `1234 / 1235 / 11434 / 8080`) or enter a cloud OpenAI-compatible URL. Leave embedding blank for `direct_likert`, or select `bge-m3` + `hybrid_gated`.
 2. **Build & Audit Panel**: Click **Generate Industry Personas** + **Persona Logic Validation**, or invert grounded personas from clickstream clusters & 90-day Q&A pain points via `/api/personas/ground` (or MCP).
-3. **Run Isolated Counterbalanced Comparison & What-if**: Compare Variant A vs. B (optionally attach posters for VLM vision) with **ground-truth isolation**, **`counterbalanced_pairwise`**, and **early stopping**. Inspect ESS, `position_bias_audit`, and 3D appliance friction dimensions, then run **Follow-up Hesitant Personas**.
+3. **Run Isolated Counterbalanced Comparison & What-if**: Web UI defaults 2-variant comparisons to **`counterbalanced_pairwise`** (`2–8` variants support Monadic with `0–100` fine scoring). Optionally attach posters for VLM vision, enable **ground-truth isolation** and **early stopping**, inspect ESS, `position_bias_audit`, and 3D appliance friction dimensions, then run **Follow-up Hesitant Personas**.
 4. **Calibrate Business Conversion & NetCVR**: Download the bundled synthetic demo ([training](examples/open-source-synthetic-business-demo.csv) / [forecast inputs](examples/synthetic-business-demo-prediction.csv) / [outcomes](examples/synthetic-business-demo-outcomes.csv)), train with **`oof_adaptive`** (or **`net_paid_rate`** when refund columns are present) grouped by `experiment`, freeze a SHA-256 forecast, and reconcile outcomes to inspect ITT 3-layer Gross/NetCVR & profit regret.
 
 ---
@@ -312,7 +329,10 @@ python -m trueintent.download twin-persona
 python -m trueintent.download hillstrom
 python -m trueintent.download rees46-electronics
 
-# 2. Reproduce headline benchmarks (including v0.6.0 Upworthy OOF & Alibaba CASCADE NetCVR)
+# 2. Reproduce headline benchmarks (including v0.6.1 Upworthy Part C/A validity retest, OOF & CASCADE NetCVR)
+python scripts/analyze_upworthy_part_c_strata.py
+python scripts/prepare_upworthy_v061_retest.py
+python scripts/evaluate_upworthy_v061_retest.py
 python scripts/run_v1_upworthy_fixed_holdout_variance.py
 python scripts/run_v1_cascade_netcvr_benchmark.py
 python scripts/evaluate_upworthy_business_ablation.py
@@ -335,7 +355,7 @@ python -m trueintent.mcp_server
 ## Testing, Repository Structure & Roadmap
 
 ```bash
-# Fast regression suite (203 passed: isolation, pairwise, 3D appliance, PDP sequence, OOF & NetCVR)
+# Fast regression suite (206 passed: isolation, pairwise, 3D appliance, PDP sequence, OOF & NetCVR)
 PYTHONPATH=backend python -m pytest backend/tests -m "not slow" -q
 
 # Type-check & build frontend
@@ -367,7 +387,7 @@ TrueIntent/
 
 ### Roadmap (`v0.6.1 → v1.0.0`)
 
-- **`v0.6.1` (Current, honesty patch)**: naive baselines added and the two public benchmark claims corrected (two-tower shows no gain; with near-zero-signal features no model beats the pooled mean); early stopping now batches personas in seeded segment-stratified order; truth isolation is now auto (on whenever a VisibleStimulus or GroundTruthLedger is supplied, otherwise every run is flagged `ground_truth_exposed_legacy`); `203/203` fast regression pass.
+- **`v0.6.1` (Current, honesty patch)**: naive baselines added and the two public benchmark claims corrected (two-tower shows no gain; with near-zero-signal features no model beats the pooled mean); early stopping now batches personas in seeded segment-stratified order; truth isolation is now auto (on whenever a VisibleStimulus or GroundTruthLedger is supplied, otherwise every run is flagged `ground_truth_exposed_legacy`); `206/206` fast regression pass.
 - **`v0.6.0`**: Full architectural upgrade, 16-tool MCP/Skill plugin, Chrome visual capture extension, and 11 reproducible public/controlled benchmarks.
 - **Formal `v1.0.0` Gate**: Requires **15–25 SHA-256 pre-launch frozen prospective enterprise A/B tests** passing real business reconciliation on NetCVR and ITT net contribution profit regret (`prospectively_validated`).
 

@@ -37,13 +37,13 @@ ISOLATED_SYSTEM_BASE = (
     "你是独立的中国电商消费者。你只能看到页面上实际展示给买家的标题、价格横幅、卖点文案与图片，"
     "严禁猜测或脑补页面未明确写出的补贴资格、隐藏费用或真实到手价。"
     f"{CAUTIOUS_PRIOR_CLAUSE}"
-    "只返回 JSON 对象，字段必须包含：natural_response、selected_action、direct_intent_score、"
+    "只返回 JSON 对象，字段必须包含：natural_response、selected_action、direct_intent_score、intent_score_0_100、"
     "perceived_final_price、perceived_conditions、hard_veto_reason、recognized_benefits、"
     "misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。"
     "其中：perceived_final_price 是你根据当前页面理解自己最终实际要付的金额（纯数字，看不清或算不出则填 null）；"
     "perceived_conditions 是你在页面上注意到的限制条件或额外收费项（字符串数组，没看到则填 []）；"
     "hard_veto_reason 只能是 none、over_budget、no_demand、subsidy_ineligible、fit_or_install_blocker 之一；"
-    "direct_intent_score 必须是 1 到 5 的整数；"
+    "direct_intent_score 必须是 1 到 5 的整数，intent_score_0_100 为 0 到 100 的整数（用于打破 1～5 离散刻度平局）；"
     "selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。"
 )
 

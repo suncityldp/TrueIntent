@@ -120,6 +120,7 @@ export default function App() {
   const [seed, setSeed] = useState(42)
   const [anchorVersion, setAnchorVersion] = useState<AnchorVersion>('zh-v0.1')
   const [ssrTemperature, setSsrTemperature] = useState(1.0)
+  const [evaluationProtocol, setEvaluationProtocol] = useState<'counterbalanced_pairwise' | 'monadic'>('counterbalanced_pairwise')
 
   const [activeRun, setActiveRun] = useState<RunState | null>(null)
   const [result, setResult] = useState<ExperimentResult | null>(null)
@@ -157,6 +158,7 @@ export default function App() {
     setSeed(run.input.seed)
     setAnchorVersion(run.input.anchor_version ?? 'zh-v0.1')
     setSsrTemperature(run.input.ssr_temperature ?? 1.0)
+    setEvaluationProtocol(run.input.evaluation_protocol ?? 'monadic')
     setAudienceCalibration(run.input.audience_calibration)
     setAudienceSampling(run.input.audience_sampling ?? null)
     setProvider(current => ({ ...current, ...run.input.provider, api_key: current.api_key, embedding_api_key: current.embedding_api_key }))
@@ -346,6 +348,7 @@ export default function App() {
           seed,
           anchor_version: anchorVersion,
           ssr_temperature: ssrTemperature,
+          evaluation_protocol: effectiveProtocol,
           audience_calibration: audienceCalibration,
           audience_sampling: audienceSampling,
           business_context: hasBizCtx ? businessContext : null,
@@ -523,10 +526,14 @@ export default function App() {
   const modelConfigured = Boolean(
     provider.chat_model && (provider.scoring_mode !== 'ssr' || provider.embedding_model),
   )
+  const effectiveProtocol = variants.length === 2 ? evaluationProtocol : 'monadic'
   const extraCommitteeCount =
     (provider.committee_chat_models ?? []).filter(m => m.trim() && m.trim() !== provider.chat_model.trim()).length +
     (provider.committee_endpoints ?? []).filter(ep => ep.base_url.trim() && ep.chat_model.trim()).length
-  const plannedCalls = personas.length * variants.length * (1 + extraCommitteeCount)
+  const plannedCalls =
+    effectiveProtocol === 'counterbalanced_pairwise'
+      ? (personas.length <= 12 ? personas.length * 2 : personas.length) * (1 + extraCommitteeCount)
+      : personas.length * variants.length * (1 + extraCommitteeCount)
 
   return (
     <div className="app-shell">
@@ -863,15 +870,32 @@ export default function App() {
                 <strong>
                   {activeRun
                     ? `实验任务：${runStatusLabel[activeRun.status]}（${activeRun.completed}/${activeRun.total}）`
-                    : `${personas.length} 位消费者 × ${variants.length} 套方案 = ${plannedCalls} 次独立模拟`}
+                    : effectiveProtocol === 'counterbalanced_pairwise'
+                      ? `${personas.length} 位消费者 · 双盲顺序对冲成对比较（共 ${plannedCalls} 次调用）`
+                      : `${personas.length} 位消费者 × ${variants.length} 套方案 = ${plannedCalls} 次独立打分模拟`}
                 </strong>
                 <span>
                   {activeRun
                     ? activeRun.error || `任务 ID ${activeRun.id}`
                     : modelConfigured
-                      ? `聊天：${provider.chat_model} · ${provider.embedding_model ? `向量：${provider.embedding_model}` : '免向量 Direct Likert'}${provider.enable_vision ? ' · VLM 读图' : ''} · 锚点：${anchorVersion}`
+                      ? `聊天：${provider.chat_model} · ${provider.embedding_model ? `向量：${provider.embedding_model}` : '免向量 Direct Likert（含 0–100 精细分）'}${provider.enable_vision ? ' · VLM 读图' : ''} · 锚点：${anchorVersion}`
                       : '尚未配置模型连接，点击右侧按钮或顶栏「配置模型连接」快速检测本机服务'}
                 </span>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12 }}>
+                  <span>对比协议</span>
+                  <select
+                    value={effectiveProtocol}
+                    disabled={busy || variants.length !== 2}
+                    onChange={e => setEvaluationProtocol(e.target.value as 'counterbalanced_pairwise' | 'monadic')}
+                  >
+                    <option value="counterbalanced_pairwise" disabled={variants.length !== 2}>
+                      双盲顺序对冲成对比较（2 方案推荐，实测比 1–5 单体准 +10.7 pp）
+                    </option>
+                    <option value="monadic">
+                      独立打分 Monadic（含 0–100 精细分，支持 2–8 方案）
+                    </option>
+                  </select>
+                </label>
               </div>
               <div className="action-row">
                 {activeRun && ['queued', 'running'].includes(activeRun.status) && (

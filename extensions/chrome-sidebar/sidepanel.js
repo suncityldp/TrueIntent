@@ -200,7 +200,7 @@ async function runComparison() {
   const price = Math.max(0, Number($("price").value) || 0);
   const copyA = $("copyA").value.trim();
   const copyB = $("copyB").value.trim();
-  const evalProtocol = $("evalProtocol")?.value || "monadic";
+  const evalProtocol = $("evalProtocol")?.value || "counterbalanced_pairwise";
   const isolateTruth = $("isolateTruth") ? $("isolateTruth").checked : false;
   const provider = buildProvider();
   if (!provider.chat_model) {

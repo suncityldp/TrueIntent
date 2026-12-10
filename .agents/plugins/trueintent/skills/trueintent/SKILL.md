@@ -44,8 +44,8 @@ Use this skill whenever the user wants to:
 4. **Compare Offers with Counterbalanced Pairwise, Hybrid Gated SSR & Early Stopping**
    - Call `trueintent_compare_offers` with:
      - `isolate_ground_truth=True` (prevents backend discount/rule leakage into consumer prompts; since v0.6.1 the default `None` auto-isolates whenever a VisibleStimulus or GroundTruthLedger is supplied, otherwise runs are flagged `ground_truth_exposed_legacy`)
-     - `evaluation_protocol="counterbalanced_pairwise"` (double-blind `方案甲/方案乙` + `neither`, automatic order swap, outputs `position_bias_audit`)
-     - `scoring_mode="hybrid_gated"` (prevents `lexical_positivity_trap` where polite rejection inflates SSR)
+     - `evaluation_protocol="counterbalanced_pairwise"` (strongly preferred for 2-variant comparisons — Upworthy confirmatory retest showed `+10.71 pp` accuracy over 1–5 discrete monadic while eliminating position bias; double-blind `方案甲/方案乙` + `neither`, automatic order swap, outputs `position_bias_audit`)
+     - `scoring_mode="hybrid_gated"` (prevents `lexical_positivity_trap` where polite rejection inflates SSR; in `monadic` `direct_likert` mode `intent_score_0_100` avoids 1–5 discrete tie collapse)
      - `early_stopping=True` (anytime-valid confidence sequence for winner/futility stopping; personas are batched in seeded segment-stratified order; the sequence covers LLM sampling noise only, not real-population differences)
      - `use_cache=True` (SQLite request-level hash cache), plus optional VLM vision & cross-endpoint committee.
 

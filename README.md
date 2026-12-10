@@ -18,7 +18,7 @@
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="MCP Tools: 16" src="https://img.shields.io/badge/MCP%20Tools-16-orange.svg" />
-  <img alt="Fast Regression: 203 Passed" src="https://img.shields.io/badge/Tests-203%20Passed-brightgreen.svg" />
+  <img alt="Fast Regression: 206 Passed" src="https://img.shields.io/badge/Tests-206%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 
 **TrueIntent（真意）** 是一套面向电商与增长团队的**营销方案前测、消费者感知审计与真实业务转化校准工作台**。它的核心设计原则是将**工程实现、方法有效性与商业有效性严格分层**：上半场通过真值隔离、双盲对称配对、混合门控 SSR 与多图流审计低成本暴露转化阻力；下半场通过分组防泄漏留出、Grouped OOF 无损保形校准、双塔级联 NetCVR 与 SHA-256 事前锁档，将模拟特征与真实成交/退单/利润数据闭环对齐。
 
-> **科学诚实声明**：未经真实历史成交校准的 AI 消费者模拟**仅用于探索性初筛与购买阻力诊断**，绝不可直接等同于真实 CTR、支付 CVR、NetCVR 或因果增量。系统强制报告**模拟有效样本量（ESS）**、成对位置偏置审计与模拟噪声带。`v0.6.x` 已完成架构升级；两项公开真实流量检验（Upworthy、阿里 CASCADE）只证明了**校准管线的工程正确性与 NetCVR 口径的必要性**，**不证明模型或模拟层的预测增益**（v0.6.1 已补朴素基线并更正口径，见[更正版报告](reports/v1-public-empirical-benchmarks.md)）。“LLM 模拟能否挑出真实赢家”仍待决策有效性复测；企业级前瞻业务有效性状态保持 `exploratory`。
+> **科学诚实声明**：未经真实历史成交校准的 AI 消费者模拟**仅用于探索性初筛、价格/条款防误导审计与购买阻力诊断**，绝不可直接等同于真实 CTR、支付 CVR、NetCVR 或因果增量。系统强制报告**模拟有效样本量（ESS）**、成对位置偏置审计与模拟噪声带。Upworthy 两轮决策有效性复测（Part C 439 组 + Part A 100 组）已落地：在真实显著配对上双盲对冲达 `68.57%`（越过 50% 门槛，显著高于 1–5 单体 `+10.71 pp`），但**未显著超越本地 TF-IDF 基线**且 OOF 加入 AI 特征增益跨零；Twin 问卷分布复现 KS `0.84`（40 款定价零样本 `ρ ≈ -0.10`）；Upworthy OOF 与阿里 CASCADE 基准证明校准管线与 NetCVR 口径的必要性，不证明双塔或模型本身增益（见[更正版报告](reports/v1-public-empirical-benchmarks.md)与[复测报告](reports/v061-upworthy-decision-validity-retest.md)）。企业级前瞻业务有效性状态保持 `exploratory`。
 
 ---
 
@@ -76,7 +76,7 @@ flowchart LR
 
   subgraph S3["轻入口生态 & 公开基准"]
     F["16 工具零依赖 MCP Server<br/>官方插件包 & 独立 Skill<br/>Chrome 视口截图+轮播抓取扩展"]
-    G["11 项公开真实数据基准<br/>Upworthy OOF / 阿里 CASCADE NetCVR<br/>Twin-2K-500 / REES46 / Hillstrom"]
+    G["12 项公开真实数据基准<br/>Upworthy Part C+A 复测 / OOF / 阿里 CASCADE<br/>Twin-2K-500 / REES46 / Hillstrom"]
   end
 
   C -->|"导出事前 SSR / 认知 / 3D 特征"| D
@@ -151,10 +151,27 @@ flowchart LR
 
 **结论**：能成立的是**口径**结论——高退单场景下用毛支付率冒充 NetCVR 会高估约 6 倍，训练目标必须是净转化；**双塔级联架构在该数据上未见增益**。v0.6.0 版本“Net Log Loss −37% 归功双塔”的表述已撤回。
 
-### 全部 11 项公开与可控实证总览
+### 实证焦点 3：Upworthy 决策有效性复测（Part C + Part A，v0.6.1 新增）
+
+> **Part C** 对已有 `qwen3.8-27b` 在 `exploratory.csv` 439 组留出对的 2,634 次调用做零新增调用按 $z$ 分层与 EB Oracle 噪声上限重算；**Part A** 从与探索集完全隔离的 `confirmatory.csv`（4,073 组池）按 `35/35/15/15` 分层冻结 100 组（40 批 / 400 次零工具子代理盲测）对比 `Monadic 1–5`、`Monadic 0–100`、`双盲对称 Pairwise` 与 Confirmatory TF-IDF（完整数据见 [`reports/v061-upworthy-decision-validity-retest.md`](reports/v061-upworthy-decision-validity-retest.md)）。
+
+| 方法（Part A Confirmatory 盲测） | 显著合并 $z \ge 1.96$ (70) | 95% CI | 宏遗憾 (pp) | 平局率 | 总体 4,073 重加权 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **EB Oracle 理论上限** | **98.94%** | — | **0.0073** | — | **81.75%** |
+| Confirmatory TF-IDF + Logistic | 62.86% | `[51.4%, 74.3%]` | **0.2811** | 0% | **52.46%** |
+| Monadic 1–5 离散打分 | 57.86%（未过 50% 门） | `[48.6%, 67.1%]` | 0.3546 | **35.7%** | 47.80% |
+| Monadic 0–100 精细打分 | 62.86% | `[50.7%, 73.6%]` | 0.3128 | 2.9% | 46.45% |
+| **双盲对称 Pairwise（含 `neither`）** | **68.57%**（过 50% 门） | **`[58.6%, 77.9%]`** | 0.2907 | 8.6% | 48.67% |
+| **双盲对称 Pairwise + 打分决平** | **67.86%** | `[57.1%, 77.9%]` | 0.2961 | 7.1% | **50.75%** |
+
+- **协议与位置偏置**：`z >= 1.96` 上双盲成对准确率为 `68.57%`，显著超越 1–5 Monadic **`+10.71 pp`**（95% CI `[+0.71, +20.71]` 不跨 0）；Part C 中 `qwen3.8-27b` 无画像 3 次投票在 `z >= 1.96`（141 组）达 `68.09%`（`z >= 3.0` 达 `76.36%`），但实锤严重首位置偏置（A 占比 `43.13%`，$p=6.8\times 10^{-7}$），而 Part A 双盲成对首位置占比 `49.46%`（$p=0.942$，强迫选择 `50.00%`）。
+- **克制边界**：未能显著战胜本地 TF-IDF（`z >= 1.96` 差值 CI `[-8.57, +20.02]` 跨零）；按全池重加权仅 `48.7%–50.7%`（全池 69.9% 为弱效应）；75/25 留出 Grouped OOF 加入 AI 特征在 `PairwiseDeltaGLM` 上增益跨零（`[-0.000048, +0.000308]`）。因此模拟器定位于**上线前初筛、合规与阻力诊断**，不可替代真实 A/B。
+
+### 全部 12 项公开与可控实证总览
 
 | 评测维度 | 数据集 / 任务 | 核心实证结果 | 科学结论与边界 | 报告 |
 | :--- | :--- | :--- | :--- | :--- |
+| **v0.6.1 决策有效性复测** | **Upworthy Part C + Part A**（439 组历史分层 + 100 组未见 Confirmatory 盲测） | $z \ge 1.96$ 双盲成对 **`68.57%`**（`qwen27b` `68.09%`），显著胜 1–5 Monadic **`+10.71 pp`**，位置零偏（`49.46%`）；vs TF-IDF 跨零；全池重加权 `48.7%–50.7%` | 证实显著配对可初筛且必须用对称配对/`0–100` 替代 1–5 离散；未超 TF-IDF、不可代 A/B；英文点击代理 | [报告](reports/v061-upworthy-decision-validity-retest.md) |
 | **v0.6 小样本 OOF 区间覆盖** | **Upworthy Confirmatory**（固定 200 组留出、144 万曝光、12 轮 $G=20/30/40$） | 90% 区间由退化的 `1.0000` 恢复至 `0.0265–0.0365`（覆盖 `91.8%–96.5%`）；点预测与池化均值基线持平或略差 | 只证明管线工程正确性；近零信号特征、无 AI 特征、标签为点击率 | [报告](reports/v1-public-empirical-benchmarks.md) |
 | **v0.6 高退单 NetCVR 口径** | **Alibaba CASCADE**（WWW 2026，64,536 点击、退单率 51.10%） | 毛转化冒充净转化高估约 6×；净转化模型之间及与历史均值基本不可区分；双塔相对单塔未见增益 | 支持“训练目标须为净转化”；不支持“双塔架构更优”；观察性流量，非文案 A/B | [报告](reports/v1-public-empirical-benchmarks.md) |
 | **A/B 业务建模 + AI 特征消融** | **Upworthy Research Archive**（120 组随机 A/B、93.7 万曝光 + 60 组独立复测） | `catboost_plus_ssr_platt` Log Loss **0.063455** / ECE **0.00102**（降 **32×**）；60 组复测点估计均优但按实验 95% 区间跨零 | 概率校准贡献最大；SSR 增量在点击基准上为探索性正方向 | [消融](reports/开源案例-Upworthy真实AB文案AI特征消融.md) / [复测](reports/release-041-validation.md) |
@@ -176,7 +193,7 @@ flowchart LR
 | 评分模式 | 所需向量模型 | 适用场景 |
 | :--- | :--- | :--- |
 | **`hybrid_gated`（v0.6.0 推荐）** | `text-embedding-bge-m3` 或 `Qwen3-Embedding` | 兼顾中文 SSR 分布平滑与显式拒绝门控，防止“夸文案不下单”高分陷阱，同时支持 3D 家电正交投影 |
-| **`direct_likert`（零门槛极速体验）** | **无需向量模型（留空自动降级）** | 免部署本地向量服务，直接通过结构化 1～5 级评分完成对比、对称配对、ESS 与 What-if 追问 |
+| **`direct_likert`（零门槛极速体验）** | **无需向量模型（留空自动降级）** | 免部署本地向量服务，支持结构化 1～5 + **0–100 精细打分（`intent_score_0_100`）**打破平局、对称配对、ESS 与 What-if 追问 |
 | **`ssr`（纯语义相似度评分）** | `text-embedding-bge-m3`（避免 `nomic-embed-text-v1.5`） | 与原始 SSR 论文及历史基准做严格对照 |
 
 ### 2. 部署方式
@@ -215,7 +232,7 @@ PYTHONPATH=backend uvicorn trueintent.api:app --host 127.0.0.1 --port 8000
 
 1. **连接模型**：点击右上角 **「模型连接 → 一键探测本机」**（自动探测 `1234 / 1235 / 11434 / 8080`），或填写云端 OpenAI 兼容地址；无向量模型时留空自动走 `direct_likert`，有 `bge-m3` 时推荐启用 `hybrid_gated`。
 2. **构建与体检人群**：点击 **「一键生成行业画像」** 并跑 **「画像逻辑体检」**，或通过 `/api/personas/ground`（及 MCP）导入脱敏漏斗分群 + 90 天问答/差评反演真实画像。
-3. **运行隔离对比与 What-if 追问**：填写方案 A/B（可选挂载方案海报或开启 VLM 读图），启用 **刺激/真值隔离**、**双盲对称配对（`counterbalanced_pairwise`）** 与 **早停**，查看 ESS、位置偏置审计与 3D 家电阻力维度，并对低分犹豫顾客发起 1 轮 **What-if 追问**。
+3. **运行隔离对比与 What-if 追问**：2 方案默认推荐**双盲对称配对（`counterbalanced_pairwise`）**，2～8 方案可用 Monadic（支持 `0–100` 精细分打破 1–5 平局）；可选挂载方案海报或开启 VLM 读图、**刺激/真值隔离**与 **早停**，查看 ESS、位置偏置审计与 3D 家电阻力维度，并对低分犹豫顾客发起 1 轮 **What-if 追问**。
 4. **业务建模与 NetCVR 闭环**：在「业务建模」下载配套合成示例（[训练数据](examples/open-source-synthetic-business-demo.csv) / [事前输入](examples/synthetic-business-demo-prediction.csv) / [回流结果](examples/synthetic-business-demo-outcomes.csv)），选择 **`oof_adaptive`**（若含退单列可切至 **`net_paid_rate`**）按 `experiment` 分组训练，冻结 SHA-256 预测包后上传回流表查看 ITT 毛/净转化与净贡献利润三层 Regret。
 
 ---
@@ -312,7 +329,10 @@ python -m trueintent.download twin-persona
 python -m trueintent.download hillstrom
 python -m trueintent.download rees46-electronics
 
-# 2. 复现公开标杆（含 v0.6.0 Upworthy OOF 稳定性 & 阿里 CASCADE 真实退单流 NetCVR）
+# 2. 复现公开标杆（含 v0.6.1 Upworthy Part C/A 决策有效性复测、OOF 稳定性 & 阿里 CASCADE NetCVR）
+python scripts/analyze_upworthy_part_c_strata.py
+python scripts/prepare_upworthy_v061_retest.py
+python scripts/evaluate_upworthy_v061_retest.py
 python scripts/run_v1_upworthy_fixed_holdout_variance.py
 python scripts/run_v1_cascade_netcvr_benchmark.py
 python scripts/evaluate_upworthy_business_ablation.py
@@ -335,7 +355,7 @@ python -m trueintent.mcp_server
 ## 测试、目录结构与演进路线
 
 ```powershell
-# 后端快速回归测试（203 passed，覆盖真值隔离、对称配对、3D 家电、PDP 序列、OOF 与 NetCVR）
+# 后端快速回归测试（206 passed，覆盖真值隔离、对称配对、3D 家电、PDP 序列、OOF 与 NetCVR）
 $env:PYTHONPATH = 'backend'
 .\.venv\Scripts\python.exe -m pytest backend\tests -m "not slow" -q
 
@@ -368,7 +388,7 @@ TrueIntent/
 
 ### 从 `v0.6.1` 到正式 `v1.0.0` 的晋升标准
 
-- **`v0.6.1`（当前版本，诚实性补丁）**：补朴素基线并更正两项公开实证口径（双塔未见增益、近零信号下模型不优于池化均值）；早停改为按种子分群分层轮转取画像；真值隔离改为自动模式（提供可见刺激或真值账本即隔离，否则每次运行标记 `ground_truth_exposed_legacy`）；`203/203` 快速回归通过。
+- **`v0.6.1`（当前版本，诚实性补丁）**：补朴素基线并更正两项公开实证口径（双塔未见增益、近零信号下模型不优于池化均值）；早停改为按种子分群分层轮转取画像；真值隔离改为自动模式（提供可见刺激或真值账本即隔离，否则每次运行标记 `ground_truth_exposed_legacy`）；`206/206` 快速回归通过。
 - **`v0.6.0`**：全套架构能力、16 工具 MCP/Skill 插件、Chrome 视觉扩展与 11 项公开/可控实证；
 - **正式 `v1.0.0` 门槛**：需在真实企业/店铺环境中完成 **15～25 组事前 SHA-256 锁档的前瞻随机 A/B 对账**，并验证真实业务口径下的 NetCVR 与净贡献利润决策遗憾改善，达成 `prospectively_validated`。
 

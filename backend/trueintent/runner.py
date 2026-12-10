@@ -104,6 +104,28 @@ def effective_prompt_version(experiment: ExperimentInput) -> str:
 
 
 def direct_likert_ssr(response_dict: dict, anchor_version: str) -> dict:
+    raw_100 = response_dict.get("intent_score_0_100")
+    if isinstance(raw_100, (int, float)) and not isinstance(raw_100, bool) and 0.0 <= float(raw_100) <= 100.0:
+        val_100 = float(raw_100)
+        cont = 1.0 + 4.0 * (val_100 / 100.0)
+        dist = [0.0] * 5
+        if cont >= 5.0:
+            dist[4] = 1.0
+        else:
+            low = max(0, min(3, int(cont) - 1))
+            frac = cont - (low + 1)
+            dist[low] = round(1.0 - frac, 6)
+            dist[low + 1] = round(frac, 6)
+        return {
+            "intent_distribution": dist,
+            "expected_intent_score": round(cont, 6),
+            "top_box_probability": float(dist[4]),
+            "top_two_box_probability": float(sum(dist[3:])),
+            "anchor_set_version": anchor_version,
+            "ssr_algorithm_version": "direct-likert-v1:direct_0_100_field",
+            "scoring_mode": "direct_likert",
+            "intent_score_0_100": val_100,
+        }
     raw_score = response_dict.get("direct_intent_score")
     if isinstance(raw_score, (int, float)) and 1 <= int(round(raw_score)) <= 5:
         level = int(round(raw_score))
@@ -174,9 +196,10 @@ def system_prompt_for(
     if hybrid_gated:
         return (
             f"{base}{cautious_clause}{vision_clause}"
-            "只返回 JSON 对象，字段为 natural_response、selected_action、direct_intent_score、hard_veto_reason、"
+            "只返回 JSON 对象，字段为 natural_response、selected_action、direct_intent_score、intent_score_0_100、hard_veto_reason、"
             "recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。"
-            "direct_intent_score 必须是 1 到 5 的整数（1=明确拒绝，2=大概率不会，3=犹豫中立，4=大概率会，5=非常确定立刻行动）。"
+            "direct_intent_score 必须是 1 到 5 的整数（1=明确拒绝，2=大概率不会，3=犹豫中立，4=大概率会，5=非常确定立刻行动），"
+            "intent_score_0_100 为 0 到 100 的整数（用于打破 1～5 离散刻度平局）。"
             "hard_veto_reason 只能是 none、over_budget、no_demand、subsidy_ineligible、fit_or_install_blocker 之一。"
             "selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。"
             "natural_response 用第一人称自然表达真实意愿及原因。"
@@ -184,9 +207,10 @@ def system_prompt_for(
     if direct_likert:
         return (
             f"{base}{cautious_clause}{vision_clause}"
-            "只返回 JSON 对象，字段为 natural_response、selected_action、direct_intent_score、recognized_benefits、"
+            "只返回 JSON 对象，字段为 natural_response、selected_action、direct_intent_score、intent_score_0_100、recognized_benefits、"
             "misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。"
-            "direct_intent_score 必须是 1 到 5 的整数（1=明确拒绝，2=大概率不会，3=犹豫中立，4=大概率会，5=非常确定立刻行动）。"
+            "direct_intent_score 必须是 1 到 5 的整数（1=明确拒绝，2=大概率不会，3=犹豫中立，4=大概率会，5=非常确定立刻行动），"
+            "intent_score_0_100 为 0 到 100 的整数（用于打破 1～5 离散刻度平局）。"
             "selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。"
         )
     return (
@@ -260,6 +284,16 @@ def summarize(records: list[dict], experiment: ExperimentInput) -> dict:
             "barriers": [list(pair) for pair in barriers.most_common(5)],
             "valid_count": sum((p.id, variant.id) in valid for p in experiment.personas),
         }
+        if paired and all(
+            isinstance(row["response"].get("intent_score_0_100"), (int, float))
+            and not isinstance(row["response"].get("intent_score_0_100"), bool)
+            for row in rows
+        ):
+            v_entry["mean_intent_score_0_100"] = round(
+                sum(p.weight * float(row["response"]["intent_score_0_100"]) for p, row in zip(paired, rows))
+                / total_weight,
+                2,
+            )
         if paired and all(isinstance(row.get("appliance_3d"), dict) for row in rows):
             v_val = sum(p.weight * row["appliance_3d"]["value_appeal_score"] for p, row in zip(paired, rows)) / total_weight
             u_val = sum(p.weight * row["appliance_3d"]["action_urgency_score"] for p, row in zip(paired, rows)) / total_weight

@@ -223,6 +223,7 @@ class SimulationResponse(BaseModel):
     purchase_barriers: list[str]
     additional_information_needed: list[str]
     direct_intent_score: int | None = Field(default=None, ge=1, le=5)
+    intent_score_0_100: int | None = Field(default=None, ge=0, le=100)
     perceived_final_price: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     perceived_conditions: list[str] = Field(default_factory=list)
     hard_veto_reason: Literal[

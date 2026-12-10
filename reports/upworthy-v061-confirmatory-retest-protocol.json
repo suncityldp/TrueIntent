@@ -1,0 +1,558 @@
+{
+  "protocol_version": "upworthy-v061-confirmatory-agent-retest-v1",
+  "created_at": "2026-12-08T16:42:17.088303+00:00",
+  "status": "frozen_pre_run",
+  "exploratory_csv_sha256": "8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce",
+  "confirmatory_csv_sha256": "b2a88288c88f2b67d40413c9bdbebe79a1c0b5d9a9354180549f59f3bfff685f",
+  "confirmatory_quality": {
+    "source_rows": 105551,
+    "source_tests": 22743,
+    "rows_missing_creation_time": 4190,
+    "rows_in_randomization_risk_period": 19828,
+    "excluded_tests_unsafe_or_unknown_date": 6019,
+    "eligible_tests": 16694,
+    "paired_tests_same_image": 8739,
+    "selection": "每个原始实验按同图可用标题数及图片 ID 选择一组，再按标题文本排序取前两条；素材选择不使用曝光或点击结果"
+  },
+  "disjoint_confirmatory_pool_size": 4073,
+  "population_stratum_counts": {
+    "z_ge_3": 493,
+    "z_196_3": 731,
+    "z_10_196": 1181,
+    "z_lt_10": 1668
+  },
+  "sample_stratum_targets": {
+    "z_ge_3": 35,
+    "z_196_3": 35,
+    "z_10_196": 15,
+    "z_lt_10": 15
+  },
+  "selected_pairs_count": 100,
+  "selected_pairs": [
+    {
+      "test_id": "51a7dc06318c6cc10e00e9dd",
+      "stratum": "z_ge_3",
+      "z_abs": 5.907576
+    },
+    {
+      "test_id": "51acc43cd6ac9658ba001880",
+      "stratum": "z_196_3",
+      "z_abs": 2.772252
+    },
+    {
+      "test_id": "51ae961632b87144650004ea",
+      "stratum": "z_ge_3",
+      "z_abs": 5.468852
+    },
+    {
+      "test_id": "51aeb8aa93a06898a2001484",
+      "stratum": "z_ge_3",
+      "z_abs": 3.705253
+    },
+    {
+      "test_id": "51b0a711747eabb681008a37",
+      "stratum": "z_ge_3",
+      "z_abs": 3.979639
+    },
+    {
+      "test_id": "51b0d6dbad0ee68c6a005b9b",
+      "stratum": "z_ge_3",
+      "z_abs": 6.692432
+    },
+    {
+      "test_id": "51b7cf31ac05f91e9a0049e7",
+      "stratum": "z_196_3",
+      "z_abs": 2.852428
+    },
+    {
+      "test_id": "51b9cd85d5b1ebdfb00073d0",
+      "stratum": "z_196_3",
+      "z_abs": 2.262267
+    },
+    {
+      "test_id": "51c60a45b19186ea06008f7d",
+      "stratum": "z_lt_10",
+      "z_abs": 0.099693
+    },
+    {
+      "test_id": "52d0b522e550b3554a000059",
+      "stratum": "z_196_3",
+      "z_abs": 2.531305
+    },
+    {
+      "test_id": "52d436a71a648c3bcc001165",
+      "stratum": "z_ge_3",
+      "z_abs": 3.843098
+    },
+    {
+      "test_id": "52d72bc3a59a8c0d4d0018d5",
+      "stratum": "z_196_3",
+      "z_abs": 2.417783
+    },
+    {
+      "test_id": "52e66528fb797a7321000003",
+      "stratum": "z_ge_3",
+      "z_abs": 3.808933
+    },
+    {
+      "test_id": "52f53af5b17b5d5754000029",
+      "stratum": "z_ge_3",
+      "z_abs": 4.096859
+    },
+    {
+      "test_id": "52f965f9bdbcf73344000019",
+      "stratum": "z_10_196",
+      "z_abs": 1.430003
+    },
+    {
+      "test_id": "530cbef87e2d84bd38000021",
+      "stratum": "z_lt_10",
+      "z_abs": 0.877963
+    },
+    {
+      "test_id": "530d07dbc13b0f8131000048",
+      "stratum": "z_ge_3",
+      "z_abs": 3.952505
+    },
+    {
+      "test_id": "530f7b8ae45ad11bf900003d",
+      "stratum": "z_196_3",
+      "z_abs": 2.78977
+    },
+    {
+      "test_id": "5314e223fbb1118bb7000024",
+      "stratum": "z_10_196",
+      "z_abs": 1.138289
+    },
+    {
+      "test_id": "531c0b85a44409c40900000c",
+      "stratum": "z_ge_3",
+      "z_abs": 3.858021
+    },
+    {
+      "test_id": "53231095e0a21eb0c100001d",
+      "stratum": "z_196_3",
+      "z_abs": 2.347732
+    },
+    {
+      "test_id": "5334a9a100dd6f1eb1000009",
+      "stratum": "z_196_3",
+      "z_abs": 1.974729
+    },
+    {
+      "test_id": "5338075310ea6c8ea3000003",
+      "stratum": "z_ge_3",
+      "z_abs": 3.098049
+    },
+    {
+      "test_id": "5339681509ccd4010d000022",
+      "stratum": "z_lt_10",
+      "z_abs": 0.466477
+    },
+    {
+      "test_id": "533ed069b796decf4a000003",
+      "stratum": "z_ge_3",
+      "z_abs": 5.389651
+    },
+    {
+      "test_id": "5345cb98689411173e00003d",
+      "stratum": "z_ge_3",
+      "z_abs": 7.691927
+    },
+    {
+      "test_id": "53541f7c4f2a263a9200000e",
+      "stratum": "z_ge_3",
+      "z_abs": 3.715539
+    },
+    {
+      "test_id": "5356fd0475478fe84800003b",
+      "stratum": "z_196_3",
+      "z_abs": 2.063157
+    },
+    {
+      "test_id": "5359439067617a1d64000005",
+      "stratum": "z_lt_10",
+      "z_abs": 0.775582
+    },
+    {
+      "test_id": "5361953e29b7afbf0d00003b",
+      "stratum": "z_196_3",
+      "z_abs": 2.420554
+    },
+    {
+      "test_id": "5363b03205938f548e000071",
+      "stratum": "z_196_3",
+      "z_abs": 2.761857
+    },
+    {
+      "test_id": "5367cdd18da2e5688500008a",
+      "stratum": "z_ge_3",
+      "z_abs": 3.120903
+    },
+    {
+      "test_id": "5383c3fa73d92bed57000010",
+      "stratum": "z_ge_3",
+      "z_abs": 4.119694
+    },
+    {
+      "test_id": "538639a992398a206900003d",
+      "stratum": "z_196_3",
+      "z_abs": 2.515768
+    },
+    {
+      "test_id": "538750c1a0dfde8e69000007",
+      "stratum": "z_10_196",
+      "z_abs": 1.435749
+    },
+    {
+      "test_id": "53875b21e5d079c2ce00000e",
+      "stratum": "z_ge_3",
+      "z_abs": 8.78441
+    },
+    {
+      "test_id": "538e225becc7642439000065",
+      "stratum": "z_196_3",
+      "z_abs": 2.782938
+    },
+    {
+      "test_id": "538f9dc7b6b410a1d6000052",
+      "stratum": "z_ge_3",
+      "z_abs": 3.643236
+    },
+    {
+      "test_id": "538fa129aa2af3c1f8000052",
+      "stratum": "z_ge_3",
+      "z_abs": 4.541164
+    },
+    {
+      "test_id": "5398bf1d73acb645b900009e",
+      "stratum": "z_196_3",
+      "z_abs": 2.189563
+    },
+    {
+      "test_id": "53a214408a51fe31c400000c",
+      "stratum": "z_196_3",
+      "z_abs": 2.373876
+    },
+    {
+      "test_id": "53a46288e0d23ffdf7000083",
+      "stratum": "z_196_3",
+      "z_abs": 2.920317
+    },
+    {
+      "test_id": "53c3f32572263e86e000004f",
+      "stratum": "z_lt_10",
+      "z_abs": 0.180676
+    },
+    {
+      "test_id": "53c6be11a37781837700005b",
+      "stratum": "z_196_3",
+      "z_abs": 2.242365
+    },
+    {
+      "test_id": "53c7f9f54273de022f000036",
+      "stratum": "z_196_3",
+      "z_abs": 2.345021
+    },
+    {
+      "test_id": "53c84e634273defa3d0000aa",
+      "stratum": "z_196_3",
+      "z_abs": 2.191891
+    },
+    {
+      "test_id": "53cdaf3284139332e500002d",
+      "stratum": "z_lt_10",
+      "z_abs": 0.342776
+    },
+    {
+      "test_id": "53d6006a1300e6a6ea00000b",
+      "stratum": "z_196_3",
+      "z_abs": 2.017902
+    },
+    {
+      "test_id": "53daa774ce6a42621600000e",
+      "stratum": "z_10_196",
+      "z_abs": 1.002007
+    },
+    {
+      "test_id": "53e66f7f931f528fa2000003",
+      "stratum": "z_196_3",
+      "z_abs": 2.101272
+    },
+    {
+      "test_id": "5400203f26278983ad000042",
+      "stratum": "z_ge_3",
+      "z_abs": 3.940478
+    },
+    {
+      "test_id": "54076dcbad4126741600001f",
+      "stratum": "z_ge_3",
+      "z_abs": 6.596294
+    },
+    {
+      "test_id": "5419def9cf63876fb90000bc",
+      "stratum": "z_196_3",
+      "z_abs": 2.077553
+    },
+    {
+      "test_id": "541dd09b88aa4b01c3000001",
+      "stratum": "z_10_196",
+      "z_abs": 1.256061
+    },
+    {
+      "test_id": "54239d9d06087b658e000007",
+      "stratum": "z_10_196",
+      "z_abs": 1.229934
+    },
+    {
+      "test_id": "5424352b996e90c83d000050",
+      "stratum": "z_lt_10",
+      "z_abs": 0.966075
+    },
+    {
+      "test_id": "54259fb1ecbb47e24000006c",
+      "stratum": "z_10_196",
+      "z_abs": 1.820087
+    },
+    {
+      "test_id": "542b49c513a52e02b2000040",
+      "stratum": "z_ge_3",
+      "z_abs": 4.184416
+    },
+    {
+      "test_id": "542c03ba6154093ba1000017",
+      "stratum": "z_196_3",
+      "z_abs": 2.32276
+    },
+    {
+      "test_id": "5435e74bb8ab496e2300000e",
+      "stratum": "z_196_3",
+      "z_abs": 2.139426
+    },
+    {
+      "test_id": "543c0977a9b5da594d000024",
+      "stratum": "z_ge_3",
+      "z_abs": 5.315108
+    },
+    {
+      "test_id": "543eb304e17d83317900006e",
+      "stratum": "z_ge_3",
+      "z_abs": 3.025359
+    },
+    {
+      "test_id": "543ed29743fbb6ff9a00000a",
+      "stratum": "z_lt_10",
+      "z_abs": 0.615888
+    },
+    {
+      "test_id": "54426d0118d72b9d4900003a",
+      "stratum": "z_ge_3",
+      "z_abs": 3.177943
+    },
+    {
+      "test_id": "54510e3cf93c2617f5000004",
+      "stratum": "z_ge_3",
+      "z_abs": 4.358213
+    },
+    {
+      "test_id": "54527f417b1cb55555000058",
+      "stratum": "z_10_196",
+      "z_abs": 1.182918
+    },
+    {
+      "test_id": "5452c0db0e4646e46a000001",
+      "stratum": "z_196_3",
+      "z_abs": 2.050039
+    },
+    {
+      "test_id": "545bd89618a41e9331000091",
+      "stratum": "z_ge_3",
+      "z_abs": 3.225146
+    },
+    {
+      "test_id": "546b6968f731989c4e00002e",
+      "stratum": "z_ge_3",
+      "z_abs": 4.017901
+    },
+    {
+      "test_id": "546d3ee69ad54e667a00001f",
+      "stratum": "z_10_196",
+      "z_abs": 1.80717
+    },
+    {
+      "test_id": "546f842d0f6b599a5100003e",
+      "stratum": "z_lt_10",
+      "z_abs": 0.069899
+    },
+    {
+      "test_id": "5475ecc7616361001e5c0000",
+      "stratum": "z_ge_3",
+      "z_abs": 3.920071
+    },
+    {
+      "test_id": "5475f7816163610012700000",
+      "stratum": "z_ge_3",
+      "z_abs": 3.493157
+    },
+    {
+      "test_id": "547ddfde6466370024220000",
+      "stratum": "z_ge_3",
+      "z_abs": 3.10361
+    },
+    {
+      "test_id": "547f867c6538650012890000",
+      "stratum": "z_196_3",
+      "z_abs": 2.940351
+    },
+    {
+      "test_id": "5481dc6b613439001e070000",
+      "stratum": "z_ge_3",
+      "z_abs": 3.842865
+    },
+    {
+      "test_id": "548647a431396626eb1f0000",
+      "stratum": "z_lt_10",
+      "z_abs": 0.042133
+    },
+    {
+      "test_id": "54870c9864333800180f0000",
+      "stratum": "z_ge_3",
+      "z_abs": 3.121245
+    },
+    {
+      "test_id": "5488d4643863370024350000",
+      "stratum": "z_196_3",
+      "z_abs": 2.658662
+    },
+    {
+      "test_id": "5492122162373600211d0000",
+      "stratum": "z_10_196",
+      "z_abs": 1.308619
+    },
+    {
+      "test_id": "5495b7f638653500181f0000",
+      "stratum": "z_10_196",
+      "z_abs": 1.156684
+    },
+    {
+      "test_id": "54a19fa96262620b48130000",
+      "stratum": "z_lt_10",
+      "z_abs": 0.181339
+    },
+    {
+      "test_id": "54aadc5b6162330018200000",
+      "stratum": "z_196_3",
+      "z_abs": 2.051498
+    },
+    {
+      "test_id": "54b6fc33656562001c080000",
+      "stratum": "z_10_196",
+      "z_abs": 1.33723
+    },
+    {
+      "test_id": "54bd75c4383432001c160000",
+      "stratum": "z_196_3",
+      "z_abs": 2.088694
+    },
+    {
+      "test_id": "54cb0a8e3232340016bb0000",
+      "stratum": "z_196_3",
+      "z_abs": 1.962775
+    },
+    {
+      "test_id": "54cba35d323234000cf60000",
+      "stratum": "z_196_3",
+      "z_abs": 2.323448
+    },
+    {
+      "test_id": "54cbc0d8626539000c2c0000",
+      "stratum": "z_lt_10",
+      "z_abs": 0.37823
+    },
+    {
+      "test_id": "54cbc3156265390011240000",
+      "stratum": "z_10_196",
+      "z_abs": 1.571791
+    },
+    {
+      "test_id": "54d194eb63666200260f0000",
+      "stratum": "z_10_196",
+      "z_abs": 1.635182
+    },
+    {
+      "test_id": "54d1d13b6466610019290000",
+      "stratum": "z_lt_10",
+      "z_abs": 0.55457
+    },
+    {
+      "test_id": "54d8eee4376665000c570000",
+      "stratum": "z_lt_10",
+      "z_abs": 0.35594
+    },
+    {
+      "test_id": "54e7c005646238002c980000",
+      "stratum": "z_ge_3",
+      "z_abs": 3.866536
+    },
+    {
+      "test_id": "550a2fb0376635000cbd0000",
+      "stratum": "z_10_196",
+      "z_abs": 1.036186
+    },
+    {
+      "test_id": "5512d1cd343863000cec0000",
+      "stratum": "z_lt_10",
+      "z_abs": 0.42996
+    },
+    {
+      "test_id": "551d7147383261001c110100",
+      "stratum": "z_ge_3",
+      "z_abs": 3.480885
+    },
+    {
+      "test_id": "5522bf55623833000c810000",
+      "stratum": "z_196_3",
+      "z_abs": 2.73404
+    },
+    {
+      "test_id": "552c2c00626562000c2e0100",
+      "stratum": "z_196_3",
+      "z_abs": 2.565449
+    },
+    {
+      "test_id": "553088183734610018ba0000",
+      "stratum": "z_196_3",
+      "z_abs": 2.973974
+    },
+    {
+      "test_id": "5531827d6262350024880000",
+      "stratum": "z_196_3",
+      "z_abs": 2.664068
+    }
+  ],
+  "blind_mapping_sha256": "ef183f48c340a4d5c229c987986ac38e63ca0b0e0124f06f895bc15943a48506",
+  "batch_design": {
+    "monadic_batches": 20,
+    "monadic_items": 200,
+    "pairwise_batches": 20,
+    "pairwise_judgments": 200,
+    "paired_counterbalanced_passes": 2
+  },
+  "preregistered_go_no_go_gate": {
+    "primary_stratum": "z >= 1.96 (70 pairs = 35 z>=3.0 + 35 1.96<=z<3.0)",
+    "gate_rule": "Dual-pass counterbalanced pairwise observed_pair_accuracy 95% pair-bootstrap CI lower bound > 0.50",
+    "secondary_checks": [
+      "Dual-pass counterbalanced pairwise vs Monadic regret/accuracy gain (95% CI)",
+      "Dual-pass counterbalancing vs single-pass Pass-1 gain",
+      "Position-bias audit (exact binomial p on Option 1 share + AB/BA swap consistency)",
+      "neither/tie calibration monotonicity across z strata",
+      "Frontier model vs confirmatory TF-IDF Logistic baseline"
+    ]
+  },
+  "scientific_limitations": [
+    "1. Evaluates frontier-model + blind protocol upper bound inside agent harness, not trueintent/runner.py HTTP API + hybrid_gated embedding pipeline.",
+    "2. Pretraining contamination risk: Upworthy (2020 public archive) headlines may appear in frontier model pretraining corpora.",
+    "3. Soft workspace isolation (zero-tool rule) + 10-item batch presentation rather than stateless 1-item HTTP isolation.",
+    "4. US media headline clicks are a proxy benchmark, not Chinese e-commerce paid conversion or NetCVR."
+  ]
+}

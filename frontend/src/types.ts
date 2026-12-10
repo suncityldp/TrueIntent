@@ -298,11 +298,32 @@ export type SsrDiagnostics = {
   note?: string
 }
 
+export type PairwiseSummary = {
+  protocol: string
+  dual_pass_counterbalanced: boolean
+  variants: string[]
+  executed_personas: number
+  total_personas: number
+  win_rate_by_variant: Record<string, number>
+  neither_or_tie_rate: number
+  net_win_delta_a_minus_b: number | null
+  position_bias_audit?: {
+    raw_jia_votes: number
+    raw_yi_votes: number
+    raw_neither_votes: number
+    jia_share_among_decided: number | null
+    two_sided_binomial_p_value: number
+    position_bias_alert: boolean
+  }
+}
+
 export type ExperimentResult = {
   id: string
   created_at: string
-  scoring_mode?: 'ssr' | 'direct_likert'
+  evaluation_protocol?: 'monadic' | 'counterbalanced_pairwise'
+  scoring_mode?: 'ssr' | 'direct_likert' | 'hybrid_gated'
   ssr_diagnostics?: SsrDiagnostics | null
+  pairwise_summary?: PairwiseSummary | null
   committee?: CommitteeReport | null
   summary: {
     status: string
@@ -328,6 +349,7 @@ export type ExperimentResult = {
       name: string
       intent_distribution: number[] | null
       expected_intent_score: number | null
+      mean_intent_score_0_100?: number | null
       top_two_box_probability: number | null
       barriers: [string, number][]
       valid_count: number
@@ -379,6 +401,7 @@ export type ExperimentResult = {
     provider: ProviderConfig
     anchor_version?: AnchorVersion
     ssr_temperature?: number
+    evaluation_protocol?: 'monadic' | 'counterbalanced_pairwise'
     business_context?: BusinessContext | null
   }
   replayed_from?: string
@@ -404,6 +427,7 @@ export type RunState = {
     seed: number
     anchor_version?: AnchorVersion
     ssr_temperature?: number
+    evaluation_protocol?: 'monadic' | 'counterbalanced_pairwise'
     audience_calibration: AudienceCalibration | null
     audience_sampling?: AudienceSampling | null
     business_context?: BusinessContext | null
