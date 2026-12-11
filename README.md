@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>商品、文案、定价与手机 App 购买流程上线前，先让一群 AI 挑刺顾客帮你把关排雷</strong><br/>
-  <sub>Web 五合一工作台 · 手机扫码传录屏/长图 · 3 标签页浏览器侧边栏 · 24 工具零依赖 MCP / 零 API Key 宿主代评 (v0.8.0) · 源码公开，限非商业使用</sub>
+  <sub>Web 五合一工作台 · 手机扫码传录屏/长图 · 6 标签页全场景浏览器侧边栏 · 24 工具零依赖 MCP / 零 API Key 宿主代评 (v0.8.0) · 源码公开，限非商业使用</sub>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="MCP Tools: 24" src="https://img.shields.io/badge/MCP%20Tools-24-orange.svg" />
-  <img alt="Fast Regression: 220 Passed" src="https://img.shields.io/badge/Tests-220%20Passed-brightgreen.svg" />
+  <img alt="Fast Regression: 221 Passed" src="https://img.shields.io/badge/Tests-221%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
@@ -87,13 +87,14 @@ PYTHONPATH=backend uvicorn trueintent.api:app --host 0.0.0.0 --port 8000
 
 </details>
 
-### 方式二：装进 Chrome / Edge 侧边栏（逛着竞品页直接抓屏开测）
+### 方式二：装进 Chrome / Edge 侧边栏（6 标签页全对齐，逛着页面直接抓屏开测）
 
-在京东、天猫、Amazon 等任意商详页点一下 **「一键抓取当前页面」**，自动抓首屏截图、主图轮播与价格券标浮层，侧边栏 3 个标签页直接开干：
+在京东、天猫、Amazon 等任意商详页点一下 **「一键抓取当前页面」**，自动抓首屏截图、主图轮播与价格券标浮层；现已升级至与智能体插件/Web 端一致的 **6 大实战标签页**：
 
-- **A/B 改稿**：抓取页面当方案 A，写一版透明改写当方案 B，召唤 6 位挑刺顾客盲测 + 追问；
-- **货架比价**：依次去自家页和竞品页各抓一次加进货架池（2–6 个 SKU），一键同屏挑一；
-- **防误导体检**：复用刚抓下来的标题、价格浮层与文案，填入后台真实到手价，**不调大模型秒排 5 类误导坑**。
+- **A/B 改稿** & **货架比价（2–6 个 SKU）**：抓页直接对比改写或跨竞品加池跑顺位轮换挑一；
+- **防误导体检（免大模型）** & **定价试探（Van Westendorp / 阶梯悬崖）**：0 Token 查 5 类误导坑，或摸清心理价带与需求断崖；
+- **购买链路（单链路 & 跨平台 A vs B）**：支持每点一屏「抓当前页加为下一步」、手机扫码传图、录屏自动抽帧与滚动长图切屏，A/B 独立设平台与底价账本；
+- **免 Key 盲评（零外部 API Key）**：把其他标签页内容打包成防剧透提示词复制给任意 AI，贴回 JSON 后一键算 ESS 与留存漏斗（支持 `journey_funnel` 逐轮推进）。
 
 详细安装步骤见 [`extensions/chrome-sidebar/README.md`](extensions/chrome-sidebar/README.md)。
 
@@ -272,7 +273,7 @@ Windows 用户请将 `command` 设为 `C:\path\to\TrueIntent\.venv\Scripts\pytho
 - **业务建模与回流**：`POST /api/business-data/imports` · `POST /api/business-models/train` · `POST /api/business-forecasts` · `POST /api/business-forecasts/{id}/reconciliations`
 
 ```powershell
-# 后端快速回归测试（220 passed）
+# 后端快速回归测试（221 passed）
 $env:PYTHONPATH = 'backend'
 .\.venv\Scripts\python.exe -m pytest backend\tests -m "not slow" -q
 
@@ -287,12 +288,12 @@ TrueIntent/
 ├── backend/trueintent/          # 核心后端引擎（journey_funnel, mobile_ingest, qr_svg, host_judging, shelf_comparison 等）及 mcp_server.py (24 工具)
 ├── frontend/src/                # React 19 + TypeScript 五合一工作台 & 手机扫码上传页（App, JourneyStudio, MobileCapturePage, ShelfStudio, ComplianceStudio, ConceptPricingStudio）
 ├── .agents/                     # 官方 Agent 插件包（v0.8.0）与独立 Skill
-├── extensions/chrome-sidebar/   # Chrome / Edge Manifest V3 3 标签页侧边栏扩展
+├── extensions/chrome-sidebar/   # Chrome / Edge Manifest V3 6 标签页全场景侧边栏扩展 (v0.8.0)
 ├── scripts/ & examples/         # 一键启动脚本（含 -Lan 手机扫码连传）、公开实证复现脚本与演示样本数据
 └── docs/ & reports/             # 研发记录、实证总索引与详细评测报告
 ```
 
-- **`v0.8.0`（当前版本）**：新增 **App 购买链路排雷（`journey_funnel`）与手机扫码快传闭环**：零外部依赖纯 Python QR SVG、局域网 `-Lan` 启动开关、前端 `<video>`/`<canvas>` 本地拆帧 + 感知视觉关键帧去重、滚动长截图自动切屏、N 步防剧透漏斗状态机与价格落差曲线、双链路 A/B 对比，并升级 `host_agent_zero_api` 逐轮防剧透与本地截图看图能力。
+- **`v0.8.0`（当前版本）**：新增 **App 购买链路排雷（`journey_funnel`）与手机扫码快传闭环**：零外部依赖纯 Python QR SVG、局域网 `-Lan` 启动开关、前端 `<video>`/`<canvas>` 本地拆帧 + 感知视觉关键帧去重、滚动长截图自动切屏、N 步防剧透漏斗状态机与价格落差曲线、跨平台双链路 A/B 对比；同时升级 `host_agent_zero_api` 逐轮防剧透与本地截图看图，并将 **Chrome / Edge 侧边栏同步升级为 6 标签页全场景（与智能体插件完全对齐）**。
 - **`v0.7.1`**：新增**零 API Key 宿主代评模式**（`trueintent_prepare_host_judging` + `trueintent_aggregate_host_judging` 及 `POST /api/host-judging/*`），支持 Codex、Claude Code、Antigravity 等宿主 AI 免配外置大模型接口即可完成盲测并发回精确统计汇总。
 - **`v0.7.0`**：完成面向业务易用性的**四合一场景工作台**（两两盲测筛稿、竞品货架比价、免模型促销防误导体检、新品阶梯定价/Van Westendorp/多概念 PK）、Chrome 扩展 3 标签页改版，以及大白话 Skill/文档升级。
 - **`v0.6.1`**：补齐朴素基线并修正公开实证表述，真值隔离默认自动触发。

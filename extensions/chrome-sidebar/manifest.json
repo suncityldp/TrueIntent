@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TrueIntent 侧边栏实验台",
   "version": "0.8.0",
-  "description": "抓取当前商详页首屏视口截图、主图轮播与促销浮层，加入货架比价池（2-6品）或运行双盲成对对比、隔离刺激体检与购买阻力诊断。",
+  "description": "TrueIntent v0.8.0 现场排雷侧边栏：抓取当前页截图与价格浮层，支持 A/B 改稿、货架比价（2-6品）、免模型防误导体检、定价试探、App/多步购买链路与跨平台对照（含手机扫码传图）及免 API Key 盲评打包回放。",
   "permissions": ["sidePanel", "activeTab", "tabs", "scripting", "storage"],
   "host_permissions": [
     "http://127.0.0.1/*",

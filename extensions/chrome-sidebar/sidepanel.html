@@ -10,7 +10,7 @@
     <header class="head">
       <div>
         <h1>TrueIntent · 现场排雷</h1>
-        <p class="sub">商品页抓取 + 模拟顾客挑刺（探索性初筛）</p>
+        <p class="sub">商品页抓取 · 多步购买链路 · 免Key盲评（探索性初筛）</p>
       </div>
       <span id="healthBadge" class="badge">检测中…</span>
     </header>
@@ -52,13 +52,16 @@
       </div>
       <button id="grabBtn" class="btn primary full" type="button">一键抓取当前页面</button>
       <div id="captureSummary" class="muted"></div>
-      <div id="statusMsg" class="status-bar">打开任意商品页点上方抓取；或切换「防误导体检」免模型秒查规则风险。</div>
+      <div id="statusMsg" class="status-bar">打开商品页点上方抓取，即可用于 A/B 改稿、货架比价、防误导体检、定价试探、购买链路或免Key盲评。</div>
     </section>
 
     <div class="mode-tabs" role="tablist" aria-label="侧边栏实战场景">
       <button id="tabBtnAb" class="mode-tab active" type="button" role="tab" aria-selected="true" data-tab="ab">A/B 改稿</button>
       <button id="tabBtnShelf" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="shelf">货架比价 (<span id="shelfTabCount">0</span>/6)</button>
       <button id="tabBtnCompliance" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="compliance">防误导体检</button>
+      <button id="tabBtnPricing" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="pricing">定价试探</button>
+      <button id="tabBtnJourney" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="journey">购买链路 (<span id="journeyTabCount">0</span>)</button>
+      <button id="tabBtnHost" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="host">免Key盲评</button>
     </div>
 
     <div id="tabPanelAb">
@@ -161,6 +164,221 @@
       </section>
     </div>
 
+    <div id="tabPanelPricing" class="hidden">
+      <section class="card">
+        <strong>新品概念与心理价带试探（v0.7.0）</strong>
+        <p class="muted">摸清顾客心理可接受价位（PMC/PME/OPP）或定位阶梯定价需求悬崖（人群 WTP 初筛，非真实价格弹性）。</p>
+        <label style="margin-top:8px;">试探模式
+          <select id="pricingMode">
+            <option value="van_westendorp">Van Westendorp 心理价带（1轮/人）</option>
+            <option value="price_ladder">阶梯价格阻力与悬崖探测</option>
+          </select>
+        </label>
+        <label>产品 / 新品概念名称
+          <input id="pricingTitle" placeholder="抓取当前页后自动带入，也可手写" />
+        </label>
+        <label>核心卖点与承诺说明
+          <textarea id="pricingDesc" rows="3" placeholder="概括产品核心卖点、配置差异与服务承诺"></textarea>
+        </label>
+        <div id="pricingLadderWrap" class="hidden">
+          <label>测试价格档位（英文逗号分隔，2–6 档）
+            <input id="pricingLadderInput" value="199, 299, 399, 499" />
+          </label>
+        </div>
+        <button id="runPricingBtn" class="btn primary full" type="button">生成 6 位挑刺顾客并试探定价</button>
+        <div id="pricingResultBox" class="hidden" style="margin-top:8px;"></div>
+      </section>
+    </div>
+
+    <div id="tabPanelJourney" class="hidden">
+      <section class="card">
+        <div class="row-between">
+          <strong>App / 多步购买链路防剧透排雷（v0.8.0）</strong>
+          <button id="journeyPresetBtn" class="btn subtle mini" type="button">载入示例链路</button>
+        </div>
+        <div class="submode-switch">
+          <button id="journeyModeSingleBtn" class="submode-btn active" type="button">单链路排雷</button>
+          <button id="journeyModeCompareBtn" class="submode-btn" type="button">跨平台双链路对照 A vs B</button>
+        </div>
+
+        <div class="step-group-box">
+          <div class="grid-2">
+            <label>链路 A 平台
+              <select id="journeyPlatformA">
+                <option value="douyin">抖音商城 App</option>
+                <option value="taobao">淘宝 App</option>
+                <option value="tmall">天猫 App</option>
+                <option value="pdd">拼多多 App</option>
+                <option value="jd">京东 App</option>
+                <option value="xiaohongshu">小红书 App</option>
+                <option value="other">其他 App / 网页链路</option>
+              </select>
+            </label>
+            <label>链路 A 名称
+              <input id="journeyNameA" value="主链路 A" />
+            </label>
+          </div>
+          <div class="chip-row">
+            <button id="journeyAppendTabA" class="btn subtle mini" type="button">抓当前页加为下一步</button>
+            <button id="journeyQrBtn" class="btn subtle mini" type="button">手机扫码传图</button>
+            <button id="journeyVideoBtnA" class="btn subtle mini" type="button">传录屏视频</button>
+            <button id="journeyLongBtnA" class="btn subtle mini" type="button">传长截图</button>
+            <button id="journeyShotsBtnA" class="btn subtle mini" type="button">传多张截图</button>
+          </div>
+          <input id="journeyVideoInputA" class="hidden" type="file" accept="video/*" />
+          <input id="journeyLongInputA" class="hidden" type="file" accept="image/*" />
+          <input id="journeyShotsInputA" class="hidden" type="file" accept="image/*" multiple />
+
+          <div id="journeyQrPanel" class="qr-box hidden">
+            <strong>手机微信/浏览器扫码传截图或录屏</strong>
+            <img id="journeyQrImg" class="qr-img" alt="手机扫码上传二维码" />
+            <div id="journeyQrMeta" class="muted">正在生成同 Wi-Fi 扫码会话…</div>
+            <div class="chip-row" style="justify-content:center;">
+              <button id="journeyCopyQrUrlBtn" class="btn subtle mini" type="button">复制链接</button>
+              <button id="journeyImportQrABtn" class="btn primary mini" type="button">导入到链路 A</button>
+              <button id="journeyImportQrBBtn" class="btn primary mini hidden" type="button">导入到链路 B</button>
+              <button id="journeyCloseQrBtn" class="btn subtle mini" type="button">关闭</button>
+            </div>
+          </div>
+
+          <div id="journeyIngestStatus" class="status-bar">支持逛着 H5/网页每点一屏「抓当前页加为下一步」，或扫码/传手机 App 录屏与长截图。</div>
+          <div id="journeyStepsListA"></div>
+          <div class="row-gap">
+            <button id="journeyAddManualA" class="btn subtle mini" type="button" style="flex:1;">+ 手动加一步</button>
+            <button id="journeyClearA" class="btn subtle mini" type="button">清空 A</button>
+          </div>
+
+          <details class="adv-panel" style="margin-top:8px;margin-bottom:0;">
+            <summary>
+              <span>链路 A 后台真实账本（用于真值价格落差对账）</span>
+              <span class="conn-summary-meta">选填 · 防剧透隔离</span>
+            </summary>
+            <div style="margin-top:8px;">
+              <label style="display:flex;align-items:center;gap:6px;font-weight:500;">
+                <input id="journeyUseLedgerA" type="checkbox" />
+                启用链路 A 后台真实底价对账（不泄漏给前端模拟顾客）
+              </label>
+              <div class="grid-2">
+                <label>真实到手价（元）
+                  <input id="journeyNetPriceA" type="number" min="0" value="2999" />
+                </label>
+                <label>划线参考价（元）
+                  <input id="journeyListPriceA" type="number" min="0" value="3299" />
+                </label>
+              </div>
+              <label style="margin-bottom:0;">真实强制门槛 / 附加费（每行一条）
+                <textarea id="journeyConditionsA" rows="2" placeholder="如：限指定地区实名旧机补贴；4楼以上高空费另计"></textarea>
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <div id="journeyCompareBCard" class="step-group-box hidden" style="margin-top:8px;">
+          <div class="grid-2">
+            <label>链路 B 平台（独立对比）
+              <select id="journeyPlatformB">
+                <option value="taobao">淘宝 App</option>
+                <option value="douyin">抖音商城 App</option>
+                <option value="tmall">天猫 App</option>
+                <option value="pdd">拼多多 App</option>
+                <option value="jd">京东 App</option>
+                <option value="xiaohongshu">小红书 App</option>
+                <option value="other">其他 App / 网页链路</option>
+              </select>
+            </label>
+            <label>链路 B 名称
+              <input id="journeyNameB" value="对照链路 B" />
+            </label>
+          </div>
+          <div class="chip-row">
+            <button id="journeyAppendTabB" class="btn subtle mini" type="button">抓当前页加为 B 下一步</button>
+            <button id="journeyVideoBtnB" class="btn subtle mini" type="button">传录屏 B</button>
+            <button id="journeyLongBtnB" class="btn subtle mini" type="button">传长图 B</button>
+            <button id="journeyShotsBtnB" class="btn subtle mini" type="button">传多图 B</button>
+          </div>
+          <input id="journeyVideoInputB" class="hidden" type="file" accept="video/*" />
+          <input id="journeyLongInputB" class="hidden" type="file" accept="image/*" />
+          <input id="journeyShotsInputB" class="hidden" type="file" accept="image/*" multiple />
+          <div id="journeyStepsListB"></div>
+          <div class="row-gap">
+            <button id="journeyAddManualB" class="btn subtle mini" type="button" style="flex:1;">+ 手动加一步 B</button>
+            <button id="journeyClearB" class="btn subtle mini" type="button">清空 B</button>
+          </div>
+
+          <details class="adv-panel" style="margin-top:8px;margin-bottom:0;">
+            <summary>
+              <span>链路 B 后台真实账本（独立配置）</span>
+              <span class="conn-summary-meta">选填 · 防剧透隔离</span>
+            </summary>
+            <div style="margin-top:8px;">
+              <label style="display:flex;align-items:center;gap:6px;font-weight:500;">
+                <input id="journeyUseLedgerB" type="checkbox" />
+                启用链路 B 后台真实底价对账
+              </label>
+              <div class="grid-2">
+                <label>真实到手价 B（元）
+                  <input id="journeyNetPriceB" type="number" min="0" value="2999" />
+                </label>
+                <label>划线参考价 B（元）
+                  <input id="journeyListPriceB" type="number" min="0" value="3299" />
+                </label>
+              </div>
+              <label style="margin-bottom:0;">真实强制门槛 B（每行一条）
+                <textarea id="journeyConditionsB" rows="2" placeholder="可选，留空表示无额外限制"></textarea>
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <button id="runJourneyBtn" class="btn primary full" style="margin-top:8px;" type="button">运行 6 人防剧透购买链路排雷</button>
+        <div id="journeyResultBox" class="hidden" style="margin-top:8px;"></div>
+      </section>
+    </div>
+
+    <div id="tabPanelHost" class="hidden">
+      <section class="card">
+        <strong>零 API Key 免模型宿主盲评（v0.7.1 / v0.8.0）</strong>
+        <p class="muted">无需本机大模型或外接 API Key！将其他标签页填好的素材打成防剧透盲测提示词，复制给任意 AI（ChatGPT / Claude / DeepSeek / Antigravity）作答后贴回 JSON，由 TrueIntent 精确算 ESS、偏差与留存漏斗。</p>
+        <label style="margin-top:8px;">选择打包的场景（自动读取对应标签页数据）
+          <select id="hostScenario">
+            <option value="ab_compare">A/B 改稿对比（方案甲/乙盲测对调）</option>
+            <option value="shelf_compare">货架比价（隐藏自家标签与轮换顺位）</option>
+            <option value="concept_pricing">定价试探（Van Westendorp / 阶梯价）</option>
+            <option value="promo_compliance">防误导体检（规则扫描 + 隔离理解审计）</option>
+            <option value="journey_funnel">App 购买链路（严格逐轮防剧透状态机）</option>
+          </select>
+        </label>
+        <div class="grid-2">
+          <label>生成顾客数
+            <input id="hostPersonaCount" type="number" min="3" max="24" value="6" />
+          </label>
+          <label>代评 AI 备注名
+            <input id="hostModelLabel" value="web-ai-host" />
+          </label>
+        </div>
+        <button id="hostPrepareBtn" class="btn primary full" type="button">1. 生成盲评任务包（读取对应标签页内容）</button>
+
+        <div id="hostPacketBox" class="hidden" style="margin-top:10px;">
+          <div id="hostPacketSummary" class="notice"></div>
+          <button id="hostCopyPromptBtn" class="btn primary full" type="button">一键复制完整盲评提示词给任意 AI</button>
+          <details class="adv-panel" style="margin-top:8px;">
+            <summary>
+              <span>查看待复制的盲评提示词</span>
+              <span class="conn-summary-meta">含人设与返回 JSON 约束</span>
+            </summary>
+            <textarea id="hostPromptPreview" class="mono-area" rows="5" readonly style="margin-top:6px;"></textarea>
+          </details>
+          <label>粘贴 AI 返回的 JSON 数组（或 {&quot;T001&quot;: ...} 对象）
+            <textarea id="hostJudgmentsInput" class="mono-area" rows="5" placeholder='例如：[{"task_id":"T001","response":{...}}]'></textarea>
+          </label>
+          <button id="hostAggregateBtn" class="btn primary full" type="button">2. 回放盲评 JSON 并聚合统计</button>
+        </div>
+
+        <div id="hostResultBox" class="hidden" style="margin-top:8px;"></div>
+      </section>
+    </div>
+
     <script src="sidepanel.js"></script>
+    <script src="sidepanel-v08.js"></script>
   </body>
 </html>

@@ -39,6 +39,9 @@ function switchTab(tabName) {
     { key: "ab", btn: "tabBtnAb", panel: "tabPanelAb" },
     { key: "shelf", btn: "tabBtnShelf", panel: "tabPanelShelf" },
     { key: "compliance", btn: "tabBtnCompliance", panel: "tabPanelCompliance" },
+    { key: "pricing", btn: "tabBtnPricing", panel: "tabPanelPricing" },
+    { key: "journey", btn: "tabBtnJourney", panel: "tabPanelJourney" },
+    { key: "host", btn: "tabBtnHost", panel: "tabPanelHost" },
   ];
   const valid = tabs.some((t) => t.key === tabName) ? tabName : "ab";
   tabs.forEach((t) => {
@@ -65,7 +68,7 @@ async function checkHealth() {
     const res = await fetch(`${getServerUrl()}/api/health`);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    const ver = data.version || "0.7";
+    const ver = data.version || "0.8.0";
     badge.textContent = `后端就绪 v${ver}`;
     badge.classList.remove("off");
     updateConnSummary(`已连 v${ver}`);
@@ -112,6 +115,18 @@ async function uploadDataUrlAsMaterial(dataUrl, filename) {
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
+}
+
+function getGrabbedState() {
+  return {
+    title: ($("title")?.value || "").trim(),
+    price: Math.max(0, Number($("price")?.value) || 0),
+    copyA: ($("copyA")?.value || "").trim(),
+    copyB: ($("copyB")?.value || "").trim(),
+    capturedViewportMaterialId,
+    capturedPriceBanner,
+    capturedCarouselUrls: [...capturedCarouselUrls],
+  };
 }
 
 async function grabCurrentPage() {
@@ -224,9 +239,15 @@ async function grabCurrentPage() {
     if (summaryEl) {
       summaryEl.textContent = `${captureNote} · 识别轮播主图 ${capturedCarouselUrls.length} 张${capturedPriceBanner ? " · 已提取价格/券浮层" : ""}`;
     }
-    $("statusMsg").textContent = "已抓取当前商品页！可直接在「A/B 改稿」「货架比价」或「防误导体检」中使用。";
+    const state = { ok: true, ...getGrabbedState() };
+    if (window.TI_V08?.onPageGrabbed) {
+      window.TI_V08.onPageGrabbed(state);
+    }
+    $("statusMsg").textContent = "已抓取当前商品页！已自动同步至 A/B 改稿、货架、体检、定价试探与购买链路。";
+    return state;
   } catch (err) {
     $("statusMsg").textContent = `抓取失败（系统受保护页面无法读取）：${err}`;
+    return { ok: false, error: String(err) };
   }
 }
 
@@ -245,24 +266,100 @@ function buildProvider() {
   };
 }
 
-async function runComparison() {
-  saveNonSecretConfig();
+function buildAbExperimentPayload(includeProvider = true, personas = []) {
   const title = $("title").value.trim() || "当前网页方案";
   const price = Math.max(0, Number($("price").value) || 0);
   const copyA = $("copyA").value.trim();
   const copyB = $("copyB").value.trim();
   const evalProtocol = $("evalProtocol")?.value || "counterbalanced_pairwise";
   const isolateTruth = $("isolateTruth") ? $("isolateTruth").checked : false;
+  if (!copyA || !copyB) {
+    return { error: "请同时填写方案 A 与方案 B 文案。" };
+  }
+  const mediaSlots = capturedViewportMaterialId
+    ? [{
+        slot_index: 1,
+        modality: "viewport_screenshot",
+        material_id: capturedViewportMaterialId,
+        caption_or_ocr_hint: capturedPriceBanner || copyA.slice(0, 120),
+        is_above_fold: true,
+      }]
+    : [];
+
+  const payload = {
+    product: {
+      title,
+      brand: "",
+      description: copyA.slice(0, 200),
+      final_price: price,
+      benefits: "",
+      image_material_id: capturedViewportMaterialId,
+      media_slots: mediaSlots,
+      ground_truth_ledger: isolateTruth
+        ? { true_list_price: price, true_net_price: price, mandatory_conditions: [], included_services: [] }
+        : null,
+    },
+    variants: [
+      {
+        id: "A",
+        name: "方案 A（页面原版）",
+        copy: copyA,
+        visible_stimulus: isolateTruth
+          ? {
+              display_title: title,
+              display_price_banner: capturedPriceBanner,
+              display_bullets: [],
+              marketing_copy: copyA,
+              media_slots: mediaSlots,
+            }
+          : null,
+      },
+      {
+        id: "B",
+        name: "方案 B（对照改写）",
+        copy: copyB,
+        visible_stimulus: isolateTruth
+          ? {
+              display_title: title,
+              display_price_banner: capturedPriceBanner,
+              display_bullets: [],
+              marketing_copy: copyB,
+              media_slots: mediaSlots,
+            }
+          : null,
+      },
+    ],
+    anchor_version: $("anchorPack").value,
+    evaluation_protocol: evalProtocol,
+    isolate_ground_truth: isolateTruth,
+    early_stopping: true,
+    seed: 42,
+  };
+  if (Array.isArray(personas) && personas.length > 0) {
+    payload.personas = personas;
+  }
+  if (includeProvider) {
+    payload.provider = buildProvider();
+  }
+  return payload;
+}
+
+async function runComparison() {
+  saveNonSecretConfig();
   const provider = buildProvider();
   if (!provider.chat_model) {
     if ($("connPanel")) $("connPanel").open = true;
     $("statusMsg").textContent = "请先展开上方「模型与服务连接」填写聊天模型，或点击「探测本地模型」。";
     return;
   }
-  if (!copyA || !copyB) {
-    $("statusMsg").textContent = "请同时填写方案 A 与方案 B 文案。";
+  const checkPayload = buildAbExperimentPayload(false);
+  if (checkPayload.error) {
+    $("statusMsg").textContent = checkPayload.error;
     return;
   }
+  const title = checkPayload.product.title;
+  const price = checkPayload.product.final_price;
+
   $("runBtn").disabled = true;
   $("statusMsg").textContent = "正在生成 6 位挑刺顾客并对比方案 A / B…";
   try {
@@ -274,70 +371,10 @@ async function runComparison() {
     if (!genRes.ok) throw new Error(await genRes.text());
     const generated = await genRes.json();
 
-    const mediaSlots = capturedViewportMaterialId
-      ? [{
-          slot_index: 1,
-          modality: "viewport_screenshot",
-          material_id: capturedViewportMaterialId,
-          caption_or_ocr_hint: capturedPriceBanner || copyA.slice(0, 120),
-          is_above_fold: true,
-        }]
-      : [];
-
     const expRes = await fetch(`${getServerUrl()}/api/experiments`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        product: {
-          title,
-          brand: "",
-          description: copyA.slice(0, 200),
-          final_price: price,
-          benefits: "",
-          image_material_id: capturedViewportMaterialId,
-          media_slots: mediaSlots,
-          ground_truth_ledger: isolateTruth
-            ? { true_list_price: price, true_net_price: price, mandatory_conditions: [], included_services: [] }
-            : null,
-        },
-        variants: [
-          {
-            id: "A",
-            name: "方案 A（页面原版）",
-            copy: copyA,
-            visible_stimulus: isolateTruth
-              ? {
-                  display_title: title,
-                  display_price_banner: capturedPriceBanner,
-                  display_bullets: [],
-                  marketing_copy: copyA,
-                  media_slots: mediaSlots,
-                }
-              : null,
-          },
-          {
-            id: "B",
-            name: "方案 B（对照改写）",
-            copy: copyB,
-            visible_stimulus: isolateTruth
-              ? {
-                  display_title: title,
-                  display_price_banner: capturedPriceBanner,
-                  display_bullets: [],
-                  marketing_copy: copyB,
-                  media_slots: mediaSlots,
-                }
-              : null,
-          },
-        ],
-        personas: generated.personas,
-        provider,
-        anchor_version: $("anchorPack").value,
-        evaluation_protocol: evalProtocol,
-        isolate_ground_truth: isolateTruth,
-        early_stopping: true,
-        seed: 42,
-      }),
+      body: JSON.stringify(buildAbExperimentPayload(true, generated.personas)),
     });
     if (!expRes.ok) throw new Error(await expRes.text());
     const result = await expRes.json();
@@ -354,21 +391,23 @@ async function runComparison() {
   }
 }
 
-function renderResult(result) {
-  const card = $("resultCard");
-  if (!card) return;
-  card.classList.remove("hidden");
+function populateAbViews(result, essEl, variantsEl) {
   const unc = result.summary?.uncertainty;
   const topId = unc?.interpretation_version === 1 && unc.confidence_level === "high_separation"
     ? unc.top_pair?.leader_id : undefined;
-  const essBox = $("essBox");
-  essBox.className = topId ? "notice" : "notice warn";
-  essBox.textContent = unc
-    ? `探索性初筛 · 参考有效样本量 ESS ${unc.equivalent_human_sample_size} · ${topId ? unc.verdict_text : "两版差距处于随机波动范围内，建议优先修下方顾虑后再测。"}`
-    : "已完成探索性初筛（不等同真实转化率）。";
+  essEl.className = topId ? "notice" : "notice warn";
+  const posAudit = result.pairwise_summary?.position_bias_audit;
+  const posText = posAudit
+    ? ` · 顺位审计：方案甲胜率 ${posAudit.jia_share_among_decided ?? "-"}${posAudit.position_bias_alert ? "（警惕首位偏心）" : "（未见偏心）"}`
+    : "";
+  const stopText = result.early_stopping?.convergence_tier
+    ? ` · 停止判定：${result.early_stopping.convergence_tier}`
+    : "";
+  essEl.textContent = unc
+    ? `探索性初筛（非真实转化率）· ESS ${unc.equivalent_human_sample_size} · ${topId ? unc.verdict_text : "两版差距处于随机波动范围内，建议优先修下方顾虑后再测。"}${posText}${stopText}`
+    : `已完成探索性初筛（不等同真实转化率）。${posText}${stopText}`;
 
-  const variantsBox = $("variantsBox");
-  variantsBox.innerHTML = "";
+  variantsEl.innerHTML = "";
   const variants = [...(result.summary?.variants || [])].sort(
     (a, b) => (b.expected_intent_score || 0) - (a.expected_intent_score || 0),
   );
@@ -392,10 +431,28 @@ function renderResult(result) {
 
     box.appendChild(row);
     box.appendChild(barriers);
-    variantsBox.appendChild(box);
+    variantsEl.appendChild(box);
   });
+}
 
+function renderResult(result) {
+  const card = $("resultCard");
+  if (!card) return;
+  card.classList.remove("hidden");
+  populateAbViews(result, $("essBox"), $("variantsBox"));
   $("followupBox").innerHTML = "";
+}
+
+function renderAbResultInto(result, containerEl) {
+  if (!containerEl) return;
+  containerEl.innerHTML = "";
+  containerEl.classList.remove("hidden");
+  const essEl = document.createElement("div");
+  const variantsEl = document.createElement("div");
+  variantsEl.className = "variants";
+  populateAbViews(result, essEl, variantsEl);
+  containerEl.appendChild(essEl);
+  containerEl.appendChild(variantsEl);
 }
 
 async function runFollowup() {
@@ -536,8 +593,8 @@ function addToShelf(isSelf) {
   $("statusMsg").textContent = `已将「${title}」加入货架（${isSelf ? "自家" : "竞品"}，当前 ${shelfPool.length}/6 个）。`;
 }
 
-function renderShelfResult(data) {
-  const box = $("shelfResultBox");
+function renderShelfResult(data, containerEl = $("shelfResultBox")) {
+  const box = containerEl;
   if (!box) return;
   box.innerHTML = "";
   box.classList.remove("hidden");
@@ -647,8 +704,8 @@ async function runShelfComparison() {
   }
 }
 
-function renderComplianceResult(data) {
-  const box = $("complianceResultBox");
+function renderComplianceResult(data, containerEl = $("complianceResultBox")) {
+  const box = containerEl;
   if (!box) return;
   box.innerHTML = "";
   box.classList.remove("hidden");
@@ -661,6 +718,18 @@ function renderComplianceResult(data) {
   notice.className = lvl === "high" ? "notice danger" : (lvl === "medium" ? "notice warn" : "notice");
   notice.textContent = `风险评分 ${data.overall_risk_score ?? 0}/100 · ${levelMap[lvl] || lvl}（规则覆盖率 ${Math.round(((data.rule_scan?.condition_coverage_rate) || 0) * 100)}%）`;
   box.appendChild(notice);
+
+  if (data.perception_audit) {
+    const pa = data.perception_audit;
+    const auditBox = document.createElement("div");
+    auditBox.className = pa.high_refund_risk_warning ? "notice warn" : "notice";
+    const unk = pa.price_unknown_rate != null ? `${(Number(pa.price_unknown_rate) * 100).toFixed(1)}%` : "-";
+    const opt = pa.price_optimism_bias != null ? `${(Number(pa.price_optimism_bias) * 100).toFixed(1)}%` : "-";
+    const miss = pa.condition_miss_rate != null ? `${(Number(pa.condition_miss_rate) * 100).toFixed(1)}%` : "-";
+    const meanP = pa.mean_perceived_price != null ? `¥${Number(pa.mean_perceived_price).toFixed(0)}` : "-";
+    auditBox.textContent = `AI 消费者隔离感知审计：价格未知率 ${unk} · 乐观误判率 ${opt} · 条件漏读率 ${miss} · 感知实付均值 ${meanP}${pa.high_refund_risk_warning ? " · ⚠️ 退单高风险预警" : ""}`;
+    box.appendChild(auditBox);
+  }
 
   const findings = data.rule_scan?.findings || [];
   if (!findings.length) {
@@ -703,18 +772,15 @@ function renderComplianceResult(data) {
   }
 }
 
-async function runComplianceScan() {
-  saveNonSecretConfig();
+function getComplianceInputs() {
   const displayTitle = ($("title")?.value || "").trim() || "当前网页促销商品";
   const marketingCopy = ($("copyA")?.value || "").trim();
   if (!marketingCopy && !capturedPriceBanner) {
-    $("statusMsg").textContent = "请先点击「一键抓取当前页面」，或在「A/B 改稿」粘贴当前页面文案后再体检。";
-    return;
+    return { error: "请先点击「一键抓取当前页面」，或在「A/B 改稿」粘贴当前页面文案后再体检。" };
   }
   const trueNetPrice = Number($("compTrueNetPrice")?.value || 0);
   if (!Number.isFinite(trueNetPrice) || trueNetPrice <= 0) {
-    $("statusMsg").textContent = "请填写有效的后台真实到手价（大于 0）。";
-    return;
+    return { error: "请填写有效的后台真实到手价（大于 0）。" };
   }
   const rawList = Number($("compTrueListPrice")?.value || 0);
   const trueListPrice = Number.isFinite(rawList) && rawList >= trueNetPrice ? rawList : trueNetPrice;
@@ -724,6 +790,31 @@ async function runComplianceScan() {
     .split(/\r?\n+/)
     .map((s) => s.trim())
     .filter(Boolean);
+  return {
+    visible_stimulus: {
+      display_title: displayTitle,
+      display_price_banner: capturedPriceBanner || marketingCopy.split(/\n/)[0]?.slice(0, 120) || "",
+      display_bullets: [],
+      marketing_copy: marketingCopy,
+      media_slots: [],
+    },
+    ground_truth_ledger: {
+      true_list_price: trueListPrice,
+      true_net_price: trueNetPrice,
+      subsidy_cap_amount: Number.isFinite(subsidyCap) ? subsidyCap : null,
+      mandatory_conditions: conditions,
+      included_services: [],
+    },
+  };
+}
+
+async function runComplianceScan() {
+  saveNonSecretConfig();
+  const inputs = getComplianceInputs();
+  if (inputs.error) {
+    $("statusMsg").textContent = inputs.error;
+    return;
+  }
 
   const btn = $("runComplianceBtn");
   if (btn) btn.disabled = true;
@@ -733,20 +824,8 @@ async function runComplianceScan() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        visible_stimulus: {
-          display_title: displayTitle,
-          display_price_banner: capturedPriceBanner || marketingCopy.split(/\n/)[0]?.slice(0, 120) || "",
-          display_bullets: [],
-          marketing_copy: marketingCopy,
-          media_slots: [],
-        },
-        ground_truth_ledger: {
-          true_list_price: trueListPrice,
-          true_net_price: trueNetPrice,
-          subsidy_cap_amount: Number.isFinite(subsidyCap) ? subsidyCap : null,
-          mandatory_conditions: conditions,
-          included_services: [],
-        },
+        visible_stimulus: inputs.visible_stimulus,
+        ground_truth_ledger: inputs.ground_truth_ledger,
         run_llm_audit: false,
       }),
     });
@@ -805,4 +884,34 @@ document.addEventListener("DOMContentLoaded", () => {
   $("baseUrl").addEventListener("change", saveNonSecretConfig);
   $("embedModel").addEventListener("change", saveNonSecretConfig);
   $("serverUrl").addEventListener("change", () => { saveNonSecretConfig(); void checkHealth(); });
+  if (window.TI_V08?.init) {
+    window.TI_V08.init();
+  }
 });
+
+window.TI = {
+  $,
+  getServerUrl,
+  buildProvider,
+  saveNonSecretConfig,
+  switchTab,
+  grabCurrentPage,
+  getGrabbedState,
+  getShelfPool: () => [...shelfPool],
+  getComplianceInputs,
+  buildAbExperimentPayload,
+  renderAbResultInto,
+  renderShelfResult,
+  renderComplianceResult,
+  setStatus: (msg) => {
+    const el = $("statusMsg");
+    if (el) el.textContent = msg;
+  },
+  openConnPanel: () => {
+    const el = $("connPanel");
+    if (el) el.open = true;
+  },
+  setLastExperimentId: (id) => {
+    lastExperimentId = id;
+  },
+};

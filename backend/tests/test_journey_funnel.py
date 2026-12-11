@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import shutil
 from io import BytesIO
 from pathlib import Path
@@ -697,3 +698,60 @@ def test_journey_api_and_mcp_23_tools(tmp_path, monkeypatch):
     assert cmp_data["mode"] == "journey_compare"
     assert cmp_data["journey_a"]["app_platform"] == "douyin"
     assert cmp_data["journey_b"]["app_platform"] == "taobao"
+
+
+def test_chrome_sidebar_v08_parity_and_csp():
+    ext_dir = Path(__file__).resolve().parents[2] / "extensions" / "chrome-sidebar"
+    manifest = json.loads((ext_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["manifest_version"] == 3
+    assert manifest["version"] == "0.8.0"
+
+    html = (ext_dir / "sidepanel.html").read_text(encoding="utf-8")
+    js_main = (ext_dir / "sidepanel.js").read_text(encoding="utf-8")
+    js_v08 = (ext_dir / "sidepanel-v08.js").read_text(encoding="utf-8")
+
+    # 1. All 6 scenario tabs & panels exist
+    for tid in ("tabBtnAb", "tabBtnShelf", "tabBtnCompliance", "tabBtnPricing", "tabBtnJourney", "tabBtnHost"):
+        assert f'id="{tid}"' in html
+    for pid in ("tabPanelAb", "tabPanelShelf", "tabPanelCompliance", "tabPanelPricing", "tabPanelJourney", "tabPanelHost"):
+        assert f'id="{pid}"' in html
+    assert '<script src="sidepanel.js"></script>' in html
+    assert '<script src="sidepanel-v08.js"></script>' in html
+
+    # 2. Strict MV3 CSP: zero inline <script> bodies, zero inline on*= handlers, zero qr_svg innerHTML
+    script_tags = re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.IGNORECASE | re.DOTALL)
+    assert len(script_tags) == 2
+    for attrs, body in script_tags:
+        assert 'src="' in attrs
+        assert body.strip() == ""
+    assert not re.search(r"<[a-zA-Z][^>]*\son[a-z]+\s*=", html, flags=re.IGNORECASE)
+    for src in (js_main, js_v08):
+        assert "qr_svg" not in src or "innerHTML" not in src or "encodeURIComponent(data.qr_svg)" in src
+        for line in src.splitlines():
+            if "qr_svg" in line:
+                assert "innerHTML" not in line
+
+    # 3. Every static $("id") / el("id") in both JS files resolves in sidepanel.html
+    html_ids = set(re.findall(r'\bid="([A-Za-z0-9_-]+)"', html))
+    referenced_ids = set(re.findall(r'(?:^|[^A-Za-z0-9_])(?:\$|el)\(\s*["\']([A-Za-z0-9_-]+)["\']\s*\)', js_main + "\n" + js_v08))
+    referenced_ids.update({
+        "journeyUseLedgerA", "journeyNetPriceA", "journeyListPriceA", "journeyConditionsA",
+        "journeyUseLedgerB", "journeyNetPriceB", "journeyListPriceB", "journeyConditionsB",
+    })
+    missing_ids = sorted(referenced_ids - html_ids)
+    assert not missing_ids, f"Missing HTML IDs referenced by sidebar JS: {missing_ids}"
+
+    # 4. Every /api/... endpoint called by sidebar JS matches a registered FastAPI route
+    def _norm_route(path: str) -> str:
+        clean = path.split("?", 1)[0]
+        clean = re.sub(r"\$\{[^}]+\}", "{param}", clean)
+        clean = re.sub(r"\{[^}]+\}", "{param}", clean)
+        return clean
+
+    registered_routes = {_norm_route(getattr(route, "path", "")) for route in api.app.routes if getattr(route, "path", "").startswith("/api/")}
+    called_apis = set()
+    for match in re.findall(r'\$\{(?:getServerUrl|serverUrl)\(\)\}(/api/[^"`\'\s?]+)', js_main + "\n" + js_v08):
+        called_apis.add(_norm_route(match))
+    assert len(called_apis) >= 12
+    unmatched = sorted(called_apis - registered_routes)
+    assert not unmatched, f"Sidebar JS calls unknown API routes: {unmatched}"

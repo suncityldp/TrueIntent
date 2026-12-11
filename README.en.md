@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Catch misleading promo claims, competitor shelf losses, pricing cliffs, and mobile App drop-offs before launch</strong><br/>
-  <sub>5-Scenario Web Workbench · Phone QR Recording/Screenshot Sync · 3-Tab Browser Extension · 24-Tool MCP &amp; Zero-API Host Skill (v0.8.0) · Source-Available, Noncommercial</sub>
+  <sub>5-Scenario Web Workbench · Phone QR Recording/Screenshot Sync · 6-Tab Full-Parity Browser Extension · 24-Tool MCP &amp; Zero-API Host Skill (v0.8.0) · Source-Available, Noncommercial</sub>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="MCP Tools: 24" src="https://img.shields.io/badge/MCP%20Tools-24-orange.svg" />
-  <img alt="Fast Regression: 220 Passed" src="https://img.shields.io/badge/Tests-220%20Passed-brightgreen.svg" />
+  <img alt="Fast Regression: 221 Passed" src="https://img.shields.io/badge/Tests-221%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
@@ -87,13 +87,14 @@ powershell -ExecutionPolicy Bypass -File scripts\start-trueintent.ps1 -Lan
 
 </details>
 
-### Option 2: Chrome / Edge Side Panel (Audit Live Product Pages Directly)
+### Option 2: Chrome / Edge Side Panel (6 Tabs · Full v0.8.0 Parity)
 
-Visit any JD, Tmall, Amazon, or content page and click **Grab Current Page** to capture an above-the-fold screenshot, carousel images, and price/coupon banners across 3 tabs:
+Visit any JD, Tmall, Amazon, or content page and click **Grab Current Page** to capture an above-the-fold screenshot, carousel images, and price/coupon banners across **6 scenario tabs** matching the Agent Plugin and Web Workbench:
 
-- **A/B Rewrite**: Treats the live page as Variant A, tests your cleaner Variant B rewrite with 6 stratified shoppers, and probes the 3 most hesitant shoppers.
-- **Shelf Comparison (2–6 SKUs)**: Grab your own product and 1–5 competitor pages into a persistent shelf pool and run a rotated comparison.
-- **Compliance Pre-Check (Zero-LLM)**: Reuses the grabbed title/copy/price banner against your true net price and conditions for instant 0-token rule checks.
+- **A/B Rewrite** &amp; **Shelf Comparison (2–6 SKUs)**: Compare page copy rewrites or pull multiple competitor pages into a rotated shelf pool;
+- **Compliance Pre-Check (Zero-LLM)** &amp; **Pricing Probe (Van Westendorp / Price Ladder)**: Instant 0-token rule screening plus WTP band and demand-cliff probes;
+- **App / Multi-Step Journey (Single &amp; Cross-Platform A vs B)**: Append the active tab step-by-step, scan a LAN phone QR code, upload screen recordings or long scrolling screenshots, and set independent platforms and truth ledgers for A and B;
+- **Zero-API Host Blind Judging**: Export any tab into truth-isolated blind prompts (supporting multi-round `journey_funnel`), paste JSON answers from any AI, and aggregate exact ESS and funnel metrics.
 
 See [`extensions/chrome-sidebar/README.md`](extensions/chrome-sidebar/README.md) for setup details.
 
@@ -270,7 +271,7 @@ Full parameter specs: [`.agents/skills/trueintent/references/tools-v0.8.md`](.ag
 - **Business Calibration**: `POST /api/business-data/imports` · `POST /api/business-models/train` · `POST /api/business-forecasts` · `POST /api/business-forecasts/{id}/reconciliations`
 
 ```bash
-# Backend fast regression suite (220 passed)
+# Backend fast regression suite (221 passed)
 PYTHONPATH=backend python -m pytest backend/tests -m "not slow" -q
 
 # Frontend type-check & production build
@@ -284,12 +285,12 @@ TrueIntent/
 ├── backend/trueintent/          # Core engines (journey_funnel, mobile_ingest, qr_svg, host_judging, shelf_comparison, etc.) & 24-tool mcp_server.py
 ├── frontend/src/                # React 19 + TypeScript 5-scenario workbench & QR upload (App, JourneyStudio, MobileCapturePage, ShelfStudio, ComplianceStudio, ConceptPricingStudio)
 ├── .agents/                     # Official v0.8.0 plugin bundle & standalone Agent Skill
-├── extensions/chrome-sidebar/   # Chrome / Edge Manifest V3 3-tab visual & shelf sidebar
+├── extensions/chrome-sidebar/   # Chrome / Edge Manifest V3 6-tab full-parity sidebar (v0.8.0)
 ├── scripts/ & examples/         # Quickstart scripts (-Lan QR mode), benchmark reproductions & demo CSVs
 └── docs/ & reports/             # Engineering logs, benchmark index & reproducible reports
 ```
 
-- **`v0.8.0` (Current)**: Added **Mobile App Purchase Journey Funnel (`journey_funnel`) & Phone QR Capture**: zero-dep pure-Python QR SVG generator, LAN `-Lan` startup flag, browser `<video>`+`<canvas>` frame extractor + perceptual keyframe dedup, scrolling long-screenshot slicer, N-step anti-spoiler state machine, price-shock curve, A/B journey compare, and step-round `image_paths` support in `host_agent_zero_api`.
+- **`v0.8.0` (Current)**: Added **Mobile App Purchase Journey Funnel (`journey_funnel`) & Phone QR Capture**: zero-dep pure-Python QR SVG generator, LAN `-Lan` startup flag, browser `<video>`+`<canvas>` frame extractor + perceptual keyframe dedup, scrolling long-screenshot slicer, N-step anti-spoiler state machine, price-shock curve, cross-platform A/B journey compare, step-round `image_paths` support in `host_agent_zero_api`, and **full 6-tab Chrome / Edge sidebar parity with the Agent plugin**.
 - **`v0.7.1`**: Added **Zero-API Host-Agent Blind Judging Mode** (`trueintent_prepare_host_judging` + `trueintent_aggregate_host_judging`, plus `POST /api/host-judging/*`) allowing Codex, Claude Code, Antigravity, and MCP hosts to judge isolated blind tasks with their own built-in model.
 - **`v0.7.0`**: 4-scenario Web workbench + API + MCP/Skill + 3-tab Chrome extension + plain-language UX & documentation overhaul.
 - **`v0.6.1`**: Added naive baselines, corrected empirical claims, and enabled automatic stimulus/truth isolation.
