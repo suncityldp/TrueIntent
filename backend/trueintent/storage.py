@@ -42,6 +42,8 @@ def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
     connection.execute("CREATE TABLE IF NOT EXISTS pdp_sequence_evals (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS grounded_panels (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS host_judging_packets (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS mobile_capture_sessions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS journey_evals (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     # Sidecar extension tables preserve strict 3-column positional compatibility for legacy SQLite tables
     connection.execute(
         "CREATE TABLE IF NOT EXISTS experiment_v1_metadata ("
@@ -444,3 +446,52 @@ def get_host_judging_packet(packet_id: str) -> dict | None:
     with connect() as db:
         row = db.execute("SELECT payload FROM host_judging_packets WHERE id = ?", (packet_id,)).fetchone()
     return json.loads(row[0]) if row else None
+
+
+def save_mobile_capture_session(session: dict):
+    with connect() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO mobile_capture_sessions VALUES (?, ?, ?)",
+            (session["id"], session["created_at"], json.dumps(session, ensure_ascii=False)),
+        )
+
+
+def get_mobile_capture_session(session_id: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT payload FROM mobile_capture_sessions WHERE id = ?", (session_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def save_journey_eval(record: dict):
+    with connect() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO journey_evals VALUES (?, ?, ?)",
+            (record["id"], record["created_at"], json.dumps(record, ensure_ascii=False)),
+        )
+
+
+def get_journey_eval(eval_id: str) -> dict | None:
+    with connect() as db:
+        row = db.execute("SELECT payload FROM journey_evals WHERE id = ?", (eval_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def list_journey_evals(limit: int = 50) -> list[dict]:
+    with connect() as db:
+        rows = db.execute(
+            "SELECT payload FROM journey_evals ORDER BY created_at DESC LIMIT ?",
+            (max(1, min(200, int(limit))),),
+        ).fetchall()
+    out = []
+    for (raw,) in rows:
+        item = json.loads(raw)
+        out.append({
+            "id": item["id"],
+            "created_at": item["created_at"],
+            "journey_name": item.get("journey_name", ""),
+            "app_platform": item.get("app_platform", "other"),
+            "step_count": item.get("step_count", len(item.get("steps", []))),
+            "terminal_completion_share": item.get("terminal_completion_share"),
+            "chat_model": item.get("chat_model", ""),
+        })
+    return out

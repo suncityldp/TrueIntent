@@ -3,8 +3,8 @@
 ![TrueIntent 头图。同一组模拟顾客面对两版空调方案，琥珀色与青绿色光线勾勒各自的购买意向。](docs/assets/trueintent-hero.png)
 
 <p align="center">
-  <strong>商品、文案、定价上线前，先让一群 AI 挑刺顾客帮你把关排雷</strong><br/>
-  <sub>Web 四合一工作台 · 3 标签页浏览器侧边栏 · 21 工具零依赖 MCP / 零 API Key 宿主代评 Skill (v0.7.1) · 源码公开，限非商业使用</sub>
+  <strong>商品、文案、定价与手机 App 购买流程上线前，先让一群 AI 挑刺顾客帮你把关排雷</strong><br/>
+  <sub>Web 五合一工作台 · 手机扫码传录屏/长图 · 3 标签页浏览器侧边栏 · 24 工具零依赖 MCP / 零 API Key 宿主代评 (v0.8.0) · 源码公开，限非商业使用</sub>
 </p>
 
 <p align="center">
@@ -12,17 +12,17 @@
 </p>
 
 <p align="center">
-  <img alt="Version: v0.7.1" src="https://img.shields.io/badge/Version-v0.7.1-blue.svg" />
+  <img alt="Version: v0.8.0" src="https://img.shields.io/badge/Version-v0.8.0-blue.svg" />
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="MCP Tools: 21" src="https://img.shields.io/badge/MCP%20Tools-21-orange.svg" />
-  <img alt="Fast Regression: 215 Passed" src="https://img.shields.io/badge/Tests-215%20Passed-brightgreen.svg" />
+  <img alt="MCP Tools: 24" src="https://img.shields.io/badge/MCP%20Tools-24-orange.svg" />
+  <img alt="Fast Regression: 220 Passed" src="https://img.shields.io/badge/Tests-220%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
-  <a href="#它能帮你解决哪-4-件事">四大场景</a> ·
+  <a href="#它能帮你解决哪-5-件事">五大场景</a> ·
   <a href="#三种最快上手方式">3 分钟上手</a> ·
   <a href="#怎么接模型最省事">连接模型</a> ·
   <a href="#为什么不直接问大模型">防偏心机制</a> ·
@@ -34,13 +34,13 @@
 
 ---
 
-**TrueIntent（真意）** 是一套专门给电商运营、产品与增长团队使用的**上线前把关工具**：在花钱投流或正式改版之前，先用它排查促销文案会不会误导顾客、把自家商品放到竞品货架里看会输给谁、试探新品卖什么价位最稳，再根据真实成交与退单数据校准判断门槛。
+**TrueIntent（真意）** 是一套专门给电商运营、产品与增长团队使用的**上线前把关工具**：在花钱投流或正式改版之前，先用它排查促销文案会不会误导顾客、**手机扫码录屏诊断淘宝/抖音/拼多多等 App 多步下单链路**、把自家商品放到竞品货架里看会输给谁、试探新品卖什么价位最稳，再根据真实成交与退单数据校准判断门槛。
 
 > **说清楚边界**：未经真实历史成交校准的 AI 模拟，本质是**上线前低成本排雷与顾虑诊断**，绝不等于真实点击率、成交率（CVR）或 GMV 预测。TrueIntent 会如实告诉你大约相当于多少位独立顾客的参考量（ESS）、存不存在顺位偏心，以及哪些差距其实在随机波动范围内。
 
 ---
 
-## 它能帮你解决哪 4 件事
+## 它能帮你解决哪 5 件事
 
 | 日常遇到的问题 | TrueIntent 怎么帮你排雷 | 能拿到什么直接结果 |
 | :--- | :--- | :--- |
@@ -48,12 +48,13 @@
 | **2. 担心促销图被投诉或退单爆表** | **免大模型 0 成本瞬间扫描**：比对页面宣传话术与后台真实到手价、前置门槛、另计费项 | `0–100` 风险分、5 类常见客诉坑定位、可一键复制给美工/运营的**合规披露核对清单**（可选叠加 AI 试读核对） |
 | **3. 自家商品和竞品摆一起总吃亏** | 把自家品和 1–5 个竞品同屏陈列并允许顾客选**「都不买」**，盲测时隐藏「自家」身份并轮换位置 | 选择份额分布、**到底被哪家竞品抢走了哪类人**，以及观望放弃率 |
 | **4. 新品概念与定价怕太贵或卖便宜了** | 一组顾客测 2–6 个阶梯价格找销量断崖，或通过四问测出 **PMC–PME 心理可接受价带**，也支持多个新品卖点方向 PK | 最陡涨价断崖点、**低于怀疑质量 / 最甜平衡价 / 高于弃购上限**四点价带、各方向打动点与顾虑点 |
+| **5. App 端多步下单流程太长，不知哪一屏劝退** | **手机扫码传录屏/多图/滚动长图**自动抽关键帧（`v0.8.0`），模拟顾客走第 `k` 步时**严格隐藏后续步骤** | 步级留存漏斗、**头号劝退步**、选 SKU/结算时的**心理涨价落差曲线**，支持新旧双链路 A/B 对比 |
 
 ---
 
 ## 三种最快上手方式
 
-### 方式一：打开网页工作台（推荐 · 可零配置免模型先试用）
+### 方式一：打开网页工作台（推荐 · 可零配置免模型先试用 / 支持手机扫码连传）
 
 **Docker 一键启动（不用装 Python / Node）：**
 
@@ -63,17 +64,17 @@ cd TrueIntent
 docker compose up --build
 ```
 
-启动后浏览器打开 `http://127.0.0.1:8000` 即可使用（进入工作台可以直接体验**免大模型秒查的促销防误导体检**，也能点「打开示例」直接看完整分析报告）。
+启动后浏览器打开 `http://127.0.0.1:8000` 即可使用（进入工作台可以直接体验**免大模型秒查的促销防误导体检**，也能点「打开示例」直接看完整分析报告；需用手机同局域网扫码传 App 录屏时加 `-Lan` 参数即可）。
 
 <details>
 <summary>本地源码启动方式（Windows / macOS / Linux，需 Python 3.11+ 与 Node 20+）</summary>
 
 ```powershell
-# Windows PowerShell
+# Windows PowerShell（加 -Lan 参数即可让同一 Wi-Fi 下的手机扫码传 App 录屏与长图）
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 cd frontend; npm install; npm run build; cd ..
-powershell -ExecutionPolicy Bypass -File scripts\start-trueintent.ps1
+powershell -ExecutionPolicy Bypass -File scripts\start-trueintent.ps1 -Lan
 ```
 
 ```bash
@@ -81,7 +82,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start-trueintent.ps1
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
 (cd frontend && npm install && npm run build)
-PYTHONPATH=backend uvicorn trueintent.api:app --host 127.0.0.1 --port 8000
+PYTHONPATH=backend uvicorn trueintent.api:app --host 0.0.0.0 --port 8000
 ```
 
 </details>
@@ -98,15 +99,15 @@ PYTHONPATH=backend uvicorn trueintent.api:app --host 127.0.0.1 --port 8000
 
 ### 方式三：作为 Skill / MCP 插件接进 Claude Code、Cursor、Antigravity 等 AI 助手
 
-不需要打开浏览器工作台，直接把项目里的插件或 Skill 挂上，就能用日常中文直接使唤全部 21 个工具；**就算本地和后端都没有配任何外部模型 API Key，也可以直接开启 `v0.7.1` 零 API Key 宿主代评模式**，让宿主 AI 用自己的内置模型完成盲评，再交回 TrueIntent 后端计算统计汇总与偏差审计：
+不需要打开浏览器工作台，直接把项目里的插件或 Skill 挂上，就能用日常中文直接使唤全部 24 个工具；**就算本地和后端都没有配任何外部模型 API Key，也可以直接开启零 API Key 宿主代评模式**，支持全 7 类场景（含带截图 `image_paths` 的 App 购买链路逐轮防剧透盲评）：
 
 > **可以直接复制给 AI 助手用的指令示例：**
+> - *「我截了一张淘宝/抖音购买链路长图 `long.png`，请先用 TrueIntent 自动切屏，再用零 API Key 宿主代评一步步盲测 6 位顾客，看看到底死在哪一屏。」*
 > - *「我没有配置外接模型 API，请按 TrueIntent 零 API Key 宿主代评模式，用你自己的模型盲测对比这两版 2999 元空调文案并给出净买单排查报告。」*
-> - *「用 TrueIntent 模拟 6 个空调潜在买家，盲测对比这两版 2999 元空调文案，看看顾客最卡在什么地方。」*
 > - *「帮我把这款 2699 元自家空调和另外 3 个竞品做一次顺位轮换货架比价，告诉我被谁抢走多少、多少人干脆不买。」*
 > - *「帮我用 TrueIntent 免模型扫一下这张促销图：页面写全员无门槛 2499 免费全包，后台实际 2999 限北京旧机、高空费另计——有哪些风险？」*
 
-- **Antigravity / Claude Code 官方插件包**：[`.agents/plugins/trueintent/`](.agents/plugins/trueintent/plugin.json)（已包含 MCP 配置、[自然语言路由 Skill](.agents/plugins/trueintent/skills/trueintent/SKILL.md) 与 [9 条诚实红线](.agents/plugins/trueintent/rules/AGENTS.md)）
+- **Antigravity / Claude Code 官方插件包**：[`.agents/plugins/trueintent/`](.agents/plugins/trueintent/plugin.json)（已包含 MCP 配置、[自然语言路由 Skill](.agents/plugins/trueintent/skills/trueintent/SKILL.md) 与 [10 条诚实红线](.agents/plugins/trueintent/rules/AGENTS.md)）
 - **通用独立 Skill**：[`.agents/skills/trueintent/`](.agents/skills/trueintent/SKILL.md)（可复制到全局或任意项目的 Skills 目录）
 
 <details>
@@ -229,9 +230,9 @@ Windows 用户请将 `command` 设为 `C:\path\to\TrueIntent\.venv\Scripts\pytho
 ## 工具与接口速查
 
 <details>
-<summary>展开查看 21 项 MCP 工具、REST API 路由、CLI 命令、目录结构与演进路线</summary>
+<summary>展开查看 24 项 MCP 工具、REST API 路由、CLI 命令、目录结构与演进路线</summary>
 
-### 1. 全部 21 项 MCP 工具（零额外依赖 stdio 服务：`python -m trueintent.mcp_server`）
+### 1. 全部 24 项 MCP 工具（零额外依赖 stdio 服务：`python -m trueintent.mcp_server`）
 
 | 类别 | 工具名 | 用途 |
 | :--- | :--- | :--- |
@@ -239,8 +240,11 @@ Windows 用户请将 `command` 设为 `C:\path\to\TrueIntent\.venv\Scripts\pytho
 | | `trueintent_generate_personas` | 生成分层消费者画像面板（离线模板秒出 / 模型定制） |
 | | `trueintent_validate_personas` | 体检画像是否预算矛盾、雷同或权重过于集中 |
 | | `trueintent_ground_personas_from_logs` | 从脱敏漏斗分群 + 90 天差评/问答反演带真实痛点的画像 |
-| **零 API 宿主代评（2）** | `trueintent_prepare_host_judging` | **v0.7.1**：真值隔离、随机盲测掩码（`方案甲`/`方案乙`、隐藏 `is_self`）与顺位轮换拆题打包，无需外置 API Key，覆盖全 6 类场景 |
-| | `trueintent_aggregate_host_judging` | **v0.7.1**：回放汇总宿主 AI 盲评 JSON（FIFO `prompt_hash` 对齐），输出 Kish ESS、顺位偏差与 Van Westendorp / 货架聚合结果 |
+| **零 API 宿主代评（2）** | `trueintent_prepare_host_judging` | **v0.7.1 / v0.8.0**：真值隔离、随机盲测掩码（`方案甲`/`方案乙`、隐藏 `is_self`）、顺位轮换、附截图 `image_paths` 及 App 链路逐轮防剧透拆题，覆盖全 7 类场景 |
+| | `trueintent_aggregate_host_judging` | **v0.7.1 / v0.8.0**：回放宿主 AI 盲评 JSON（FIFO `prompt_hash` 或逐轮状态机），输出 Kish ESS、顺位偏差、App 漏斗与 Van Westendorp 结果 |
+| **移动端采集与链路（3）** | `trueintent_slice_long_screenshot` | **v0.8.0**：零大模型读取手机滚动长截图文件并按屏比 +12% 重叠自动切为 2–12 张入库步骤图 |
+| | `trueintent_evaluate_app_journey` | **v0.8.0**：N 步 App 购买链路防剧透状态机（仅揭示第 `k` 步 + 前序记忆，退出即截断），输出步级留存漏斗、价格落差与劝退原话 |
+| | `trueintent_compare_app_journeys` | **v0.8.0**：跨平台/跨版本双链路对照（支持各自独立平台与 `ground_truth_ledger`，输出留存曲线对比、末屏完单差值与双链路劝退诊断） |
 | **四场景排雷与模拟（10）** | `trueintent_compare_shelf` | **v0.7.0**：2–6 品同屏货架比价（隐藏自家身份、顺位轮换、含 `none` 观望与惜败归因） |
 | | `trueintent_scan_promo_compliance` | **v0.7.0**：促销防误导体检（0 模型 5 规则扫描 + 合规清单 + 可选隔离 AI 复核） |
 | | `trueintent_test_concept_pricing` | **v0.7.0**：阶梯价格断崖（`price_ladder`）/ 四问心理价带（`van_westendorp`）/ 多概念盲测 |
@@ -257,17 +261,18 @@ Windows 用户请将 `command` 设为 `C:\path\to\TrueIntent\.venv\Scripts\pytho
 | | `trueintent_freeze_business_forecast` | 为新上线候选方案冻结不可变 SHA-256 事前预测包 |
 | | `trueintent_reconcile_business_forecast` | 回流真实成交与退单数据，计算 ITT 毛/净转化与每百人净贡献利润遗憾 |
 
-详细入参配方见 [`.agents/skills/trueintent/references/tools-v0.7.md`](.agents/skills/trueintent/references/tools-v0.7.md)。
+详细入参配方见 [`.agents/skills/trueintent/references/tools-v0.8.md`](.agents/skills/trueintent/references/tools-v0.8.md)。
 
 ### 2. 核心 REST API 与本地检验命令
 
+- **移动端采集 & App 购买链路**：`POST /api/materials/slice-long` · `POST /api/materials/dedup-sequence` · `POST /api/materials/ingest-video` · `POST /api/mobile-capture/sessions` · `POST /api/journey/evaluate` · `POST /api/journey/compare`
 - **零 API 宿主代评**：`POST /api/host-judging/prepare` · `POST /api/host-judging/aggregate`
-- **四场景前测**：`POST /api/shelf/compare` · `POST /api/compliance/scan` · `POST /api/concept-pricing/evaluate` · `POST /api/experiments`
+- **前测场景**：`POST /api/shelf/compare` · `POST /api/compliance/scan` · `POST /api/concept-pricing/evaluate` · `POST /api/experiments`
 - **感知 / PDP / 画像**：`POST /api/comprehension/audit` · `POST /api/pdp-sequence/evaluate` · `POST /api/personas/ground` · `POST /api/personas/generate` · `POST /api/personas/validate` · `POST /api/materials/upload`
 - **业务建模与回流**：`POST /api/business-data/imports` · `POST /api/business-models/train` · `POST /api/business-forecasts` · `POST /api/business-forecasts/{id}/reconciliations`
 
 ```powershell
-# 后端快速回归测试（215 passed）
+# 后端快速回归测试（220 passed）
 $env:PYTHONPATH = 'backend'
 .\.venv\Scripts\python.exe -m pytest backend\tests -m "not slow" -q
 
@@ -275,19 +280,20 @@ $env:PYTHONPATH = 'backend'
 cd frontend && npm run build
 ```
 
-### 3. 目录结构与版本演进（`v0.7.1 → v1.0.0`）
+### 3. 目录结构与版本演进（`v0.8.0 → v1.0.0`）
 
 ```text
 TrueIntent/
-├── backend/trueintent/          # 核心后端引擎（host_judging, shelf_comparison, promo_compliance, concept_pricing 等）及 mcp_server.py (21 工具)
-├── frontend/src/                # React 19 + TypeScript 四合一工作台（App, ShelfStudio, ComplianceStudio, ConceptPricingStudio）
-├── .agents/                     # 官方 Agent 插件包（v0.7.1）与独立 Skill
+├── backend/trueintent/          # 核心后端引擎（journey_funnel, mobile_ingest, qr_svg, host_judging, shelf_comparison 等）及 mcp_server.py (24 工具)
+├── frontend/src/                # React 19 + TypeScript 五合一工作台 & 手机扫码上传页（App, JourneyStudio, MobileCapturePage, ShelfStudio, ComplianceStudio, ConceptPricingStudio）
+├── .agents/                     # 官方 Agent 插件包（v0.8.0）与独立 Skill
 ├── extensions/chrome-sidebar/   # Chrome / Edge Manifest V3 3 标签页侧边栏扩展
-├── scripts/ & examples/         # 一键启动脚本、公开实证复现脚本与演示样本数据
+├── scripts/ & examples/         # 一键启动脚本（含 -Lan 手机扫码连传）、公开实证复现脚本与演示样本数据
 └── docs/ & reports/             # 研发记录、实证总索引与详细评测报告
 ```
 
-- **`v0.7.1`（当前版本）**：新增**零 API Key 宿主代评模式**（`trueintent_prepare_host_judging` + `trueintent_aggregate_host_judging` 及 `POST /api/host-judging/*`），支持 Codex、Claude Code、Antigravity 等宿主 AI 无需配置外置大模型 API，仅凭内置模型按真值隔离、随机双盲与顺位轮换协议完成全部 6 类前测并由 TrueIntent 回放计算 Kish ESS、顺位偏差审计与统计指标。
+- **`v0.8.0`（当前版本）**：新增 **App 购买链路排雷（`journey_funnel`）与手机扫码快传闭环**：零外部依赖纯 Python QR SVG、局域网 `-Lan` 启动开关、前端 `<video>`/`<canvas>` 本地拆帧 + 感知视觉关键帧去重、滚动长截图自动切屏、N 步防剧透漏斗状态机与价格落差曲线、双链路 A/B 对比，并升级 `host_agent_zero_api` 逐轮防剧透与本地截图看图能力。
+- **`v0.7.1`**：新增**零 API Key 宿主代评模式**（`trueintent_prepare_host_judging` + `trueintent_aggregate_host_judging` 及 `POST /api/host-judging/*`），支持 Codex、Claude Code、Antigravity 等宿主 AI 免配外置大模型接口即可完成盲测并发回精确统计汇总。
 - **`v0.7.0`**：完成面向业务易用性的**四合一场景工作台**（两两盲测筛稿、竞品货架比价、免模型促销防误导体检、新品阶梯定价/Van Westendorp/多概念 PK）、Chrome 扩展 3 标签页改版，以及大白话 Skill/文档升级。
 - **`v0.6.1`**：补齐朴素基线并修正公开实证表述，真值隔离默认自动触发。
 - **正式 `v1.0.0` 门槛**：需在真实业务环境中完成 **15–25 组 SHA-256 事前锁档的前瞻随机 A/B 对账**并验证真实 NetCVR 与净贡献利润遗憾改善，方晋升 `prospectively_validated`。

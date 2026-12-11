@@ -3,8 +3,8 @@
 ![TrueIntent banner. A simulated panel compares two offers for the same air conditioner, with amber and jade light tracing purchase intent.](docs/assets/trueintent-hero.png)
 
 <p align="center">
-  <strong>Catch misleading promo claims, competitor shelf losses, and pricing cliffs before launch</strong><br/>
-  <sub>4-Scenario Web Workbench · 3-Tab Browser Extension · 21-Tool Zero-Dependency MCP Server &amp; Zero-API Host-Agent Skill (v0.7.1) · Source-Available, Noncommercial</sub>
+  <strong>Catch misleading promo claims, competitor shelf losses, pricing cliffs, and mobile App drop-offs before launch</strong><br/>
+  <sub>5-Scenario Web Workbench · Phone QR Recording/Screenshot Sync · 3-Tab Browser Extension · 24-Tool MCP &amp; Zero-API Host Skill (v0.8.0) · Source-Available, Noncommercial</sub>
 </p>
 
 <p align="center">
@@ -12,17 +12,17 @@
 </p>
 
 <p align="center">
-  <img alt="Version: v0.7.1" src="https://img.shields.io/badge/Version-v0.7.1-blue.svg" />
+  <img alt="Version: v0.8.0" src="https://img.shields.io/badge/Version-v0.8.0-blue.svg" />
   <img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-red.svg" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB.svg" />
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933.svg" />
   <a href="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/suncityldp/TrueIntent/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="MCP Tools: 21" src="https://img.shields.io/badge/MCP%20Tools-21-orange.svg" />
-  <img alt="Fast Regression: 215 Passed" src="https://img.shields.io/badge/Tests-215%20Passed-brightgreen.svg" />
+  <img alt="MCP Tools: 24" src="https://img.shields.io/badge/MCP%20Tools-24-orange.svg" />
+  <img alt="Fast Regression: 220 Passed" src="https://img.shields.io/badge/Tests-220%20Passed-brightgreen.svg" />
 </p>
 
 <p align="center">
-  <a href="#four-things-trueintent-does-for-you">4 Scenarios</a> ·
+  <a href="#five-things-trueintent-does-for-you">5 Scenarios</a> ·
   <a href="#three-ways-to-start-in-3-minutes">Quickstart</a> ·
   <a href="#connecting-a-model-made-simple">Models</a> ·
   <a href="#why-not-just-ask-a-chatbot-directly">Guardrails</a> ·
@@ -34,13 +34,13 @@
 
 ---
 
-**TrueIntent** is a pre-launch screening workbench for e-commerce, product, and growth teams. Before spending ad budget or pushing a redesign live, use it to flag misleading promo fine print, see which competitor steals shoppers from your product on a shared shelf, test new product concepts and price points, and calibrate thresholds against real store conversion and refund logs.
+**TrueIntent** is a pre-launch screening workbench for e-commerce, product, and growth teams. Before spending ad budget or pushing a redesign live, use it to flag misleading promo fine print, **audit multi-step mobile App purchase journeys (Taobao, Douyin, PDD, JD) via phone QR capture**, see which competitor steals shoppers on a shared shelf, test new product concepts and price points, and calibrate thresholds against real store conversion and refund logs.
 
 > **Honest Scope**: Uncalibrated LLM shopper simulation is strictly for **exploratory pre-launch screening, compliance audits, and friction diagnosis**, never a replacement for real CTR, paid CVR, NetCVR, or GMV. TrueIntent reports effective independent sample size (ESS), slot-position bias audits, and random-noise bands on every comparison.
 
 ---
 
-## Four Things TrueIntent Does For You
+## Five Things TrueIntent Does For You
 
 | Everyday Pre-Launch Problem | How TrueIntent Helps | What You Get Out |
 | :--- | :--- | :--- |
@@ -48,12 +48,13 @@
 | **2. Afraid a promo banner triggers complaints or returns** | **Zero-LLM instant scan**: compares shopper-facing copy/prices against true net price, hidden thresholds, and extra fees | `0–100` risk score, 5 deterministic rule checks, and a **copyable compliance checklist** (optional isolated AI shopper re-check) |
 | **3. Losing shoppers when listed beside competitors** | Displays 2–6 products together with a **"None / Walk away"** escape choice while hiding "our product" labels and rotating shelf order | Weighted choice shares, **which competitor took which segment and why**, plus walk-away rate and slot-bias check |
 | **4. Testing new concepts or finding where price gets too high** | Tests 2–6 ladder prices to find steep drop-offs, runs 4-question Van Westendorp pricing, or compares 2–6 new concepts | Steepest price cliff, acceptable price range (`PMC–PME`, `OPP`, `IDP`), and ranked concept strengths and barriers |
+| **5. Multi-step App purchase flows lose users before checkout** | **Phone QR sync for screen recordings, multi-shots, or scrolling long screenshots** (`v0.8.0`), running an **anti-spoiler step-by-step funnel** | Step-by-step retention curve, **top drop-off step**, SKU/checkout **price shock curve**, friction tags, and A/B journey compare |
 
 ---
 
 ## Three Ways to Start in 3 Minutes
 
-### Option 1: Web Workbench (Includes Instant Zero-LLM Compliance Check)
+### Option 1: Web Workbench (Includes Instant Zero-LLM Check & Phone QR Sync)
 
 **One-Command Docker Setup:**
 
@@ -63,25 +64,25 @@ cd TrueIntent
 docker compose up --build
 ```
 
-Open `http://127.0.0.1:8000` in your browser. You can inspect bundled demo comparisons or run the **Zero-LLM Promo Compliance Scan** right away without configuring an LLM.
+Open `http://127.0.0.1:8000` in your browser. You can inspect bundled demo comparisons or run the **Zero-LLM Promo Compliance Scan** right away without configuring an LLM (use `-Lan` on Windows to allow phone QR uploads over your local Wi-Fi).
 
 <details>
 <summary>Local Source Setup (Windows / macOS / Linux; Python 3.11+ &amp; Node 20+)</summary>
 
 ```bash
-# macOS / Linux
+# macOS / Linux (0.0.0.0 allows phone QR upload over your local Wi-Fi)
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
 (cd frontend && npm install && npm run build)
-PYTHONPATH=backend uvicorn trueintent.api:app --host 127.0.0.1 --port 8000
+PYTHONPATH=backend uvicorn trueintent.api:app --host 0.0.0.0 --port 8000
 ```
 
 ```powershell
-# Windows PowerShell
+# Windows PowerShell (add -Lan so phones on the same Wi-Fi can scan QR to upload App recordings)
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 cd frontend; npm install; npm run build; cd ..
-powershell -ExecutionPolicy Bypass -File scripts\start-trueintent.ps1
+powershell -ExecutionPolicy Bypass -File scripts\start-trueintent.ps1 -Lan
 ```
 
 </details>
@@ -96,17 +97,17 @@ Visit any JD, Tmall, Amazon, or content page and click **Grab Current Page** to 
 
 See [`extensions/chrome-sidebar/README.md`](extensions/chrome-sidebar/README.md) for setup details.
 
-### Option 3: AI Agent Skill & 21-Tool MCP Server (Claude Code, Cursor, Antigravity)
+### Option 3: AI Agent Skill & 24-Tool MCP Server (Claude Code, Cursor, Antigravity)
 
-Use everyday plain language directly inside your AI coding/agent client with zero frontend build. **No local model server or external LLM API key is required either**: `v0.7.1` adds **Zero-API Host-Agent Blind Judging Mode**, where your host coding agent evaluates isolated, position-rotated blind prompts using its own built-in model and sends the JSON verdicts back to TrueIntent for Kish ESS, position-bias audit, and pricing/choice aggregation:
+Use everyday plain language directly inside your AI coding/agent client with zero frontend build. **No local model server or external LLM API key is required either**: **Zero-API Host-Agent Blind Judging Mode** supports all 7 scenarios (including step-round anti-spoiler **`journey_funnel` with local screenshot `image_paths`**), letting your host agent evaluate isolated blind prompts with its own built-in model before TrueIntent computes Kish ESS, position-bias audits, and retention/pricing curves:
 
 > **Example Prompts You Can Copy:**
+> - *"Slice this scrolling App screenshot `long.png` with TrueIntent, then run Zero-API Host-Agent Blind Judging (`journey_funnel`) step by step without spoilers to see where 6 shoppers drop off."*
 > - *"I have no external LLM API key configured—run TrueIntent in Zero-API Host-Agent Blind Judging mode using your own model to compare these two ¥2,999 AC offer drafts and summarize purchase barriers."*
-> - *"Use TrueIntent to simulate 6 air-conditioner shoppers blindly comparing these two offer drafts and tell me the top purchase barriers."*
 > - *"Put our ¥2,699 AC next to 3 competitors on a rotated shelf with a walk-away option and show who steals our shoppers."*
 > - *"Run a zero-LLM TrueIntent compliance scan on this banner claiming ¥2,499 free-for-all installation when the real net price is ¥2,999 with regional trade-in and extra high-altitude fees."*
 
-- **Official Plugin Bundle (Antigravity / Claude Code)**: [`.agents/plugins/trueintent/`](.agents/plugins/trueintent/plugin.json) (includes `mcp_config.json`, [plain-language routing Skill](.agents/plugins/trueintent/skills/trueintent/SKILL.md), and [9 scientific honesty rules](.agents/plugins/trueintent/rules/AGENTS.md)).
+- **Official Plugin Bundle (Antigravity / Claude Code)**: [`.agents/plugins/trueintent/`](.agents/plugins/trueintent/plugin.json) (includes `mcp_config.json`, [plain-language routing Skill](.agents/plugins/trueintent/skills/trueintent/SKILL.md), and [10 scientific honesty rules](.agents/plugins/trueintent/rules/AGENTS.md)).
 - **Standalone Agent Skill**: [`.agents/skills/trueintent/`](.agents/skills/trueintent/SKILL.md).
 
 <details>
@@ -227,19 +228,22 @@ All benchmarks use public datasets or reproducible local controls with zero prop
 ## Tools and API Reference
 
 <details>
-<summary>Expand All 21 MCP Tools, REST Endpoints, Tests, Repository Structure &amp; Roadmap</summary>
+<summary>Expand All 24 MCP Tools, REST Endpoints, Tests, Repository Structure &amp; Roadmap</summary>
 
-### 1. All 21 MCP Tools (`PYTHONPATH=backend python -m trueintent.mcp_server`)
+### 1. All 24 MCP Tools (`PYTHONPATH=backend python -m trueintent.mcp_server`)
 
 | Category | Tool Name | Purpose |
 | :--- | :--- | :--- |
+| **Zero-API Host Judging (2)** | `trueintent_prepare_host_judging` | **v0.7.1 / v0.8.0**: Compile truth-isolated, blind-masked (`方案甲`/`方案乙`, hidden `is_self`), slot-rotated prompts (with local `image_paths` & step-round `journey_funnel`) across all 7 scenarios |
+| | `trueintent_aggregate_host_judging` | **v0.7.1 / v0.8.0**: Replay host-agent blind JSON verdicts (FIFO `prompt_hash` or step-round memory progression) into Kish ESS, position-bias audit, App funnel & pricing statistics |
+| **Mobile Capture & App Journey (3)** | `trueintent_slice_long_screenshot` | **v0.8.0**: Zero-LLM mobile long-screenshot slicer with 12% overlap storing ordered screens in material DB |
+| | `trueintent_evaluate_app_journey` | **v0.8.0**: N-step anti-spoiler App purchase journey simulation (step `k` + prior memory only, halts on `"abandon"`) with step drop-off funnel & price shock curve |
+| | `trueintent_compare_app_journeys` | **v0.8.0**: Cross-platform/cross-version A/B App journey comparison with independent platforms & `ground_truth_ledger`, step retention curves & completion delta |
 | **Scenarios & Personas (4)** | `trueintent_list_anchor_packs` | List all 8 Chinese SSR anchor packs (including `appliance_3d_zh_v1`) |
 | | `trueintent_generate_personas` | Generate stratified, audited personas (instant offline template or LLM) |
 | | `trueintent_validate_personas` | Audit persona panels for budget contradictions, duplicates, and diversity |
 | | `trueintent_ground_personas_from_logs` | Invert grounded 5D personas from funnel clusters + 90-day Q&A/review pain points |
-| **Zero-API Host Judging (2)** | `trueintent_prepare_host_judging` | **v0.7.1**: Compile truth-isolated, blind-masked (`方案甲`/`方案乙`, hidden `is_self`), slot-rotated prompts across all 6 scenarios with zero external API keys |
-| | `trueintent_aggregate_host_judging` | **v0.7.1**: Replay host-agent blind JSON verdicts (FIFO `prompt_hash` alignment) into Kish ESS, position-bias audit, and pricing/shelf statistics |
-| **4-Scenario Screening & Audits (10)** | `trueintent_compare_shelf` | **v0.7.0**: Competitor shelf comparison (2–6 items + `"none"`), hidden `is_self`/ID, slot rotation, ESS & loss reasons |
+| **Screening & Audits (10)** | `trueintent_compare_shelf` | **v0.7.0**: Competitor shelf comparison (2–6 items + `"none"`), hidden `is_self`/ID, slot rotation, ESS & loss reasons |
 | | `trueintent_scan_promo_compliance` | **v0.7.0**: Promo anti-misleading scan (0-LLM 5-rule diagnostics + checklist + optional isolated LLM re-check) |
 | | `trueintent_test_concept_pricing` | **v0.7.0**: Concept & pricing probe (`price_ladder` cliff, `van_westendorp` PMC–PME/OPP/IDP, `concept_compare`) |
 | | `trueintent_audit_stimulus_comprehension` | Physically isolated stimulus-vs-truth audit (`price_unknown_rate`, optimism bias, condition miss rate) |
@@ -255,36 +259,38 @@ All benchmarks use public datasets or reproducible local controls with zero prop
 | | `trueintent_freeze_business_forecast` | Score pre-launch candidates and freeze an immutable SHA-256 forecast package |
 | | `trueintent_reconcile_business_forecast` | Independently rescore frozen forecasts against actual outcomes (Log Loss, ECE, ITT 3-layer Gross/NetCVR & profit regret) |
 
-Full parameter specs: [`.agents/skills/trueintent/references/tools-v0.7.md`](.agents/skills/trueintent/references/tools-v0.7.md).
+Full parameter specs: [`.agents/skills/trueintent/references/tools-v0.8.md`](.agents/skills/trueintent/references/tools-v0.8.md).
 
 ### 2. Core REST Endpoints & Local Verification
 
+- **Mobile Ingest & App Journey**: `POST /api/materials/slice-long` · `POST /api/materials/dedup-sequence` · `POST /api/materials/ingest-video` · `POST /api/mobile-capture/sessions` · `POST /api/journey/evaluate` · `POST /api/journey/compare`
 - **Zero-API Host Judging**: `POST /api/host-judging/prepare` · `POST /api/host-judging/aggregate`
-- **4-Scenario Screening**: `POST /api/shelf/compare` · `POST /api/compliance/scan` · `POST /api/concept-pricing/evaluate` · `POST /api/experiments`
+- **Pre-Launch Screening**: `POST /api/shelf/compare` · `POST /api/compliance/scan` · `POST /api/concept-pricing/evaluate` · `POST /api/experiments`
 - **Audits / PDP / Personas**: `POST /api/comprehension/audit` · `POST /api/pdp-sequence/evaluate` · `POST /api/personas/ground` · `POST /api/personas/generate` · `POST /api/personas/validate` · `POST /api/materials/upload`
 - **Business Calibration**: `POST /api/business-data/imports` · `POST /api/business-models/train` · `POST /api/business-forecasts` · `POST /api/business-forecasts/{id}/reconciliations`
 
 ```bash
-# Backend fast regression suite (215 passed)
+# Backend fast regression suite (220 passed)
 PYTHONPATH=backend python -m pytest backend/tests -m "not slow" -q
 
 # Frontend type-check & production build
 (cd frontend && npm run build)
 ```
 
-### 3. Repository Structure & Roadmap (`v0.7.1 → v1.0.0`)
+### 3. Repository Structure & Roadmap (`v0.8.0 → v1.0.0`)
 
 ```text
 TrueIntent/
-├── backend/trueintent/          # Core engines (host_judging, shelf_comparison, promo_compliance, concept_pricing, etc.) & 21-tool mcp_server.py
-├── frontend/src/                # React 19 + TypeScript 4-scenario workbench (App, ShelfStudio, ComplianceStudio, ConceptPricingStudio)
-├── .agents/                     # Official v0.7.1 plugin bundle & standalone Agent Skill
+├── backend/trueintent/          # Core engines (journey_funnel, mobile_ingest, qr_svg, host_judging, shelf_comparison, etc.) & 24-tool mcp_server.py
+├── frontend/src/                # React 19 + TypeScript 5-scenario workbench & QR upload (App, JourneyStudio, MobileCapturePage, ShelfStudio, ComplianceStudio, ConceptPricingStudio)
+├── .agents/                     # Official v0.8.0 plugin bundle & standalone Agent Skill
 ├── extensions/chrome-sidebar/   # Chrome / Edge Manifest V3 3-tab visual & shelf sidebar
-├── scripts/ & examples/         # Quickstart scripts, benchmark reproductions & demo CSVs
+├── scripts/ & examples/         # Quickstart scripts (-Lan QR mode), benchmark reproductions & demo CSVs
 └── docs/ & reports/             # Engineering logs, benchmark index & reproducible reports
 ```
 
-- **`v0.7.1` (Current)**: Added **Zero-API Host-Agent Blind Judging Mode** (`trueintent_prepare_host_judging` + `trueintent_aggregate_host_judging`, plus `POST /api/host-judging/*`), allowing Codex, Claude Code, Antigravity, and MCP hosts to judge truth-isolated, blind-masked, slot-rotated tasks with their own built-in model before replaying verdicts through TrueIntent's statistical aggregation engine.
+- **`v0.8.0` (Current)**: Added **Mobile App Purchase Journey Funnel (`journey_funnel`) & Phone QR Capture**: zero-dep pure-Python QR SVG generator, LAN `-Lan` startup flag, browser `<video>`+`<canvas>` frame extractor + perceptual keyframe dedup, scrolling long-screenshot slicer, N-step anti-spoiler state machine, price-shock curve, A/B journey compare, and step-round `image_paths` support in `host_agent_zero_api`.
+- **`v0.7.1`**: Added **Zero-API Host-Agent Blind Judging Mode** (`trueintent_prepare_host_judging` + `trueintent_aggregate_host_judging`, plus `POST /api/host-judging/*`) allowing Codex, Claude Code, Antigravity, and MCP hosts to judge isolated blind tasks with their own built-in model.
 - **`v0.7.0`**: 4-scenario Web workbench + API + MCP/Skill + 3-tab Chrome extension + plain-language UX & documentation overhaul.
 - **`v0.6.1`**: Added naive baselines, corrected empirical claims, and enabled automatic stimulus/truth isolation.
 - **Formal `v1.0.0` Gate**: Requires **15–25 SHA-256 pre-launch frozen prospective enterprise A/B tests** passing real business reconciliation on NetCVR and ITT net contribution profit regret (`prospectively_validated`).

@@ -703,6 +703,167 @@ export type ConceptPricingResult = {
   note: string
 }
 
+export type AppPlatform = 'taobao' | 'tmall' | 'douyin' | 'pdd' | 'jd' | 'xiaohongshu' | 'other'
+export type JourneyStageType =
+  | 'entry_feed'
+  | 'pdp_above_fold'
+  | 'pdp_scroll'
+  | 'coupon_or_subsidy_modal'
+  | 'sku_picker'
+  | 'cart_or_bundle'
+  | 'checkout_confirm'
+  | 'other'
+
+export type JourneyStep = {
+  step_index: number
+  stage_type: JourneyStageType
+  user_action_taken: string
+  elapsed_seconds?: number | null
+  material_id?: string | null
+  visible_price_text: string
+  visible_summary: string
+}
+
+export type JourneyPreset = {
+  id: string
+  title: string
+  subtitle: string
+  app_platform: AppPlatform
+  journey_name: string
+  ground_truth_ledger?: GroundTruthLedger | null
+  steps: JourneyStep[]
+}
+
+export type JourneyStepMetric = {
+  step_index: number
+  stage_type: JourneyStageType
+  user_action_taken: string
+  elapsed_seconds?: number | null
+  material_id?: string | null
+  raw_url?: string | null
+  visible_price_text: string
+  entered_count: number
+  entered_share: number
+  continued_count: number
+  continued_share: number
+  abandoned_count: number
+  step_dropoff_rate: number | null
+  panel_dropoff_share: number
+  hesitate_or_backtrack_rate: number | null
+  mean_intent_score_0_100: number | null
+  mean_direct_intent_score: number | null
+  mean_perceived_price: number | null
+  price_shock_vs_step1: number | null
+  price_shock_pct_vs_step1: number | null
+  top_friction_tags: [string, number][]
+  sample_quotes: {
+    persona_id: string
+    segment: string
+    step_action: string
+    quote: string
+  }[]
+}
+
+export type JourneyFunnelResult = {
+  id: string
+  created_at: string
+  journey_name: string
+  app_platform: AppPlatform
+  step_count: number
+  total_personas: number
+  total_panel_weight: number
+  effective_sample_size: number
+  failed_calls: number
+  terminal_completion_share: number
+  overall_abandon_share: number
+  top_dropoff_step: {
+    step_index: number
+    stage_type: string
+    user_action_taken: string
+    panel_dropoff_share: number
+    step_dropoff_rate: number | null
+  } | null
+  max_price_shock_step: {
+    step_index: number
+    stage_type: string
+    price_shock_vs_step1: number
+    price_shock_pct_vs_step1: number | null
+  } | null
+  ground_truth_price_gap: {
+    true_net_price: number
+    step1_mean_perceived_price: number | null
+    terminal_mean_perceived_price: number | null
+    initial_optimism_gap: number | null
+    terminal_gap: number | null
+  } | null
+  top_frictions_overall: [string, number][]
+  steps: JourneyStepMetric[]
+  persona_trajectories: {
+    persona_id: string
+    segment: string
+    weight: number
+    reached_steps: number[]
+    completed: boolean
+    abandoned_at_step: number | null
+    initial_perceived_price: number | null
+    last_perceived_price: number | null
+    final_intent_0_100: number | null
+    frictions: string[]
+  }[]
+  chat_model: string
+  seed: number
+  status: string
+  note: string
+}
+
+export type JourneyCompareResult = {
+  id: string
+  created_at: string
+  mode: 'journey_compare'
+  journey_a_id: string
+  journey_b_id: string
+  journey_a: JourneyFunnelResult
+  journey_b: JourneyFunnelResult
+  effective_sample_size: number
+  comparison: {
+    leader_id: string
+    terminal_completion_diff_a_minus_b: number
+    terminal_completion_paired_se: number | null
+    final_intent_diff_a_minus_b: number
+    final_intent_paired_se: number | null
+    noise_verdict: 'signal_above_noise' | 'noisy_indeterminate'
+    summary_zh: string
+  }
+  status: string
+  note: string
+}
+
+export type MobileCapturedItem = {
+  step_index: number
+  material_id: string
+  raw_url: string
+  stage_type: JourneyStageType
+  user_action_taken: string
+  elapsed_seconds?: number | null
+  width?: number
+  height?: number
+}
+
+export type MobileCaptureSession = {
+  id?: string
+  session_id?: string
+  token?: string
+  created_at: string
+  expires_at: string
+  app_platform: string
+  journey_name: string
+  lan_ip?: string
+  mobile_url?: string
+  local_url?: string
+  qr_svg?: string
+  items: MobileCapturedItem[]
+}
+
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options)
   const body = await response.json()

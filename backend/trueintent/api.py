@@ -9,14 +9,14 @@ from uuid import UUID, uuid4
 
 import httpx
 import pandas as pd
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__, benchmark_runs, business_assembly, business_forecasts, business_models, materials, pdp_sequence, persona_grounding, persona_tools, presets, runs, simulation_features, storage
+from . import __version__, benchmark_runs, business_assembly, business_forecasts, business_models, materials, mobile_ingest, pdp_sequence, persona_grounding, persona_tools, presets, runs, simulation_features, storage
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -24,6 +24,12 @@ from .business_data import aggregate_labels_csv, parse as parse_business_data, p
 from .comprehension_audit import ComprehensionAuditRequest, run_stimulus_comprehension_audit
 from .evaluation import evaluate as evaluate_predictions
 from .intent_evaluation import evaluate as evaluate_intent
+from .journey_funnel import (
+    JourneyCompareRequest,
+    JourneyFunnelRequest,
+    run_journey_compare,
+    run_journey_funnel,
+)
 from .models import ExperimentInput, Outcome, Provider
 from .outcome_analysis import analyze as analyze_outcomes
 from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
@@ -72,7 +78,12 @@ app = FastAPI(title="TrueIntent", version=__version__, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|chrome-extension://.*|edge-extension://.*)$",
+    allow_origin_regex=(
+        r"^(https?://(localhost|127\.0\.0\.1"
+        r"|10\.\d{1,3}\.\d{1,3}\.\d{1,3}"
+        r"|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}"
+        r"|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?|chrome-extension://.*|edge-extension://.*)$"
+    ),
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
@@ -92,6 +103,7 @@ def get_presets():
         "shelf_presets": presets.SHELF_PRESETS,
         "compliance_presets": presets.COMPLIANCE_PRESETS,
         "concept_pricing_presets": presets.CONCEPT_PRICING_PRESETS,
+        "journey_presets": presets.JOURNEY_PRESETS,
     }
 
 
@@ -249,6 +261,239 @@ async def upload_material_image(file: UploadFile = File(...)):
     }
     storage.save_material(record, content)
     return record
+
+
+@app.post("/api/materials/slice-long")
+async def slice_long_material(
+    file: UploadFile = File(...),
+    target_aspect_ratio: float = Form(1.9),
+    overlap_ratio: float = Form(0.12),
+    max_slices: int = Form(10),
+):
+    content = await file.read()
+    try:
+        return await run_in_threadpool(
+            mobile_ingest.slice_long_screenshot,
+            content,
+            file.filename or "long.png",
+            target_aspect_ratio=target_aspect_ratio,
+            overlap_ratio=overlap_ratio,
+            max_slices=max_slices,
+        )
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=f"长截图切屏失败：{exc}") from exc
+
+
+@app.post("/api/materials/ingest-video")
+async def ingest_video_material(
+    file: UploadFile = File(...),
+    sample_fps: float = Form(1.0),
+    similarity_threshold: float = Form(0.92),
+    max_steps: int = Form(10),
+):
+    content = await file.read()
+    try:
+        return await run_in_threadpool(
+            mobile_ingest.extract_frames_from_video_bytes,
+            content,
+            file.filename or "recording.mp4",
+            sample_fps=sample_fps,
+            similarity_threshold=similarity_threshold,
+            max_steps=max_steps,
+        )
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/materials/dedup-sequence")
+async def dedup_sequence_materials(
+    files: list[UploadFile] = File(...),
+    timestamps_json: str = Form("[]"),
+    similarity_threshold: float = Form(0.92),
+    max_steps: int = Form(10),
+):
+    try:
+        timestamps = json.loads(timestamps_json) if timestamps_json else []
+    except json.JSONDecodeError:
+        timestamps = []
+    if not isinstance(timestamps, list):
+        timestamps = []
+    frames = []
+    for idx, f in enumerate(files):
+        raw = await f.read()
+        ts = None
+        if idx < len(timestamps) and timestamps[idx] is not None:
+            try:
+                ts = float(timestamps[idx])
+            except (TypeError, ValueError):
+                ts = None
+        frames.append((raw, f.filename or f"frame_{idx + 1}.jpg", ts))
+    try:
+        return await run_in_threadpool(
+            mobile_ingest.dedup_keyframe_sequence,
+            frames,
+            similarity_threshold=similarity_threshold,
+            max_steps=max_steps,
+        )
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=f"序列关键帧去重失败：{exc}") from exc
+
+
+@app.post("/api/mobile-capture/sessions")
+def create_mobile_capture_session(request: Request, payload: dict | None = None):
+    body = payload or {}
+    host = request.headers.get("host") or "127.0.0.1:8000"
+    scheme = request.url.scheme or "http"
+    return mobile_ingest.create_capture_session(
+        app_platform=str(body.get("app_platform") or "other"),
+        journey_name=str(body.get("journey_name") or "移动端购买链路"),
+        request_host=host,
+        request_scheme=scheme,
+    )
+
+
+@app.get("/api/mobile-capture/sessions/{session_id}")
+def get_mobile_capture_session(session_id: str, request: Request, token: str = ""):
+    eff_token = (token or request.headers.get("X-Capture-Token") or "").strip()
+    try:
+        return mobile_ingest.verify_capture_session(session_id, eff_token)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/mobile-capture/sessions/{session_id}/upload")
+async def upload_to_mobile_capture_session(
+    session_id: str,
+    request: Request,
+    files: list[UploadFile] = File(...),
+    mode: Literal["long_screenshot", "video", "screenshots"] = Form("screenshots"),
+    token: str = Form(""),
+    timestamps_json: str = Form("[]"),
+    replace: bool = Form(False),
+):
+    eff_token = (token or request.headers.get("X-Capture-Token") or "").strip()
+    try:
+        mobile_ingest.verify_capture_session(session_id, eff_token)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    if not files:
+        raise HTTPException(status_code=422, detail="请至少选择一张截图或一段录屏")
+
+    try:
+        if mode == "long_screenshot":
+            raw = await files[0].read()
+            sliced = await run_in_threadpool(
+                mobile_ingest.slice_long_screenshot,
+                raw,
+                files[0].filename or "long.png",
+            )
+            new_steps = [
+                {
+                    "material_id": s["material_id"],
+                    "raw_url": s["raw_url"],
+                    "stage_type": s["stage_type_guess"],
+                    "user_action_taken": s["user_action_guess"],
+                    "elapsed_seconds": None,
+                    "width": s["width"],
+                    "height": s["height"],
+                }
+                for s in sliced["slices"]
+            ]
+        elif mode == "video":
+            raw = await files[0].read()
+            extracted = await run_in_threadpool(
+                mobile_ingest.extract_frames_from_video_bytes,
+                raw,
+                files[0].filename or "recording.mp4",
+            )
+            new_steps = [
+                {
+                    "material_id": s["material_id"],
+                    "raw_url": s["raw_url"],
+                    "stage_type": s["stage_type_guess"],
+                    "user_action_taken": s["user_action_guess"],
+                    "elapsed_seconds": s["elapsed_seconds"],
+                    "width": s["width"],
+                    "height": s["height"],
+                }
+                for s in extracted["steps"]
+            ]
+        else:
+            try:
+                timestamps = json.loads(timestamps_json) if timestamps_json else []
+            except json.JSONDecodeError:
+                timestamps = []
+            if not isinstance(timestamps, list):
+                timestamps = []
+            frames = []
+            for idx, f in enumerate(files):
+                raw = await f.read()
+                ts = None
+                if idx < len(timestamps) and timestamps[idx] is not None:
+                    try:
+                        ts = float(timestamps[idx])
+                    except (TypeError, ValueError):
+                        ts = None
+                frames.append((raw, f.filename or f"shot_{idx + 1}.jpg", ts))
+            deduped = await run_in_threadpool(mobile_ingest.dedup_keyframe_sequence, frames)
+            new_steps = [
+                {
+                    "material_id": s["material_id"],
+                    "raw_url": s["raw_url"],
+                    "stage_type": s["stage_type_guess"],
+                    "user_action_taken": s["user_action_guess"],
+                    "elapsed_seconds": s["elapsed_seconds"],
+                    "width": s["width"],
+                    "height": s["height"],
+                }
+                for s in deduped["steps"]
+            ]
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
+        updated = mobile_ingest.append_capture_items(session_id, eff_token, new_steps, replace=replace)
+    except (LookupError, PermissionError) as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    return updated
+
+
+@app.post("/api/journey/evaluate")
+async def evaluate_journey(request: JourneyFunnelRequest):
+    try:
+        return await run_journey_funnel(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"App 购买链路模拟失败：{exc}") from exc
+
+
+@app.post("/api/journey/compare")
+async def compare_journeys(request: JourneyCompareRequest):
+    try:
+        return await run_journey_compare(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        raise HTTPException(status_code=502, detail=f"双链路 A/B 对比失败：{exc}") from exc
+
+
+@app.get("/api/journey/history")
+def journey_history():
+    return {"items": storage.list_journey_evals()}
+
+
+@app.get("/api/journey/{journey_id}")
+def get_journey_result(journey_id: str):
+    item = storage.get_journey_eval(journey_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="购买链路评估记录不存在")
+    return item
 
 
 @app.post("/api/ssr/optimize-temperature")

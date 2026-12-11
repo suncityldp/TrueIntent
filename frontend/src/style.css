@@ -709,7 +709,7 @@ input[type='radio'] {
 
 .scenario-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
   background: var(--surface-tint);
   border: 1px solid var(--border);
@@ -1305,6 +1305,15 @@ td:first-child {
     grid-template-columns: 1fr;
     gap: 6px;
   }
+
+  .qr-panel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .journey-step-body.has-thumb {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1314,4 +1323,312 @@ td:first-child {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* v0.8.0 App Purchase Journey Funnel & Mobile QR Capture */
+.kpi-card {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-card span {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.kpi-card strong {
+  font-size: 1.25rem;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: #164839;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border: 1px solid #c9e3d9;
+}
+
+.pill.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-ink);
+}
+
+.span-two {
+  grid-column: 1 / -1;
+}
+
+.text-button.danger {
+  color: var(--danger-ink);
+}
+
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.local-ingest-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.qr-panel {
+  margin-top: 12px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.qr-img {
+  width: 196px;
+  height: 196px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  padding: 6px;
+}
+
+.journey-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.journey-step-card {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.journey-step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.journey-step-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.journey-step-body.has-thumb {
+  grid-template-columns: 128px minmax(0, 1fr);
+}
+
+.journey-thumb {
+  width: 128px;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+}
+
+.funnel-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.funnel-bar-row {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.funnel-step-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.funnel-step-meta small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.funnel-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 99px;
+  background: #dde8e3;
+  overflow: hidden;
+}
+
+.funnel-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.friction-chip {
+  font-size: 0.75rem;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+}
+
+.quote-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quote-item {
+  font-size: var(--text-sm);
+  color: var(--ink);
+  padding-left: 8px;
+  border-left: 2px solid var(--accent);
+}
+
+/* Mobile QR Capture Standalone Page */
+.mobile-capture-shell {
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.mobile-capture-card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.mobile-upload-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobile-upload-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  cursor: pointer;
+}
+
+.mobile-upload-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.mobile-upload-btn.primary span {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.mobile-upload-btn span {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.mobile-synced-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobile-thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mobile-thumb-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+  background: var(--surface-tint);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mobile-thumb-item img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.mobile-thumb-item span {
+  font-size: 0.75rem;
+  color: var(--ink);
 }

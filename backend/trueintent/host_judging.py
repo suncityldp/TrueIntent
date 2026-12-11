@@ -1,9 +1,10 @@
-"""Zero-API-key host-agent blind judging orchestration (v0.7.1)."""
+"""Zero-API-key host-agent blind judging orchestration (v0.8.0)."""
 
 from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import deque
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -12,9 +13,10 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-from . import persona_tools, runner, storage
+from . import journey_funnel, persona_tools, runner, storage
 from .comprehension_audit import run_stimulus_comprehension_audit
 from .concept_pricing import ConceptPricingRequest, run_concept_pricing
+from .journey_funnel import JourneyFunnelRequest, JourneyStep
 from .models import ExperimentInput, GroundTruthLedger, Persona, Provider, SimulationResponse, VisibleStimulus
 from .promo_compliance import PromoComplianceRequest, run_promo_compliance_scan, scan_promo_rules
 from .shelf_comparison import ShelfComparisonRequest, run_shelf_comparison
@@ -26,11 +28,13 @@ HostScenario = Literal[
     "comprehension_audit",
     "promo_compliance",
     "followup_hesitant",
+    "journey_funnel",
 ]
 
 _VALID_ACTIONS = ("继续了解", "点击", "比价", "等待", "加购", "结算", "退出")
 _VALID_HARD_VETOS = ("none", "over_budget", "no_demand", "subsidy_ineligible", "fit_or_install_blocker")
 _MISSING_SENTINEL = object()
+_MIME_TO_EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 BLINDING_CAVEAT_ZH = (
     "本结果由宿主智能体自身模型（零本地模型 / 零外部 API Key）完成评判，TrueIntent 引擎负责真值隔离、"
@@ -40,10 +44,53 @@ BLINDING_CAVEAT_ZH = (
 
 HOST_EXECUTION_GUIDE_ZH = (
     "请严格扮演 tasks 中每条任务的『消费者』画像，只依据提示中展示的页面信息独立打分并输出符合 expected_response_schema 的 JSON。"
+    "若任务中包含 image_paths 字段，请直接读取查看对应的本地商品/移动端截图后作答。"
     "条件允许时优先分批调用独立无工具子代理作答；单上下文顺序作答时，每题之间务必互相独立、避免跨题记忆泄漏。"
     "全部作答完成后，将 [{"
     "\"task_id\": \"T001\", \"response\": {...}}] 传入 trueintent_aggregate_host_judging。"
 )
+
+
+def _export_material_image_path(material_id: str | None) -> str | None:
+    if not material_id:
+        return None
+    raw = storage.get_material_raw(material_id)
+    if raw is None:
+        return None
+    content, mime = raw
+    meta = storage.get_material(material_id) or {}
+    sha = str(meta.get("sha256") or hashlib.sha256(content).hexdigest())
+    ext = _MIME_TO_EXT.get(mime, "jpg")
+    cache_dir = storage.DB_PATH.parent / "host_vision_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / f"{sha[:16]}.{ext}"
+    if not target.exists():
+        target.write_bytes(content)
+    return str(target.resolve())
+
+
+def _collect_stimulus_image_paths(normalized: dict[str, Any]) -> list[str]:
+    paths: list[str] = []
+    vis = normalized.get("visible_stimulus")
+    if isinstance(vis, dict):
+        for slot in sorted(vis.get("media_slots") or [], key=lambda s: int(s.get("slot_index", 0))):
+            p = _export_material_image_path(slot.get("material_id"))
+            if p and p not in paths:
+                paths.append(p)
+    return paths
+
+
+def _price_hint_from_steps(steps: list[dict[str, Any]], ledger: dict[str, Any] | None) -> float | None:
+    if isinstance(ledger, dict) and isinstance(ledger.get("true_net_price"), (int, float)):
+        return float(ledger["true_net_price"])
+    nums: list[float] = []
+    for st in steps:
+        txt = str(st.get("visible_price_text") or "")
+        for m in re.finditer(r"(\d+(?:\.\d+)?)", txt):
+            val = float(m.group(1))
+            if 1.0 <= val <= 200000.0:
+                nums.append(val)
+    return nums[0] if nums else None
 
 
 class HostPrepareRequest(BaseModel):
@@ -423,6 +470,16 @@ def _expected_schema_for(scenario: HostScenario, normalized: dict[str, Any]) -> 
             "purchase_barriers": ["字符串数组"],
             "additional_information_needed": ["字符串数组"],
         }
+    if scenario == "journey_funnel":
+        return {
+            "step_action": "continue | hesitate_continue | backtrack | abandon",
+            "direct_intent_score": "1..5 整数",
+            "intent_score_0_100": "0..100 整数",
+            "perceived_price_now": "截至当前步你以为最终实付金额（纯数字或 null）",
+            "new_conditions_noticed": ["本步新看到的门槛/附加费字符串数组"],
+            "friction_tags": ["sku_price_jump|hidden_condition|extra_fee_surprise|too_many_steps|popup_overload|info_missing|trust_or_service_gap|over_budget|slow_or_cluttered_ui"],
+            "natural_response": "第一人称简述本步心智变化与继续/退出理由",
+        }
     # comprehension_audit / promo_compliance
     return {
         "natural_response": "第一人称反馈",
@@ -522,6 +579,20 @@ async def _normalize_scenario_payload(
             PromoComplianceRequest.model_validate(normalized)
         return normalized, personas_source
 
+    if scenario == "journey_funnel":
+        steps = payload.get("steps") or []
+        ledger = payload.get("ground_truth_ledger")
+        price_hint = _price_hint_from_steps(steps, ledger if isinstance(ledger, dict) else None)
+        title_hint = str(payload.get("journey_name") or f"{payload.get('app_platform', '电商App')}购买链路")
+        personas, personas_source = await _ensure_personas(payload, title_hint, price_hint, persona_count)
+        payload["personas"] = personas
+        payload["provider"] = provider_dict
+        payload["seed"] = int(payload.get("seed", seed))
+        if "cautious_prior" not in payload:
+            payload["cautious_prior"] = True
+        validated = JourneyFunnelRequest.model_validate(payload)
+        return validated.model_dump(), personas_source
+
     if scenario == "followup_hesitant":
         exp_id = str(payload.get("experiment_id") or "").strip()
         question = str(payload.get("question") or "").strip()
@@ -583,6 +654,10 @@ async def _execute_scenario(
         req = PromoComplianceRequest.model_validate({**normalized, "run_llm_audit": True})
         return await run_promo_compliance_scan(req, client=client)
 
+    if scenario == "journey_funnel":
+        req = JourneyFunnelRequest.model_validate(normalized)
+        return await journey_funnel.run_journey_funnel(req, client=client, save=save)
+
     if scenario == "followup_hesitant":
         saved_exp = storage.get(str(normalized["experiment_id"]))
         if saved_exp is None:
@@ -602,6 +677,44 @@ async def _execute_scenario(
     raise ValueError(f"不支持的宿主代评场景：{scenario}")
 
 
+def _build_journey_round_tasks(
+    normalized: dict[str, Any],
+    step_pos: int,
+    active_persona_ids: list[str],
+    memories: dict[str, dict[str, Any]],
+    *,
+    start_counter: int = 1,
+) -> tuple[list[dict[str, Any]], dict[str, str], str]:
+    steps = [JourneyStep.model_validate(s) for s in normalized["steps"]]
+    step = steps[step_pos]
+    personas_by_id = {p["id"]: Persona.model_validate(p) for p in normalized["personas"]}
+    app_platform = str(normalized.get("app_platform") or "other")
+    cautious = bool(normalized.get("cautious_prior", True))
+    sys_prompt = journey_funnel.build_journey_system_prompt(app_platform, cautious_prior=cautious)
+    img_path = _export_material_image_path(step.material_id)
+
+    tasks: list[dict[str, Any]] = []
+    task_map: dict[str, str] = {}
+    for idx, pid in enumerate(active_persona_ids):
+        tid = f"T{start_counter + idx:03d}"
+        prompt_str = journey_funnel.build_journey_step_prompt(
+            personas_by_id[pid],
+            step,
+            len(steps),
+            app_platform,
+            memories[pid],
+        )
+        t_obj: dict[str, Any] = {
+            "task_id": tid,
+            "prompt": _parse_prompt_obj(prompt_str),
+        }
+        if img_path:
+            t_obj["image_paths"] = [img_path]
+        tasks.append(t_obj)
+        task_map[tid] = pid
+    return tasks, task_map, sys_prompt
+
+
 async def prepare_host_judging(request: HostPrepareRequest) -> dict[str, Any]:
     """Generate a blinded zero-API-key task packet for host agent judging."""
     normalized, personas_source = await _normalize_scenario_payload(
@@ -611,13 +724,58 @@ async def prepare_host_judging(request: HostPrepareRequest) -> dict[str, Any]:
         host_model=request.host_model,
         seed=request.seed,
     )
+    packet_id = str(uuid4())
+    created_at = datetime.now(timezone.utc).isoformat()
+
+    if request.scenario == "journey_funnel":
+        steps = [JourneyStep.model_validate(s) for s in normalized["steps"]]
+        active_ids = [p["id"] for p in normalized["personas"]]
+        memories = {pid: journey_funnel.initial_persona_memory() for pid in active_ids}
+        tasks, task_map, sys_prompt = _build_journey_round_tasks(
+            normalized, 0, active_ids, memories, start_counter=1
+        )
+        storage.save_host_judging_packet({
+            "id": packet_id,
+            "created_at": created_at,
+            "scenario": "journey_funnel",
+            "normalized_payload": normalized,
+            "host_model": request.host_model,
+            "seed": request.seed,
+            "task_specs": [{"task_id": t["task_id"]} for t in tasks],
+            "round_state": {
+                "round_status": "awaiting_step_judgments",
+                "current_step_pos": 0,
+                "active_persona_ids": active_ids,
+                "persona_memories": memories,
+                "records": [],
+                "round_task_map": task_map,
+                "next_task_counter": len(tasks) + 1,
+                "cumulative_submitted": 0,
+                "cumulative_total": len(tasks),
+                "cumulative_missing": [],
+            },
+        })
+        return {
+            "packet_id": packet_id,
+            "created_at": created_at,
+            "scenario": "journey_funnel",
+            "judging_mode": "host_agent_zero_api",
+            "round_status": "awaiting_step_judgments",
+            "current_step": steps[0].step_index,
+            "total_steps": len(steps),
+            "total_tasks": len(tasks),
+            "personas_source": personas_source,
+            "system_instructions": sys_prompt,
+            "expected_response_schema": _expected_schema_for("journey_funnel", normalized),
+            "host_execution_guide": HOST_EXECUTION_GUIDE_ZH,
+            "tasks": tasks,
+        }
+
     capture = _CapturePromptClient()
     await _execute_scenario(request.scenario, normalized, client=capture, save=False)
     if not capture.tasks:
         raise ValueError("当前场景配置未生成任何待评判任务")
 
-    packet_id = str(uuid4())
-    created_at = datetime.now(timezone.utc).isoformat()
     task_specs = [
         {
             "task_id": t["task_id"],
@@ -645,6 +803,7 @@ async def prepare_host_judging(request: HostPrepareRequest) -> dict[str, Any]:
         unique_sys[0] if not multi_sys else {key: s for s, key in sys_to_key.items()}
     )
 
+    vis_img_paths = _collect_stimulus_image_paths(normalized)
     public_tasks = []
     for t in capture.tasks:
         item: dict[str, Any] = {
@@ -653,6 +812,8 @@ async def prepare_host_judging(request: HostPrepareRequest) -> dict[str, Any]:
         }
         if multi_sys:
             item["instruction_key"] = sys_to_key[t["system_prompt"]]
+        if vis_img_paths:
+            item["image_paths"] = vis_img_paths
         public_tasks.append(item)
 
     response: dict[str, Any] = {
@@ -695,6 +856,140 @@ def _normalize_judgments(judgments: list[dict[str, Any]] | dict[str, dict[str, A
     return by_id
 
 
+async def _aggregate_journey_round(
+    packet: dict[str, Any],
+    judgments_by_id: dict[str, dict[str, Any]],
+    *,
+    effective_host_model: str,
+    save: bool,
+) -> dict[str, Any]:
+    normalized = deepcopy(packet["normalized_payload"])
+    round_state = deepcopy(packet.get("round_state") or {})
+    if round_state.get("round_status") == "completed":
+        raise ValueError("该 App 购买链路任务包已完成全部步骤聚合，请勿重复提交")
+
+    steps = [JourneyStep.model_validate(s) for s in normalized["steps"]]
+    personas = [Persona.model_validate(p) for p in normalized["personas"]]
+    personas_by_id = {p.id: p for p in personas}
+    step_pos = int(round_state.get("current_step_pos", 0))
+    cur_step = steps[step_pos]
+    round_task_map: dict[str, str] = round_state.get("round_task_map") or {}
+    memories: dict[str, dict[str, Any]] = round_state.get("persona_memories") or {}
+
+    submitted_ids = [tid for tid in round_task_map if tid in judgments_by_id]
+    missing_ids = [tid for tid in round_task_map if tid not in judgments_by_id]
+    if not submitted_ids:
+        raise ValueError("未匹配到当前步骤任何有效 task_id 的宿主评判结果")
+
+    next_active_ids: list[str] = []
+    abandoned_this_step = 0
+    for tid, pid in round_task_map.items():
+        persona = personas_by_id[pid]
+        if tid in judgments_by_id:
+            norm = journey_funnel.normalize_journey_step_response(judgments_by_id[tid])
+            round_state["records"].append({
+                "persona_id": pid,
+                "segment": persona.segment,
+                "weight": float(persona.weight),
+                "step_index": cur_step.step_index,
+                "task_id": tid,
+                "status": "ok",
+                "response": norm,
+            })
+            memories[pid] = journey_funnel.advance_persona_memory(
+                memories.get(pid, journey_funnel.initial_persona_memory()), cur_step, norm
+            )
+            if norm["step_action"] == "abandon":
+                abandoned_this_step += 1
+            else:
+                next_active_ids.append(pid)
+        else:
+            round_state["records"].append({
+                "persona_id": pid,
+                "segment": persona.segment,
+                "weight": float(persona.weight),
+                "step_index": cur_step.step_index,
+                "task_id": tid,
+                "status": "failed",
+                "error": f"宿主智能体未提交任务 {tid} 的评判结果",
+            })
+
+    round_state["cumulative_submitted"] = int(round_state.get("cumulative_submitted", 0)) + len(submitted_ids)
+    round_state["cumulative_missing"] = list(round_state.get("cumulative_missing") or []) + missing_ids
+
+    next_step_pos = step_pos + 1
+    if next_step_pos < len(steps) and next_active_ids:
+        start_counter = int(round_state.get("next_task_counter", 1))
+        next_tasks, next_map, sys_prompt = _build_journey_round_tasks(
+            normalized,
+            next_step_pos,
+            next_active_ids,
+            memories,
+            start_counter=start_counter,
+        )
+        round_state["current_step_pos"] = next_step_pos
+        round_state["active_persona_ids"] = next_active_ids
+        round_state["persona_memories"] = memories
+        round_state["round_task_map"] = next_map
+        round_state["next_task_counter"] = start_counter + len(next_tasks)
+        round_state["cumulative_total"] = int(round_state.get("cumulative_total", 0)) + len(next_tasks)
+        packet["round_state"] = round_state
+        packet["task_specs"] = list(packet.get("task_specs") or []) + [{"task_id": t["task_id"]} for t in next_tasks]
+        storage.save_host_judging_packet(packet)
+        return {
+            "packet_id": packet["id"],
+            "scenario": "journey_funnel",
+            "judging_mode": "host_agent_zero_api",
+            "host_model": effective_host_model,
+            "round_status": "next_step_required",
+            "completed_step": cur_step.step_index,
+            "next_step": steps[next_step_pos].step_index,
+            "total_steps": len(steps),
+            "remaining_active_personas": len(next_active_ids),
+            "abandoned_this_step": abandoned_this_step,
+            "submitted_tasks": len(submitted_ids),
+            "total_tasks": len(round_task_map),
+            "missing_task_ids": missing_ids,
+            "system_instructions": sys_prompt,
+            "expected_response_schema": _expected_schema_for("journey_funnel", normalized),
+            "host_execution_guide": HOST_EXECUTION_GUIDE_ZH,
+            "blinding_caveat": BLINDING_CAVEAT_ZH,
+            "tasks": next_tasks,
+        }
+
+    # Final round completed (all steps done or all personas abandoned)
+    raw_ledger = normalized.get("ground_truth_ledger")
+    ledger = GroundTruthLedger.model_validate(raw_ledger) if raw_ledger is not None else None
+    result = journey_funnel.aggregate_journey_records(
+        round_state["records"],
+        steps,
+        personas,
+        journey_name=str(normalized.get("journey_name") or "移动端购买链路"),
+        app_platform=str(normalized.get("app_platform") or "other"),
+        ground_truth_ledger=ledger,
+        seed=int(normalized.get("seed", 42)),
+        chat_model=effective_host_model,
+    )
+    if save:
+        storage.save_journey_eval(result)
+
+    round_state["round_status"] = "completed"
+    round_state["active_persona_ids"] = next_active_ids
+    round_state["persona_memories"] = memories
+    packet["round_state"] = round_state
+    storage.save_host_judging_packet(packet)
+
+    result["round_status"] = "completed"
+    result["judging_mode"] = "host_agent_zero_api"
+    result["packet_id"] = packet["id"]
+    result["host_model"] = effective_host_model
+    result["submitted_tasks"] = int(round_state["cumulative_submitted"])
+    result["total_tasks"] = int(round_state["cumulative_total"])
+    result["missing_task_ids"] = list(round_state["cumulative_missing"])
+    result["blinding_caveat"] = BLINDING_CAVEAT_ZH
+    return result
+
+
 async def aggregate_host_judging(request: HostAggregateRequest) -> dict[str, Any]:
     """Aggregate host-agent judgments through the matching TrueIntent engine."""
     packet = storage.get_host_judging_packet(request.packet_id)
@@ -702,12 +997,21 @@ async def aggregate_host_judging(request: HostAggregateRequest) -> dict[str, Any
         raise ValueError(f"宿主盲评任务包不存在：{request.packet_id}")
 
     scenario: HostScenario = packet["scenario"]
-    normalized = deepcopy(packet["normalized_payload"])
     effective_host_model = (request.host_model or packet.get("host_model") or "host-agent").strip() or "host-agent"
+    judgments_by_id = _normalize_judgments(request.judgments)
+
+    if scenario == "journey_funnel":
+        return await _aggregate_journey_round(
+            packet,
+            judgments_by_id,
+            effective_host_model=effective_host_model,
+            save=request.save,
+        )
+
+    normalized = deepcopy(packet["normalized_payload"])
     normalized["provider"] = _host_provider(effective_host_model).model_dump()
 
     task_specs: list[dict[str, Any]] = packet["task_specs"]
-    judgments_by_id = _normalize_judgments(request.judgments)
     valid_ids = [spec["task_id"] for spec in task_specs]
     submitted_ids = [tid for tid in valid_ids if tid in judgments_by_id]
     missing_ids = [tid for tid in valid_ids if tid not in judgments_by_id]

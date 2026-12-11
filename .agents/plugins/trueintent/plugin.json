@@ -1,5 +1,5 @@
 {
   "name": "trueintent",
-  "version": "0.7.1",
-  "description": "TrueIntent v0.7.1 pre-launch e-commerce screening & NetCVR calibration workbench: supports Zero-API-Key Host-Agent Blind Judging (Codex / Claude Code / Antigravity without local models or API keys), two-copy/poster blind A/B test, competitor shelf comparison, zero-LLM promo compliance check, concept & pricing probe, PDP media audit, hesitant shopper follow-ups, and real outcome calibration (21 MCP tools)."
+  "version": "0.8.0",
+  "description": "TrueIntent v0.8.0 pre-launch e-commerce screening & NetCVR calibration workbench: supports Mobile App Purchase Journey Funnel (phone QR scan / long-screenshot slicing / anti-spoiler N-step funnel & cross-platform comparison), Zero-API-Key Host-Agent Blind Judging (with screenshot vision), A/B offer screening, competitor shelf comparison, zero-LLM promo compliance check, concept & pricing probe, PDP media audit, hesitant shopper follow-ups, and real outcome calibration (24 MCP tools)."
 }

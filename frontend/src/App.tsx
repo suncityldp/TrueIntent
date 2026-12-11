@@ -4,6 +4,8 @@ import BenchmarkHub from './BenchmarkHub'
 import ComplianceStudio from './ComplianceStudio'
 import ConceptPricingStudio from './ConceptPricingStudio'
 import DataModelsHub from './DataModelsHub'
+import JourneyStudio from './JourneyStudio'
+import MobileCapturePage from './MobileCapturePage'
 import ModelDrawer from './ModelDrawer'
 import QuickToolsModal from './QuickToolsModal'
 import ResultsView from './ResultsView'
@@ -24,6 +26,7 @@ import {
   type ExperimentPreset,
   type ExperimentResult,
   type GenerationResult,
+  type JourneyPreset,
   type Outcome,
   type PastExperiment,
   type Persona,
@@ -101,8 +104,15 @@ function nextVariantId(variants: Variant[]) {
 }
 
 export default function App() {
+  if (typeof window !== 'undefined' && window.location.pathname === '/mobile-capture') {
+    return <MobileCapturePage />
+  }
+  return <WorkbenchApp />
+}
+
+function WorkbenchApp() {
   const [workspace, setWorkspace] = useState<'studio' | 'history' | 'data' | 'research'>('studio')
-  const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept'>('ab')
+  const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept' | 'journey'>('ab')
   const [modelDrawerOpen, setModelDrawerOpen] = useState(false)
   const [activeTool, setActiveTool] = useState<'image' | 'pricing' | null>(null)
 
@@ -110,6 +120,7 @@ export default function App() {
   const [shelfPresets, setShelfPresets] = useState<ShelfPreset[]>([])
   const [compliancePresets, setCompliancePresets] = useState<CompliancePreset[]>([])
   const [conceptPricingPresets, setConceptPricingPresets] = useState<ConceptPricingPreset[]>([])
+  const [journeyPresets, setJourneyPresets] = useState<JourneyPreset[]>([])
   const [audienceTemplates, setAudienceTemplates] = useState<AudienceTemplate[]>([])
   const [anchorPacks, setAnchorPacks] = useState<AnchorPack[]>([])
   const [activePresetId, setActivePresetId] = useState<string>('ac-subsidy-vs-service')
@@ -182,6 +193,7 @@ export default function App() {
       shelf_presets?: ShelfPreset[]
       compliance_presets?: CompliancePreset[]
       concept_pricing_presets?: ConceptPricingPreset[]
+      journey_presets?: JourneyPreset[]
     }>('/api/presets')
       .then(data => {
         setPresets(data.experiments)
@@ -190,6 +202,7 @@ export default function App() {
         if (data.shelf_presets) setShelfPresets(data.shelf_presets)
         if (data.compliance_presets) setCompliancePresets(data.compliance_presets)
         if (data.concept_pricing_presets) setConceptPricingPresets(data.concept_pricing_presets)
+        if (data.journey_presets) setJourneyPresets(data.journey_presets)
       })
       .catch(() => {})
     api<PastExperiment[]>('/api/experiments').then(setPast).catch(() => {})
@@ -599,7 +612,9 @@ export default function App() {
                     ? '把自家商品放进竞品货架，看清会被谁抢走顾客'
                     : studioScenario === 'compliance'
                       ? '促销海报上线前防误导自查，免模型秒排客诉隐患'
-                      : '新品上线前测卖点、找涨价断崖与心理可接受价带'
+                      : studioScenario === 'journey'
+                        ? '手机扫码传 App 录屏或长图，找出多步下单到底死在哪一屏'
+                        : '新品上线前测卖点、找涨价断崖与心理可接受价带'
                 : workspace === 'history'
                   ? '历史实验与断点恢复'
                   : workspace === 'data'
@@ -614,7 +629,9 @@ export default function App() {
                     ? '2–6 款同屏比价并允许选「暂不购买」，定位自家掉队原因与竞品卖点差距。'
                     : studioScenario === 'compliance'
                       ? '核对页面宣传与后台真实门槛，零成本查出低标到手价、隐藏条件与绝对化用语。'
-                      : '用低成本问卷式模拟先筛掉明显不受欢迎的方向或过贵定价，再做真实投放。'
+                      : studioScenario === 'journey'
+                        ? '严格按步揭示页面，绝不剧透后续结算价；精准定位 SKU 跳价落差、领券卡壳与流失节点。'
+                        : '用低成本问卷式模拟先筛掉明显不受欢迎的方向或过贵定价，再做真实投放。'
                 : workspace === 'history'
                   ? '恢复中断的长任务，或零调用重放已保存的实验向量与结果。'
                   : workspace === 'data'
@@ -650,6 +667,10 @@ export default function App() {
               <button type="button" role="tab" aria-selected={studioScenario === 'concept'} className={`scenario-tab${studioScenario === 'concept' ? ' active' : ''}`} onClick={() => setStudioScenario('concept')}>
                 <strong>新品测款与定价</strong>
                 <span>测价格断崖、心理价带与概念</span>
+              </button>
+              <button type="button" role="tab" aria-selected={studioScenario === 'journey'} className={`scenario-tab${studioScenario === 'journey' ? ' active' : ''}`} onClick={() => setStudioScenario('journey')}>
+                <strong>App 购买链路排雷</strong>
+                <span>扫码录屏/长图，查多步流失</span>
               </button>
             </div>
 
@@ -739,6 +760,40 @@ export default function App() {
               <>
                 <ConceptPricingStudio
                   presets={conceptPricingPresets}
+                  personas={personas}
+                  provider={provider}
+                  onOpenModelDrawer={() => setModelDrawerOpen(true)}
+                />
+                <AudiencePanel
+                  personas={personas}
+                  templates={audienceTemplates}
+                  calibration={audienceCalibration}
+                  sampling={audienceSampling}
+                  seed={seed}
+                  productPrice={product.final_price}
+                  productTitle={product.title}
+                  provider={provider}
+                  busy={busy}
+                  onUpdatePanel={editPanel}
+                  onApplyCalibration={(res: CalibrationResult) => {
+                    setPersonas(res.personas)
+                    setAudienceCalibration(res.metadata)
+                    setAudienceSampling(null)
+                  }}
+                  onApplySampling={(res: SamplingResult) => {
+                    setPersonas(res.personas)
+                    setAudienceSampling(res.metadata)
+                    setAudienceCalibration(null)
+                  }}
+                  onError={setError}
+                />
+              </>
+            )}
+
+            {studioScenario === 'journey' && (
+              <>
+                <JourneyStudio
+                  presets={journeyPresets}
                   personas={personas}
                   provider={provider}
                   onOpenModelDrawer={() => setModelDrawerOpen(true)}

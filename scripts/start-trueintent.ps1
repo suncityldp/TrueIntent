@@ -1,4 +1,7 @@
-﻿param([int]$Port = 0)
+﻿param(
+    [int]$Port = 0,
+    [switch]$Lan
+)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -41,6 +44,15 @@ if (-not [System.IO.Path]::IsPathRooted($database)) {
 $env:TRUEINTENT_DB = [System.IO.Path]::GetFullPath($database)
 $env:PYTHONPATH = Join-Path $projectRoot 'backend'
 Set-Location -LiteralPath $projectRoot
+$bindHost = if ($Lan) { '0.0.0.0' } else { '127.0.0.1' }
 Write-Host "TrueIntent: http://127.0.0.1:$portNumber"
-& $python -m uvicorn trueintent.api:app --host 127.0.0.1 --port $portNumber
+if ($Lan) {
+    $lanIp = & $python -c "from trueintent.mobile_ingest import detect_lan_ipv4; print(detect_lan_ipv4())" 2>$null
+    if ($lanIp -and $lanIp -ne '127.0.0.1') {
+        Write-Host "TrueIntent LAN (for phone QR upload): http://${lanIp}:$portNumber"
+    } else {
+        Write-Host "TrueIntent LAN mode active on 0.0.0.0:$portNumber (check your PC Wi-Fi IPv4)"
+    }
+}
+& $python -m uvicorn trueintent.api:app --host $bindHost --port $portNumber
 if ($LASTEXITCODE -ne 0) { throw "TrueIntent 服务启动失败，退出码 $LASTEXITCODE" }

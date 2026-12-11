@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from . import __version__, business_forecasts, business_models, persona_tools, storage
+from . import __version__, business_forecasts, business_models, mobile_ingest, persona_tools, storage
 from .business_data import parse as parse_business_data, quality_report
 from .comprehension_audit import run_stimulus_comprehension_audit
 from .concept_pricing import ConceptPricingRequest, run_concept_pricing
@@ -20,6 +20,7 @@ from .host_judging import (
     aggregate_host_judging,
     prepare_host_judging,
 )
+from .journey_funnel import JourneyCompareRequest, JourneyFunnelRequest, run_journey_compare, run_journey_funnel
 from .models import ExperimentInput, GroundTruthLedger, Persona, Provider, VisibleStimulus
 from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
 from .persona_grounding import PersonaGroundingRequest, ground_personas_from_logs
@@ -311,7 +312,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_prepare_host_judging",
-        "description": "【零本地模型 / 零 API Key 宿主代评 · 第一步】生成物理隔离、盲测伪装且顺位轮换的消费者评判任务包（支持 ab_compare、shelf_compare、concept_pricing、comprehension_audit、promo_compliance、followup_hesitant；省略 personas 时自动离线生成分层画像）。不调用任何外部大模型接口。",
+        "description": "【零本地模型 / 零 API Key 宿主代评 · 第一步】生成物理隔离、盲测伪装且顺位轮换的消费者评判任务包（支持 ab_compare、shelf_compare、concept_pricing、comprehension_audit、promo_compliance、followup_hesitant、journey_funnel；省略 personas 时自动离线生成分层画像；含本地截图时附带 image_paths）。不调用任何外部大模型接口。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -324,6 +325,7 @@ TOOLS: list[dict[str, Any]] = [
                         "comprehension_audit",
                         "promo_compliance",
                         "followup_hesitant",
+                        "journey_funnel",
                     ],
                 },
                 "payload": {"type": "object", "description": "对应场景输入（无需填写 provider，可省略 personas）"},
@@ -336,7 +338,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_aggregate_host_judging",
-        "description": "【零本地模型 / 零 API Key 宿主代评 · 第二步】回传宿主智能体（如 Codex / Claude Code）对任务包的盲评 JSON 结果，交由 TrueIntent 引擎计算加权选择份额、Kish ESS、精确位置偏置检验、Van Westendorp 心理价带与惜败归因。",
+        "description": "【零本地模型 / 零 API Key 宿主代评 · 第二步】回传宿主智能体（如 Codex / Claude Code）对任务包的盲评 JSON 结果，交由 TrueIntent 引擎计算加权选择份额、Kish ESS、精确位置偏置检验、Van Westendorp 心理价带、App 链路逐轮防剧透漏斗与惜败归因。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -348,6 +350,54 @@ TOOLS: list[dict[str, Any]] = [
                 "save": {"type": "boolean", "default": True},
             },
             "required": ["packet_id", "judgments"],
+        },
+    },
+    {
+        "name": "trueintent_slice_long_screenshot",
+        "description": "【移动端采集预处理 · 零大模型】读取本地手机滚动长截图文件路径，按手机屏占比与 12% 上下重叠自动切分为 2–12 张有序屏图并写入素材库，直接输出可直接用于 evaluate_app_journey / host_judging 的 material_id 列表。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "file_path": {"type": "string", "description": "本地滚动长截图文件路径（PNG/JPEG/WebP）"},
+                "target_aspect_ratio": {"type": "number", "default": 1.9, "minimum": 1.2, "maximum": 2.6},
+                "overlap_ratio": {"type": "number", "default": 0.12, "minimum": 0.0, "maximum": 0.35},
+                "max_slices": {"type": "integer", "default": 10, "minimum": 2, "maximum": 12},
+            },
+            "required": ["file_path"],
+        },
+    },
+    {
+        "name": "trueintent_evaluate_app_journey",
+        "description": "【App 购买链路排雷】模拟电商 App 多步交互购买过程（首屏→领券/国补→选SKU→结算实付），严格逐屏揭示防剧透，输出步级留存漏斗、心理价落差曲线、Kish ESS 与劝退原话（支持 VLM 读图或结合宿主代评）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "app_platform": {"type": "string", "enum": ["taobao", "tmall", "douyin", "pdd", "jd", "xiaohongshu", "other"], "default": "other"},
+                "journey_name": {"type": "string"},
+                "steps": {"type": "array", "minItems": 2, "maxItems": 12},
+                "ground_truth_ledger": {"type": "object"},
+                "personas": {"type": "array", "minItems": 1, "maxItems": 100},
+                "provider": {"type": "object"},
+                "cautious_prior": {"type": "boolean", "default": True},
+                "seed": {"type": "integer", "default": 42},
+            },
+            "required": ["steps", "personas", "provider"],
+        },
+    },
+    {
+        "name": "trueintent_compare_app_journeys",
+        "description": "【跨平台双录屏 / 双链路 A/B 对比】让同一批模拟消费者分别走完两条 App 购买链路（如 抖音商城 vs 淘宝，或 旧版6步 vs 新版3步，各自独立 app_platform 与 ground_truth_ledger），输出终端留存差值、配对标准误（SE）、噪声带判定及各自劝退步对比。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "journey_a": {"type": "object", "description": "链路 A：{id, name, app_platform, steps, ground_truth_ledger?}"},
+                "journey_b": {"type": "object", "description": "链路 B：{id, name, app_platform, steps, ground_truth_ledger?}"},
+                "personas": {"type": "array", "minItems": 1, "maxItems": 100},
+                "provider": {"type": "object"},
+                "cautious_prior": {"type": "boolean", "default": True},
+                "seed": {"type": "integer", "default": 42},
+            },
+            "required": ["journey_a", "journey_b", "personas", "provider"],
         },
     },
 ]
@@ -558,6 +608,26 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
     if name == "trueintent_aggregate_host_judging":
         req = HostAggregateRequest.model_validate(args)
         return await aggregate_host_judging(req)
+
+    if name == "trueintent_slice_long_screenshot":
+        path = Path(str(args["file_path"]))
+        if not path.is_file():
+            raise ValueError(f"长截图文件不存在：{args['file_path']}")
+        return mobile_ingest.slice_long_screenshot(
+            path.read_bytes(),
+            path.name,
+            target_aspect_ratio=float(args.get("target_aspect_ratio", 1.9)),
+            overlap_ratio=float(args.get("overlap_ratio", 0.12)),
+            max_slices=int(args.get("max_slices", 10)),
+        )
+
+    if name == "trueintent_evaluate_app_journey":
+        req = JourneyFunnelRequest.model_validate(args)
+        return await run_journey_funnel(req)
+
+    if name == "trueintent_compare_app_journeys":
+        req = JourneyCompareRequest.model_validate(args)
+        return await run_journey_compare(req)
 
     raise ValueError(f"未知的 TrueIntent MCP 工具：{name}")
 

@@ -661,13 +661,13 @@ def test_host_judging_api_and_mcp_endpoints(tmp_path, monkeypatch):
         assert agg_resp.status_code == 200
         assert agg_resp.json()["host_model"] == "claude-host-test"
 
-    # (h) MCP server v0.7.1: 21 tools + tools/call end-to-end
+    # (h) MCP server v0.8.0: 24 tools + tools/call end-to-end
     init_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}))
-    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.7.1"
+    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.8.0"
 
     list_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
     tool_names = [t["name"] for t in list_res["result"]["tools"]]
-    assert len(tool_names) == 21
+    assert len(tool_names) == 24
     assert {"trueintent_prepare_host_judging", "trueintent_aggregate_host_judging"}.issubset(set(tool_names))
 
     mcp_prep_msg = asyncio.run(
