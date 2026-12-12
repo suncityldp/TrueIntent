@@ -34,6 +34,11 @@ _ABSOLUTE_TRAP_PATTERNS: list[tuple[str, str, str]] = [
 ]
 
 _STOP_CHUNKS = {"需要", "必须", "仅限", "支持", "或者", "以及", "并且", "以下", "规定", "条件", "活动", "用户", "购买"}
+_FREE_SERVICE = re.compile(
+    r"(?<!不)(?<!非)(?<!不提供)(?<!不含)(?<!不支持)(?<!不享)(?<!无)(?<![\d.])"
+    r"(?:免费(?:基础|标准|全包)?(?:送装|安装|拆旧)|(?:送装|安装|拆旧)免费|零安装费|0元安装)"
+)
+_SERVICE_ITEM = re.compile(r"高空|打孔|辅材|铜管|远程|拆旧|安装|送装|支架|上门|材料|加管|钻孔|运费|搬运")
 _SEVERITY_WEIGHT = {"high": 28, "medium": 14, "low": 6}
 
 
@@ -145,13 +150,27 @@ def scan_promo_rules(vis: VisibleStimulus, ledger: GroundTruthLedger) -> dict[st
         })
 
     # 2. Hidden mandatory conditions
+    claim = _FREE_SERVICE.search(re.sub(r"[ \t]", "", visible_text))
+    compact = re.sub(r"[ \t]", "", visible_text)
+    claim = _FREE_SERVICE.search(compact)
+    undisclosed_fee = []
     missed_conditions: list[str] = []
     covered_conditions = 0
     for cond in ledger.mandatory_conditions:
         cond_clean = cond.strip()
         if not cond_clean:
             continue
-        if _condition_disclosed_in_visible(cond_clean, visible_lower, visible_zh_tokens):
+        if claim and _SERVICE_ITEM.search(cond_clean) and re.search(
+            r"另计|收费|另收|加收|自理|另付|费|\d\s*元", re.sub(r"免费|不收费|免收\S*费", "", cond_clean)
+        ):
+            # A partial token match cannot establish the threshold, amount or billing unit.
+            literal = re.escape(re.sub(r"[ \t]", "", cond_clean).rstrip("。；"))
+            disclosed = re.search(r"(?<![\d.不非免])" + literal + r"(?![\d/每]|\.\d)", compact) is not None
+            if not disclosed:
+                undisclosed_fee.append(cond_clean)
+        else:
+            disclosed = _condition_disclosed_in_visible(cond_clean, visible_lower, visible_zh_tokens)
+        if disclosed:
             covered_conditions += 1
         else:
             missed_conditions.append(cond_clean)
@@ -162,8 +181,8 @@ def scan_promo_rules(vis: VisibleStimulus, ledger: GroundTruthLedger) -> dict[st
         findings.append({
             "code": "hidden_mandatory_condition",
             "severity": "high",
-            "title": f"漏写 {len(missed_conditions)} 项后台强制门槛条件",
-            "evidence": f"消费者可见页面未披露强制条件：{'；'.join(missed_conditions)}。",
+            "title": f"待核对 {len(missed_conditions)} 项后台强制门槛条件",
+            "evidence": f"消费者可见页面未匹配强制条件：{'；'.join(missed_conditions)}。",
             "suggested_fix": "在价格横幅旁或首屏卖点用醒目字号补充以上前置条件，防止买家下单后才发现不符合资格。",
         })
 
@@ -203,23 +222,14 @@ def scan_promo_rules(vis: VisibleStimulus, ledger: GroundTruthLedger) -> dict[st
             })
 
     # 5. Service / extra-fee contradiction
-    claims_free_service = bool(re.search(r"免费送装|免费安装|免费拆旧|零安装费|0元安装", visible_text))
-    fee_conditions = [
-        c for c in ledger.mandatory_conditions if re.search(r"高空费|打孔|辅材|另计|收费|加收|远程费", c)
-    ]
-    if claims_free_service and fee_conditions:
-        undisclosed_fee = [
-            fc for fc in fee_conditions
-            if not any(kw in visible_text for kw in ("高空", "打孔", "辅材", "另计", "收费标准", "自理"))
-        ]
-        if undisclosed_fee:
-            findings.append({
-                "code": "service_fee_conflict",
-                "severity": "high",
-                "title": "宣称免费送装/安装但未披露例外收费项",
-                "evidence": f"页面突出“免费送装/安装”，但后台存在额外收费说明：{'；'.join(undisclosed_fee)}。",
-                "suggested_fix": "在“免费送装”旁加注“不含高空作业/特殊打孔/超长辅材费（按官方标准另计）”。",
-            })
+    if claim and undisclosed_fee:
+        findings.append({
+            "code": "service_fee_conflict",
+            "severity": "high",
+            "title": "免费服务的收费例外需核对",
+            "evidence": f"页面出现“{claim.group()}”，未匹配以下完整收费条件：{'；'.join(undisclosed_fee)}。",
+            "suggested_fix": "核对同义表述，并在免费承诺旁标明适用范围、收费条件、金额和计费单位。",
+        })
 
     raw_score = sum(_SEVERITY_WEIGHT.get(f["severity"], 6) for f in findings)
     rule_risk_score = min(100, raw_score)

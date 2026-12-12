@@ -7,7 +7,7 @@
 | 领域 | 已实现或已验证 | 最小缺口 |
 |---|---|---|
 | 电商促销 | [优惠适用商品购买预测](../reports/completejourney-coupon-baseline.json)留出 4 场活动、744 条家庭活动记录。另有[支付退款时间外回放](delayed-feedback.md) | 收到优惠的家庭不能替代主动领券者。两份数据不能拼接。缺同一张券的曝光、主动领取、用券支付、取消退款和未用原因 |
-| 家电家居 | [安装与例外收费检查](../backend/trueintent/promo_compliance.py)和[理解偏差核对](../backend/trueintent/comprehension_audit.py)能标出可能漏读的条件 | 需以订单为单位核实用户当时所见版本、实际加价单、客诉与取消，区分误解和正常增项 |
+| 家电家居 | [安装与例外收费检查](../backend/trueintent/promo_compliance.py)和[理解偏差核对](../backend/trueintent/comprehension_audit.py)能标出可能漏读的条件 | 已有[按分配用户核验延迟回传](installation-audit.md)的离线工具，尚缺真实分流、收费工单及盲审客诉 |
 | 直播带货 | [链路工作台](../frontend/src/JourneyStudio.tsx)支持口播卡 | 缺逐句话术、曝光时间、承诺标注，以及咨询与退货原因的独立对照 |
 | SaaS 订阅 | [试用意愿评分](../backend/trueintent/ssr.py) | 缺扣费日、续费价、取消路径的理解测验和试用、扣款、取消真实记录 |
 | 酒店旅游 | 未发现预订专项及配套验证集 | 需冻结搜索页、结算页、退改版本和含税费总价，关联取消时点及原因 |
