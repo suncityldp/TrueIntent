@@ -767,7 +767,8 @@
 
     const grid = document.createElement("div");
     grid.className = "kpi-grid";
-    addKpi(grid, "走完链路进入结算占比", `${(Number(data.terminal_completion_share || 0) * 100).toFixed(1)}%`);
+    if (data.unknown_share != null) addKpi(grid, "结果未知", (data.unknown_share * 100).toFixed(1) + "%");
+    addKpi(grid, "已确认完成占比", `${(Number(data.terminal_completion_share || 0) * 100).toFixed(1)}%`);
     addKpi(grid, "中途劝退退出率", `${(Number(data.overall_abandon_share || 0) * 100).toFixed(1)}%`);
     addKpi(
       grid,
@@ -818,7 +819,7 @@
       const meta = document.createElement("div");
       meta.className = "muted";
       meta.style.marginTop = "2px";
-      const shockTxt = st.price_shock_vs_step1 != null ? ` · 较首屏落差 ${st.price_shock_vs_step1 >= 0 ? "+" : ""}¥${st.price_shock_vs_step1}` : "";
+      const shockTxt = st.price_shock_vs_step1 != null ? ` · 同人较首屏落差 ${st.price_shock_vs_step1 >= 0 ? "+" : ""}¥${st.price_shock_vs_step1}` : "";
       meta.textContent = `${st.user_action_taken || ""} · 感知均价 ${st.mean_perceived_price != null ? `¥${st.mean_perceived_price}` : "-"}${shockTxt}`;
       card.appendChild(meta);
 
@@ -846,6 +847,9 @@
     box.classList.remove("hidden");
 
     const cmp = data.comparison || {};
+    if (cmp.paired_weight_share != null) {
+      box.appendChild(buildBannerNotice("notice", "有效配对 " + cmp.paired_count + " 人 · 权重覆盖 " + (cmp.paired_weight_share * 100).toFixed(1) + "%"));
+    }
     const aboveNoise = cmp.noise_verdict === "signal_above_noise";
     const diffPct = cmp.terminal_completion_diff_a_minus_b != null
       ? `${(Number(cmp.terminal_completion_diff_a_minus_b) * 100).toFixed(1)}%`

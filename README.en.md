@@ -150,7 +150,7 @@ Open **Model Settings** in the top bar. You only need a chat endpoint and model 
 Asking a general chatbot "which headline converts better" fails in four predictable ways that TrueIntent explicitly guards against:
 
 1. **No Spoiling the Answer (Truth Isolation)**: Shopper-facing text and backend promo math are physically separated so simulated shoppers cannot pretend they understood an ambiguous discount banner.
-2. **No First-Position Bias (Counterbalanced & Rotated Judging)**: Two-variant tests swap A/B display order; shelf comparisons rotate item slots and run an exact binomial audit for position bias.
+2. **Position checks**. Panels of up to 12 people evaluate both orders per person. Larger panels alternate order within segments, with one call per person. Incomplete judgments or unbalanced segment weights limit interpretation to descriptive results.
 3. **No Polite Fake High Scores (Walk-Away Option & Refusal Gating)**: Shoppers can explicitly choose `"none"`, and explicit budget/trust rejections are prevented from scoring high just because the copy sounded polite.
 4. **No Mistaking Simulation Noise for Lift (ESS & Noise Band)**: Prompts from 12 simulated runs do not carry the statistical power of 12 independent humans; TrueIntent computes Kish ESS and flags results inside the noise band.
 
@@ -187,7 +187,7 @@ All benchmarks use public datasets or reproducible local controls with zero prop
 | **Dual Counterbalanced Pairwise (`neither`)** | **68.57%** (passes gate) | **`[58.6%, 77.9%]`** | 0.2907 | 8.6% | 48.67% |
 | **Dual Counterbalanced + Score Tiebreak** | **67.86%** | `[57.1%, 77.9%]` | 0.2961 | 7.1% | **50.75%** |
 
-- **Takeaway**: Counterbalanced pairwise reaches `68.57%` on significant pairs (`+10.71 pp`, 95% CI `[+0.71, +20.71]` over 1–5 discrete monadic) and eliminates first-position bias (`49.46%`, $p=0.942$), yet **does not significantly beat local TF-IDF** (`[-8.57, +20.02]`), and OOF AI-feature increments cross zero (`[-0.000048, +0.000308]`). Use TrueIntent for **pre-launch screening and friction audits**, not replacing live A/B tests.
+- **Takeaway**: Counterbalanced pairwise reaches `68.57%` on significant pairs (`+10.71 pp`, 95% CI `[+0.71, +20.71]` over 1–5 discrete monadic) and shows no detectable overall first-position bias in that experiment (`49.46%`, $p=0.942$), yet **does not significantly beat local TF-IDF** (`[-8.57, +20.02]`), and OOF AI-feature increments cross zero (`[-0.000048, +0.000308]`). Use TrueIntent for **pre-launch screening and friction audits**, not replacing live A/B tests.
 
 ### 2. Small-Sample Grouped OOF Interval Coverage (Upworthy Confirmatory, 200-Exp Holdout / 1.44M Impressions)
 

@@ -397,8 +397,10 @@ function populateAbViews(result, essEl, variantsEl) {
     ? unc.top_pair?.leader_id : undefined;
   essEl.className = topId ? "notice" : "notice warn";
   const posAudit = result.pairwise_summary?.position_bias_audit;
-  const posText = posAudit
-    ? ` · 顺位审计：方案甲胜率 ${posAudit.jia_share_among_decided ?? "-"}${posAudit.position_bias_alert ? "（警惕首位偏心）" : "（未见偏心）"}`
+  const posText = result.pairwise_summary?.unbalanced_segments?.length
+    ? " · 群内顺序权重不平衡，仅作描述"
+    : posAudit
+    ? ` · 顺位审计：方案甲胜率 ${posAudit.jia_share_among_decided ?? "-"}${posAudit.position_bias_alert ? "（警惕首位偏心）" : "（总体未触发顺位告警）"}`
     : "";
   const stopText = result.early_stopping?.convergence_tier
     ? ` · 停止判定：${result.early_stopping.convergence_tier}`

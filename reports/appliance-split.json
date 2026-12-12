@@ -1,0 +1,52 @@
+{
+  "source_sha256": {
+    "rees46": "cbcbedc28c39a6b2add493bbbd9f71c061ad9d84087b85e64c442e4d47f418e7",
+    "hillstrom": "0e5893329d8b93cefecc571777672028290ab69865718020c78c7284f291aece"
+  },
+  "appliance_aa": {
+    "eligible_mature": 20557,
+    "pending": 1817,
+    "buyers": 495,
+    "seed_zero": {
+      "control": {
+        "n": 10325,
+        "buyers": 237,
+        "rate": 0.02295399515738499
+      },
+      "treatment": {
+        "n": 10232,
+        "buyers": 258,
+        "rate": 0.02521501172791243
+      },
+      "difference": 0.0022610165705274424,
+      "interval95": [
+        -0.0019383979129589148,
+        0.0064740956870307925
+      ],
+      "direction": "undecided"
+    },
+    "seed_count": 100,
+    "seeds_with_interval_excluding_zero": [
+      16
+    ],
+    "mean_difference": 0.0001445150321568749
+  },
+  "hillstrom_mens_vs_no_email": {
+    "control": {
+      "n": 21306,
+      "buyers": 122,
+      "rate": 0.005726086548390125
+    },
+    "treatment": {
+      "n": 21307,
+      "buyers": 267,
+      "rate": 0.01253109306800582
+    },
+    "difference": 0.006805006519615695,
+    "interval95": [
+      0.005014311868230965,
+      0.008640757843042902
+    ],
+    "direction": "higher"
+  }
+}

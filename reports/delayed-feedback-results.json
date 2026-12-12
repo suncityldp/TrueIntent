@@ -1,0 +1,636 @@
+{
+  "train_clicks": 64536,
+  "training_labels_mature_at": "2025-05-18T23:59:52+08:00",
+  "test_clicks": 112552,
+  "target_days": 14,
+  "hours": {
+    "24": {
+      "summary": {
+        "groups": 74,
+        "arms": 398,
+        "clicks": 30315,
+        "open_paid": 860,
+        "refunded": 561,
+        "decided": 72,
+        "lost": 43,
+        "current": {
+          "weighted_mae_pp": 1.55698499,
+          "bias_pp": 0.00659739,
+          "regret_pp": 2.0060835,
+          "refund_brier": 0.65232558,
+          "mean_refund_risk": 0.0,
+          "reversal_brier": 0.59722222,
+          "mean_reversal_risk": 0.0
+        },
+        "pooled": {
+          "weighted_mae_pp": 1.69084059,
+          "bias_pp": 0.85287353,
+          "regret_pp": 2.0060835,
+          "refund_brier": 0.31228438,
+          "mean_refund_risk": 0.35994318,
+          "reversal_brier": 0.24223949,
+          "mean_reversal_risk": 0.48354085
+        },
+        "hierarchical": {
+          "weighted_mae_pp": 1.54658152,
+          "bias_pp": 0.54806878,
+          "regret_pp": 1.55036567,
+          "refund_brier": 0.27940563,
+          "mean_refund_risk": 0.45006105,
+          "reversal_brier": 0.2329091,
+          "mean_reversal_risk": 0.49606662
+        }
+      },
+      "paired_days": {
+        "mae_gain_vs_current_pp": [
+          0.01040347,
+          -0.12080757,
+          0.12809769
+        ],
+        "mae_gain_vs_pooled_pp": [
+          0.14425907,
+          0.01015227,
+          0.26338571
+        ],
+        "regret_gain_vs_current_pp": [
+          0.45571783,
+          0.07764978,
+          0.89562079
+        ],
+        "regret_gain_vs_pooled_pp": [
+          0.45571783,
+          0.07764978,
+          0.89562079
+        ]
+      },
+      "daily": {
+        "20250519": {
+          "groups": 10,
+          "arms": 54,
+          "clicks": 4160,
+          "open_paid": 114,
+          "refunded": 83,
+          "decided": 10,
+          "lost": 8,
+          "current": {
+            "weighted_mae_pp": 1.44230769,
+            "bias_pp": 0.52884615,
+            "regret_pp": 2.43363083,
+            "refund_brier": 0.72807018,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.8,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.85987798,
+            "bias_pp": 1.41422737,
+            "regret_pp": 2.43363083,
+            "refund_brier": 0.33350148,
+            "mean_refund_risk": 0.35994318,
+            "reversal_brier": 0.21478392,
+            "mean_reversal_risk": 0.56047363
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.51060503,
+            "bias_pp": 1.11726764,
+            "regret_pp": 0.94283701,
+            "refund_brier": 0.27911308,
+            "mean_refund_risk": 0.45670732,
+            "reversal_brier": 0.19537477,
+            "mean_reversal_risk": 0.56728516
+          }
+        },
+        "20250520": {
+          "groups": 10,
+          "arms": 55,
+          "clicks": 4256,
+          "open_paid": 126,
+          "refunded": 86,
+          "decided": 10,
+          "lost": 7,
+          "current": {
+            "weighted_mae_pp": 1.6212406,
+            "bias_pp": 0.16447368,
+            "regret_pp": 2.56664616,
+            "refund_brier": 0.68253968,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.7,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.72997704,
+            "bias_pp": 0.96166059,
+            "regret_pp": 2.56664616,
+            "refund_brier": 0.32074777,
+            "mean_refund_risk": 0.35994318,
+            "reversal_brier": 0.26499478,
+            "mean_reversal_risk": 0.39921875
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.89109629,
+            "bias_pp": 0.60989535,
+            "regret_pp": 1.71326333,
+            "refund_brier": 0.28632455,
+            "mean_refund_risk": 0.44916581,
+            "reversal_brier": 0.27068141,
+            "mean_reversal_risk": 0.39985352
+          }
+        },
+        "20250521": {
+          "groups": 10,
+          "arms": 54,
+          "clicks": 3985,
+          "open_paid": 142,
+          "refunded": 95,
+          "decided": 10,
+          "lost": 7,
+          "current": {
+            "weighted_mae_pp": 1.7816813,
+            "bias_pp": 0.47678795,
+            "regret_pp": 2.40754953,
+            "refund_brier": 0.66901408,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.7,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.6669819,
+            "bias_pp": 1.04448202,
+            "regret_pp": 2.40754953,
+            "refund_brier": 0.31695906,
+            "mean_refund_risk": 0.35994318,
+            "reversal_brier": 0.26027967,
+            "mean_reversal_risk": 0.46196289
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.62634654,
+            "bias_pp": 0.68628216,
+            "regret_pp": 1.72165403,
+            "refund_brier": 0.29243798,
+            "mean_refund_risk": 0.43936477,
+            "reversal_brier": 0.2083778,
+            "mean_reversal_risk": 0.45952148
+          }
+        },
+        "20250522": {
+          "groups": 13,
+          "arms": 64,
+          "clicks": 4572,
+          "open_paid": 123,
+          "refunded": 72,
+          "decided": 12,
+          "lost": 7,
+          "current": {
+            "weighted_mae_pp": 1.72790901,
+            "bias_pp": -0.37182852,
+            "regret_pp": 2.14807357,
+            "refund_brier": 0.58536585,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.58333333,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.81594615,
+            "bias_pp": 0.52961641,
+            "regret_pp": 2.14807357,
+            "refund_brier": 0.29352805,
+            "mean_refund_risk": 0.35994318,
+            "reversal_brier": 0.23655957,
+            "mean_reversal_risk": 0.44034831
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.50294973,
+            "bias_pp": 0.25001432,
+            "regret_pp": 2.254529,
+            "refund_brier": 0.25880503,
+            "mean_refund_risk": 0.45121868,
+            "reversal_brier": 0.24588903,
+            "mean_reversal_risk": 0.45522054
+          }
+        },
+        "20250523": {
+          "groups": 11,
+          "arms": 55,
+          "clicks": 4359,
+          "open_paid": 129,
+          "refunded": 81,
+          "decided": 10,
+          "lost": 2,
+          "current": {
+            "weighted_mae_pp": 1.55999082,
+            "bias_pp": -0.22941042,
+            "regret_pp": 0.64615117,
+            "refund_brier": 0.62790698,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.2,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.66849394,
+            "bias_pp": 0.56598865,
+            "regret_pp": 0.64615117,
+            "refund_brier": 0.3054444,
+            "mean_refund_risk": 0.35994318,
+            "reversal_brier": 0.1676553,
+            "mean_reversal_risk": 0.42875977
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.46170376,
+            "bias_pp": 0.23563787,
+            "regret_pp": 0.42764425,
+            "refund_brier": 0.28238875,
+            "mean_refund_risk": 0.45018477,
+            "reversal_brier": 0.16653447,
+            "mean_reversal_risk": 0.45222168
+          }
+        },
+        "20250524": {
+          "groups": 10,
+          "arms": 53,
+          "clicks": 3930,
+          "open_paid": 96,
+          "refunded": 65,
+          "decided": 10,
+          "lost": 6,
+          "current": {
+            "weighted_mae_pp": 1.42493639,
+            "bias_pp": -0.25445293,
+            "regret_pp": 2.14102593,
+            "refund_brier": 0.67708333,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.6,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.59128976,
+            "bias_pp": 0.74742827,
+            "regret_pp": 2.14102593,
+            "refund_brier": 0.31921937,
+            "mean_refund_risk": 0.35994318,
+            "reversal_brier": 0.28207758,
+            "mean_reversal_risk": 0.51921387
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.63268129,
+            "bias_pp": 0.51454341,
+            "regret_pp": 1.63993548,
+            "refund_brier": 0.28395623,
+            "mean_refund_risk": 0.45593769,
+            "reversal_brier": 0.28203667,
+            "mean_reversal_risk": 0.55847168
+          }
+        },
+        "20250525": {
+          "groups": 10,
+          "arms": 63,
+          "clicks": 5053,
+          "open_paid": 130,
+          "refunded": 79,
+          "decided": 10,
+          "lost": 6,
+          "current": {
+            "weighted_mae_pp": 1.36552543,
+            "bias_pp": -0.17811201,
+            "regret_pp": 1.79290352,
+            "refund_brier": 0.60769231,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.6,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.52103606,
+            "bias_pp": 0.76996693,
+            "regret_pp": 1.79290352,
+            "refund_brier": 0.299782,
+            "mean_refund_risk": 0.35994318,
+            "reversal_brier": 0.2704616,
+            "mean_reversal_risk": 0.58344727
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.26885311,
+            "bias_pp": 0.48366437,
+            "regret_pp": 2.05371971,
+            "refund_brier": 0.2718915,
+            "mean_refund_risk": 0.45122636,
+            "reversal_brier": 0.25887358,
+            "mean_reversal_risk": 0.58806152
+          }
+        }
+      }
+    },
+    "72": {
+      "summary": {
+        "groups": 74,
+        "arms": 398,
+        "clicks": 30315,
+        "open_paid": 1269,
+        "refunded": 781,
+        "decided": 73,
+        "lost": 37,
+        "current": {
+          "weighted_mae_pp": 1.92314036,
+          "bias_pp": 1.35576447,
+          "regret_pp": 1.55923367,
+          "refund_brier": 0.61544523,
+          "mean_refund_risk": 0.0,
+          "reversal_brier": 0.50684932,
+          "mean_reversal_risk": 0.0
+        },
+        "pooled": {
+          "weighted_mae_pp": 1.67139452,
+          "bias_pp": 1.08818297,
+          "regret_pp": 1.56885443,
+          "refund_brier": 0.31411732,
+          "mean_refund_risk": 0.33715596,
+          "reversal_brier": 0.23387013,
+          "mean_reversal_risk": 0.41147394
+        },
+        "hierarchical": {
+          "weighted_mae_pp": 1.48649009,
+          "bias_pp": 0.68176389,
+          "regret_pp": 1.56064701,
+          "refund_brier": 0.27269518,
+          "mean_refund_risk": 0.44062183,
+          "reversal_brier": 0.23028953,
+          "mean_reversal_risk": 0.41913929
+        }
+      },
+      "paired_days": {
+        "mae_gain_vs_current_pp": [
+          0.43665026,
+          0.29562639,
+          0.57151305
+        ],
+        "mae_gain_vs_pooled_pp": [
+          0.18490443,
+          0.12086918,
+          0.25323668
+        ],
+        "regret_gain_vs_current_pp": [
+          -0.00141334,
+          -0.22547369,
+          0.23589621
+        ],
+        "regret_gain_vs_pooled_pp": [
+          0.00820742,
+          -0.22263724,
+          0.24805204
+        ]
+      },
+      "daily": {
+        "20250519": {
+          "groups": 10,
+          "arms": 54,
+          "clicks": 4160,
+          "open_paid": 178,
+          "refunded": 122,
+          "decided": 10,
+          "lost": 5,
+          "current": {
+            "weighted_mae_pp": 2.25961538,
+            "bias_pp": 2.06730769,
+            "regret_pp": 1.22568183,
+            "refund_brier": 0.68539326,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.5,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.92948893,
+            "bias_pp": 1.76840001,
+            "regret_pp": 1.22568183,
+            "refund_brier": 0.33689855,
+            "mean_refund_risk": 0.33715596,
+            "reversal_brier": 0.2197154,
+            "mean_reversal_risk": 0.41831055
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.60293004,
+            "bias_pp": 1.38113836,
+            "regret_pp": 0.86740997,
+            "refund_brier": 0.2827273,
+            "mean_refund_risk": 0.43537604,
+            "reversal_brier": 0.21336614,
+            "mean_reversal_risk": 0.38537598
+          }
+        },
+        "20250520": {
+          "groups": 10,
+          "arms": 55,
+          "clicks": 4256,
+          "open_paid": 195,
+          "refunded": 121,
+          "decided": 10,
+          "lost": 5,
+          "current": {
+            "weighted_mae_pp": 2.34962406,
+            "bias_pp": 1.78571429,
+            "regret_pp": 1.69095231,
+            "refund_brier": 0.62051282,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.5,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.85986466,
+            "bias_pp": 1.37573274,
+            "regret_pp": 1.7978602,
+            "refund_brier": 0.31576777,
+            "mean_refund_risk": 0.33715596,
+            "reversal_brier": 0.24652889,
+            "mean_reversal_risk": 0.34660645
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.73547433,
+            "bias_pp": 0.89740287,
+            "regret_pp": 1.69095231,
+            "refund_brier": 0.27681507,
+            "mean_refund_risk": 0.44128835,
+            "reversal_brier": 0.30823025,
+            "mean_reversal_risk": 0.32556152
+          }
+        },
+        "20250521": {
+          "groups": 10,
+          "arms": 54,
+          "clicks": 3985,
+          "open_paid": 199,
+          "refunded": 123,
+          "decided": 10,
+          "lost": 5,
+          "current": {
+            "weighted_mae_pp": 2.15809285,
+            "bias_pp": 1.90715182,
+            "regret_pp": 1.87268619,
+            "refund_brier": 0.61809045,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.5,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.76083331,
+            "bias_pp": 1.35397837,
+            "regret_pp": 1.87268619,
+            "refund_brier": 0.31497883,
+            "mean_refund_risk": 0.33715596,
+            "reversal_brier": 0.26153947,
+            "mean_reversal_risk": 0.40212402
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.58878076,
+            "bias_pp": 0.84068923,
+            "regret_pp": 1.41790583,
+            "refund_brier": 0.27978317,
+            "mean_refund_risk": 0.44255562,
+            "reversal_brier": 0.20948707,
+            "mean_reversal_risk": 0.4354248
+          }
+        },
+        "20250522": {
+          "groups": 13,
+          "arms": 64,
+          "clicks": 4572,
+          "open_paid": 187,
+          "refunded": 110,
+          "decided": 12,
+          "lost": 8,
+          "current": {
+            "weighted_mae_pp": 1.9903762,
+            "bias_pp": 1.0279965,
+            "regret_pp": 2.07427316,
+            "refund_brier": 0.58823529,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.66666667,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.79923003,
+            "bias_pp": 0.79417383,
+            "regret_pp": 2.04680064,
+            "refund_brier": 0.30525536,
+            "mean_refund_risk": 0.33715596,
+            "reversal_brier": 0.24497604,
+            "mean_reversal_risk": 0.39255778
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.51183115,
+            "bias_pp": 0.40942458,
+            "regret_pp": 2.35782704,
+            "refund_brier": 0.26125002,
+            "mean_refund_risk": 0.44049278,
+            "reversal_brier": 0.22459301,
+            "mean_reversal_risk": 0.43566895
+          }
+        },
+        "20250523": {
+          "groups": 11,
+          "arms": 55,
+          "clicks": 4359,
+          "open_paid": 187,
+          "refunded": 107,
+          "decided": 11,
+          "lost": 3,
+          "current": {
+            "weighted_mae_pp": 1.78940124,
+            "bias_pp": 1.10116999,
+            "regret_pp": 0.38396357,
+            "refund_brier": 0.57219251,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.27272727,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.58357399,
+            "bias_pp": 0.79343777,
+            "regret_pp": 0.38396357,
+            "refund_brier": 0.30003042,
+            "mean_refund_risk": 0.33715596,
+            "reversal_brier": 0.15605052,
+            "mean_reversal_risk": 0.32668235
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.36419153,
+            "bias_pp": 0.34123996,
+            "regret_pp": 0.25190256,
+            "refund_brier": 0.26307219,
+            "mean_refund_risk": 0.44530854,
+            "reversal_brier": 0.11147536,
+            "mean_reversal_risk": 0.34525923
+          }
+        },
+        "20250524": {
+          "groups": 10,
+          "arms": 53,
+          "clicks": 3930,
+          "open_paid": 146,
+          "refunded": 88,
+          "decided": 10,
+          "lost": 5,
+          "current": {
+            "weighted_mae_pp": 1.67938931,
+            "bias_pp": 1.0178117,
+            "regret_pp": 2.15603058,
+            "refund_brier": 0.60273973,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.5,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.53861246,
+            "bias_pp": 0.91932025,
+            "regret_pp": 2.15603058,
+            "refund_brier": 0.30997928,
+            "mean_refund_risk": 0.33715596,
+            "reversal_brier": 0.27606995,
+            "mean_reversal_risk": 0.47595215
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.47855871,
+            "bias_pp": 0.60474015,
+            "regret_pp": 2.25068307,
+            "refund_brier": 0.2689259,
+            "mean_refund_risk": 0.44248156,
+            "reversal_brier": 0.29833512,
+            "mean_reversal_risk": 0.50888672
+          }
+        },
+        "20250525": {
+          "groups": 10,
+          "arms": 63,
+          "clicks": 5053,
+          "open_paid": 177,
+          "refunded": 110,
+          "decided": 10,
+          "lost": 6,
+          "current": {
+            "weighted_mae_pp": 1.34573521,
+            "bias_pp": 0.7520285,
+            "regret_pp": 1.47406323,
+            "refund_brier": 0.62146893,
+            "mean_refund_risk": 0.0,
+            "reversal_brier": 0.6,
+            "mean_reversal_risk": 0.0
+          },
+          "pooled": {
+            "weighted_mae_pp": 1.29299832,
+            "bias_pp": 0.72798611,
+            "regret_pp": 1.47406323,
+            "refund_brier": 0.31607916,
+            "mean_refund_risk": 0.33715596,
+            "reversal_brier": 0.23777145,
+            "mean_reversal_risk": 0.53034668
+          },
+          "hierarchical": {
+            "weighted_mae_pp": 1.18898664,
+            "bias_pp": 0.39910165,
+            "regret_pp": 1.97956873,
+            "refund_brier": 0.27546609,
+            "mean_refund_risk": 0.43663967,
+            "reversal_brier": 0.25956045,
+            "mean_reversal_risk": 0.50187988
+          }
+        }
+      }
+    }
+  }
+}

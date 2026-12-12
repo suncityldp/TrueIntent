@@ -196,14 +196,14 @@ def normalize_journey_step_response(raw: dict[str, Any]) -> dict[str, Any]:
     if raw.get("direct_intent_score") is not None:
         try:
             d_score = max(1, min(5, int(round(float(raw["direct_intent_score"])))))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             d_score = None
 
     s100: int | None = None
     if raw.get("intent_score_0_100") is not None:
         try:
             s100 = max(0, min(100, int(round(float(raw["intent_score_0_100"])))))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             s100 = None
 
     if d_score is None and s100 is not None:
@@ -211,12 +211,11 @@ def normalize_journey_step_response(raw: dict[str, Any]) -> dict[str, Any]:
     elif s100 is None and d_score is not None:
         s100 = int(round((d_score - 1) * 25.0))
     elif d_score is None and s100 is None:
-        d_score = 3
-        s100 = 50
+        raise ValueError("购买链路步骤缺少有效意向分数")
 
     action = str(raw.get("step_action") or "").strip()
     if action not in VALID_STEP_ACTIONS:
-        action = "abandon" if d_score <= 1 else ("hesitate_continue" if d_score == 2 else "continue")
+        raise ValueError("购买链路步骤缺少有效的 step_action")
 
     p_val: float | None = None
     if raw.get("perceived_price_now") is not None:
@@ -331,6 +330,7 @@ def aggregate_journey_records(
         else:
             failed_count += 1
 
+    first_prices: dict[str, float] = {}
     step1_mean_price: float | None = None
     step_metrics: list[dict[str, Any]] = []
     for idx_pos, step in enumerate(ordered_steps):
@@ -378,17 +378,21 @@ def aggregate_journey_records(
         )
         if idx_pos == 0:
             step1_mean_price = mean_price
+            first_prices = {r["persona_id"]: r["response"]["perceived_price_now"] for r in price_rows}
 
-        price_shock = (
-            round(mean_price - step1_mean_price, 2)
-            if (mean_price is not None and step1_mean_price is not None)
-            else None
-        )
-        price_shock_pct = (
-            round((mean_price - step1_mean_price) / step1_mean_price, 4)
-            if (price_shock is not None and step1_mean_price and step1_mean_price > 0)
-            else None
-        )
+        # Compare the same people at both steps. New quotes are excluded from both means.
+        paired_prices = [
+            (weights_map[r["persona_id"]], first_prices[r["persona_id"]], r["response"]["perceived_price_now"])
+            for r in price_rows if r["persona_id"] in first_prices
+        ]
+        paired_w = sum(w for w, _, _ in paired_prices)
+        price_shock = price_shock_pct = composition = None
+        if paired_w:
+            base = sum(w * x for w, x, _ in paired_prices) / paired_w
+            change = sum(w * (y - x) for w, x, y in paired_prices) / paired_w
+            price_shock = round(change, 2)
+            price_shock_pct = round(change / base, 4) if base > 0 else None
+            composition = round(base - step1_mean_price, 2)
 
         step_fric: Counter[str] = Counter(
             tag for r in rows for tag in r["response"].get("friction_tags", [])
@@ -424,6 +428,8 @@ def aggregate_journey_records(
             "mean_direct_intent_score": mean_5,
             "mean_perceived_price": mean_price,
             "price_shock_vs_step1": price_shock,
+            "price_pair_count": len(paired_prices),
+            "price_composition_change": composition,
             "price_shock_pct_vs_step1": price_shock_pct,
             "top_friction_tags": [list(pair) for pair in step_fric.most_common(5)],
             "sample_quotes": quotes,
@@ -431,7 +437,7 @@ def aggregate_journey_records(
 
     last_step_idx = ordered_steps[-1].step_index
     trajectories: list[dict[str, Any]] = []
-    completed_w = 0.0
+    completed_w = abandoned_w = unknown_w = 0.0
     terminal_prices: list[tuple[float, float]] = []
     for p in personas:
         p_recs = sorted(
@@ -456,7 +462,11 @@ def aggregate_journey_records(
         completed = bool(p_recs and int(p_recs[-1]["step_index"]) == last_step_idx and aband_step is None)
         if completed:
             completed_w += p.weight
-        if last_p is not None:
+        elif aband_step is not None:
+            abandoned_w += p.weight
+        else:
+            unknown_w += p.weight
+        if p_recs and p_recs[-1]["step_index"] == last_step_idx and p_recs[-1]["response"]["perceived_price_now"] is not None:
             terminal_prices.append((p.weight, last_p))
         trajectories.append({
             "persona_id": p.id,
@@ -464,6 +474,7 @@ def aggregate_journey_records(
             "weight": float(p.weight),
             "reached_steps": [int(r["step_index"]) for r in p_recs],
             "completed": completed,
+            "unknown": not completed and aband_step is None,
             "abandoned_at_step": aband_step,
             "initial_perceived_price": init_p,
             "last_perceived_price": last_p,
@@ -472,7 +483,7 @@ def aggregate_journey_records(
         })
 
     terminal_completion_share = round(completed_w / total_panel_weight, 4)
-    overall_abandon_share = round(1.0 - terminal_completion_share, 4)
+    overall_abandon_share = round(abandoned_w / total_panel_weight, 4)
 
     drop_candidates = [m for m in step_metrics if m["abandoned_count"] > 0]
     top_dropoff = (
@@ -518,6 +529,8 @@ def aggregate_journey_records(
         "failed_calls": failed_count,
         "terminal_completion_share": terminal_completion_share,
         "overall_abandon_share": overall_abandon_share,
+        "unknown_share": round(unknown_w / total_panel_weight, 4),
+        "completion_bounds": [terminal_completion_share, round((completed_w + unknown_w) / total_panel_weight, 4)],
         "top_dropoff_step": (
             {
                 "step_index": top_dropoff["step_index"],
@@ -715,11 +728,9 @@ async def run_journey_compare(
     for p in request.personas:
         ta = traj_a.get(p.id)
         tb = traj_b.get(p.id)
-        if ta and tb:
+        if ta and tb and not ta["unknown"] and not tb["unknown"]:
             comp_deltas.append((1.0 if ta["completed"] else 0.0) - (1.0 if tb["completed"] else 0.0))
-            ia = ta["final_intent_0_100"] if ta["final_intent_0_100"] is not None else 50
-            ib = tb["final_intent_0_100"] if tb["final_intent_0_100"] is not None else 50
-            intent_deltas.append(float(ia - ib))
+            intent_deltas.append(float(ta["final_intent_0_100"] - tb["final_intent_0_100"]))
             weights.append(float(p.weight))
 
     comp_diff, comp_se = _weighted_paired_diff_se(comp_deltas, weights)
@@ -727,7 +738,11 @@ async def run_journey_compare(
     signal_above_noise = bool(comp_se is not None and comp_se > 0 and abs(comp_diff) > 1.96 * comp_se)
     noise_verdict = "signal_above_noise" if signal_above_noise else "noisy_indeterminate"
 
-    if abs(comp_diff) < 1e-6:
+    if not weights:
+        leader_id = comp_diff = intent_diff = None
+        noise_verdict = "insufficient_data"
+        summary_zh = "没有两条链路均可判定的画像，无法比较。"
+    elif abs(comp_diff) < 1e-6:
         leader_id = "tie"
         summary_zh = "两条链路终端模拟完成率持平，可重点对比各步价格落差与犹豫原话。"
     elif comp_diff > 0:
@@ -745,9 +760,11 @@ async def run_journey_compare(
         "journey_b_id": request.journey_b.id,
         "journey_a": res_a,
         "journey_b": res_b,
-        "effective_sample_size": res_a["effective_sample_size"],
+        "effective_sample_size": round(kish_effective_sample_size(weights), 4) if weights else 0.0,
         "comparison": {
             "leader_id": leader_id,
+            "paired_count": len(weights),
+            "paired_weight_share": round(sum(weights) / sum(p.weight for p in request.personas), 4),
             "terminal_completion_diff_a_minus_b": comp_diff,
             "terminal_completion_paired_se": comp_se,
             "final_intent_diff_a_minus_b": intent_diff,

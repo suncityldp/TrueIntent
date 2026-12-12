@@ -99,6 +99,12 @@ def get_run(run_id: str) -> dict | None:
     return json.loads(row[0]) if row else None
 
 
+def cancel_requested(run_id: str) -> bool:
+    with connect() as db:
+        row = db.execute("SELECT json_extract(payload, '$.cancel_requested') FROM runs WHERE id = ?", (run_id,)).fetchone()
+    return bool(row[0])
+
+
 def list_unfinished_runs() -> list[dict]:
     with connect() as db:
         rows = db.execute("SELECT payload FROM runs WHERE json_extract(payload, '$.status') != 'completed' ORDER BY created_at DESC LIMIT 50").fetchall()
@@ -168,7 +174,10 @@ def complete_run(run_id: str, result: dict):
         run = json.loads(row[0])
         if run["status"] != "running" or run["cancel_requested"]:
             raise ValueError("运行任务已取消或状态已变化")
-        if run["completed"] != run["total"]:
+        usage = result.get("committee", result)["resource_usage"]
+        skipped = usage.get("calls_saved_by_early_stopping", 0)
+        run["skipped"] = skipped
+        if run["completed"] + skipped != run["total"]:
             raise ValueError("消费者子任务尚未全部完成")
         db.execute("INSERT INTO experiments VALUES (?, ?, ?)", (result["id"], result["created_at"], json.dumps(result, ensure_ascii=False)))
         ledger = result.get("input", {}).get("product", {}).get("ground_truth_ledger")
@@ -189,9 +198,9 @@ def complete_run(run_id: str, result: dict):
         run["status"] = "completed"
         run["finished_at"] = datetime.now(timezone.utc).isoformat()
         run["error"] = None
-        run["resource_usage"] = result["resource_usage"]
+        run["resource_usage"] = usage
         run["cost"] = result["cost"]
-        run["failure_summary"] = {"failed_chat_records": sum(record["status"] == "failed" for record in result["records"])}
+        run["failure_summary"] = {"failed_chat_records": sum(record["status"] == "failed" for record in run["records"])}
         db.execute("UPDATE runs SET payload = ? WHERE id = ?", (json.dumps(run, ensure_ascii=False), run_id))
         return run
 
@@ -303,6 +312,9 @@ def save_outcome(experiment_id: str, outcome: dict):
                 "ON CONFLICT(experiment_id, variant_id) DO UPDATE SET net_outcomes=excluded.net_outcomes",
                 (experiment_id, outcome["variant_id"], json.dumps(net_summary, ensure_ascii=False)),
             )
+        else:
+            db.execute("DELETE FROM outcome_net_metrics WHERE experiment_id=? AND variant_id=?",
+                       (experiment_id, outcome["variant_id"]))
     return stored
 
 
@@ -397,6 +409,31 @@ def set_model_cache(cache_key: str, kind: str, payload: dict):
         db.execute(
             "INSERT INTO model_cache VALUES (?, ?, ?, ?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload, created_at=excluded.created_at",
             (cache_key, kind, datetime.now(timezone.utc).isoformat(), json.dumps(payload, ensure_ascii=False)),
+        )
+
+
+def get_cached_vectors(keys: list[str]) -> dict:
+    unique = list(dict.fromkeys(keys))
+    result = {}
+    with connect() as db:
+        for i in range(0, len(unique), 900):
+            chunk = unique[i:i + 900]
+            params = ",".join("?" for _ in chunk)
+            rows = db.execute(f"SELECT cache_key, payload FROM model_cache WHERE cache_key IN ({params})", chunk)
+            for key, payload in rows:
+                vector = json.loads(payload).get("vector")
+                if isinstance(vector, list) and vector:
+                    result[key] = vector
+    return result
+
+
+def cache_vectors(vectors: dict[str, list[float]]):
+    now = datetime.now(timezone.utc).isoformat()
+    with connect() as db:
+        db.executemany(
+            "INSERT INTO model_cache VALUES (?, 'embedding', ?, ?) "
+            "ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload, created_at=excluded.created_at",
+            ((key, now, json.dumps({"vector": vector})) for key, vector in vectors.items()),
         )
 
 

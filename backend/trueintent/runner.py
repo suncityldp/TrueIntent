@@ -7,7 +7,6 @@ import time
 from copy import deepcopy
 from collections import Counter
 from datetime import datetime, timezone
-from typing import Any
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -42,7 +41,7 @@ from .uncertainty import estimate_panel_uncertainty, sequential_win_confidence_s
 SYSTEM = "你是独立的中国电商消费者。只根据提供的个人需求、预算、商品事实及当前看到的方案作出反应。不要假设未给出的补贴资格或额外优惠。只返回 JSON 对象，字段为 natural_response、selected_action、recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。除 selected_action 和 natural_response 外，其余字段均为字符串数组。selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。natural_response 用第一人称自然表达是否愿意购买及原因，不要直接输出 1～5 分。"
 PROMPT_VERSION = "zh-consumer-stimulus-v2"
 PROMPT_VERSION_ISOLATED = ISOLATED_PROMPT_VERSION
-PROMPT_VERSION_PAIRWISE = "zh-pairwise-counterbalanced-v1"
+PROMPT_VERSION_PAIRWISE = "zh-pairwise-counterbalanced-v2"
 CACHE_KEY_VERSION = "consumer-model-request-v1"
 
 PAIRWISE_SYSTEM = (
@@ -236,6 +235,7 @@ def response_cache_key(
     *,
     system_prompt: str = SYSTEM,
     prompt_version: str = PROMPT_VERSION,
+    media_hashes=(),
 ) -> str:
     basis = {
         "version": CACHE_KEY_VERSION,
@@ -249,6 +249,8 @@ def response_cache_key(
         "system": system_prompt,
         "user": prompt,
     }
+    if media_hashes:
+        basis["media_sha256"] = media_hashes
     encoded = json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
@@ -340,7 +342,6 @@ def _endpoint_display_label(item: dict) -> str:
 def summarize_committee(member_results: list[dict]) -> dict:
     """Aggregate cross-model agreement across a multi-model evaluation committee."""
     per_model = []
-    winner_votes: Counter[str] = Counter()
     for item in member_results:
         model_name = item["chat_model"]
         label = _endpoint_display_label(item)
@@ -355,8 +356,16 @@ def summarize_committee(member_results: list[dict]) -> dict:
             round(leader["expected_intent_score"] - runner_up["expected_intent_score"], 4)
             if (leader and runner_up) else None
         )
-        if leader:
-            winner_votes[leader["id"]] += 1
+        pair = item.get("pairwise_summary")
+        incomplete = any(r["status"] == "failed" for r in item["records"])
+        if not delta or incomplete:
+            leader = None
+        if pair and leader:
+            direction = pair["net_win_delta_a_minus_b"]
+            sign = 1 if leader["id"] == pair["variants"][0] else -1
+            if (pair["unbalanced_segments"] or pair["valid_personas"] != pair["executed_personas"]
+                    or direction * sign <= 0):
+                leader = None
         per_model.append({
             "chat_model": model_name,
             "label": label,
@@ -373,29 +382,39 @@ def summarize_committee(member_results: list[dict]) -> dict:
             "chat_cache_hits": item.get("resource_usage", {}).get("chat_cache_hits", 0),
         })
 
+    return _consensus(per_model)
+
+
+def _consensus(per_model):
+    winner_votes = Counter(m["leader_variant_id"] for m in per_model if m["leader_variant_id"] is not None)
     total_voting = sum(winner_votes.values())
-    if total_voting == 0:
+    if total_voting < 2:
         return {
             "model_count": len(per_model),
             "models": [m["label"] for m in per_model],
             "consensus_status": "insufficient",
             "agreement_rate": 0.0,
             "majority_winner_id": None,
-            "winner_votes": {},
+            "winner_votes": dict(winner_votes),
             "per_model": per_model,
-            "consensus_summary": "多模型评委团未能产生有效配对得分。",
+            "consensus_summary": "有效且有明确偏好的评委不足两位。",
         }
 
     majority_winner_id, majority_count = winner_votes.most_common(1)[0]
-    agreement_rate = majority_count / total_voting
+    agreement_rate = majority_count / len(per_model)
+    if agreement_rate <= 0.5:
+        majority_winner_id = None
     max_delta = max((m["top_delta"] or 0.0) for m in per_model)
     if agreement_rate == 1.0:
         status = "high_consensus"
         summary_text = f"{total_voting}/{total_voting} 个评委模型一致支持方案 {majority_winner_id}，跨模型结论稳定。"
-    elif agreement_rate >= 0.67 or max_delta < 0.12:
+    elif majority_winner_id is None:
+        status = "conflict"
+        summary_text = f"没有方案获得全体评委过半支持（票数 {dict(winner_votes)}）。"
+    elif agreement_rate >= 2 / 3 or max_delta < 0.12:
         status = "mixed"
         summary_text = (
-            f"{majority_count}/{total_voting} 个评委模型支持方案 {majority_winner_id}，"
+            f"{majority_count}/{len(per_model)} 个评委模型支持方案 {majority_winner_id}，"
             "模型间存在温和分歧，建议结合人工抽检或扩大面板复核。"
         )
     else:
@@ -496,11 +515,66 @@ def _pairwise_stimulus_for(experiment: ExperimentInput, variant, isolated: bool)
     }
 
 
+class RunCancelled(Exception):
+    pass
+
+
+async def _dispatch(jobs, call, limit, cancel_check):
+    """Refill free slots within one look. Preserve plan order, drain in-flight calls on user cancellation."""
+    pending = iter(enumerate(jobs))
+    results = [None] * len(jobs)
+    cancelled = False
+
+    async def worker():
+        nonlocal cancelled
+        for index, args in pending:
+            if cancelled:
+                return
+            if cancel_check is not None:
+                try:
+                    await cancel_check()
+                except RunCancelled:
+                    cancelled = True
+                    return
+            results[index] = await call(*args)
+
+    tasks = [asyncio.create_task(worker()) for _ in range(min(limit, len(jobs)))]
+    try:
+        await asyncio.gather(*tasks)
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    if cancelled:
+        raise RunCancelled
+    return results
+
+
+def _chat_usage(records):
+    sent = [r for r in records if not r.get("cache_hit")]
+    usage = [r["chat_usage"] for r in sent if isinstance(r.get("chat_usage"), dict)]
+    return {
+        "chat_calls_attempted": len(records),
+        "chat_calls_succeeded": sum(r["status"] == "ok" for r in records),
+        "chat_cache_hits": len(records) - len(sent),
+        "chat_cache_misses": len(sent),
+        "chat_usage_reported_calls": len(usage),
+        "chat_prompt_tokens_reported": sum(u.get("prompt_tokens", 0) for u in usage),
+        "chat_completion_tokens_reported": sum(u.get("completion_tokens", 0) for u in usage),
+        "chat_latency_seconds": sum(r["chat_latency_seconds"] for r in records),
+        "vision_images_sent": sum(r.get("vision_images_attached", 0) for r in sent),
+    }
+
+
 async def _run_counterbalanced_pairwise(
     experiment: ExperimentInput,
     client: ModelClient | None = None,
     *,
     cancel_check=None,
+    progress=None,
+    previous_records=None,
+    replay_only=False,
     public_input: dict | None = None,
     member_label: str | None = None,
 ) -> dict:
@@ -511,7 +585,6 @@ async def _run_counterbalanced_pairwise(
     input_hash = input_snapshot_sha256(public_input)
     isolated = is_isolated_experiment(experiment)
     scoring_mode = effective_scoring_mode(experiment.provider)
-    use_direct = scoring_mode == "direct_likert"
     v_a, v_b = experiment.variants[0], experiment.variants[1]
     vision_urls_a = _load_vision_data_urls(experiment, v_a)
     vision_urls_b = _load_vision_data_urls(experiment, v_b)
@@ -521,20 +594,26 @@ async def _run_counterbalanced_pairwise(
         personas = stratified_persona_order(personas, experiment.seed)
     else:
         random.Random(experiment.seed).shuffle(personas)
-    dual_pass = len(personas) <= 12
+    dual_pass = experiment.calls_per_persona == 2
+    # Alternate within each segment, including when the panel itself is interleaved.
+    segment_counts = Counter(p.segment for p in personas)
+    # Alternating first positions among odd-sized segments also bounds overall count imbalance by one.
+    segments = sorted(segment_counts, key=lambda s: segment_counts[s] % 2)
+    start_forward = {segment: i % 2 == 0 for i, segment in enumerate(segments)}
+    seen = Counter()
+    persona_orders = []
+    for persona in personas:
+        forward = start_forward[persona.segment] == (seen[persona.segment] % 2 == 0)
+        seen[persona.segment] += 1
+        orders = [(v_a, v_b), (v_b, v_a)] if dual_pass else ([(v_a, v_b)] if forward else [(v_b, v_a)])
+        persona_orders.append((persona, orders))
 
-    # Deterministic balanced ordering across personas
-    persona_orders: list[tuple[Any, list[tuple[Any, Any]]]] = []
-    for idx, persona in enumerate(personas):
-        if dual_pass:
-            persona_orders.append((persona, [(v_a, v_b), (v_b, v_a)]))
-        else:
-            # Deterministic stratified split by hash parity + index tie-break for exact 50/50 balance
-            h_val = int(hashlib.sha256(f"{experiment.seed}:{persona.id}".encode("utf-8")).hexdigest()[:8], 16)
-            forward = (idx % 2 == 0) if len(personas) >= 2 else (h_val % 2 == 0)
-            persona_orders.append((persona, [(v_a, v_b)] if forward else [(v_b, v_a)]))
+    saved = {(r["persona_id"], r["jia_variant_id"]): r for r in previous_records or []}
+    planned = {(p.id, j.id) for p, orders in persona_orders for j, _ in orders}
+    if len(saved) != len(previous_records or []) or not saved.keys() <= planned:
+        raise ValueError("已保存的双盲任务与本次顺序计划不一致")
 
-    owned = client is None
+    owned = client is None and not replay_only
     if owned:
         client = ModelClient(experiment.provider)
 
@@ -545,19 +624,21 @@ async def _run_counterbalanced_pairwise(
     raw_jia_votes = 0
     raw_yi_votes = 0
     raw_neither_votes = 0
-    chat_calls_attempted = 0
-    chat_calls_succeeded = 0
-    total_chat_latency = 0.0
     stopped_early = False
-    early_stop_cs: dict | None = None
 
     system_prompt = PAIRWISE_SYSTEM
-    if experiment.provider.enable_vision:
-        system_prompt += " 如附带图片，前半部分对应方案甲，后半部分对应方案乙，请结合图文细节比较。"
+    media = {v_a.id: vision_urls_a, v_b.id: vision_urls_b}
+    media_hashes = {vid: _media_hashes(urls) for vid, urls in media.items()}
+    if vision_urls_a or vision_urls_b:
+        system_prompt += " 图片按方案甲、方案乙排列，分别按各自图片数量读取。"
 
     async def call_pair(persona, jia_v, yi_v) -> dict:
         stim_jia = _pairwise_stimulus_for(experiment, jia_v, isolated)
         stim_yi = _pairwise_stimulus_for(experiment, yi_v, isolated)
+        images = media[jia_v.id] + media[yi_v.id]
+        if images:
+            stim_jia = {**stim_jia, "图片数量": len(media[jia_v.id])}
+            stim_yi = {**stim_yi, "图片数量": len(media[yi_v.id])}
         user_prompt = json.dumps(
             {
                 "消费者": persona.model_dump(exclude={"weight", "provenance"}),
@@ -565,9 +646,6 @@ async def _run_counterbalanced_pairwise(
                 "方案乙": stim_yi,
             },
             ensure_ascii=False,
-        )
-        images = (vision_urls_a if jia_v.id == v_a.id else vision_urls_b) + (
-            vision_urls_b if yi_v.id == v_b.id else vision_urls_a
         )
         started = time.perf_counter()
         rec: dict = {
@@ -582,19 +660,33 @@ async def _run_counterbalanced_pairwise(
                 input_hash,
                 experiment.provider,
                 persona.id,
-                f"{jia_v.id}:{yi_v.id}",
+                json.dumps([jia_v.id, yi_v.id, media_hashes[jia_v.id], media_hashes[yi_v.id]]),
                 user_prompt,
                 system_prompt=system_prompt,
                 prompt_version=PROMPT_VERSION_PAIRWISE,
             ),
         }
+        previous = saved.get((persona.id, jia_v.id))
+        if previous is not None:
+            if any(previous.get(k) != rec[k] for k in (
+                "model_response_cache_key_version", "model_response_cache_key", "prompt", "yi_variant_id",
+            )):
+                raise ValueError("已保存双盲提示词、素材或模型参数与当前任务不一致")
+            return previous
+        if replay_only:
+            raise ValueError("双盲回放缺少已保存的原始评判")
         try:
             if hasattr(client, "chat_json_raw"):
+                kwargs = {"image_data_urls": images} if images else {}
                 parsed, raw, cache_hit = await client.chat_json_raw(
-                    system_prompt, user_prompt, cache_namespace="pairwise_v1"
+                    system_prompt, user_prompt, cache_namespace="pairwise_v1", **kwargs
                 )
+                rec["cache_hit"] = cache_hit
+                rec["vision_images_attached"] = len(images)
+                rec["chat_usage"] = None if cache_hit else raw.get("usage")
             else:
-                # Fallback for simple test mocks implementing only chat()
+                if images:
+                    raise ValueError("双盲图片比较需要支持图片的模型客户端")
                 sim_resp, raw = await client.chat(system_prompt, user_prompt)
                 parsed = {
                     "preferred_label": "neither",
@@ -609,11 +701,11 @@ async def _run_counterbalanced_pairwise(
                 cache_hit = False
             if not isinstance(parsed, dict):
                 raise ValueError("双盲成对比较模型未返回 JSON 对象")
-            pref = str(parsed.get("preferred_label") or "neither").strip()
+            pref = str(parsed.get("preferred_label", "")).strip()
             if pref not in ("方案甲", "方案乙", "neither"):
-                pref = "neither"
-            score_jia = max(1, min(5, int(round(float(parsed.get("score_jia", 3))))))
-            score_yi = max(1, min(5, int(round(float(parsed.get("score_yi", 3))))))
+                raise ValueError("双盲比较缺少有效的 preferred_label")
+            score_jia = max(1, min(5, int(round(float(parsed["score_jia"])))))
+            score_yi = max(1, min(5, int(round(float(parsed["score_yi"])))))
             winner_variant_id = jia_v.id if pref == "方案甲" else (yi_v.id if pref == "方案乙" else "neither")
             rec.update({
                 "preferred_label": pref,
@@ -624,28 +716,39 @@ async def _run_counterbalanced_pairwise(
                 "response": parsed,
                 "raw_model_response": raw,
                 "cache_hit": cache_hit,
-                "vision_images_attached": len(images),
             })
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
+            if isinstance(exc, ModelResponseError):
+                rec["chat_usage"] = exc.raw.get("usage")
+                rec["raw_model_response"] = exc.raw
+                rec["vision_images_attached"] = len(images)
             rec["status"] = "failed"
             rec["error"] = str(exc)
         rec["chat_latency_seconds"] = time.perf_counter() - started
+        if progress is not None:
+            await progress(rec)
         return rec
 
+    async def batches():
+        cap = experiment.provider.max_concurrency
+        size = experiment.early_stopping_batch_size if experiment.early_stopping else len(persona_orders)
+        for offset in range(0, len(persona_orders), size):
+            group = persona_orders[offset:offset + size]
+            jobs = [(p, j, y) for p, orders in group for j, y in orders]
+            results = await _dispatch(jobs, call_pair, cap, cancel_check)
+            for i, (persona, orders) in enumerate(group):
+                start = i * len(orders)
+                yield persona, results[start:start + len(orders)]
+
+    position_weights = Counter()
     try:
         executed_personas = 0
-        for persona, orders in persona_orders:
-            if cancel_check is not None:
-                await cancel_check()
-            pass_results = await asyncio.gather(*(call_pair(persona, jv, yv) for jv, yv in orders))
+        async for persona, pass_results in batches():
             executed_personas += 1
             valid_passes = []
             for res in pass_results:
-                chat_calls_attempted += 1
-                total_chat_latency += res["chat_latency_seconds"]
                 pairwise_records.append(res)
                 if res["status"] == "ok":
-                    chat_calls_succeeded += 1
                     valid_passes.append(res)
                     if res["preferred_label"] == "方案甲":
                         raw_jia_votes += 1
@@ -654,7 +757,9 @@ async def _run_counterbalanced_pairwise(
                     else:
                         raw_neither_votes += 1
 
-            if valid_passes:
+            if len(valid_passes) == len(pass_results):
+                for r in valid_passes:
+                    position_weights[persona.segment] += persona.weight * (1 if r["jia_variant_id"] == v_a.id else -1)
                 # Average directional win indicator (+1 for v_a, -1 for v_b, 0 for neither) across passes
                 dir_votes = [
                     1.0 if r["winner_variant_id"] == v_a.id else (-1.0 if r["winner_variant_id"] == v_b.id else 0.0)
@@ -717,7 +822,7 @@ async def _run_counterbalanced_pairwise(
                             "top_box_probability": float(dist[4]),
                             "top_two_box_probability": float(sum(dist[3:])),
                             "anchor_set_version": experiment.anchor_version,
-                            "ssr_algorithm_version": "counterbalanced-pairwise-v1",
+                            "ssr_algorithm_version": "counterbalanced-pairwise-v2",
                             "scoring_mode": "counterbalanced_pairwise",
                         },
                         "chat_latency_seconds": sum(r["chat_latency_seconds"] for r in valid_passes) / 2.0,
@@ -725,6 +830,9 @@ async def _run_counterbalanced_pairwise(
 
             if (
                 experiment.early_stopping
+                and len(persona_win_deltas) == executed_personas
+                and len(position_weights) == len(segment_counts)
+                and not any(position_weights.values())
                 and executed_personas >= experiment.early_stopping_batch_size
                 and executed_personas % experiment.early_stopping_batch_size == 0
                 and executed_personas < len(persona_orders)
@@ -733,7 +841,7 @@ async def _run_counterbalanced_pairwise(
                     persona_win_deltas,
                     persona_weights_done,
                     alpha=experiment.early_stopping_alpha,
-                    min_delta=min(experiment.early_stopping_min_delta, 0.5),
+                    min_delta=experiment.early_stopping_min_delta,
                     min_samples=experiment.early_stopping_batch_size,
                     variance_floor=0.08,
                 )
@@ -741,14 +849,20 @@ async def _run_counterbalanced_pairwise(
                     stopped_early = True
                     break
 
+        if replay_only and len(saved) != len(pairwise_records):
+            raise ValueError("双盲回放记录超过早停位置")
         final_cs = sequential_win_confidence_sequence(
             persona_win_deltas,
             persona_weights_done,
             alpha=experiment.early_stopping_alpha,
-            min_delta=min(experiment.early_stopping_min_delta, 0.5),
-            min_samples=min(experiment.early_stopping_batch_size, max(2, len(persona_win_deltas))),
+            min_delta=experiment.early_stopping_min_delta,
+            min_samples=experiment.early_stopping_batch_size,
             variance_floor=0.08,
         )
+        unbalanced = [s for s, delta in position_weights.items() if delta]
+        if unbalanced or len(persona_win_deltas) < executed_personas:
+            final_cs.update(decision="continue", should_stop=False, convergence_tier="insufficient_sample",
+                            reason="分群顺序权重不平衡或存在不完整评判，仅报告有效画像的描述统计。")
         total_w = sum(persona_weights_done) or 1.0
         a_win_w = sum(w for d, w in zip(persona_win_deltas, persona_weights_done) if d > 0)
         b_win_w = sum(w for d, w in zip(persona_win_deltas, persona_weights_done) if d < 0)
@@ -756,7 +870,7 @@ async def _run_counterbalanced_pairwise(
         decided_pos = raw_jia_votes + raw_yi_votes
         pos_p = _exact_two_sided_binomial_p(raw_jia_votes, decided_pos)
         planned_total_calls = sum(len(orders) for _, orders in persona_orders)
-        calls_saved = max(0, planned_total_calls - chat_calls_attempted)
+        calls_saved = planned_total_calls - len(pairwise_records)
 
         pairwise_summary = {
             "protocol": "counterbalanced_pairwise",
@@ -764,11 +878,13 @@ async def _run_counterbalanced_pairwise(
             "variants": [v_a.id, v_b.id],
             "executed_personas": executed_personas,
             "total_personas": len(personas),
+            "valid_personas": len(persona_win_deltas),
+            "unbalanced_segments": unbalanced,
             "win_rate_by_variant": {
-                v_a.id: round(a_win_w / total_w, 4),
-                v_b.id: round(b_win_w / total_w, 4),
+                v_a.id: round(a_win_w / total_w, 4) if persona_win_deltas else None,
+                v_b.id: round(b_win_w / total_w, 4) if persona_win_deltas else None,
             },
-            "neither_or_tie_rate": round(tie_or_neither_w / total_w, 4),
+            "neither_or_tie_rate": round(tie_or_neither_w / total_w, 4) if persona_win_deltas else None,
             "net_win_delta_a_minus_b": final_cs["mean_delta"],
             "confidence_sequence": final_cs,
             "position_bias_audit": {
@@ -786,12 +902,16 @@ async def _run_counterbalanced_pairwise(
             "executed_personas": executed_personas,
             "total_personas": len(personas),
             "calls_saved": calls_saved,
-            "convergence_tier": (early_stop_cs or final_cs)["convergence_tier"],
-            "confidence_sequence": early_stop_cs or final_cs,
+            "convergence_tier": final_cs["convergence_tier"],
+            "confidence_sequence": final_cs,
             "persona_order": "segment_stratified_seeded" if experiment.early_stopping else "seeded_shuffle",
             "stopping_statistic": "persona_mean_directional_vote",
             "stopping_statistic_note": "置信序列只覆盖 LLM 采样噪声，不代表真实人群差异。",
         }
+        summary = summarize(monadic_compat_records, experiment)
+        if unbalanced or len(persona_win_deltas) < executed_personas:
+            summary["uncertainty"].update(confidence_level="insufficient_sample", top_pair=None,
+                                          verdict_text=final_cs["reason"])
         comp_audit = audit_experiment_comprehension(monadic_compat_records, experiment)
         output = {
             "id": run_id,
@@ -819,17 +939,9 @@ async def _run_counterbalanced_pairwise(
             },
             "scoring_mode": scoring_mode,
             "evaluation_protocol": "counterbalanced_pairwise",
-            "summary": summarize(monadic_compat_records, experiment),
+            "summary": summary,
             "resource_usage": {
-                "chat_calls_attempted": chat_calls_attempted,
-                "chat_calls_succeeded": chat_calls_succeeded,
-                "chat_cache_hits": getattr(client, "chat_cache_hits", 0),
-                "chat_cache_misses": getattr(client, "chat_cache_misses", chat_calls_attempted),
-                "chat_usage_reported_calls": 0,
-                "chat_prompt_tokens_reported": 0,
-                "chat_completion_tokens_reported": 0,
-                "chat_latency_seconds": total_chat_latency,
-                "vision_images_sent": sum(r.get("vision_images_attached", 0) for r in pairwise_records),
+                **_chat_usage(pairwise_records),
                 "embedding_calls": 0,
                 "embedding_input_count": 0,
                 "embedding_cache_hits": 0,
@@ -838,11 +950,11 @@ async def _run_counterbalanced_pairwise(
                 "calls_saved_by_early_stopping": calls_saved,
             },
             "cost": {"amount": None, "currency": None, "status": "provider_cost_not_reported"},
-            "resumed_saved_response_count": 0,
+            "resumed_saved_response_count": len(saved),
             "chat_model": experiment.provider.chat_model,
             "embedding_model": experiment.provider.embedding_model,
             "prompt_version": PROMPT_VERSION_PAIRWISE,
-            "ssr_algorithm_version": "counterbalanced-pairwise-v1",
+            "ssr_algorithm_version": "counterbalanced-pairwise-v2",
             "seed": experiment.seed,
         }
         if comp_audit is not None:
@@ -853,6 +965,96 @@ async def _run_counterbalanced_pairwise(
     finally:
         if owned and client is not None:
             await client.client.aclose()
+
+
+def _media_hashes(urls):
+    return [hashlib.sha256(url.encode()).hexdigest() for url in urls]
+
+
+def _monadic_system(experiment):
+    mode = effective_scoring_mode(experiment.provider)
+    isolated = is_isolated_experiment(experiment)
+    return system_prompt_for(
+        experiment.anchor_version,
+        direct_likert=mode == "direct_likert",
+        enable_vision=experiment.provider.enable_vision,
+        hybrid_gated=mode == "hybrid_gated",
+        isolated=isolated,
+        cautious_prior=experiment.cautious_prior or isolated,
+    )
+
+
+async def _submit_monadic(client, record, system_prompt, image_urls):
+    prompt = record["prompt"]
+    if image_urls:
+        record["vision_images_attached"] = len(image_urls)
+    started = time.perf_counter()
+    try:
+        if hasattr(client, "chat_with_meta"):
+            response, raw, cache_hit = await client.chat_with_meta(
+                system_prompt, prompt, image_data_urls=image_urls or None
+            )
+        else:
+            response, raw = await client.chat(system_prompt, prompt)
+            cache_hit = False
+        record["response"] = response.model_dump()
+        record["raw_model_response"] = raw
+        record["chat_usage"] = None if cache_hit else raw.get("usage")
+        if cache_hit:
+            record["cache_hit"] = True
+            record["response_origin"] = "model_cache_hit"
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
+        record["status"] = "failed"
+        record["error"] = str(exc)
+        if isinstance(exc, ModelResponseError):
+            record["raw_model_response"] = exc.raw
+            record["chat_usage"] = exc.raw.get("usage")
+    record["chat_latency_seconds"] = time.perf_counter() - started
+
+
+def _verify_monadic_requests(records, provider, input_hash, system_prompt, prompt_version, hashes):
+    verified = 0
+    for record in records:
+        if "model_response_cache_key" not in record:
+            continue
+        if record["variant_id"] not in hashes:
+            raise ValueError("已保存响应与本次方案不一致")
+        expected = response_cache_key(
+            input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"],
+            system_prompt=system_prompt, prompt_version=prompt_version, media_hashes=hashes[record["variant_id"]],
+        )
+        if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
+            raise ValueError("已保存响应的模型请求缓存键不匹配")
+        verified += 1
+    return verified
+
+
+def verify_monadic_replay(result, experiment, input_hash):
+    if not any("model_response_cache_key" in r for r in result["records"]):
+        return 0
+    hashes = {v.id: _media_hashes(_load_vision_data_urls(experiment, v)) for v in experiment.variants}
+    return _verify_monadic_requests(
+        result["records"], experiment.provider, input_hash, _monadic_system(experiment),
+        result.get("prompt_version") or effective_prompt_version(experiment), hashes,
+    )
+
+
+def replay_pairwise(result, experiment):
+    """Rebuild fractional scores and uncertainty from raw passes, never from rounded compatibility records."""
+    if not result.get("pairwise_records"):
+        raise ValueError("双盲回放缺少已保存的原始评判")
+    if result.get("prompt_version") == "zh-pairwise-counterbalanced-v1":
+        # The v1 protocol did not bind image bytes. Keep its original snapshot unverified.
+        return 0
+    if result.get("prompt_version") != PROMPT_VERSION_PAIRWISE:
+        raise ValueError("不支持此版本的双盲评判回放")
+    rebuilt = asyncio.run(_run_counterbalanced_pairwise(
+        experiment, previous_records=result["pairwise_records"], public_input=result["input"], replay_only=True,
+    ))
+    for key in ("records", "summary", "pairwise_summary", "early_stopping", "ssr_diagnostics", "comprehension_audit"):
+        if key in rebuilt:
+            result[key] = rebuilt[key]
+    return len(rebuilt["pairwise_records"])
 
 
 async def _run_single_model(
@@ -870,6 +1072,8 @@ async def _run_single_model(
             experiment,
             client,
             cancel_check=cancel_check,
+            previous_records=previous_records,
+            progress=progress,
             public_input=public_input,
             member_label=member_label,
         )
@@ -882,39 +1086,23 @@ async def _run_single_model(
     use_hybrid = scoring_mode == "hybrid_gated"
     isolated = is_isolated_experiment(experiment)
     prompt_ver = effective_prompt_version(experiment)
-    cautious_prior = bool(experiment.cautious_prior or isolated)
-    system_prompt = system_prompt_for(
-        experiment.anchor_version,
-        direct_likert=use_direct,
-        enable_vision=experiment.provider.enable_vision,
-        hybrid_gated=use_hybrid,
-        isolated=isolated,
-        cautious_prior=cautious_prior,
-    )
-    if experiment.early_stopping and len(experiment.variants) == 2:
-        # Keep each persona's two variants grouped so paired sequential checks happen cleanly per persona batch
-        shuffled_personas = list(experiment.personas)
-        random.Random(experiment.seed).shuffle(shuffled_personas)
-        sequence = [(persona, variant) for persona in shuffled_personas for variant in experiment.variants]
-    else:
-        sequence = [(persona, variant) for persona in experiment.personas for variant in experiment.variants]
+    system_prompt = _monadic_system(experiment)
+    sequential = experiment.early_stopping and len(experiment.variants) == 2
+    personas = stratified_persona_order(list(experiment.personas), experiment.seed) if sequential else experiment.personas
+    sequence = [(p, v) for p in personas for v in experiment.variants]
+    if not sequential:
         random.Random(experiment.seed).shuffle(sequence)
-    records = list(previous_records or [])
-    for record in records:
-        if "model_response_cache_key" in record:
-            expected = response_cache_key(
-                input_hash, experiment.provider, record["persona_id"], record["variant_id"], record["prompt"],
-                system_prompt=system_prompt,
-                prompt_version=prompt_ver,
-            )
-            if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
-                raise ValueError("已保存消费者响应的模型请求缓存键与本次输入不一致")
-    completed = {(record["persona_id"], record["variant_id"]) for record in records}
-
-    # Pre-resolve vision images per variant so missing material fails fast before calls
-    vision_urls_by_variant = {v.id: _load_vision_data_urls(experiment, v) for v in experiment.variants}
+    saved = {(r["persona_id"], r["variant_id"]): r for r in previous_records or []}
+    if len(saved) != len(previous_records or []) or not saved.keys() <= {(p.id, v.id) for p, v in sequence}:
+        raise ValueError("已保存的消费者响应与本次方案计划不一致")
+    records = []
+    images = {v.id: _load_vision_data_urls(experiment, v) for v in experiment.variants}
+    hashes = {vid: _media_hashes(urls) for vid, urls in images.items()}
+    _verify_monadic_requests(saved.values(), experiment.provider, input_hash, system_prompt, prompt_ver, hashes)
 
     async def simulate_one(persona, variant):
+        if (persona.id, variant.id) in saved:
+            return saved[(persona.id, variant.id)]
         if isolated:
             prompt = json.dumps({
                 "消费者": persona.model_dump(exclude={"weight", "provenance"}),
@@ -931,7 +1119,6 @@ async def _run_single_model(
                 "商品事实": product_facts,
                 "当前看到的营销方案": variant.marketing_copy,
             }, ensure_ascii=False)
-        image_urls = vision_urls_by_variant.get(variant.id) or []
         record = {
             "persona_id": persona.id,
             "variant_id": variant.id,
@@ -945,37 +1132,15 @@ async def _run_single_model(
                 variant.id,
                 prompt,
                 system_prompt=system_prompt,
-                prompt_version=prompt_ver,
+                prompt_version=prompt_ver, media_hashes=hashes[variant.id],
             ),
             "response_origin": "new_model_call",
         }
-        if image_urls:
-            record["vision_images_attached"] = len(image_urls)
-        started = time.perf_counter()
-        try:
-            if hasattr(client, "chat_with_meta"):
-                response, raw, cache_hit = await client.chat_with_meta(
-                    system_prompt, prompt, image_data_urls=image_urls or None
-                )
-            else:
-                response, raw = await client.chat(system_prompt, prompt)
-                cache_hit = False
-            record["response"] = response.model_dump()
-            record["raw_model_response"] = raw
-            record["chat_usage"] = raw.get("usage")
-            if cache_hit:
-                record["cache_hit"] = True
-                record["response_origin"] = "model_cache_hit"
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
-            record["status"] = "failed"
-            record["error"] = str(exc)
-            if isinstance(exc, ModelResponseError):
-                record["raw_model_response"] = exc.raw
-                record["chat_usage"] = exc.raw.get("usage")
-        record["chat_latency_seconds"] = time.perf_counter() - started
+        await _submit_monadic(client, record, system_prompt, images[variant.id])
+        if progress is not None:
+            await progress(record)
         return record
 
-    pending = [(persona, variant) for persona, variant in sequence if (persona.id, variant.id) not in completed]
     owned = client is None
     if owned:
         client = ModelClient(experiment.provider)
@@ -983,84 +1148,35 @@ async def _run_single_model(
     early_stop_cs: dict | None = None
     calls_saved = 0
     try:
-        if experiment.early_stopping and len(experiment.variants) == 2:
-            v0_id, v1_id = experiment.variants[0].id, experiment.variants[1].id
-            persona_weight_map = {p.id: float(p.weight) for p in experiment.personas}
-            # Segment-stratified seeded order so an early stop never drops trailing segments
-            stop_order = {p.id: idx for idx, p in enumerate(stratified_persona_order(list(experiment.personas), experiment.seed))}
-            pending = sorted(pending, key=lambda item: stop_order.get(item[0].id, len(stop_order)))
-            # Group pending by persona preserving (stratified) order
-            persona_buckets: list[list[tuple[Any, Any]]] = []
-            seen_p: dict[str, int] = {}
-            for item in pending:
-                pid = item[0].id
-                if pid not in seen_p:
-                    seen_p[pid] = len(persona_buckets)
-                    persona_buckets.append([])
-                persona_buckets[seen_p[pid]].append(item)
-
-            batch_p_size = experiment.early_stopping_batch_size
-            for b_start in range(0, len(persona_buckets), batch_p_size):
-                if cancel_check is not None:
-                    await cancel_check()
-                chunk_items = [pair for bucket in persona_buckets[b_start : b_start + batch_p_size] for pair in bucket]
-                for start in range(0, len(chunk_items), experiment.provider.max_concurrency):
-                    if cancel_check is not None:
-                        await cancel_check()
-                    sub = chunk_items[start : start + experiment.provider.max_concurrency]
-                    tasks = [asyncio.create_task(simulate_one(persona, variant)) for persona, variant in sub]
-                    try:
-                        for finished in asyncio.as_completed(tasks):
-                            record = await finished
-                            records.append(record)
-                            if progress is not None:
-                                await progress(record)
-                    finally:
-                        for task in tasks:
-                            if not task.done():
-                                task.cancel()
-                        await asyncio.gather(*tasks, return_exceptions=True)
-
-                # Evaluate anytime-valid CS on completed paired personas using direct/action proxy score
-                ok_map = {(r["persona_id"], r["variant_id"]): r for r in records if r["status"] == "ok"}
-                deltas = []
-                weights = []
-                for p in experiment.personas:
-                    if (p.id, v0_id) in ok_map and (p.id, v1_id) in ok_map:
-                        s0 = direct_likert_ssr(ok_map[(p.id, v0_id)]["response"], experiment.anchor_version)["expected_intent_score"]
-                        s1 = direct_likert_ssr(ok_map[(p.id, v1_id)]["response"], experiment.anchor_version)["expected_intent_score"]
-                        deltas.append(s0 - s1)
-                        weights.append(persona_weight_map[p.id])
-                if len(deltas) >= batch_p_size and (b_start + batch_p_size) < len(persona_buckets):
-                    early_stop_cs = sequential_win_confidence_sequence(
-                        deltas,
-                        weights,
-                        alpha=experiment.early_stopping_alpha,
-                        min_delta=experiment.early_stopping_min_delta,
-                        min_samples=batch_p_size,
-                    )
-                    if early_stop_cs["should_stop"]:
-                        stopped_early = True
-                        remaining_items = sum(len(bucket) for bucket in persona_buckets[b_start + batch_p_size :])
-                        calls_saved = remaining_items
-                        break
-        else:
-            for start in range(0, len(pending), experiment.provider.max_concurrency):
-                if cancel_check is not None:
-                    await cancel_check()
-                batch = pending[start:start + experiment.provider.max_concurrency]
-                tasks = [asyncio.create_task(simulate_one(persona, variant)) for persona, variant in batch]
-                try:
-                    for finished in asyncio.as_completed(tasks):
-                        record = await finished
-                        records.append(record)
-                        if progress is not None:
-                            await progress(record)
-                finally:
-                    for task in tasks:
-                        if not task.done():
-                            task.cancel()
-                    await asyncio.gather(*tasks, return_exceptions=True)
+        # Fix look boundaries before removing saved calls, including a crash just after the last save.
+        size = experiment.early_stopping_batch_size * 2 if sequential else len(sequence)
+        deltas, weights = [], []
+        for start in range(0, len(sequence), size):
+            jobs = sequence[start:start + size]
+            batch = await _dispatch(jobs, simulate_one, experiment.provider.max_concurrency, cancel_check)
+            records.extend(batch)
+            if not sequential or len(records) == len(sequence):
+                break
+            for i in range(0, len(batch), 2):
+                a, b = batch[i:i + 2]
+                if a["status"] == b["status"] == "ok":
+                    sa = direct_likert_ssr(a["response"], experiment.anchor_version)["expected_intent_score"]
+                    sb = direct_likert_ssr(b["response"], experiment.anchor_version)["expected_intent_score"]
+                    deltas.append(sa - sb)
+                    weights.append(float(jobs[i][0].weight))
+            if 2 * len(deltas) != len(records) or not saved.keys() <= {(r["persona_id"], r["variant_id"]) for r in records}:
+                continue
+            early_stop_cs = sequential_win_confidence_sequence(
+                deltas, weights,
+                alpha=experiment.early_stopping_alpha,
+                min_delta=experiment.early_stopping_min_delta,
+                min_samples=experiment.early_stopping_batch_size,
+                bound=4.0,
+            )
+            if early_stop_cs["should_stop"]:
+                stopped_early = True
+                calls_saved = len(sequence) - len(records)
+                break
 
         if cancel_check is not None:
             await cancel_check()
@@ -1174,15 +1290,7 @@ async def _run_single_model(
             "scoring_mode": scoring_mode,
             "summary": summarize(records, experiment),
             "resource_usage": {
-                "chat_calls_attempted": len(records),
-                "chat_calls_succeeded": len(successful),
-                "chat_cache_hits": getattr(client, "chat_cache_hits", 0),
-                "chat_cache_misses": getattr(client, "chat_cache_misses", len(records)),
-                "chat_usage_reported_calls": sum(isinstance(r.get("chat_usage"), dict) for r in records),
-                "chat_prompt_tokens_reported": sum((r.get("chat_usage") or {}).get("prompt_tokens", 0) for r in records),
-                "chat_completion_tokens_reported": sum((r.get("chat_usage") or {}).get("completion_tokens", 0) for r in records),
-                "chat_latency_seconds": sum(r["chat_latency_seconds"] for r in records),
-                "vision_images_sent": sum(r.get("vision_images_attached", 0) for r in records),
+                **_chat_usage(records),
                 "embedding_calls": 0 if use_direct else int(bool(successful)),
                 "embedding_input_count": embedding_input_count,
                 "embedding_cache_hits": getattr(client, "embedding_cache_hits", 0),
@@ -1244,70 +1352,39 @@ async def run(
     public_input: dict | None = None,
     committee_client_factory=None,
 ) -> dict:
-    primary = await _run_single_model(
-        experiment,
-        client,
-        previous_records=previous_records,
-        progress=progress,
-        cancel_check=cancel_check,
-        public_input=public_input,
-    )
-    primary_key = (experiment.provider.base_url.rstrip("/"), experiment.provider.chat_model.strip())
-    committee_specs: list[tuple[Provider, str | None]] = []
-    seen_keys = {primary_key}
+    specs = [(experiment.provider, None), *experiment.provider.committee_members()]
+    checkpoints = [[] for _ in specs]
+    for record in previous_records or []:
+        index = record.get("committee_index", 0)
+        if not 0 <= index < len(specs):
+            raise ValueError("已保存的评委与当前任务不一致")
+        checkpoints[index].append(record)
 
-    # Same-endpoint additional chat models
-    for model_name in experiment.provider.committee_chat_models:
-        clean = model_name.strip()
-        key = (experiment.provider.base_url.rstrip("/"), clean)
-        if clean and key not in seen_keys:
-            seen_keys.add(key)
-            member_provider = experiment.provider.model_copy(
-                update={"chat_model": clean, "committee_chat_models": [], "committee_endpoints": []}
-            )
-            committee_specs.append((member_provider, None))
-
-    # Cross-endpoint additional chat models (e.g. local LM Studio + cloud DeepSeek/OpenAI)
-    for ep in experiment.provider.committee_endpoints:
-        ep_url = ep.base_url.strip().rstrip("/")
-        ep_model = ep.chat_model.strip()
-        key = (ep_url, ep_model)
-        if ep_url and ep_model and key not in seen_keys:
-            seen_keys.add(key)
-            # Keep the primary embedding endpoint/key intact so SSR stays comparable across models
-            primary_embed_url = experiment.provider.embedding_base_url or experiment.provider.base_url
-            primary_embed_key = experiment.provider.embedding_api_key or experiment.provider.api_key
-            member_provider = experiment.provider.model_copy(
-                update={
-                    "base_url": ep_url,
-                    "chat_model": ep_model,
-                    "api_key": ep.api_key,
-                    "temperature": ep.temperature if ep.temperature is not None else experiment.provider.temperature,
-                    "embedding_base_url": primary_embed_url,
-                    "embedding_api_key": primary_embed_key,
-                    "committee_chat_models": [],
-                    "committee_endpoints": [],
-                }
-            )
-            committee_specs.append((member_provider, ep.label.strip() or None))
-
-    if not committee_specs:
-        return primary
-
-    members = [primary]
-    for member_provider, member_label in committee_specs:
-        if cancel_check is not None:
+    members = []
+    for index, (provider, label) in enumerate(specs):
+        if index and cancel_check is not None:
             await cancel_check()
-        member_exp = experiment.model_copy(update={"provider": member_provider})
-        member_client = committee_client_factory(member_provider) if committee_client_factory is not None else None
-        member_result = await _run_single_model(
-            member_exp,
+
+        async def save(record, member=index):
+            await progress({**record, "committee_index": member})
+
+        member_client = client if not index else (committee_client_factory(provider) if committee_client_factory else None)
+        members.append(await _run_single_model(
+            experiment if not index else experiment.model_copy(update={"provider": provider}),
             member_client,
+            previous_records=checkpoints[index],
+            progress=save if index and progress is not None else progress,
             cancel_check=cancel_check,
-            member_label=member_label,
-        )
-        members.append(member_result)
-    primary["committee"] = summarize_committee(members)
+            public_input=public_input if not index else None,
+            member_label=label,
+        ))
+    primary = members[0]
+    if len(members) > 1:
+        primary["committee"] = summarize_committee(members)
+        usage = Counter()
+        for member in members:
+            usage.update(member["resource_usage"])
+        primary["committee"]["resource_usage"] = dict(usage)
     return primary
 
 
@@ -1318,14 +1395,19 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
     failed = [record for record in original["records"] if record["status"] == "failed"]
     if not failed:
         raise RetryInputError("实验没有失败的消费者子任务")
-    attempted = original.get("resource_usage", {}).get("chat_calls_attempted", len(original["records"]))
+    attempted = original.get("committee", original).get("resource_usage", {}).get("chat_calls_attempted")
+    experiment = ExperimentInput.model_validate(original["input"])
+    if attempted is None:
+        attempted = experiment.planned_calls if "committee" in original else len(original["records"])
     if provider.call_budget is not None and attempted + len(failed) > provider.call_budget:
         raise RetryInputError(f"重跑后预计 {attempted + len(failed)} 次聊天调用超过预算 {provider.call_budget} 次")
     input_hash = original.get("input_snapshot_sha256") or input_snapshot_sha256(original["input"])
     anchor_version = original["input"].get("anchor_version", "zh-v0.1")
     ssr_temperature = float(original["input"].get("ssr_temperature", 1.0))
     use_direct = effective_scoring_mode(provider) == "direct_likert"
-    system_prompt = system_prompt_for(anchor_version, direct_likert=use_direct, enable_vision=provider.enable_vision)
+    system_prompt = _monadic_system(experiment)
+    images = {v.id: _load_vision_data_urls(experiment, v) for v in experiment.variants
+              if any(r["variant_id"] == v.id for r in failed)}
 
     result = deepcopy(original)
     owned = client is None
@@ -1342,26 +1424,15 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
             current = {key: record[key] for key in ("persona_id", "variant_id", "prompt")}
             cache_key = response_cache_key(
                 input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"],
-                system_prompt=system_prompt,
+                system_prompt=system_prompt, prompt_version=effective_prompt_version(experiment),
+                media_hashes=_media_hashes(images[record["variant_id"]]),
             )
             if "model_response_cache_key" in record:
                 if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != cache_key:
                     raise RetryInputError("失败响应的模型请求缓存键与原实验输入不一致")
             current.update(status="ok", attempts=attempts, model_response_cache_key_version=CACHE_KEY_VERSION,
                            model_response_cache_key=cache_key, response_origin="new_model_call")
-            started = time.perf_counter()
-            try:
-                response, raw = await client.chat(system_prompt, record["prompt"])
-                current["response"] = response.model_dump()
-                current["raw_model_response"] = raw
-                current["chat_usage"] = raw.get("usage")
-            except (httpx.HTTPError, ValueError, KeyError, IndexError, ValidationError) as exc:
-                current["status"] = "failed"
-                current["error"] = str(exc)
-                if isinstance(exc, ModelResponseError):
-                    current["raw_model_response"] = exc.raw
-                    current["chat_usage"] = exc.raw.get("usage")
-            current["chat_latency_seconds"] = time.perf_counter() - started
+            await _submit_monadic(client, current, system_prompt, images[record["variant_id"]])
             record.clear()
             record.update(current)
             retried.append(record)
@@ -1391,18 +1462,19 @@ async def retry_failed(original: dict, provider: Provider, client: ModelClient |
             ok_vectors = [r["response_embedding"] for r in result["records"] if r["status"] == "ok" and "response_embedding" in r]
             result["ssr_diagnostics"] = diagnose_ssr_run(ok_vectors, result["anchor_vectors"])
 
-        result["summary"] = summarize(result["records"], ExperimentInput.model_validate(result["input"]))
+        result["summary"] = summarize(result["records"], experiment)
         if "resource_usage" in result:
-            usage = result["resource_usage"]
-            usage["chat_calls_attempted"] += len(retried)
-            usage["chat_calls_succeeded"] += len(recovered)
-            usage["chat_usage_reported_calls"] += sum(isinstance(record.get("chat_usage"), dict) for record in retried)
-            usage["chat_prompt_tokens_reported"] += sum((record.get("chat_usage") or {}).get("prompt_tokens", 0) for record in retried)
-            usage["chat_completion_tokens_reported"] += sum((record.get("chat_usage") or {}).get("completion_tokens", 0) for record in retried)
-            usage["chat_latency_seconds"] += sum(record["chat_latency_seconds"] for record in retried)
-            usage["embedding_calls"] += 0 if use_direct else int(bool(recovered))
-            usage["embedding_input_count"] += embedding_inputs
-            usage["embedding_latency_seconds"] += embedding_latency
+            extra = _chat_usage(retried)
+            extra.update(embedding_calls=int(bool(embedding_inputs)), embedding_input_count=embedding_inputs,
+                         embedding_latency_seconds=embedding_latency)
+            for section in [result] + ([result["committee"]] if "committee" in result else []):
+                if "resource_usage" in section:
+                    for key, value in extra.items():
+                        section["resource_usage"][key] = section["resource_usage"].get(key, 0) + value
+        if "committee" in result:
+            committee = result["committee"]
+            primary = summarize_committee([result])["per_model"][0]
+            committee.update(_consensus([primary, *committee["per_model"][1:]]))
         result["retry_count"] = result.get("retry_count", 0) + 1
         result["input_snapshot_sha256"] = input_hash
         result.setdefault("cost", {"amount": None, "currency": None, "status": "provider_cost_not_reported"})

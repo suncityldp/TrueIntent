@@ -11,20 +11,20 @@ events with true payment delay (`pay_ts - click_ts`) into grouped business cohor
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import io
 import json
-import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
+from fractions import Fraction
 from pathlib import Path
 
 import httpx
 import numpy as np
 
 from trueintent.aggregate_evaluation import evaluate as evaluate_aggregate
-from trueintent.business_data import aggregate_labels_csv
 from trueintent.business_reconcile import observed_ranking
 from trueintent.business_training import train as train_business
 
@@ -61,12 +61,29 @@ def fetch_cascade_slices() -> tuple[list[Path], dict[str, str]]:
     return paths, checksums
 
 
-def _parse_first_ts(raw: str) -> float:
-    text = raw.strip()
-    if not text:
-        return -1.0
-    m = re.search(r"\d+(?:\.\d+)?", text)
-    return float(m.group(0)) if m else -1.0
+HORIZONS = (1, 3, 7, 14, 30)
+
+
+def _timestamps(field):
+    values = json.loads(field) if field else []
+    if not isinstance(values, list):
+        raise ValueError("Expected a CASCADE timestamp array")
+    return [int(value) for value in values]
+
+
+def _rank_changes(groups, day):
+    # Compare the same eligible slots at each cutoff. Count ties separately.
+    ties = changed = 0
+    for arms in groups:
+        current = {slot: Fraction(b["as_of"][day], b["clicks"]) for slot, b in arms}
+        final = {slot: Fraction(b["paid"] - b["refunds"], b["clicks"]) for slot, b in arms}
+        best = max(current.values())
+        leaders = [slot for slot, rate in current.items() if rate == best]
+        if len(leaders) > 1:
+            ties += 1
+        elif final[leaders[0]] < max(final.values()):
+            changed += 1
+    return {"tied": ties, "unique_leader_lost": changed}
 
 
 def parse_and_aggregate_cascade(paths: list[Path]) -> tuple[list[dict], dict]:
@@ -75,6 +92,8 @@ def parse_and_aggregate_cascade(paths: list[Path]) -> tuple[list[dict], dict]:
     total_events = 0
     total_paid = 0
     total_refunds = 0
+    windows = {day: {"retained": 0, "later_refunded": 0, "later_retained": 0} for day in HORIZONS}
+    multi_pay = fewer_refunds = reordered_pay = reordered_refund = 0
     all_pay_delays_min: list[float] = []
     all_refund_delays_hr: list[float] = []
 
@@ -89,40 +108,41 @@ def parse_and_aggregate_cascade(paths: list[Path]) -> tuple[list[dict], dict]:
         "paid": 0,
         "refunds": 0,
         "pay_delays_min": [],
-        "f6_counts": defaultdict(int),
+        "as_of": defaultdict(int),
         "f7_counts": defaultdict(int),
-        "f8_counts": defaultdict(int),
         "f11_counts": defaultdict(int),
         "f15_counts": defaultdict(int),
     })
 
     for path in paths:
         day_str = path.stem.split("_")[1]
-        with path.open("r", encoding="utf-8", errors="ignore") as fh:
-            for line in fh:
-                parts = line.rstrip("\r\n").split("\t")
+        with path.open(encoding="utf-8", newline="") as fh:
+            for line, parts in enumerate(csv.reader(fh, delimiter="\t"), 1):
                 if len(parts) < 20:
-                    continue
-                click_ts = _parse_first_ts(parts[0])
-                if click_ts <= 0:
-                    continue
-                pay_ts = _parse_first_ts(parts[1])
-                refund_ts = _parse_first_ts(parts[2])
-                is_paid = pay_ts > 0
-                is_refund = is_paid and refund_ts > 0
+                    raise ValueError(f"{path.name}:{line} incomplete CASCADE row")
+                click_ts = int(parts[0])
+                payments, refunds = _timestamps(parts[1]), _timestamps(parts[2])
+                pay_ts = min(payments, default=None)
+                refund_ts = min(refunds, default=None)
+                is_paid = pay_ts is not None
+                is_refund = refund_ts is not None
+                if (click_ts <= 0 or (is_paid and pay_ts < click_ts)
+                        or (is_refund and (not is_paid or refund_ts < pay_ts))):
+                    raise ValueError(f"{path.name}:{line} invalid click, payment or refund chronology")
+                multi_pay += len(payments) > 1
+                fewer_refunds += 0 < len(refunds) < len(payments)
+                reordered_pay += is_paid and payments[0] != pay_ts
+                reordered_refund += is_refund and refunds[0] != refund_ts
 
                 total_events += 1
                 if is_paid:
                     total_paid += 1
-                    delay_min = max(0.0, (pay_ts - click_ts) / 60.0)
+                    delay_min = (pay_ts - click_ts) / 60.0
                     all_pay_delays_min.append(delay_min)
                 if is_refund:
                     total_refunds += 1
-                    all_refund_delays_hr.append(max(0.0, (refund_ts - pay_ts) / 3600.0))
+                    all_refund_delays_hr.append((refund_ts - pay_ts) / 3600.0)
 
-                # Group by (day + f8 category, f0 channel variant) so each category-day has multiple channel/scene arms
-                f0 = parts[3].strip() or "0"
-                f4 = parts[7].strip() or "0"
                 f6 = parts[9].strip() or "0"
                 f7 = parts[10].strip() or "0"
                 f8 = parts[11].strip() or "0"
@@ -135,12 +155,18 @@ def parse_and_aggregate_cascade(paths: list[Path]) -> tuple[list[dict], dict]:
                 b["clicks"] += 1
                 if is_paid:
                     b["paid"] += 1
-                    b["pay_delays_min"].append(max(0.0, (pay_ts - click_ts) / 60.0))
+                    b["pay_delays_min"].append(delay_min)
+                    for day, counts in windows.items():
+                        cutoff = click_ts + day * 86400
+                        if pay_ts <= cutoff and (not is_refund or refund_ts > cutoff):
+                            counts["retained"] += 1
+                            counts["later_refunded"] += is_refund
+                            b["as_of"][day] += 1
+                        elif pay_ts > cutoff and not is_refund:
+                            counts["later_retained"] += 1
                 if is_refund:
                     b["refunds"] += 1
-                b["f6_counts"][f6] += 1
                 b["f7_counts"][f7] += 1
-                b["f8_counts"][f8] += 1
                 b["f11_counts"][f11] += 1
                 b["f15_counts"][f15] += 1
 
@@ -202,7 +228,14 @@ def parse_and_aggregate_cascade(paths: list[Path]) -> tuple[list[dict], dict]:
                 "treatment_assignment": None,
             })
 
+    eligible = [arms for arms in by_group.values() if len(arms) >= 2]
     stats = {
+        "label": "click with at least one payment and no recorded refund; not order-level net sales",
+        "multiple_payments": multi_pay,
+        "fewer_refunds_than_payments_on_refunded_clicks": fewer_refunds,
+        "first_listed_payment_not_earliest": reordered_pay,
+        "first_listed_refund_not_earliest": reordered_refund,
+        "by_days_after_click": {d: {**counts, **_rank_changes(eligible, d)} for d, counts in windows.items()},
         "raw_events_parsed": total_events,
         "raw_paid_events": total_paid,
         "raw_refund_events": total_refunds,
@@ -341,5 +374,16 @@ def run_benchmark() -> dict:
 
 
 if __name__ == "__main__":
-    rep = run_benchmark()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--audit-only", type=Path, metavar="SLICE_DIR", help="Check frozen slices offline without overwriting the model report")
+    args = parser.parse_args()
+    if args.audit_only:
+        checksums = json.loads(OUT_JSON.read_text(encoding="utf8"))["source_slices_sha256"]
+        paths = [args.audit_only / name for name in checksums]
+        for path in paths:
+            if hashlib.sha256(path.read_bytes()).hexdigest() != checksums[path.name]:
+                raise ValueError(f"CASCADE checksum mismatch: {path.name}")
+        _, rep = parse_and_aggregate_cascade(paths)
+    else:
+        rep = run_benchmark()
     print(json.dumps(rep, ensure_ascii=False, indent=2))

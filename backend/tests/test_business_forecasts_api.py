@@ -150,6 +150,18 @@ def test_forecast_workbench_freezes_reconciles_and_verifies_files(tmp_path, monk
     assert legacy.json()["integrity_status"] == "legacy_recomputed_no_checksum"
     assert "evaluation.sha256" not in legacy.json()["files"]
     original_report = report_path.read_bytes()
+    old_report = json.loads(original_report)
+    old_ranking = old_report["observed_net_and_profit_ranking"]
+    assert old_ranking.pop("profit_method") == "complete-cost-v2"
+    assert old_ranking.pop("profit_breakdown") == []
+    for comparison in old_ranking["comparisons"]:
+        comparison.pop("cost_basis")
+    old_ranking["interpretation"] = "存在 assigned_users 时优先采用随机分配用户分母（ITT）以消除点击选择偏差，同步输出毛支付率遗憾、净支付率（NetCVR）遗憾与每百名分配用户净贡献利润遗憾。"
+    report_path.write_text(json.dumps(old_report, ensure_ascii=False), encoding="utf-8")
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 200
+    old_ranking["macro_net_contribution_profit_regret_per_100_users"] = 100
+    report_path.write_text(json.dumps(old_report, ensure_ascii=False), encoding="utf-8")
+    assert client.get(f"/api/business-reconciliations/{item['id']}").status_code == 409
     previous_report = json.loads(original_report)
     previous_report.pop("observed_paid_rate_contrasts")
     previous_report.pop("observed_funnel_metrics")

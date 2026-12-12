@@ -7,6 +7,7 @@ import math
 from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 
 from .aggregate_evaluation import evaluate
@@ -172,7 +173,7 @@ def observed_paid_rate_contrasts(predictions: bytes, outcome_rows: list[dict]) -
     }
 
 
-def observed_assigned_outcome_contrasts(outcome_rows: list[dict]) -> dict:
+def observed_assigned_outcome_contrasts(outcome_rows: list[dict], *, legacy=False) -> dict:
     groups = comparison_groups(outcome_rows)
     comparisons = []
     skipped = {"single_variant": 0, "duplicate_variant": 0, "unlabeled": 0,
@@ -205,12 +206,15 @@ def observed_assigned_outcome_contrasts(outcome_rows: list[dict]) -> dict:
             treatment_gmv = Decimal(treatment["gmv"]) if treatment.get("gmv") is not None else None
             control_refunds = Decimal(control["refund_amount"]) if control.get("refund_amount") is not None else None
             treatment_refunds = Decimal(treatment["refund_amount"]) if treatment.get("refund_amount") is not None else None
-            control_cost = Decimal(control["total_cost"]) if control.get("total_cost") is not None else None
-            treatment_cost = Decimal(treatment["total_cost"]) if treatment.get("total_cost") is not None else None
+            if legacy:
+                control_cost, treatment_cost = _total_cost(control), _total_cost(treatment)
+            else:
+                control_cost, treatment_cost = _effective_total_cost(control), _effective_total_cost(treatment)
             same_currency = control.get("currency_code") == treatment.get("currency_code")
             comparable_gmv = same_currency and control_gmv is not None and treatment_gmv is not None
             comparable_profit = (comparable_gmv and control_refunds is not None and treatment_refunds is not None
-                                 and control_cost is not None and treatment_cost is not None)
+                                 and control_cost is not None and treatment_cost is not None
+                                 and _cost_basis(control) == _cost_basis(treatment))
             comparisons.append({
                 "experiment_id": key[0], "sku_id": key[1], "audience_id": key[2],
                 "channel": key[3], "traffic_source": key[4],
@@ -238,6 +242,7 @@ def observed_assigned_outcome_contrasts(outcome_rows: list[dict]) -> dict:
                     (treatment_gmv - treatment_refunds) / treatment_assigned
                     - (control_gmv - control_refunds) / control_assigned)
                 if comparable_gmv and control_refunds is not None and treatment_refunds is not None else None,
+                **({"cost_basis": _cost_basis(control)} if comparable_profit and not legacy else {}),
                 **({"observed_contribution_profit_per_assigned_user_difference": str(
                     (treatment_gmv - treatment_refunds - treatment_cost) / treatment_assigned
                     - (control_gmv - control_refunds - control_cost) / control_assigned)
@@ -263,17 +268,27 @@ def _effective_net_paid_users(row: dict) -> int | None:
     return None
 
 
-def _effective_total_cost(row: dict) -> Decimal | None:
+def _total_cost(row: dict) -> Decimal | None:
+    return Decimal(row["total_cost"]) if row.get("total_cost") is not None else None
+
+
+def _cost_basis(row: dict) -> str:
+    return "total" if row.get("total_cost") is not None else "promotion_and_logistics"
+
+
+def _effective_total_cost(row: dict, *, legacy=False) -> Decimal | None:
     if row.get("total_cost") is not None:
-        return Decimal(row["total_cost"])
+        return _total_cost(row)
     sub = row.get("subsidy_and_promo_cost")
     inst = row.get("install_and_reverse_logistics_cost")
-    if sub is not None or inst is not None:
+    if sub is not None and inst is not None:
+        return Decimal(sub) + Decimal(inst)
+    if legacy and (sub is not None or inst is not None):
         return Decimal(sub or 0) + Decimal(inst or 0)
     return None
 
 
-def observed_net_and_profit_ranking(predictions: bytes, outcome_rows: list[dict]) -> dict:
+def observed_net_and_profit_ranking(predictions: bytes, outcome_rows: list[dict], *, legacy=False) -> dict:
     """ITT-first 3-layer decision regret: Gross CVR (pp), NetCVR (pp), and Net Profit per 100 Assigned Users."""
     predicted = {row["id"]: float(row["probability"])
                  for row in _read_csv(predictions, {"id", "probability"}, "冻结预测")}
@@ -312,29 +327,23 @@ def observed_net_and_profit_ranking(predictions: bytes, outcome_rows: list[dict]
         # Net contribution profit per 100 assigned (or visitor) users when GMV, refunds, costs & currency match
         currencies = {row.get("currency_code") for row in rows}
         same_currency = len(currencies) == 1 and next(iter(currencies)) is not None
-        profits_per_100: dict[str, float] | None = None
-        if same_currency:
-            temp_profits: dict[str, float] = {}
-            all_profit_ready = True
+        bases = {_cost_basis(row) for row in rows}
+        profits = {}
+        if same_currency and (legacy or len(bases) == 1):
             for row in rows:
-                gmv = Decimal(row["gmv"]) if row.get("gmv") is not None else None
-                refunds = Decimal(row["refund_amount"]) if row.get("refund_amount") is not None else Decimal(0)
-                cost = _effective_total_cost(row)
-                if gmv is None or cost is None:
-                    all_profit_ready = False
+                cost = _effective_total_cost(row, legacy=legacy)
+                refunds = row.get("refund_amount")
+                if row.get("gmv") is None or cost is None or (refunds is None and not legacy):
                     break
-                net_profit = gmv - refunds - cost
-                temp_profits[row["variant_id"]] = float(net_profit) * 100.0 / denoms[row["variant_id"]]
-            if all_profit_ready:
-                profits_per_100 = temp_profits
-        profit_regret_per_100 = (
-            max(profits_per_100.values()) - profits_per_100[chosen]
-            if profits_per_100 is not None else None
-        )
-        profit_winners = (
-            sorted(vid for vid, val in profits_per_100.items() if val == max(profits_per_100.values()))
-            if profits_per_100 is not None else None
-        )
+                net = Decimal(row["gmv"]) - Decimal(refunds if refunds is not None else 0) - cost
+                vid = row["variant_id"]
+                # Historical receipts used binary floats. New rankings compare exact per-person ratios.
+                profits[vid] = (float(net) if legacy else Fraction(net)) * 100 / denoms[vid]
+        profit_winners = profit_regret_per_100 = None
+        if len(profits) == len(rows):
+            best = max(profits.values())
+            profit_regret_per_100 = float(best - profits[chosen])
+            profit_winners = sorted(vid for vid, amount in profits.items() if amount == best)
 
         comparisons.append({
             "experiment_id": key[0], "sku_id": key[1], "audience_id": key[2],
@@ -350,7 +359,8 @@ def observed_net_and_profit_ranking(predictions: bytes, outcome_rows: list[dict]
             "net_cvr_regret_pp": round(net_regret_pp, 6) if net_regret_pp is not None else None,
             "net_cvr_winner_variant_ids": net_winners,
             "top_choice_matches_net_cvr": (chosen in net_winners) if net_winners is not None else None,
-            "currency_code": next(iter(currencies)) if profits_per_100 is not None else None,
+            "currency_code": next(iter(currencies)) if profit_winners else None,
+            **({} if legacy else {"cost_basis": next(iter(bases)) if profit_winners else None}),
             "net_contribution_profit_regret_per_100_users": round(profit_regret_per_100, 4) if profit_regret_per_100 is not None else None,
             "net_profit_winner_variant_ids": profit_winners,
             "top_choice_matches_net_profit": (chosen in profit_winners) if profit_winners is not None else None,
@@ -358,7 +368,12 @@ def observed_net_and_profit_ranking(predictions: bytes, outcome_rows: list[dict]
 
     net_items = [c for c in comparisons if c["net_cvr_regret_pp"] is not None]
     profit_items = [c for c in comparisons if c["net_contribution_profit_regret_per_100_users"] is not None]
-    return {
+    breakdown = defaultdict(list)
+    if not legacy:
+        for item in profit_items:
+            key = (item["currency_code"], item["denominator_mode"], item["cost_basis"])
+            breakdown[key].append(item["net_contribution_profit_regret_per_100_users"])
+    report = {
         "status": "descriptive_net_profit_comparison" if comparisons else "no_comparable_groups",
         "scope_groups": len(groups),
         "compared_groups": len(comparisons),
@@ -384,9 +399,26 @@ def observed_net_and_profit_ranking(predictions: bytes, outcome_rows: list[dict]
         ),
         "interpretation": "存在 assigned_users 时优先采用随机分配用户分母（ITT）以消除点击选择偏差，同步输出毛支付率遗憾、净支付率（NetCVR）遗憾与每百名分配用户净贡献利润遗憾。",
     }
+    if not legacy:
+        report["profit_method"] = "complete-cost-v2"
+        report["profit_breakdown"] = [
+            {"currency_code": currency, "denominator_mode": mode, "cost_basis": basis,
+             "groups": len(values), "regret_per_100": round(sum(values) / len(values), 4)}
+            for (currency, mode, basis), values in sorted(breakdown.items())
+        ]
+        if len(breakdown) != 1:
+            report["macro_net_contribution_profit_regret_per_100_users"] = None
+            report["net_profit_top_choice_agreement"] = None
+        if len({c["denominator_mode"] for c in comparisons}) > 1:
+            report["macro_gross_paid_rate_regret_pp"] = report["macro_net_cvr_regret_pp"] = None
+        report["interpretation"] = (
+            "按分配人数或独立访客分别计算。利润比较须同币种、同成本口径，且各方案均有成交额和退款额。"
+            "总成本优先，分项仅扣除补贴促销和安装逆向物流两项。空白不作零处理。观测差异不代表因果增量。"
+        )
+    return report
 
 
-def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
+def observed_funnel_metrics(outcome_rows: list[dict], *, legacy=False) -> dict:
     rows = []
     for row in outcome_rows:
         visitors = row["unique_visitors"]
@@ -394,7 +426,7 @@ def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
         assigned = row["assigned_users"]
         gmv = Decimal(row["gmv"]) if row.get("gmv") is not None else None
         refunds = Decimal(row["refund_amount"]) if row.get("refund_amount") is not None else None
-        cost = _effective_total_cost(row)
+        cost = _effective_total_cost(row, legacy=legacy)
         profit = gmv - refunds - cost if gmv is not None and refunds is not None and cost is not None else None
         orders = row.get("paid_order_count")
         net_paid = _effective_net_paid_users(row)
@@ -423,6 +455,7 @@ def observed_funnel_metrics(outcome_rows: list[dict]) -> dict:
             "observed_gmv_minus_refunds": str(gmv - refunds) if gmv is not None and refunds is not None else None,
             "observed_gmv_per_paid_order": str(gmv / orders) if gmv is not None and orders else None,
             "observed_gmv_per_assigned_user": str(gmv / assigned) if gmv is not None and assigned else None,
+            **({"cost_basis": _cost_basis(row)} if cost is not None and not legacy else {}),
             **({"observed_total_cost": str(cost),
                 "observed_contribution_profit": str(profit) if profit is not None else None,
                 "observed_contribution_profit_per_assigned_user": str(profit / assigned) if profit is not None and assigned else None}
