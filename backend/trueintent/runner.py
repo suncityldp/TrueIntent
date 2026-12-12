@@ -574,6 +574,7 @@ async def _run_counterbalanced_pairwise(
     cancel_check=None,
     progress=None,
     previous_records=None,
+    replay_only=False,
     public_input: dict | None = None,
     member_label: str | None = None,
 ) -> dict:
@@ -612,7 +613,7 @@ async def _run_counterbalanced_pairwise(
     if len(saved) != len(previous_records or []) or not saved.keys() <= planned:
         raise ValueError("已保存的双盲任务与本次顺序计划不一致")
 
-    owned = client is None
+    owned = client is None and not replay_only
     if owned:
         client = ModelClient(experiment.provider)
 
@@ -667,9 +668,13 @@ async def _run_counterbalanced_pairwise(
         }
         previous = saved.get((persona.id, jia_v.id))
         if previous is not None:
-            if previous["model_response_cache_key"] != rec["model_response_cache_key"]:
+            if any(previous.get(k) != rec[k] for k in (
+                "model_response_cache_key_version", "model_response_cache_key", "prompt", "yi_variant_id",
+            )):
                 raise ValueError("已保存双盲提示词、素材或模型参数与当前任务不一致")
             return previous
+        if replay_only:
+            raise ValueError("双盲回放缺少已保存的原始评判")
         try:
             if hasattr(client, "chat_json_raw"):
                 kwargs = {"image_data_urls": images} if images else {}
@@ -844,6 +849,8 @@ async def _run_counterbalanced_pairwise(
                     stopped_early = True
                     break
 
+        if replay_only and len(saved) != len(pairwise_records):
+            raise ValueError("双盲回放记录超过早停位置")
         final_cs = sequential_win_confidence_sequence(
             persona_win_deltas,
             persona_weights_done,
@@ -1005,6 +1012,51 @@ async def _submit_monadic(client, record, system_prompt, image_urls):
     record["chat_latency_seconds"] = time.perf_counter() - started
 
 
+def _verify_monadic_requests(records, provider, input_hash, system_prompt, prompt_version, hashes):
+    verified = 0
+    for record in records:
+        if "model_response_cache_key" not in record:
+            continue
+        if record["variant_id"] not in hashes:
+            raise ValueError("已保存响应与本次方案不一致")
+        expected = response_cache_key(
+            input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"],
+            system_prompt=system_prompt, prompt_version=prompt_version, media_hashes=hashes[record["variant_id"]],
+        )
+        if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
+            raise ValueError("已保存响应的模型请求缓存键不匹配")
+        verified += 1
+    return verified
+
+
+def verify_monadic_replay(result, experiment, input_hash):
+    if not any("model_response_cache_key" in r for r in result["records"]):
+        return 0
+    hashes = {v.id: _media_hashes(_load_vision_data_urls(experiment, v)) for v in experiment.variants}
+    return _verify_monadic_requests(
+        result["records"], experiment.provider, input_hash, _monadic_system(experiment),
+        result.get("prompt_version") or effective_prompt_version(experiment), hashes,
+    )
+
+
+def replay_pairwise(result, experiment):
+    """Rebuild fractional scores and uncertainty from raw passes, never from rounded compatibility records."""
+    if not result.get("pairwise_records"):
+        raise ValueError("双盲回放缺少已保存的原始评判")
+    if result.get("prompt_version") == "zh-pairwise-counterbalanced-v1":
+        # The v1 protocol did not bind image bytes. Keep its original snapshot unverified.
+        return 0
+    if result.get("prompt_version") != PROMPT_VERSION_PAIRWISE:
+        raise ValueError("不支持此版本的双盲评判回放")
+    rebuilt = asyncio.run(_run_counterbalanced_pairwise(
+        experiment, previous_records=result["pairwise_records"], public_input=result["input"], replay_only=True,
+    ))
+    for key in ("records", "summary", "pairwise_summary", "early_stopping", "ssr_diagnostics", "comprehension_audit"):
+        if key in rebuilt:
+            result[key] = rebuilt[key]
+    return len(rebuilt["pairwise_records"])
+
+
 async def _run_single_model(
     experiment: ExperimentInput,
     client: ModelClient | None = None,
@@ -1046,15 +1098,7 @@ async def _run_single_model(
     records = []
     images = {v.id: _load_vision_data_urls(experiment, v) for v in experiment.variants}
     hashes = {vid: _media_hashes(urls) for vid, urls in images.items()}
-    for record in saved.values():
-        if "model_response_cache_key" in record:
-            expected = response_cache_key(
-                input_hash, experiment.provider, record["persona_id"], record["variant_id"], record["prompt"],
-                system_prompt=system_prompt,
-                prompt_version=prompt_ver, media_hashes=hashes[record["variant_id"]],
-            )
-            if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
-                raise ValueError("已保存消费者响应的模型请求缓存键与本次输入不一致")
+    _verify_monadic_requests(saved.values(), experiment.provider, input_hash, system_prompt, prompt_ver, hashes)
 
     async def simulate_one(persona, variant):
         if (persona.id, variant.id) in saved:

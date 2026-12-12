@@ -47,19 +47,16 @@ from .host_judging import (
 from .ranking_evaluation import evaluate as evaluate_ranking
 from .shelf_comparison import ShelfComparisonRequest, run_shelf_comparison
 from .runner import (
-    CACHE_KEY_VERSION,
     PROMPT_VERSION,
     RetryInputError,
     direct_likert_ssr,
-    effective_prompt_version,
     effective_scoring_mode,
     input_snapshot_sha256,
-    is_isolated_experiment,
-    response_cache_key,
+    replay_pairwise,
     retry_failed,
     run,
     summarize,
-    system_prompt_for,
+    verify_monadic_replay,
 )
 from .sampling import SamplingRequest, sample
 from .ssr import diagnose_ssr_run, hybrid_gated_score, list_anchor_packs, optimize_ssr_temperature, score
@@ -792,35 +789,35 @@ def replay(experiment_id: str):
     input_hash = input_snapshot_sha256(original["input"])
     if "input_snapshot_sha256" in original and original["input_snapshot_sha256"] != input_hash:
         raise HTTPException(status_code=409, detail="实验输入版本与保存的哈希不一致")
-    provider = Provider.model_validate(original["input"]["provider"])
     result = json.loads(json.dumps(original))
-    verified_cache_keys = 0
-    anchor_version = result["input"].get("anchor_version", "zh-v0.1")
-    ssr_temperature = float(result["input"].get("ssr_temperature", 1.0))
-    scoring_mode = effective_scoring_mode(provider)
+    exp_obj = ExperimentInput.model_validate(result["input"])
+    pairwise = exp_obj.evaluation_protocol == "counterbalanced_pairwise"
+    try:
+        if pairwise:
+            verified = replay_pairwise(result, exp_obj)
+        else:
+            verified = verify_monadic_replay(result, exp_obj, input_hash)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if not pairwise:
+        _rescore_monadic(result, exp_obj)
+    records = result["pairwise_records"] if pairwise else result["records"]
+    result["replayed_from"] = experiment_id
+    result["replay_execution"] = {"new_chat_calls": 0, "new_embedding_calls": 0,
+                                  "verified_cache_keys": verified,
+                                  "historical_unkeyed_records": len(records) - verified}
+    result["outcomes"] = storage.get_outcomes(experiment_id)
+    result["prediction_lock"] = storage.get_prediction_lock(experiment_id)
+    return result
+
+
+def _rescore_monadic(result, exp_obj):
+    anchor_version = exp_obj.anchor_version
+    ssr_temperature = exp_obj.ssr_temperature
+    scoring_mode = effective_scoring_mode(exp_obj.provider)
     use_direct = scoring_mode == "direct_likert"
     use_hybrid = scoring_mode == "hybrid_gated"
-    exp_obj = ExperimentInput.model_validate(result["input"])
-    isolated = is_isolated_experiment(exp_obj)
-    prompt_ver = result.get("prompt_version") or effective_prompt_version(exp_obj)
-    sys_prompt = system_prompt_for(
-        anchor_version,
-        direct_likert=use_direct,
-        enable_vision=provider.enable_vision,
-        hybrid_gated=use_hybrid,
-        isolated=isolated,
-        cautious_prior=bool(exp_obj.cautious_prior or isolated),
-    )
     for record in result["records"]:
-        if "model_response_cache_key" in record:
-            expected = response_cache_key(
-                input_hash, provider, record["persona_id"], record["variant_id"], record["prompt"],
-                system_prompt=sys_prompt,
-                prompt_version=prompt_ver,
-            )
-            if record.get("model_response_cache_key_version") != CACHE_KEY_VERSION or record["model_response_cache_key"] != expected:
-                raise HTTPException(status_code=409, detail="已保存响应的模型请求缓存键不匹配")
-            verified_cache_keys += 1
         if record["status"] == "ok":
             if use_direct or not result.get("anchor_vectors"):
                 record["ssr"] = direct_likert_ssr(record["response"], anchor_version)
@@ -843,13 +840,6 @@ def replay(experiment_id: str):
         ok_vectors = [r["response_embedding"] for r in result["records"] if r["status"] == "ok" and "response_embedding" in r]
         result["ssr_diagnostics"] = diagnose_ssr_run(ok_vectors, result["anchor_vectors"])
     result["summary"] = summarize(result["records"], exp_obj)
-    result["replayed_from"] = experiment_id
-    result["replay_execution"] = {"new_chat_calls": 0, "new_embedding_calls": 0,
-                                  "verified_cache_keys": verified_cache_keys,
-                                  "historical_unkeyed_records": len(result["records"]) - verified_cache_keys}
-    result["outcomes"] = storage.get_outcomes(experiment_id)
-    result["prediction_lock"] = storage.get_prediction_lock(experiment_id)
-    return result
 
 
 @app.post("/api/experiments/{experiment_id}/ssr-features")
