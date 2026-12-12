@@ -4,13 +4,19 @@ import argparse
 import csv
 import hashlib
 import json
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
 import numpy as np
-from trueintent.delayed_feedback import MATURITY, Click, DelayedForecast, snapshot
+from trueintent.delayed_feedback import (
+    MATURITY,
+    Click,
+    DelayedForecast,
+    eligible,
+    snapshot,
+)
 
 from scripts.run_v1_cascade_netcvr_benchmark import BYTES_PER_DAY, _timestamps
 
@@ -24,20 +30,26 @@ def midnight(day):
     return int(datetime.strptime(day, "%Y%m%d").replace(tzinfo=CST).timestamp())
 
 
-def read_day(directory, day, cfg, download):
-    path = directory / f"cascade_{day}_8mb.tsv"
+def read_day(directory, day, cfg, download, *, second=False):
+    suffix = "8-16mb" if second else "8mb"
+    path = directory / f"cascade_{day}_{suffix}.tsv"
     expected = cfg["files"][path.name]
     if not path.exists() and download:
         url = f"https://huggingface.co/datasets/alimamaTech/CASCADE/resolve/{cfg['revision']}/data/data_{day}.txt"
+        first, last = (BYTES_PER_DAY - 1, 2 * BYTES_PER_DAY - 1) if second else (0, BYTES_PER_DAY - 1)
+        if second:
+            url += "?download=true"
         with httpx.stream(
-            "GET", url, headers={"Range": f"bytes=0-{BYTES_PER_DAY - 1}"}, follow_redirects=True, timeout=60
+            "GET", url, headers={"Range": f"bytes={first}-{last}"}, follow_redirects=True, timeout=60
         ) as response:
             response.raise_for_status()
             if response.status_code != 206 or not response.headers["content-range"].startswith(
-                f"bytes 0-{BYTES_PER_DAY - 1}/"
+                f"bytes {first}-{last}/"
             ):
                 raise ValueError("Expected the frozen byte range")
             raw = response.read()
+        if second:
+            raw = raw[raw.index(b"\n") + 1 :]
         data = raw[: raw.rindex(b"\n") + 1]
         if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError(f"Unexpected download checksum for {day}")
@@ -57,17 +69,6 @@ def read_day(directory, day, cfg, download):
             min(_timestamps(row[1]), default=None),
             min(_timestamps(row[2]), default=None),
         )
-
-
-def eligible(clicks):
-    buckets = defaultdict(list)
-    for c in clicks:
-        buckets[c.group, c.arm].append(c)
-    groups = defaultdict(dict)
-    for (group, arm), items in buckets.items():
-        if len(items) >= 30:
-            groups[group][arm] = items
-    return {k: v for k, v in groups.items() if len(v) >= 2}
 
 
 def forecast(model, start, group, cells):
@@ -114,9 +115,9 @@ def score_group(start, hours, cells, observed, forecasts):
     return sums
 
 
-def summarize(t):
+def summarize(t, methods=METHODS):
     result = {k: t[k] for k in ("groups", "arms", "clicks", "open_paid", "refunded", "decided", "lost")}
-    for name in METHODS:
+    for name in methods:
         result[name] = {
             "weighted_mae_pp": 100 * t[name + "_abs"] / t["clicks"],
             "bias_pp": 100 * t[name + "_bias"] / t["clicks"],
@@ -129,17 +130,22 @@ def summarize(t):
     return result
 
 
-def paired_days(daily):
+def paired_days(daily, *, target="hierarchical", baselines=METHODS[:2], refund=False):
     days = list(daily.values())
     ix = np.random.default_rng(42).integers(0, len(days), size=(10000, len(days)))
     results = {}
-    for metric, denom in [("abs", "clicks"), ("regret", "groups")]:
+    metrics = [("abs", "clicks"), ("regret", "groups")]
+    if refund:
+        metrics.append(("refund", "open_paid"))
+    for metric, denom in metrics:
+        scale = 1 if metric == "refund" else 100
         weight = np.array([d[denom] for d in days])
-        for baseline in METHODS[:2]:
-            gain = np.array([d[baseline + "_" + metric] - d["hierarchical_" + metric] for d in days]) * 100
+        for baseline in baselines:
+            gain = np.array([d[baseline + "_" + metric] - d[target + "_" + metric] for d in days]) * scale
             draws = gain[ix].sum(axis=1) / weight[ix].sum(axis=1)
-            key = "mae" if metric == "abs" else "regret"
-            results[f"{key}_gain_vs_{baseline}_pp"] = [
+            key = {"abs": "mae", "regret": "regret", "refund": "brier"}[metric]
+            suffix = "" if metric == "refund" else "_pp"
+            results[f"{key}_gain_vs_{baseline}{suffix}"] = [
                 float(gain.sum() / weight.sum()),
                 *np.percentile(draws, [2.5, 97.5]).tolist(),
             ]

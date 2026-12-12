@@ -10,11 +10,14 @@ from trueintent.delayed_feedback import (
     Click,
     DelayedForecast,
     Snapshot,
+    guarded_choice,
+    matched_history,
     predict_csv,
     snapshot,
 )
 
 from scripts.evaluate_delayed import evaluate, forecast, score_group
+from scripts.evaluate_matched import evaluate_matched
 
 START = 20 * DAY
 
@@ -42,7 +45,7 @@ def test_training_cutoff_and_snapshot_boundaries():
         model.predict("g", {"a": Snapshot(1, 1, 0), "b": Snapshot(1, 0, 0)}, start=1 + MATURITY)
 
 
-@pytest.mark.parametrize("hours", [24, 72])
+@pytest.mark.parametrize("hours", [24, 72, 168])
 def test_future_events_change_outcomes_but_never_change_predictions(hours):
     model = DelayedForecast(history(), hours=hours, as_of=START)
     cutoff = START + hours * 3600
@@ -120,3 +123,55 @@ def test_csv_prediction_without_future_labels():
         predict_csv(StringIO(data), StringIO(header + a + a))
     with pytest.raises(ValueError, match="common"):
         predict_csv(StringIO(data), StringIO(header + a + b.replace(str(START + DAY), str(START + 3 * DAY))))
+
+
+def test_match_counts_per_day_and_group_only():
+    a = history()[0]
+    b = replace(a, arm="b")
+    other_day = replace(b, start=DAY, clicked=DAY)
+    rows = [a] * 30 + [b] * 29 + [other_day] * 30 + [replace(b, group="x")] * 30
+    assert not list(matched_history(rows))
+    assert list(matched_history(rows + [b])) == [a] * 30 + [b] * 30
+
+
+def test_choice_abstains_on_disagreement_ties_or_excess_risk():
+    f = {
+        "current_leader": "a",
+        "reversal_risk": 0.2,
+        "arms": {"a": {"net_rate": 0.6}, "b": {"net_rate": 0.5}},
+    }
+    assert guarded_choice(f) == "a"
+    assert guarded_choice({**f, "current_leader": None, "reversal_risk": None}) is None
+    assert guarded_choice({**f, "current_leader": "b"}) is None
+    assert guarded_choice({**f, "reversal_risk": 0.20001}) is None
+    f["arms"]["b"]["net_rate"] = 0.6
+    assert guarded_choice(f) is None
+
+
+def test_matched_seven_day_cli():
+    train = "start,group,arm,clicked,paid,refunded\n" + "0,g,a,0,,\n0,g,b,0,1,\n" * 30
+    current = (
+        "start,as_of,group,arm,clicks,paid_clicks,refunded_clicks\n"
+        f"{START},{START + 7 * DAY},g,a,30,3,1\n"
+        f"{START},{START + 7 * DAY},g,b,30,2,0\n"
+    )
+    result = predict_csv(StringIO(train), StringIO(current), matched=True)["groups"]["g"]
+    assert result["hours"] == 168 and result["guarded_choice"] is None
+    assert result["pooled_arms"]["b"]["later_refund_risk"] == pytest.approx(0.5 / 31)
+    with pytest.raises(ValueError, match="30 clicks"):
+        predict_csv(StringIO(train), StringIO(current.replace("a,30", "a,29")), matched=True)
+
+
+@pytest.mark.slow
+def test_new_byte_range():
+    directory = Path(__file__).resolve().parents[2] / "data/cascade"
+    if not (directory / "cascade_20250525_8-16mb.tsv").exists():
+        pytest.skip("Second CASCADE slices not available")
+    report = evaluate_matched(directory)
+    assert report["matched_train"] == 15956
+    for hours, count, wrong in [("24", 1, 0), ("72", 3, 0), ("168", 9, 1)]:
+        s = report["new_slice"][hours]
+        assert (s["clicks"], s["groups"]) == (29651, 72)
+        assert (s["guard"]["accepted"], s["guard"]["wrong"]) == (count, wrong)
+        assert s["matched"]["refund_brier"] < s["hierarchical"]["refund_brier"]
+    assert report["new_slice"]["72"]["matched"]["refund_brier"] == pytest.approx(0.23764, abs=0.00001)

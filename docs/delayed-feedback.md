@@ -1,5 +1,7 @@
 # 早期支付能否预测 14 天结果
 
+[新增同口径校准、7 天预测与拒判回放](delayed-matched.md)
+
 **建议把 72 小时预测用于估算和复核，继续由真实实验决定投放。** 7 个留出日中，每一天的 72 小时净率误差都下降了。不过按预测选择候选时，平均损失与直接按 72 小时数据选择几乎持平。模型明显低估后续退款和排名反转概率。
 
 [冻结协议](delayed-feedback-protocol.md) · [输入哈希](../reports/delayed-feedback-protocol.json) · [逐日指标](../reports/delayed-feedback-results.json) · [上游数据](https://huggingface.co/datasets/alimamaTech/CASCADE) · [原论文附录 B](https://arxiv.org/pdf/2601.19965)
