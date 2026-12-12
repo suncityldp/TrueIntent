@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from . import storage
 from .models import ExperimentInput, Provider
-from .runner import effective_prompt_version, input_snapshot_sha256, provider_public_fingerprint, run, sanitize_public_input
+from .runner import RunCancelled, effective_prompt_version, input_snapshot_sha256, provider_public_fingerprint, run, sanitize_public_input
 from .ssr import ALGORITHM_VERSION_BY_ANCHOR
 
 
@@ -30,10 +30,6 @@ def _code_version() -> tuple[str | None, bool | None]:
 
 
 CODE_COMMIT, CODE_DIRTY = _code_version()
-
-
-class RunCancelled(Exception):
-    pass
 
 
 def create(experiment: ExperimentInput) -> dict:
@@ -55,7 +51,7 @@ def create(experiment: ExperimentInput) -> dict:
         "started_at": None,
         "finished_at": None,
         "status": "queued",
-        "total": len(experiment.personas) * experiment.calls_per_persona,
+        "total": experiment.planned_calls,
         "completed": 0,
         "records": [],
         "cancel_requested": False,
@@ -111,15 +107,20 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
         snapshot = storage.claim_run(run_id)
     experiment = ExperimentInput.model_validate({**snapshot["input"], "provider": provider.model_dump()})
 
+    # Older checkpoints counted only the primary judge.
+    if snapshot["total"] != experiment.planned_calls and (provider.committee_chat_models or provider.committee_endpoints):
+        storage.update_run(run_id, lambda row: row.update(total=experiment.planned_calls))
+
     async def progress(record):
         def append(payload):
             if payload["status"] != "running":
                 raise ValueError("运行状态已变化，不能保存消费者响应")
             direction = "jia_variant_id" if "jia_variant_id" in record else "variant_id"
-            key = (record["persona_id"], record[direction])
-            if any((saved["persona_id"], saved[direction]) == key for saved in payload["records"]):
+            key = (record.get("committee_index", 0), record["persona_id"], record[direction])
+            if any((saved.get("committee_index", 0), saved["persona_id"], saved[direction]) == key for saved in payload["records"]):
                 raise ValueError("消费者响应已经保存")
-            payload.setdefault("failure_summary", {"failed_chat_records": sum(saved["status"] == "failed" for saved in payload["records"])})
+            if "failure_summary" not in payload:
+                payload["failure_summary"] = {"failed_chat_records": sum(r["status"] == "failed" for r in payload["records"])}
             payload["records"].append(record)
             payload["completed"] += 1
             if record["status"] == "failed":
@@ -127,7 +128,7 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
         storage.update_run(run_id, append)
 
     async def cancel_check():
-        if storage.get_run(run_id)["cancel_requested"]:
+        if storage.cancel_requested(run_id):
             raise RunCancelled
 
     try:
@@ -138,12 +139,13 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
     except RunCancelled:
         storage.update_run(run_id, lambda payload: payload.update(status="cancelled", finished_at=datetime.now(timezone.utc).isoformat(), error=None))
     except Exception as exc:
-        if storage.get_run(run_id)["cancel_requested"]:
+        if storage.cancel_requested(run_id):
             storage.update_run(run_id, lambda payload: payload.update(status="cancelled", finished_at=datetime.now(timezone.utc).isoformat(), error=None))
         else:
+            error = str(exc)
             storage.update_run(run_id, lambda payload: payload.update(
-                status="failed", finished_at=datetime.now(timezone.utc).isoformat(), error=str(exc),
-                failure_summary={**payload.get("failure_summary", {"failed_chat_records": 0}), "run_error": str(exc)}
+                status="failed", finished_at=datetime.now(timezone.utc).isoformat(), error=error,
+                failure_summary={**payload.get("failure_summary", {"failed_chat_records": 0}), "run_error": error}
             ))
             logger.exception("TrueIntent run %s failed", run_id)
 

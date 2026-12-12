@@ -99,6 +99,12 @@ def get_run(run_id: str) -> dict | None:
     return json.loads(row[0]) if row else None
 
 
+def cancel_requested(run_id: str) -> bool:
+    with connect() as db:
+        row = db.execute("SELECT json_extract(payload, '$.cancel_requested') FROM runs WHERE id = ?", (run_id,)).fetchone()
+    return bool(row[0])
+
+
 def list_unfinished_runs() -> list[dict]:
     with connect() as db:
         rows = db.execute("SELECT payload FROM runs WHERE json_extract(payload, '$.status') != 'completed' ORDER BY created_at DESC LIMIT 50").fetchall()
@@ -168,8 +174,8 @@ def complete_run(run_id: str, result: dict):
         run = json.loads(row[0])
         if run["status"] != "running" or run["cancel_requested"]:
             raise ValueError("运行任务已取消或状态已变化")
-        stop = result.get("early_stopping") or {}
-        skipped = stop["calls_saved"] if stop.get("stopped_early") else 0
+        usage = result.get("committee", result)["resource_usage"]
+        skipped = usage.get("calls_saved_by_early_stopping", 0)
         run["skipped"] = skipped
         if run["completed"] + skipped != run["total"]:
             raise ValueError("消费者子任务尚未全部完成")
@@ -192,7 +198,7 @@ def complete_run(run_id: str, result: dict):
         run["status"] = "completed"
         run["finished_at"] = datetime.now(timezone.utc).isoformat()
         run["error"] = None
-        run["resource_usage"] = result["resource_usage"]
+        run["resource_usage"] = usage
         run["cost"] = result["cost"]
         run["failure_summary"] = {"failed_chat_records": sum(record["status"] == "failed" for record in run["records"])}
         db.execute("UPDATE runs SET payload = ? WHERE id = ?", (json.dumps(run, ensure_ascii=False), run_id))

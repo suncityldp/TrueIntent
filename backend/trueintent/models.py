@@ -125,6 +125,31 @@ class Provider(BaseModel):
     committee_endpoints: list[CommitteeEndpoint] = Field(default_factory=list, max_length=4)
 
 
+    def committee_members(self):
+        """Yield additional judges in a stable order for budgeting and replay."""
+        base = self.base_url.strip().rstrip("/")
+        seen = {(base, self.chat_model.strip())}
+        for name in self.committee_chat_models:
+            key = (base, name.strip())
+            if key[1] and key not in seen:
+                seen.add(key)
+                yield self.model_copy(update={
+                    "chat_model": key[1], "committee_chat_models": [], "committee_endpoints": [],
+                }), None
+        for ep in self.committee_endpoints:
+            url, model = ep.base_url.strip().rstrip("/"), ep.chat_model.strip()
+            if url and model and (url, model) not in seen:
+                seen.add((url, model))
+                # All judges use the primary embedding space.
+                yield self.model_copy(update={
+                    "base_url": url, "chat_model": model, "api_key": ep.api_key,
+                    "temperature": ep.temperature if ep.temperature is not None else self.temperature,
+                    "embedding_base_url": self.embedding_base_url or self.base_url,
+                    "embedding_api_key": self.embedding_api_key or self.api_key,
+                    "committee_chat_models": [], "committee_endpoints": [],
+                }), ep.label.strip() or None
+
+
 AnchorVersion = Literal[
     "zh-v0.1",
     "zh-v0.2",
@@ -166,6 +191,10 @@ class ExperimentInput(BaseModel):
             return 1
         return len(self.variants)
 
+    @property
+    def planned_calls(self) -> int:
+        return len(self.personas) * self.calls_per_persona * (1 + sum(1 for _ in self.provider.committee_members()))
+
     @model_validator(mode="after")
     def unique_ids(self):
         if len({v.id for v in self.variants}) != len(self.variants):
@@ -176,20 +205,7 @@ class ExperimentInput(BaseModel):
             raise ValueError("已显式指定 SSR 模式，请填写语义向量模型，或切换为 auto / direct_likert 模式")
         if self.evaluation_protocol == "counterbalanced_pairwise" and len(self.variants) != 2:
             raise ValueError("双盲顺序对冲成对比较（counterbalanced_pairwise）当前仅支持 2 个方案")
-        primary_pair = (self.provider.base_url.rstrip("/"), self.provider.chat_model.strip())
-        extra_pairs = {
-            (self.provider.base_url.rstrip("/"), model.strip())
-            for model in self.provider.committee_chat_models
-            if model.strip()
-        }
-        extra_pairs.update(
-            (ep.base_url.rstrip("/"), ep.chat_model.strip())
-            for ep in self.provider.committee_endpoints
-            if ep.base_url.strip() and ep.chat_model.strip()
-        )
-        extra_pairs.discard(primary_pair)
-        model_count = 1 + len(extra_pairs)
-        planned_calls = len(self.personas) * self.calls_per_persona * model_count
+        planned_calls = self.planned_calls
         if self.provider.call_budget is not None and planned_calls > self.provider.call_budget:
             raise ValueError(f"预计 {planned_calls} 次聊天调用超过预算 {self.provider.call_budget} 次")
         if self.audience_calibration is not None:
