@@ -574,12 +574,18 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
               平台：{platLabel} · 模型：{res.chat_model} · {res.step_count} 步防剧透漏斗 · 模拟人群 {res.total_personas} 位（Kish 有效样本量 ESS：{fmt(res.effective_sample_size, 2)}）
             </p>
           </div>
-          <span className="pill">终端留存 {fmt(res.terminal_completion_share * 100, 1)}%</span>
+          <span className="pill">已确认完成 {fmt(res.terminal_completion_share * 100, 1)}%</span>
         </div>
 
+        {res.completion_bounds && (
+          <p className="muted-inline">
+            主动退出 {fmt(res.overall_abandon_share * 100, 1)}% · 未知 {fmt((res.unknown_share ?? 0) * 100, 1)}%
+            {' '}· 完成占比范围 {fmt(res.completion_bounds[0] * 100, 1)}% 至 {fmt(res.completion_bounds[1] * 100, 1)}%
+          </p>
+        )}
         <div className="kpi-grid">
           <div className="kpi-card">
-            <span>走完全程模拟比例</span>
+            <span>已确认走完全程</span>
             <strong>{fmt(res.terminal_completion_share * 100, 1)}%</strong>
           </div>
           <div className="kpi-card">
@@ -587,7 +593,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
             <strong>
               {res.top_dropoff_step
                 ? `第 ${res.top_dropoff_step.step_index} 步（-${fmt(res.top_dropoff_step.panel_dropoff_share * 100, 1)}%）`
-                : '无劝退流失'}
+                : '未观察到主动退出'}
             </strong>
           </div>
           <div className="kpi-card">
@@ -595,7 +601,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
             <strong>
               {res.max_price_shock_step
                 ? `第 ${res.max_price_shock_step.step_index} 步（+¥${fmt(res.max_price_shock_step.price_shock_vs_step1, 0)}）`
-                : '无显著跳价'}
+                : '未观察到涨价'}
             </strong>
           </div>
           <div className="kpi-card">
@@ -624,9 +630,12 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
                   {st.abandoned_count > 0 ? ` · 本步流失 ${st.abandoned_count}人 (${fmt((st.step_dropoff_rate ?? 0) * 100, 0)}%)` : ''}
                   {st.mean_perceived_price != null ? ` · 以为实付 ¥${fmt(st.mean_perceived_price, 0)}` : ''}
                   {st.price_shock_vs_step1 != null && st.step_index > 1 && st.price_shock_vs_step1 !== 0
-                    ? `（较首屏 ${st.price_shock_vs_step1 > 0 ? '+' : ''}¥${fmt(st.price_shock_vs_step1, 0)}）`
+                    ? `（同人较首屏 ${st.price_shock_vs_step1 > 0 ? '+' : ''}¥${fmt(st.price_shock_vs_step1, 0)}）`
                     : ''}
                 </small>
+                {st.price_pair_count != null && st.step_index > 1 && (
+                  <small>同人报价 {st.price_pair_count} 人{st.price_composition_change != null ? ' · 人群构成影响 ¥' + fmt(st.price_composition_change, 2) : ''}</small>
+                )}
               </div>
               <div className="funnel-track">
                 <div className="funnel-fill" style={{ width: `${Math.max(4, Math.min(100, st.entered_share * 100))}%` }} />
@@ -923,13 +932,13 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
                 <p className="muted-inline">{compareResult.comparison.summary_zh}</p>
               </div>
               <span className={`pill${compareResult.comparison.noise_verdict === 'signal_above_noise' ? '' : ' warn'}`}>
-                {compareResult.comparison.noise_verdict === 'signal_above_noise' ? '差异高于 1.96×SE 噪声带' : '仍处模拟噪声带内（noisy_indeterminate）'}
+                {compareResult.comparison.noise_verdict === 'insufficient_data' ? '有效配对不足' : compareResult.comparison.noise_verdict === 'signal_above_noise' ? '差异高于 1.96×SE 噪声带' : '仍处模拟噪声带内（noisy_indeterminate）'}
               </span>
             </div>
             <div className="kpi-grid">
               <div className="kpi-card">
                 <span>终端留存差（A − B）</span>
-                <strong>{compareResult.comparison.terminal_completion_diff_a_minus_b >= 0 ? '+' : ''}{fmt(compareResult.comparison.terminal_completion_diff_a_minus_b * 100, 1)}%</strong>
+                <strong>{compareResult.comparison.terminal_completion_diff_a_minus_b == null ? '—' : fmt(compareResult.comparison.terminal_completion_diff_a_minus_b * 100, 1) + ' 个百分点'}</strong>
               </div>
               <div className="kpi-card">
                 <span>配对标准误（SE）</span>
@@ -937,13 +946,16 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
               </div>
               <div className="kpi-card">
                 <span>终步意向分差（0–100）</span>
-                <strong>{compareResult.comparison.final_intent_diff_a_minus_b >= 0 ? '+' : ''}{fmt(compareResult.comparison.final_intent_diff_a_minus_b, 1)}</strong>
+                <strong>{compareResult.comparison.final_intent_diff_a_minus_b == null ? '—' : fmt(compareResult.comparison.final_intent_diff_a_minus_b, 1)}</strong>
               </div>
               <div className="kpi-card">
                 <span>Kish 有效样本量</span>
                 <strong>{fmt(compareResult.effective_sample_size, 2)}</strong>
               </div>
             </div>
+            {compareResult.comparison.paired_weight_share != null && (
+              <p>有效配对 {compareResult.comparison.paired_count} 人 · 权重覆盖 {fmt(compareResult.comparison.paired_weight_share * 100, 1)}%</p>
+            )}
             <p className="muted-inline">{compareResult.note}</p>
           </section>
           {renderFunnelReport(compareResult.journey_a, `链路 A · ${compareResult.journey_a.journey_name}`)}

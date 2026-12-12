@@ -282,26 +282,16 @@ def sequential_win_confidence_sequence(
     min_samples: int = 8,
     rho_mix: float = 0.75,
     variance_floor: float = 0.04,
+    bound: float = 1.0,
 ) -> dict:
-    """Compute an anytime-valid asymptotic confidence sequence (Waudby-Smith et al. / normal-mixture CS).
+    """Intervals for bounded deltas with fixed weights and a common conditional mean.
 
-    Suitable for sequential early stopping after each paired persona batch without inflating
-    Type-I error under optional stopping.
-
-    Parameters
-    ----------
-    paired_deltas:
-        Signed paired differences (e.g. score_A - score_B or pairwise win indicator in {-1, 0, +1}).
-    weights:
-        Optional positive persona weights; Kish effective sample size replaces raw N when non-uniform.
-    alpha:
-        Two-sided miscoverage level (default 0.05 for 95% anytime-valid CS).
-    min_delta:
-        Minimum practical effect threshold. Stopping for winner requires |CS| strictly beyond
-        min_delta (or strictly > 0 with lower bound > min_delta); futility stopping requires
-        the entire CS to fall inside [-min_delta, +min_delta].
-    min_samples:
-        Minimum paired observations before early stopping is allowed.
+    Half the error budget covers weighted Hoeffding intervals over all n, with
+    spending 1/(n*(n+1)). For equal weights, spend the other half on the two
+    nonnegative test martingales prod((B +/- X_i)/(B +/- mu)). Invert each
+    product at 4/alpha. The latter are particularly useful on unanimous panels.
+    Correlated model replies and segment drift need not satisfy the assumptions.
+    rho_mix and variance_floor remain accepted for existing callers.
     """
     arr = np.asarray(paired_deltas, dtype=float)
     arr = arr[np.isfinite(arr)]
@@ -344,20 +334,26 @@ def sequential_win_confidence_sequence(
     else:
         emp_var = variance_floor
 
-    # Apply conservative variance floor so identical early responses do not trigger premature stopping.
-    eff_var = max(float(emp_var), float(variance_floor))
-    rho2 = max(1e-4, float(rho_mix) ** 2)
-    t = max(1.0, float(n_eff))
-    # Normal-mixture anytime-valid CS boundary (Howard et al. / Waudby-Smith et al. time-uniform CLT)
-    inside_log = math.sqrt(t * rho2 + 1.0) / max(1e-9, float(alpha))
-    radius = math.sqrt(max(0.0, eff_var * (t * rho2 + 1.0) / (t * t * rho2) * 2.0 * math.log(max(1.0001, inside_log))))
-    cs_low = mean_delta - radius
-    cs_high = mean_delta + radius
+    if bound <= 0 or np.any(np.abs(arr) > bound):
+        raise ValueError("配对差值超出声明的取值范围")
+    radius = bound * math.sqrt(2 * math.log(4 * n * (n + 1) / alpha) / n_eff)
+    cs_low = max(-bound, mean_delta - radius)
+    cs_high = min(bound, mean_delta + radius)
+    if np.all(w_norm == w_norm[0]):
+        for sign in (1, -1):
+            terms = bound + sign * arr
+            if np.all(terms > 0):
+                limit = math.exp(float(np.mean(np.log(terms))) - math.log(4 / alpha) / n) - bound
+                if sign == 1:
+                    cs_low = max(cs_low, limit)
+                else:
+                    cs_high = min(cs_high, -limit)
+    radius = max(mean_delta - cs_low, cs_high - mean_delta)
 
     decision = "continue"
     should_stop = False
     convergence_tier = "in_progress"
-    reason = f"已完成 {n} 名配对画像（有效样本 {n_eff:.1f}），95% 置信序列 [{cs_low:.3f}, {cs_high:.3f}] 尚未达到早停阈值。"
+    reason = f"已完成 {n} 名配对画像（有效样本 {n_eff:.1f}），{(1 - alpha) * 100:.0f}% 置信序列 [{cs_low:.3f}, {cs_high:.3f}] 尚未达到早停阈值。"
 
     if n >= min_samples and n_eff >= max(2.0, min_samples * 0.5):
         if cs_low > min_delta or cs_high < -min_delta:
@@ -366,8 +362,8 @@ def sequential_win_confidence_sequence(
             convergence_tier = "fast_high_confidence"
             winner_sign = "方案 A 领先" if mean_delta > 0 else "方案 B 领先"
             reason = (
-                f"渐近置信序列早停触发（{winner_sign}）：{n} 名配对画像的 {(1 - alpha) * 100:.0f}% "
-                f"随时有效置信序列 [{cs_low:.3f}, {cs_high:.3f}] 严格跨越最小有效阈值 ±{min_delta:.3f}。"
+                f"有界均值早停触发（{winner_sign}）：{n} 名配对画像的 {(1 - alpha) * 100:.0f}% "
+                f"条件置信序列 [{cs_low:.3f}, {cs_high:.3f}] 严格跨越最小有效阈值 ±{min_delta:.3f}。"
             )
         elif min_delta > 0 and cs_low >= -min_delta and cs_high <= min_delta:
             decision = "stop_futility"
@@ -386,6 +382,8 @@ def sequential_win_confidence_sequence(
         "mean_delta": round(mean_delta, 4),
         "std_delta": round(math.sqrt(max(0.0, emp_var)), 4),
         "cs_radius": round(radius, 4),
+        "method": "bounded_hoeffding_product_v1",
+        "assumptions": "预设权重、有界观测及共同条件均值。分群漂移或相关回答下仅供探索。",
         "cs_low": round(cs_low, 4),
         "cs_high": round(cs_high, 4),
         "alpha": alpha,

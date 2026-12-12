@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from . import storage
 from .models import ExperimentInput, Provider
-from .runner import PROMPT_VERSION, input_snapshot_sha256, provider_public_fingerprint, run, sanitize_public_input
+from .runner import effective_prompt_version, input_snapshot_sha256, provider_public_fingerprint, run, sanitize_public_input
 from .ssr import ALGORITHM_VERSION_BY_ANCHOR
 
 
@@ -55,7 +55,7 @@ def create(experiment: ExperimentInput) -> dict:
         "started_at": None,
         "finished_at": None,
         "status": "queued",
-        "total": len(experiment.personas) * len(experiment.variants),
+        "total": len(experiment.personas) * experiment.calls_per_persona,
         "completed": 0,
         "records": [],
         "cancel_requested": False,
@@ -71,7 +71,7 @@ def create(experiment: ExperimentInput) -> dict:
         "persona_ids": [persona.id for persona in experiment.personas],
         "persona_weights": [persona.weight for persona in experiment.personas],
         "audience_version": experiment.audience_sampling.algorithm_version if experiment.audience_sampling else experiment.audience_calibration.algorithm_version if experiment.audience_calibration else "manual-panel-v1",
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": effective_prompt_version(experiment),
         "llm_model": experiment.provider.chat_model,
         "llm_parameters": {"temperature": experiment.provider.temperature},
         "embedding_model": experiment.provider.embedding_model,
@@ -115,8 +115,9 @@ async def execute(run_id: str, provider: Provider, client=None, *, claimed=False
         def append(payload):
             if payload["status"] != "running":
                 raise ValueError("运行状态已变化，不能保存消费者响应")
-            key = (record["persona_id"], record["variant_id"])
-            if any((saved["persona_id"], saved["variant_id"]) == key for saved in payload["records"]):
+            direction = "jia_variant_id" if "jia_variant_id" in record else "variant_id"
+            key = (record["persona_id"], record[direction])
+            if any((saved["persona_id"], saved[direction]) == key for saved in payload["records"]):
                 raise ValueError("消费者响应已经保存")
             payload.setdefault("failure_summary", {"failed_chat_records": sum(saved["status"] == "failed" for saved in payload["records"])})
             payload["records"].append(record)

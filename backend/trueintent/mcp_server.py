@@ -72,7 +72,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_compare_offers",
-        "description": "运行多方案对比模拟，支持刺激-真值物理隔离、双盲顺序对冲成对比较（counterbalanced_pairwise，2 方案强烈推荐：Upworthy 复测比 1-5 单体高 +10.71 pp 且消除位置偏置）、渐近置信序列早停、混合双通道门控（hybrid_gated）、0-100 精细打分（intent_score_0_100，打破单体 1-5 平局）、家电三维正交锚点包、VLM 读图、缓存与多模型评委团。",
+        "description": "运行多方案对比模拟，支持刺激-真值物理隔离、双盲顺序对冲成对比较（counterbalanced_pairwise，12 人以内同人换位，更大面板在群内轮换）、有界均值早停、混合双通道门控（hybrid_gated）、0-100 精细打分（intent_score_0_100，打破单体 1-5 平局）、家电三维正交锚点包、VLM 读图、缓存与多模型评委团。",
         "inputSchema": {
             "type": "object",
             "properties": {

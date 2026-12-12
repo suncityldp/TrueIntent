@@ -304,8 +304,10 @@ export type PairwiseSummary = {
   variants: string[]
   executed_personas: number
   total_personas: number
-  win_rate_by_variant: Record<string, number>
-  neither_or_tie_rate: number
+  valid_personas?: number
+  unbalanced_segments?: string[]
+  win_rate_by_variant: Record<string, number | null>
+  neither_or_tie_rate: number | null
   net_win_delta_a_minus_b: number | null
   position_bias_audit?: {
     raw_jia_votes: number
@@ -754,6 +756,8 @@ export type JourneyStepMetric = {
   mean_direct_intent_score: number | null
   mean_perceived_price: number | null
   price_shock_vs_step1: number | null
+  price_pair_count?: number
+  price_composition_change?: number | null
   price_shock_pct_vs_step1: number | null
   top_friction_tags: [string, number][]
   sample_quotes: {
@@ -776,6 +780,8 @@ export type JourneyFunnelResult = {
   failed_calls: number
   terminal_completion_share: number
   overall_abandon_share: number
+  unknown_share?: number
+  completion_bounds?: [number, number]
   top_dropoff_step: {
     step_index: number
     stage_type: string
@@ -826,12 +832,14 @@ export type JourneyCompareResult = {
   journey_b: JourneyFunnelResult
   effective_sample_size: number
   comparison: {
-    leader_id: string
-    terminal_completion_diff_a_minus_b: number
+    paired_count?: number
+    paired_weight_share?: number
+    leader_id: string | null
+    terminal_completion_diff_a_minus_b: number | null
     terminal_completion_paired_se: number | null
-    final_intent_diff_a_minus_b: number
+    final_intent_diff_a_minus_b: number | null
     final_intent_paired_se: number | null
-    noise_verdict: 'signal_above_noise' | 'noisy_indeterminate'
+    noise_verdict: 'signal_above_noise' | 'noisy_indeterminate' | 'insufficient_data'
     summary_zh: string
   }
   status: string

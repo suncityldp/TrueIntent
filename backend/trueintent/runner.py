@@ -42,7 +42,7 @@ from .uncertainty import estimate_panel_uncertainty, sequential_win_confidence_s
 SYSTEM = "你是独立的中国电商消费者。只根据提供的个人需求、预算、商品事实及当前看到的方案作出反应。不要假设未给出的补贴资格或额外优惠。只返回 JSON 对象，字段为 natural_response、selected_action、recognized_benefits、misunderstood_benefits、purchase_motives、purchase_barriers、additional_information_needed。除 selected_action 和 natural_response 外，其余字段均为字符串数组。selected_action 只能是：继续了解、点击、比价、等待、加购、结算、退出。natural_response 用第一人称自然表达是否愿意购买及原因，不要直接输出 1～5 分。"
 PROMPT_VERSION = "zh-consumer-stimulus-v2"
 PROMPT_VERSION_ISOLATED = ISOLATED_PROMPT_VERSION
-PROMPT_VERSION_PAIRWISE = "zh-pairwise-counterbalanced-v1"
+PROMPT_VERSION_PAIRWISE = "zh-pairwise-counterbalanced-v2"
 CACHE_KEY_VERSION = "consumer-model-request-v1"
 
 PAIRWISE_SYSTEM = (
@@ -501,6 +501,8 @@ async def _run_counterbalanced_pairwise(
     client: ModelClient | None = None,
     *,
     cancel_check=None,
+    progress=None,
+    previous_records=None,
     public_input: dict | None = None,
     member_label: str | None = None,
 ) -> dict:
@@ -511,7 +513,6 @@ async def _run_counterbalanced_pairwise(
     input_hash = input_snapshot_sha256(public_input)
     isolated = is_isolated_experiment(experiment)
     scoring_mode = effective_scoring_mode(experiment.provider)
-    use_direct = scoring_mode == "direct_likert"
     v_a, v_b = experiment.variants[0], experiment.variants[1]
     vision_urls_a = _load_vision_data_urls(experiment, v_a)
     vision_urls_b = _load_vision_data_urls(experiment, v_b)
@@ -521,18 +522,24 @@ async def _run_counterbalanced_pairwise(
         personas = stratified_persona_order(personas, experiment.seed)
     else:
         random.Random(experiment.seed).shuffle(personas)
-    dual_pass = len(personas) <= 12
+    dual_pass = experiment.calls_per_persona == 2
+    # Alternate within each segment, including when the panel itself is interleaved.
+    segment_counts = Counter(p.segment for p in personas)
+    # Alternating first positions among odd-sized segments also bounds overall count imbalance by one.
+    segments = sorted(segment_counts, key=lambda s: segment_counts[s] % 2)
+    start_forward = {segment: i % 2 == 0 for i, segment in enumerate(segments)}
+    seen = Counter()
+    persona_orders = []
+    for persona in personas:
+        forward = start_forward[persona.segment] == (seen[persona.segment] % 2 == 0)
+        seen[persona.segment] += 1
+        orders = [(v_a, v_b), (v_b, v_a)] if dual_pass else ([(v_a, v_b)] if forward else [(v_b, v_a)])
+        persona_orders.append((persona, orders))
 
-    # Deterministic balanced ordering across personas
-    persona_orders: list[tuple[Any, list[tuple[Any, Any]]]] = []
-    for idx, persona in enumerate(personas):
-        if dual_pass:
-            persona_orders.append((persona, [(v_a, v_b), (v_b, v_a)]))
-        else:
-            # Deterministic stratified split by hash parity + index tie-break for exact 50/50 balance
-            h_val = int(hashlib.sha256(f"{experiment.seed}:{persona.id}".encode("utf-8")).hexdigest()[:8], 16)
-            forward = (idx % 2 == 0) if len(personas) >= 2 else (h_val % 2 == 0)
-            persona_orders.append((persona, [(v_a, v_b)] if forward else [(v_b, v_a)]))
+    saved = {(r["persona_id"], r["jia_variant_id"]): r for r in previous_records or []}
+    planned = {(p.id, j.id) for p, orders in persona_orders for j, _ in orders}
+    if len(saved) != len(previous_records or []) or not saved.keys() <= planned:
+        raise ValueError("已保存的双盲任务与本次顺序计划不一致")
 
     owned = client is None
     if owned:
@@ -549,15 +556,20 @@ async def _run_counterbalanced_pairwise(
     chat_calls_succeeded = 0
     total_chat_latency = 0.0
     stopped_early = False
-    early_stop_cs: dict | None = None
 
     system_prompt = PAIRWISE_SYSTEM
-    if experiment.provider.enable_vision:
-        system_prompt += " 如附带图片，前半部分对应方案甲，后半部分对应方案乙，请结合图文细节比较。"
+    media = {v_a.id: vision_urls_a, v_b.id: vision_urls_b}
+    media_hashes = {vid: [hashlib.sha256(url.encode()).hexdigest() for url in urls] for vid, urls in media.items()}
+    if vision_urls_a or vision_urls_b:
+        system_prompt += " 图片按方案甲、方案乙排列，分别按各自图片数量读取。"
 
     async def call_pair(persona, jia_v, yi_v) -> dict:
         stim_jia = _pairwise_stimulus_for(experiment, jia_v, isolated)
         stim_yi = _pairwise_stimulus_for(experiment, yi_v, isolated)
+        images = media[jia_v.id] + media[yi_v.id]
+        if images:
+            stim_jia = {**stim_jia, "图片数量": len(media[jia_v.id])}
+            stim_yi = {**stim_yi, "图片数量": len(media[yi_v.id])}
         user_prompt = json.dumps(
             {
                 "消费者": persona.model_dump(exclude={"weight", "provenance"}),
@@ -565,9 +577,6 @@ async def _run_counterbalanced_pairwise(
                 "方案乙": stim_yi,
             },
             ensure_ascii=False,
-        )
-        images = (vision_urls_a if jia_v.id == v_a.id else vision_urls_b) + (
-            vision_urls_b if yi_v.id == v_b.id else vision_urls_a
         )
         started = time.perf_counter()
         rec: dict = {
@@ -582,19 +591,29 @@ async def _run_counterbalanced_pairwise(
                 input_hash,
                 experiment.provider,
                 persona.id,
-                f"{jia_v.id}:{yi_v.id}",
+                json.dumps([jia_v.id, yi_v.id, media_hashes[jia_v.id], media_hashes[yi_v.id]]),
                 user_prompt,
                 system_prompt=system_prompt,
                 prompt_version=PROMPT_VERSION_PAIRWISE,
             ),
         }
+        previous = saved.get((persona.id, jia_v.id))
+        if previous is not None:
+            if previous["model_response_cache_key"] != rec["model_response_cache_key"]:
+                raise ValueError("已保存双盲提示词、素材或模型参数与当前任务不一致")
+            return previous
         try:
             if hasattr(client, "chat_json_raw"):
+                kwargs = {"image_data_urls": images} if images else {}
                 parsed, raw, cache_hit = await client.chat_json_raw(
-                    system_prompt, user_prompt, cache_namespace="pairwise_v1"
+                    system_prompt, user_prompt, cache_namespace="pairwise_v1", **kwargs
                 )
+                rec["cache_hit"] = cache_hit
+                rec["vision_images_attached"] = len(images)
+                rec["chat_usage"] = None if cache_hit else raw.get("usage")
             else:
-                # Fallback for simple test mocks implementing only chat()
+                if images:
+                    raise ValueError("双盲图片比较需要支持图片的模型客户端")
                 sim_resp, raw = await client.chat(system_prompt, user_prompt)
                 parsed = {
                     "preferred_label": "neither",
@@ -609,11 +628,11 @@ async def _run_counterbalanced_pairwise(
                 cache_hit = False
             if not isinstance(parsed, dict):
                 raise ValueError("双盲成对比较模型未返回 JSON 对象")
-            pref = str(parsed.get("preferred_label") or "neither").strip()
+            pref = str(parsed.get("preferred_label", "")).strip()
             if pref not in ("方案甲", "方案乙", "neither"):
-                pref = "neither"
-            score_jia = max(1, min(5, int(round(float(parsed.get("score_jia", 3))))))
-            score_yi = max(1, min(5, int(round(float(parsed.get("score_yi", 3))))))
+                raise ValueError("双盲比较缺少有效的 preferred_label")
+            score_jia = max(1, min(5, int(round(float(parsed["score_jia"])))))
+            score_yi = max(1, min(5, int(round(float(parsed["score_yi"])))))
             winner_variant_id = jia_v.id if pref == "方案甲" else (yi_v.id if pref == "方案乙" else "neither")
             rec.update({
                 "preferred_label": pref,
@@ -624,20 +643,45 @@ async def _run_counterbalanced_pairwise(
                 "response": parsed,
                 "raw_model_response": raw,
                 "cache_hit": cache_hit,
-                "vision_images_attached": len(images),
             })
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
+            if isinstance(exc, ModelResponseError):
+                rec["chat_usage"] = exc.raw.get("usage")
+                rec["raw_model_response"] = exc.raw
+                rec["vision_images_attached"] = len(images)
             rec["status"] = "failed"
             rec["error"] = str(exc)
         rec["chat_latency_seconds"] = time.perf_counter() - started
+        if progress is not None:
+            await progress(rec)
         return rec
 
+    async def batches():
+        cap = experiment.provider.max_concurrency
+        size = experiment.early_stopping_batch_size if experiment.early_stopping else len(persona_orders)
+        for offset in range(0, len(persona_orders), size):
+            group = persona_orders[offset:offset + size]
+            jobs = [(p, j, y) for p, orders in group for j, y in orders]
+            results = []
+            for i in range(0, len(jobs), cap):
+                if cancel_check is not None:
+                    await cancel_check()
+                tasks = [asyncio.create_task(call_pair(*args)) for args in jobs[i:i + cap]]
+                try:
+                    results.extend(await asyncio.gather(*tasks))
+                finally:
+                    for task in tasks:
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+            for i, (persona, orders) in enumerate(group):
+                start = i * len(orders)
+                yield persona, results[start:start + len(orders)]
+
+    position_weights = Counter()
     try:
         executed_personas = 0
-        for persona, orders in persona_orders:
-            if cancel_check is not None:
-                await cancel_check()
-            pass_results = await asyncio.gather(*(call_pair(persona, jv, yv) for jv, yv in orders))
+        async for persona, pass_results in batches():
             executed_personas += 1
             valid_passes = []
             for res in pass_results:
@@ -654,7 +698,9 @@ async def _run_counterbalanced_pairwise(
                     else:
                         raw_neither_votes += 1
 
-            if valid_passes:
+            if len(valid_passes) == len(pass_results):
+                for r in valid_passes:
+                    position_weights[persona.segment] += persona.weight * (1 if r["jia_variant_id"] == v_a.id else -1)
                 # Average directional win indicator (+1 for v_a, -1 for v_b, 0 for neither) across passes
                 dir_votes = [
                     1.0 if r["winner_variant_id"] == v_a.id else (-1.0 if r["winner_variant_id"] == v_b.id else 0.0)
@@ -717,7 +763,7 @@ async def _run_counterbalanced_pairwise(
                             "top_box_probability": float(dist[4]),
                             "top_two_box_probability": float(sum(dist[3:])),
                             "anchor_set_version": experiment.anchor_version,
-                            "ssr_algorithm_version": "counterbalanced-pairwise-v1",
+                            "ssr_algorithm_version": "counterbalanced-pairwise-v2",
                             "scoring_mode": "counterbalanced_pairwise",
                         },
                         "chat_latency_seconds": sum(r["chat_latency_seconds"] for r in valid_passes) / 2.0,
@@ -725,6 +771,9 @@ async def _run_counterbalanced_pairwise(
 
             if (
                 experiment.early_stopping
+                and len(persona_win_deltas) == executed_personas
+                and len(position_weights) == len(segment_counts)
+                and not any(position_weights.values())
                 and executed_personas >= experiment.early_stopping_batch_size
                 and executed_personas % experiment.early_stopping_batch_size == 0
                 and executed_personas < len(persona_orders)
@@ -733,7 +782,7 @@ async def _run_counterbalanced_pairwise(
                     persona_win_deltas,
                     persona_weights_done,
                     alpha=experiment.early_stopping_alpha,
-                    min_delta=min(experiment.early_stopping_min_delta, 0.5),
+                    min_delta=experiment.early_stopping_min_delta,
                     min_samples=experiment.early_stopping_batch_size,
                     variance_floor=0.08,
                 )
@@ -745,10 +794,14 @@ async def _run_counterbalanced_pairwise(
             persona_win_deltas,
             persona_weights_done,
             alpha=experiment.early_stopping_alpha,
-            min_delta=min(experiment.early_stopping_min_delta, 0.5),
-            min_samples=min(experiment.early_stopping_batch_size, max(2, len(persona_win_deltas))),
+            min_delta=experiment.early_stopping_min_delta,
+            min_samples=experiment.early_stopping_batch_size,
             variance_floor=0.08,
         )
+        unbalanced = [s for s, delta in position_weights.items() if delta]
+        if unbalanced or len(persona_win_deltas) < executed_personas:
+            final_cs.update(decision="continue", should_stop=False, convergence_tier="insufficient_sample",
+                            reason="分群顺序权重不平衡或存在不完整评判，仅报告有效画像的描述统计。")
         total_w = sum(persona_weights_done) or 1.0
         a_win_w = sum(w for d, w in zip(persona_win_deltas, persona_weights_done) if d > 0)
         b_win_w = sum(w for d, w in zip(persona_win_deltas, persona_weights_done) if d < 0)
@@ -764,11 +817,13 @@ async def _run_counterbalanced_pairwise(
             "variants": [v_a.id, v_b.id],
             "executed_personas": executed_personas,
             "total_personas": len(personas),
+            "valid_personas": len(persona_win_deltas),
+            "unbalanced_segments": unbalanced,
             "win_rate_by_variant": {
-                v_a.id: round(a_win_w / total_w, 4),
-                v_b.id: round(b_win_w / total_w, 4),
+                v_a.id: round(a_win_w / total_w, 4) if persona_win_deltas else None,
+                v_b.id: round(b_win_w / total_w, 4) if persona_win_deltas else None,
             },
-            "neither_or_tie_rate": round(tie_or_neither_w / total_w, 4),
+            "neither_or_tie_rate": round(tie_or_neither_w / total_w, 4) if persona_win_deltas else None,
             "net_win_delta_a_minus_b": final_cs["mean_delta"],
             "confidence_sequence": final_cs,
             "position_bias_audit": {
@@ -786,12 +841,16 @@ async def _run_counterbalanced_pairwise(
             "executed_personas": executed_personas,
             "total_personas": len(personas),
             "calls_saved": calls_saved,
-            "convergence_tier": (early_stop_cs or final_cs)["convergence_tier"],
-            "confidence_sequence": early_stop_cs or final_cs,
+            "convergence_tier": final_cs["convergence_tier"],
+            "confidence_sequence": final_cs,
             "persona_order": "segment_stratified_seeded" if experiment.early_stopping else "seeded_shuffle",
             "stopping_statistic": "persona_mean_directional_vote",
             "stopping_statistic_note": "置信序列只覆盖 LLM 采样噪声，不代表真实人群差异。",
         }
+        summary = summarize(monadic_compat_records, experiment)
+        if unbalanced or len(persona_win_deltas) < executed_personas:
+            summary["uncertainty"].update(confidence_level="insufficient_sample", top_pair=None,
+                                          verdict_text=final_cs["reason"])
         comp_audit = audit_experiment_comprehension(monadic_compat_records, experiment)
         output = {
             "id": run_id,
@@ -819,17 +878,17 @@ async def _run_counterbalanced_pairwise(
             },
             "scoring_mode": scoring_mode,
             "evaluation_protocol": "counterbalanced_pairwise",
-            "summary": summarize(monadic_compat_records, experiment),
+            "summary": summary,
             "resource_usage": {
                 "chat_calls_attempted": chat_calls_attempted,
                 "chat_calls_succeeded": chat_calls_succeeded,
-                "chat_cache_hits": getattr(client, "chat_cache_hits", 0),
-                "chat_cache_misses": getattr(client, "chat_cache_misses", chat_calls_attempted),
-                "chat_usage_reported_calls": 0,
-                "chat_prompt_tokens_reported": 0,
-                "chat_completion_tokens_reported": 0,
+                "chat_cache_hits": sum(bool(r.get("cache_hit")) for r in pairwise_records),
+                "chat_cache_misses": sum(not r.get("cache_hit") for r in pairwise_records),
+                "chat_usage_reported_calls": sum(isinstance(r.get("chat_usage"), dict) for r in pairwise_records),
+                "chat_prompt_tokens_reported": sum((r.get("chat_usage") or {}).get("prompt_tokens", 0) for r in pairwise_records),
+                "chat_completion_tokens_reported": sum((r.get("chat_usage") or {}).get("completion_tokens", 0) for r in pairwise_records),
                 "chat_latency_seconds": total_chat_latency,
-                "vision_images_sent": sum(r.get("vision_images_attached", 0) for r in pairwise_records),
+                "vision_images_sent": sum(r.get("vision_images_attached", 0) for r in pairwise_records if not r.get("cache_hit")),
                 "embedding_calls": 0,
                 "embedding_input_count": 0,
                 "embedding_cache_hits": 0,
@@ -838,11 +897,11 @@ async def _run_counterbalanced_pairwise(
                 "calls_saved_by_early_stopping": calls_saved,
             },
             "cost": {"amount": None, "currency": None, "status": "provider_cost_not_reported"},
-            "resumed_saved_response_count": 0,
+            "resumed_saved_response_count": len(saved),
             "chat_model": experiment.provider.chat_model,
             "embedding_model": experiment.provider.embedding_model,
             "prompt_version": PROMPT_VERSION_PAIRWISE,
-            "ssr_algorithm_version": "counterbalanced-pairwise-v1",
+            "ssr_algorithm_version": "counterbalanced-pairwise-v2",
             "seed": experiment.seed,
         }
         if comp_audit is not None:
@@ -870,6 +929,8 @@ async def _run_single_model(
             experiment,
             client,
             cancel_check=cancel_check,
+            previous_records=previous_records,
+            progress=progress,
             public_input=public_input,
             member_label=member_label,
         )
@@ -1031,13 +1092,14 @@ async def _run_single_model(
                         s1 = direct_likert_ssr(ok_map[(p.id, v1_id)]["response"], experiment.anchor_version)["expected_intent_score"]
                         deltas.append(s0 - s1)
                         weights.append(persona_weight_map[p.id])
-                if len(deltas) >= batch_p_size and (b_start + batch_p_size) < len(persona_buckets):
+                if len(deltas) >= batch_p_size and 2 * len(deltas) == len(records) and (b_start + batch_p_size) < len(persona_buckets):
                     early_stop_cs = sequential_win_confidence_sequence(
                         deltas,
                         weights,
                         alpha=experiment.early_stopping_alpha,
                         min_delta=experiment.early_stopping_min_delta,
                         min_samples=batch_p_size,
+                        bound=4.0,
                     )
                     if early_stop_cs["should_stop"]:
                         stopped_early = True

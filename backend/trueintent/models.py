@@ -160,6 +160,12 @@ class ExperimentInput(BaseModel):
     progressive_reveal: bool = False
     cautious_prior: bool = False
 
+    @property
+    def calls_per_persona(self) -> int:
+        if self.evaluation_protocol == "counterbalanced_pairwise" and len(self.personas) > 12:
+            return 1
+        return len(self.variants)
+
     @model_validator(mode="after")
     def unique_ids(self):
         if len({v.id for v in self.variants}) != len(self.variants):
@@ -183,7 +189,7 @@ class ExperimentInput(BaseModel):
         )
         extra_pairs.discard(primary_pair)
         model_count = 1 + len(extra_pairs)
-        planned_calls = len(self.personas) * len(self.variants) * model_count
+        planned_calls = len(self.personas) * self.calls_per_persona * model_count
         if self.provider.call_budget is not None and planned_calls > self.provider.call_budget:
             raise ValueError(f"预计 {planned_calls} 次聊天调用超过预算 {self.provider.call_budget} 次")
         if self.audience_calibration is not None:
