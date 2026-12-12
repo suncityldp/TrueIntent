@@ -30,15 +30,15 @@ def midnight(day):
     return int(datetime.strptime(day, "%Y%m%d").replace(tzinfo=CST).timestamp())
 
 
-def read_day(directory, day, cfg, download, *, second=False):
-    suffix = "8-16mb" if second else "8mb"
+def read_day(directory, day, cfg, download, *, block=0):
+    suffix = f"{8 * block}-{8 * (block + 1)}mb" if block else "8mb"
     path = directory / f"cascade_{day}_{suffix}.tsv"
     expected = cfg["files"][path.name]
     if not path.exists() and download:
         url = f"https://huggingface.co/datasets/alimamaTech/CASCADE/resolve/{cfg['revision']}/data/data_{day}.txt"
-        first, last = (BYTES_PER_DAY - 1, 2 * BYTES_PER_DAY - 1) if second else (0, BYTES_PER_DAY - 1)
-        if second:
-            url += "?download=true"
+        first, last = max(0, block * BYTES_PER_DAY - 1), (block + 1) * BYTES_PER_DAY - 1
+        if block:
+            url += f"?download=true&block={block}"
         with httpx.stream(
             "GET", url, headers={"Range": f"bytes={first}-{last}"}, follow_redirects=True, timeout=60
         ) as response:
@@ -48,7 +48,7 @@ def read_day(directory, day, cfg, download, *, second=False):
             ):
                 raise ValueError("Expected the frozen byte range")
             raw = response.read()
-        if second:
+        if block:
             raw = raw[raw.index(b"\n") + 1 :]
         data = raw[: raw.rindex(b"\n") + 1]
         if hashlib.sha256(data).hexdigest() != expected:

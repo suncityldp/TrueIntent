@@ -32,10 +32,10 @@ def evaluate_matched(directory, download=False):
     cutoff = min(map(midnight, cfg["test_days"]))
     report = {"all_train": len(train), "matched_train": len(matched)}
     models = {h: [DelayedForecast(rows, hours=h, as_of=cutoff) for rows in (train, matched)] for h in WINDOWS}
-    for second, label in [(False, "development"), (True, "new_slice")]:
+    for block, label in [(0, "development"), (1, "new_slice")]:
         report[label] = {}
         days = {
-            day: eligible(read_day(directory, day, cfg, download, second=second)) for day in cfg["test_days"]
+            day: eligible(read_day(directory, day, cfg, download, block=block)) for day in cfg["test_days"]
         }
         for h, (base, model) in models.items():
             daily = {}

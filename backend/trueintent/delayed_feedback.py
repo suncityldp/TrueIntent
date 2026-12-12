@@ -166,24 +166,24 @@ class DelayedForecast:
         return {"hours": self.hours, "arms": forecasts, "current_leader": leader, "reversal_risk": risk}
 
 
-def predict_csv(history, current, *, matched=False):
+def read_inputs(history, current, *, matched=False, windows=WINDOWS):
     """Read mature event history and a single launch snapshot. Timestamps are Unix seconds."""
     reader = csv.DictReader(current)
     groups = defaultdict(dict)
-    windows = set()
+    timestamps = set()
     for row in reader:
         group, arm = row["group"], row["arm"]
         if not group or not arm or arm in groups[group]:
             raise ValueError(f"Empty or duplicate group/arm: {group}/{arm}")
-        windows.add((int(row["start"]), int(row["as_of"])))
+        timestamps.add((int(row["start"]), int(row["as_of"])))
         groups[group][arm] = Snapshot(
             int(row["clicks"]), int(row["paid_clicks"]), int(row["refunded_clicks"])
         )
-    if len(windows) != 1:
+    if len(timestamps) != 1:
         raise ValueError("Supply one nonempty launch snapshot with a common start and cutoff")
-    start, as_of = windows.pop()
-    if as_of - start not in {h * 3600 for h in WINDOWS}:
-        raise ValueError("Snapshot must be exactly 24, 72 or 168 hours from start")
+    start, as_of = timestamps.pop()
+    if as_of - start not in {h * 3600 for h in windows}:
+        raise ValueError(f"Snapshot hours must be one of {windows}")
     training = (
         Click(
             int(r["start"]),
@@ -199,6 +199,11 @@ def predict_csv(history, current, *, matched=False):
         if any(len(arms) < 2 or any(s.clicks < 30 for s in arms.values()) for arms in groups.values()):
             raise ValueError("Matched mode needs at least two arms per group and 30 clicks per arm")
         training = matched_history(training)
+    return training, groups, start, as_of
+
+
+def predict_csv(history, current, *, matched=False):
+    training, groups, start, as_of = read_inputs(history, current, matched=matched)
     model = DelayedForecast(training, hours=(as_of - start) // 3600, as_of=start)
     forecasts = {group: model.predict(group, arms, start=start) for group, arms in groups.items()}
     if matched:
