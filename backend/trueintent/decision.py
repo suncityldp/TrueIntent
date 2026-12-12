@@ -16,6 +16,28 @@ def leaders(scores):
     return sorted(k for k, v in scores.items() if math.isclose(v, best, rel_tol=0, abs_tol=1e-14))
 
 
+def winner_shortlist(scores, final, final_best):
+    """Greedily cover joint draws with at least one winner, including ties."""
+    ranked = sorted(scores, key=lambda k: (-scores[k], k))
+    wins = {k: final[k] == final_best for k in ranked}
+    uncovered = np.ones_like(final_best, dtype=bool)
+    remaining = ranked.copy()
+    picks = []
+    for _ in range(min(len(ranked), 3)):
+        # max preserves the mean ranking on equal marginal coverage.
+        choice = max(remaining, key=lambda k: np.count_nonzero(uncovered & wins[k]))
+        remaining.remove(choice)
+        uncovered &= ~wins[choice]
+        picks.append({"arm": choice, "cumulative_hit": float(1 - uncovered.mean())})
+    outside = ~(wins[ranked[0]] | wins[ranked[1]])
+    return {
+        "mean_top_two": ranked[:2],
+        "outside_top_two_risk": float(outside.mean()),
+        "win_or_tie": {k: float(wins[k].mean()) for k in ranked},
+        "picks": picks,
+    }
+
+
 class DecisionModel:
     def __init__(self, history, *, hours, as_of):
         if hours not in WINDOWS:
@@ -83,6 +105,7 @@ class DecisionModel:
             "candidates": best,
             "net_rates": scores,
             "pairs": pairs,
+            "shortlist": winner_shortlist(scores, final, final_best),
             "expected_regret_pp": regret,
             "break_even_cost_pp": value,
             "wait_cost_pp": cost_pp,
