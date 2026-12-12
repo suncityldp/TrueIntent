@@ -41,17 +41,12 @@ def _sha256_json(obj: object) -> str:
     return _sha256_bytes(encoded)
 
 
-def prepare_and_freeze() -> tuple[dict, dict]:
-    exp_bytes = EXPLORATORY_PATH.read_bytes()
-    conf_bytes = CONFIRMATORY_PATH.read_bytes()
-    exp_sha = _sha256_bytes(exp_bytes)
-    conf_sha = _sha256_bytes(conf_bytes)
-
-    exp_pairs, _ = prepare_pairs(pd.read_csv(EXPLORATORY_PATH, low_memory=False))
+def prepare_pool(exploratory, confirmatory):
+    exp_pairs, _ = prepare_pairs(pd.read_csv(exploratory, low_memory=False))
     exp_hl = set(pd.concat([exp_pairs["headline_a"], exp_pairs["headline_b"]]).str.casefold())
     exp_ag = set(exp_pairs["article_group"])
 
-    conf_pairs, conf_quality = prepare_pairs(pd.read_csv(CONFIRMATORY_PATH, low_memory=False))
+    conf_pairs, conf_quality = prepare_pairs(pd.read_csv(confirmatory, low_memory=False))
     conf_pairs = (
         conf_pairs[(conf_pairs["impressions_a"] >= 500) & (conf_pairs["impressions_b"] >= 500)]
         .drop_duplicates(subset=["article_group"])
@@ -86,6 +81,16 @@ def prepare_and_freeze() -> tuple[dict, dict]:
         return "z_lt_10"
 
     clean["stratum"] = [ _stratum(float(v)) for v in z ]
+    return clean, conf_quality
+
+
+def prepare_and_freeze() -> tuple[dict, dict]:
+    exp_bytes = EXPLORATORY_PATH.read_bytes()
+    conf_bytes = CONFIRMATORY_PATH.read_bytes()
+    exp_sha = _sha256_bytes(exp_bytes)
+    conf_sha = _sha256_bytes(conf_bytes)
+
+    clean, conf_quality = prepare_pool(EXPLORATORY_PATH, CONFIRMATORY_PATH)
     pop_counts = {s: int((clean["stratum"] == s).sum()) for s in ("z_ge_3", "z_196_3", "z_10_196", "z_lt_10")}
 
     targets = [("z_ge_3", 35), ("z_196_3", 35), ("z_10_196", 15), ("z_lt_10", 15)]
