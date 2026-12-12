@@ -140,8 +140,10 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
     rescored = evaluate(package["predictions"], labels)
     ranking = observed_ranking(package["predictions"], parsed["rows"])
     rescored["observed_marketing_ranking"] = ranking
+    # Validate immutable receipts with the arithmetic used at creation.
+    legacy = "profit_method" not in report.get("observed_net_and_profit_ranking", {})
     if "observed_net_and_profit_ranking" in report:
-        rescored["observed_net_and_profit_ranking"] = observed_net_and_profit_ranking(package["predictions"], parsed["rows"])
+        rescored["observed_net_and_profit_ranking"] = observed_net_and_profit_ranking(package["predictions"], parsed["rows"], legacy=legacy)
     if "observed_paid_rate_contrasts" in report:
         contrasts = observed_paid_rate_contrasts(package["predictions"], parsed["rows"])
         if "interval_method" not in report["observed_paid_rate_contrasts"]:
@@ -151,9 +153,9 @@ def get_reconciliation(artifact_id: UUID) -> dict | None:
                 pair.pop("observed_difference_95pct_interval_percentage_points")
         rescored["observed_paid_rate_contrasts"] = contrasts
     if "observed_funnel_metrics" in report:
-        rescored["observed_funnel_metrics"] = observed_funnel_metrics(parsed["rows"])
+        rescored["observed_funnel_metrics"] = observed_funnel_metrics(parsed["rows"], legacy=legacy)
     if "observed_assigned_outcome_contrasts" in report:
-        rescored["observed_assigned_outcome_contrasts"] = observed_assigned_outcome_contrasts(parsed["rows"])
+        rescored["observed_assigned_outcome_contrasts"] = observed_assigned_outcome_contrasts(parsed["rows"], legacy=legacy)
     if forecast.get("preregistration") is not None:
         rescored["preregistration"] = forecast["preregistration"]
     rescored.update(
