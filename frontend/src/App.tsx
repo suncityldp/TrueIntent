@@ -1,3 +1,5 @@
+import { Navigation, labels, type Page } from './Navigation'
+import Review from './Review'
 import { useEffect, useState } from 'react'
 import AudiencePanel from './AudiencePanel'
 import BenchmarkHub from './BenchmarkHub'
@@ -111,8 +113,14 @@ export default function App() {
 }
 
 function WorkbenchApp() {
-  const [workspace, setWorkspace] = useState<'studio' | 'history' | 'data' | 'research'>('studio')
+  const [workspace, setWorkspace] = useState<'review' | 'studio' | 'history' | 'data' | 'research'>(() => localStorage.getItem('trueintent-active-run') ? 'studio' : 'review')
   const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept' | 'journey'>('ab')
+  const page = workspace === 'studio' ? studioScenario : workspace
+  function navigate(next: Page) {
+    if (next === 'review' || next === 'history' || next === 'data' || next === 'research') setWorkspace(next)
+    else { setWorkspace('studio'); setStudioScenario(next) }
+    window.scrollTo(0,0)
+  }
   const [modelDrawerOpen, setModelDrawerOpen] = useState(false)
   const [activeTool, setActiveTool] = useState<'image' | 'pricing' | null>(null)
 
@@ -445,7 +453,7 @@ function WorkbenchApp() {
       }
       showRun(run)
       localStorage.setItem('trueintent-active-run', id)
-      setWorkspace('studio')
+      navigate('ab')
     } catch (cause) {
       setError(String(cause))
     } finally {
@@ -463,7 +471,7 @@ function WorkbenchApp() {
       )
       setResult(loaded)
       setOutcome(prev => ({ ...prev, variant_id: loaded.input.variants[0].id }))
-      setWorkspace('studio')
+      navigate('ab')
     } catch (cause) {
       setError(String(cause))
     } finally {
@@ -570,74 +578,23 @@ function WorkbenchApp() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand-title">
-            <span className="brand-mark" aria-hidden="true">T</span>
-            <strong>TrueIntent · 真意</strong>
-          </div>
-
-          <nav className="top-nav" aria-label="主工作区">
-            <button className={workspace === 'studio' ? 'active' : ''} onClick={() => setWorkspace('studio')}>
-              营销体检台
-            </button>
-            <button className={workspace === 'history' ? 'active' : ''} onClick={() => setWorkspace('history')}>
-              历史记录
-            </button>
-            <button className={workspace === 'data' ? 'active' : ''} onClick={() => setWorkspace('data')}>
-              真实数据校准
-            </button>
-            <button className={workspace === 'research' ? 'active' : ''} onClick={() => setWorkspace('research')}>
-              实证与原理
-            </button>
-          </nav>
-
-          <button
-            className={`model-trigger${modelConfigured ? ' ready' : ' needs-setup'}`}
-            onClick={() => setModelDrawerOpen(true)}
-          >
-            {modelConfigured ? `模型：${provider.chat_model}` : '配置模型连接'}
-          </button>
-        </div>
-      </header>
-
+      <Navigation page={page} go={navigate} model={modelConfigured ? provider.chat_model : ''} settings={() => setModelDrawerOpen(true)} />
       <main className="workspace">
-        <div className="page-head">
+        <div hidden={workspace !== 'review'}><Review active={workspace === 'review'} /></div>
+        {workspace !== 'review' && <div className="page-head">
           <div>
-            <h1>
-              {workspace === 'studio'
-                ? studioScenario === 'ab'
-                  ? '两版文案或海报上线前，先让模拟顾客盲测挑刺'
-                  : studioScenario === 'shelf'
-                    ? '把自家商品放进竞品货架，看清会被谁抢走顾客'
-                    : studioScenario === 'compliance'
-                      ? '促销海报上线前防误导自查，免模型秒排客诉隐患'
-                      : studioScenario === 'journey'
-                        ? '手机扫码传 App 录屏或长图，找出多步下单到底死在哪一屏'
-                        : '新品上线前测卖点、找涨价断崖与心理可接受价带'
-                : workspace === 'history'
-                  ? '历史实验与断点恢复'
-                  : workspace === 'data'
-                    ? '导入真实历史成交数据，校准 AI 模拟门槛与净转化'
-                    : '公开数据集实证与模型防坑原理'}
-            </h1>
-            <p className="muted-inline">
-              {workspace === 'studio'
-                ? studioScenario === 'ab'
-                  ? '自动打乱顺序防偏心，快速找出让顾客犹豫的顾虑点（探索性排雷，不等同真实成交率）。'
-                  : studioScenario === 'shelf'
-                    ? '2–6 款同屏比价并允许选「暂不购买」，定位自家掉队原因与竞品卖点差距。'
-                    : studioScenario === 'compliance'
-                      ? '核对页面宣传与后台真实门槛，零成本查出低标到手价、隐藏条件与绝对化用语。'
-                      : studioScenario === 'journey'
-                        ? '严格按步揭示页面，绝不剧透后续结算价；精准定位 SKU 跳价落差、领券卡壳与流失节点。'
-                        : '用低成本问卷式模拟先筛掉明显不受欢迎的方向或过贵定价，再做真实投放。'
-                : workspace === 'history'
-                  ? '恢复中断的长任务，或零调用重放已保存的实验向量与结果。'
-                  : workspace === 'data'
-                    ? '按实验、商品或时间分组留出训练，冻结事前预测并用真实结果独立复算。'
-                    : '以独立留出公开数据集与控制实验检验画像、SSR 测量和模型增量边界。'}
-            </p>
+            <h1>{labels[page]}</h1>
+            <p>{{
+              ab: '比较两版素材，定位影响购买的具体表述。',
+              shelf: '把 2–6 款商品放进同一货架，观察顾客选择与流失原因。',
+              compliance: '核对到手价、领取门槛和服务收费例外，无需连接模型。',
+              concept: '比较商品组合，找出接受度明显下降的价格区间。',
+              journey: '从首屏到结算，逐步检查价格变化和理解障碍。',
+              history: '查看已保存的实验，继续分析或重放结果。',
+              data: '导入真实业务结果，核对预测与实际表现。',
+              research: '查看基准实验、数据来源和验证结果。',
+              review: '',
+            }[page]}</p>
           </div>
           {workspace === 'studio' && (
             <div className="action-row">
@@ -645,41 +602,18 @@ function WorkbenchApp() {
               <button className="subtle-button" onClick={() => setActiveTool('pricing')}>优惠到手价试算</button>
             </div>
           )}
-        </div>
+        </div>}
 
-        {error && <div className="error" role="alert">{error}</div>}
+        {error && workspace !== 'review' && <div className="error" role="alert">{error}</div>}
 
         {workspace === 'studio' && (
           <div className="form-stack">
-            <div className="scenario-tabs" role="tablist" aria-label="营销体检实战场景">
-              <button type="button" role="tab" aria-selected={studioScenario === 'ab'} className={`scenario-tab${studioScenario === 'ab' ? ' active' : ''}`} onClick={() => setStudioScenario('ab')}>
-                <strong>两两文案 / 海报筛稿</strong>
-                <span>盲测 PK，挑出犹豫顾虑</span>
-              </button>
-              <button type="button" role="tab" aria-selected={studioScenario === 'shelf'} className={`scenario-tab${studioScenario === 'shelf' ? ' active' : ''}`} onClick={() => setStudioScenario('shelf')}>
-                <strong>竞品货架比价</strong>
-                <span>2–6 款同屏挑一，查流失归因</span>
-              </button>
-              <button type="button" role="tab" aria-selected={studioScenario === 'compliance'} className={`scenario-tab${studioScenario === 'compliance' ? ' active' : ''}`} onClick={() => setStudioScenario('compliance')}>
-                <strong>促销防误导体检</strong>
-                <span>免模型秒查 5 大客诉坑</span>
-              </button>
-              <button type="button" role="tab" aria-selected={studioScenario === 'concept'} className={`scenario-tab${studioScenario === 'concept' ? ' active' : ''}`} onClick={() => setStudioScenario('concept')}>
-                <strong>新品测款与定价</strong>
-                <span>测价格断崖、心理价带与概念</span>
-              </button>
-              <button type="button" role="tab" aria-selected={studioScenario === 'journey'} className={`scenario-tab${studioScenario === 'journey' ? ' active' : ''}`} onClick={() => setStudioScenario('journey')}>
-                <strong>App 购买链路排雷</strong>
-                <span>扫码录屏/长图，查多步流失</span>
-              </button>
-            </div>
-
             {!modelConfigured && studioScenario !== 'compliance' && (
               <div className="setup-hint">
-                <span>尚未连接大模型：你可以先切到「促销防误导体检」免模型立即体验，或点击右侧快速配置本机/云端接口。</span>
+                <span>运行模拟前请连接模型。促销承诺核查可直接使用。</span>
                 <div className="action-row">
                   <button type="button" className="subtle-button" onClick={() => setStudioScenario('compliance')}>
-                    立即体验免模型体检
+                    核查促销承诺
                   </button>
                   <button type="button" className="primary" onClick={() => setModelDrawerOpen(true)}>
                     配置模型连接

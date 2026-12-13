@@ -2,8 +2,14 @@
   "manifest_version": 3,
   "name": "TrueIntent 侧边栏实验台",
   "version": "0.8.0",
-  "description": "TrueIntent v0.8.0 现场排雷侧边栏：抓取当前页截图与价格浮层，支持 A/B 改稿、货架比价（2-6品）、免模型防误导体检、定价试探、App/多步购买链路与跨平台对照（含手机扫码传图）及免 API Key 盲评打包回放。",
-  "permissions": ["sidePanel", "activeTab", "tabs", "scripting", "storage"],
+  "description": "抓取商品页，比较文案与竞品，核对促销承诺、定价和购买链路。可在侧栏导入 TrueIntent 复核名单，查看预计覆盖率和反超风险。",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage"
+  ],
   "host_permissions": [
     "http://127.0.0.1/*",
     "http://localhost/*"

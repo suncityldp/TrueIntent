@@ -40,6 +40,8 @@
 
 ---
 
+**Branch preview** · The [decision workspace and sidebar](docs/review-budget.md) estimate 14-day retained conversion from early payments and refunds. Compare review budgets and open exported JSON shortlists in the browser extension.
+
 ## Five Things TrueIntent Does For You
 
 | Everyday Pre-Launch Problem | How TrueIntent Helps | What You Get Out |

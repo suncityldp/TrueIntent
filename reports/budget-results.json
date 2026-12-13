@@ -1,0 +1,119 @@
+{
+  "calibration": {
+    "24": {
+      "odds": 0.9481241799408402,
+      "observations": 105,
+      "days": 4
+    },
+    "72": {
+      "odds": 1.084206888467953,
+      "observations": 105,
+      "days": 4
+    },
+    "168": {
+      "odds": 1.3003858709540759,
+      "observations": 105,
+      "days": 4
+    }
+  },
+  "primary": {
+    "24": {
+      "groups": 64,
+      "slots": 128,
+      "reached": 0,
+      "fixed_hits": 40,
+      "adaptive_hits": 43,
+      "observations": 188,
+      "fixed_gap_pp": 0.5286948197558525,
+      "adaptive_gap_pp": 0.5842349876045753,
+      "gain_ci95_pp": [
+        -0.16288993744003374,
+        0.043577639272077535
+      ],
+      "raw_brier": 0.2054393009302464,
+      "calibrated_brier": 0.2057846505857244
+    },
+    "72": {
+      "groups": 64,
+      "slots": 128,
+      "reached": 7,
+      "fixed_hits": 45,
+      "adaptive_hits": 43,
+      "observations": 188,
+      "fixed_gap_pp": 0.36108414427980534,
+      "adaptive_gap_pp": 0.445599598609473,
+      "gain_ci95_pp": [
+        -0.25781464143542954,
+        0.05799223687144876
+      ],
+      "raw_brier": 0.17249154251940707,
+      "calibrated_brier": 0.17222554404674348
+    },
+    "168": {
+      "groups": 64,
+      "slots": 128,
+      "reached": 18,
+      "fixed_hits": 50,
+      "adaptive_hits": 51,
+      "observations": 188,
+      "fixed_gap_pp": 0.2987137941832418,
+      "adaptive_gap_pp": 0.21259633795935579,
+      "gain_ci95_pp": [
+        -0.029487861330437386,
+        0.23758457499059002
+      ],
+      "raw_brier": 0.1563792659881267,
+      "calibrated_brier": 0.1596881119706629
+    }
+  },
+  "replication": {
+    "24": {
+      "groups": 64,
+      "slots": 128,
+      "reached": 2,
+      "fixed_hits": 40,
+      "adaptive_hits": 41,
+      "observations": 184,
+      "fixed_gap_pp": 0.5407918736095264,
+      "adaptive_gap_pp": 0.5992628121321567,
+      "gain_ci95_pp": [
+        -0.253437814125247,
+        0.06739398673780084
+      ],
+      "raw_brier": 0.22292606694542844,
+      "calibrated_brier": 0.2234190416837488
+    },
+    "72": {
+      "groups": 64,
+      "slots": 128,
+      "reached": 6,
+      "fixed_hits": 46,
+      "adaptive_hits": 45,
+      "observations": 184,
+      "fixed_gap_pp": 0.538334650424481,
+      "adaptive_gap_pp": 0.6066890944590659,
+      "gain_ci95_pp": [
+        -0.14647688872744974,
+        -0.007178613130745467
+      ],
+      "raw_brier": 0.1954301281467728,
+      "calibrated_brier": 0.1945019580860527
+    },
+    "168": {
+      "groups": 64,
+      "slots": 128,
+      "reached": 18,
+      "fixed_hits": 48,
+      "adaptive_hits": 50,
+      "observations": 184,
+      "fixed_gap_pp": 0.2930270087315964,
+      "adaptive_gap_pp": 0.3026057814069407,
+      "gain_ci95_pp": [
+        -0.10102600640829851,
+        0.07435783797941566
+      ],
+      "raw_brier": 0.16355452103459317,
+      "calibrated_brier": 0.165423207244826
+    }
+  }
+}

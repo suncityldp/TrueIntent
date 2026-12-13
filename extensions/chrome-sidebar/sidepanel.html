@@ -3,22 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TrueIntent 现场排雷侧边栏</title>
+    <title>TrueIntent · 营销实验与复核</title>
     <link rel="stylesheet" href="sidepanel.css" />
   </head>
   <body>
     <header class="head">
-      <div>
-        <h1>TrueIntent · 现场排雷</h1>
-        <p class="sub">商品页抓取 · 多步购买链路 · 免Key盲评（探索性初筛）</p>
-      </div>
-      <span id="healthBadge" class="badge">检测中…</span>
+      <h1><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5946ef"/><path fill="#fff" d="M6 8h21l-3 5h-6l-6 12H6l6-12H3z"/><path fill="#c7bfff" d="M20 15h5l-5 10h-5z"/></svg>TrueIntent</h1>
+      <span id="healthBadge" class="badge" role="status">检测中…</span>
     </header>
-
-    <details id="connPanel" class="card conn-panel" open>
+    <nav class="work-tabs" aria-label="侧栏工作区">
+      <button id="captureMode" type="button" aria-pressed="true">页面实验</button>
+      <button id="reviewMode" type="button" aria-pressed="false">方案复核</button>
+    </nav>
+    <details id="connPanel" class="card conn-panel">
       <summary>
         <span>模型与服务连接</span>
-        <span id="connSummary" class="conn-summary-meta">点此配置或探测本机模型</span>
+        <span id="connSummary" class="conn-summary-meta">展开配置</span>
       </summary>
       <div class="conn-body">
         <div class="row-between">
@@ -45,29 +45,28 @@
       </div>
     </details>
 
-    <section class="card">
-      <div class="row-between" style="margin-bottom:6px;">
-        <strong>抓取当前商品详情页</strong>
-        <span class="muted" style="margin:0;">首屏截图 + 卖点 + 浮层价格</span>
+    <main id="captureArea">
+    <section class="card capture-card">
+      <div class="row-between">
+        <strong>当前商品页</strong>
+        <button id="grabBtn" class="btn primary" type="button"><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5M3 12h18"/></svg>抓取页面</button>
       </div>
-      <button id="grabBtn" class="btn primary full" type="button">一键抓取当前页面</button>
       <div id="captureSummary" class="muted"></div>
-      <div id="statusMsg" class="status-bar">打开商品页点上方抓取，即可用于 A/B 改稿、货架比价、防误导体检、定价试探、购买链路或免Key盲评。</div>
+      <div id="statusMsg" class="status-bar" role="status">提取截图、商品卖点与价格，也可直接填写下方内容。</div>
     </section>
-
-    <div class="mode-tabs" role="tablist" aria-label="侧边栏实战场景">
-      <button id="tabBtnAb" class="mode-tab active" type="button" role="tab" aria-selected="true" data-tab="ab">A/B 改稿</button>
-      <button id="tabBtnShelf" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="shelf">货架比价 (<span id="shelfTabCount">0</span>/6)</button>
-      <button id="tabBtnCompliance" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="compliance">防误导体检</button>
-      <button id="tabBtnPricing" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="pricing">定价试探</button>
-      <button id="tabBtnJourney" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="journey">购买链路 (<span id="journeyTabCount">0</span>)</button>
-      <button id="tabBtnHost" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="host">免Key盲评</button>
+    <div class="mode-tabs" role="tablist" aria-label="实验场景">
+      <button id="tabBtnAb" class="mode-tab active" type="button" role="tab" aria-selected="true" data-tab="ab">文案 A/B</button>
+      <button id="tabBtnShelf" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="shelf">竞品货架 <span id="shelfTabCount">0</span>/6</button>
+      <button id="tabBtnCompliance" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="compliance">承诺核查</button>
+      <button id="tabBtnPricing" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="pricing">新品定价</button>
+      <button id="tabBtnJourney" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="journey">购买链路 <span id="journeyTabCount">0</span></button>
+      <button id="tabBtnHost" class="mode-tab" type="button" role="tab" aria-selected="false" data-tab="host">免 Key 盲评</button>
     </div>
 
     <div id="tabPanelAb">
       <section class="card">
         <label>商品 / 主题名称
-          <input id="title" placeholder="点「一键抓取当前页面」自动填入，也可手写" />
+          <input id="title" placeholder="抓取后自动填入，也可手动输入" />
         </label>
         <label>参考到手价（元）
           <input id="price" type="number" min="0" value="199" />
@@ -108,7 +107,7 @@
           </div>
         </details>
 
-        <button id="runBtn" class="btn primary full" type="button">生成 6 位挑刺顾客并对比</button>
+        <button id="runBtn" class="btn primary full" type="button">运行 6 人模拟对比</button>
       </section>
 
       <section id="resultCard" class="card hidden">
@@ -378,6 +377,25 @@
       </section>
     </div>
 
+    </main>
+    <main id="reviewArea" hidden>
+      <section class="card">
+        <div class="row-between"><strong>复核名单</strong><button type="button" class="btn subtle" id="openDesk">打开决策台 ↗</button></div>
+        <p class="muted">选择决策台导出的 JSON 报告，文件只在侧栏内读取。</p>
+        <input id="reviewFile" aria-label="导入复核报告" type="file" accept=".json,application/json"/>
+        <button type="button" id="reviewDemo" class="btn subtle full">试用 72 小时模拟示例</button>
+        <div id="reviewError" role="alert"></div>
+      </section>
+      <section class="card" id="reviewResult" hidden>
+        <div class="row-between"><strong id="reviewTitle"></strong><span id="reviewTag"></span></div>
+        <label>实验分组<select id="reviewGroup"></select></label>
+        <div class="sidebar-coverage"><span id="coverageLabel">名单覆盖率</span><b id="reviewRate"></b><progress id="reviewGauge" max="1"></progress><span id="reviewGoal"></span></div>
+        <div class="row-between"><strong>入围方案</strong><span class="muted">预计 14 天净率</span></div>
+        <ol id="reviewArms"></ol>
+        <div id="reviewRisk" class="muted"></div>
+        <div id="reviewWait" class="muted"></div>
+      </section>
+    </main>
     <script src="sidepanel.js"></script>
     <script src="sidepanel-v08.js"></script>
   </body>

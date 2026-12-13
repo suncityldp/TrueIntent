@@ -38,6 +38,10 @@ def winner_shortlist(scores, final, final_best):
     }
 
 
+class InsufficientHistory(ValueError):
+    """A transition cannot be estimated from this fold."""
+
+
 class DecisionModel:
     def __init__(self, history, *, hours, as_of):
         if hours not in WINDOWS:
@@ -58,7 +62,7 @@ class DecisionModel:
             if nxt < 2:
                 retained[nxt] += row.retained()
         if not counts.sum(axis=1).all() or not counts[:, :2].sum(axis=0).all():
-            raise ValueError("Need both unpaid and open paid history at both snapshots")
+            raise InsufficientHistory("Need both unpaid and open paid history at both snapshots")
         self.transition = counts / counts.sum(axis=1, keepdims=True)
         self.next_rates = (retained + 0.5) / (counts[:, :2].sum(axis=0) + 1)
         self.rates = self.transition[:, :2] @ self.next_rates
@@ -68,6 +72,9 @@ class DecisionModel:
             raise ValueError("Need two or more arms after training cutoff")
         if cost_pp is not None and (not math.isfinite(cost_pp) or cost_pp < 0):
             raise ValueError("Expected finite nonnegative waiting cost")
+        return self._estimate(arms, cost_pp=cost_pp, followup=followup)
+
+    def _estimate(self, arms, *, cost_pp=None, followup=False):
         rng = np.random.default_rng(42)
         scores, final, tomorrow = {}, {}, {}
         for name, obs in sorted(arms.items()):

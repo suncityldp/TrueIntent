@@ -18,7 +18,7 @@ function updateConnSummary(onlineText) {
   } else if (chatModel) {
     summaryEl.textContent = `已填 ${chatModel}`;
   } else {
-    summaryEl.textContent = "点此配置或探测本机模型";
+    summaryEl.textContent = "展开配置";
   }
 }
 
@@ -51,8 +51,12 @@ function switchTab(tabName) {
     if (btnEl) {
       btnEl.classList.toggle("active", active);
       btnEl.setAttribute("aria-selected", active ? "true" : "false");
+      btnEl.tabIndex = active ? 0 : -1;
+      btnEl.setAttribute("aria-controls", t.panel);
     }
     if (panelEl) {
+      panelEl.setAttribute("role","tabpanel");
+      panelEl.setAttribute("aria-labelledby",t.btn);
       panelEl.classList.toggle("hidden", !active);
     }
   });
@@ -69,10 +73,10 @@ async function checkHealth() {
     if (!res.ok) throw new Error();
     const data = await res.json();
     const ver = data.version || "0.8.0";
-    badge.textContent = `后端就绪 v${ver}`;
+    badge.textContent = "服务已连接";
     badge.classList.remove("off");
     updateConnSummary(`已连 v${ver}`);
-    if (connPanel && ($("chatModel")?.value || "").trim()) {
+    if (connPanel && !connPanel.contains(document.activeElement)) {
       connPanel.open = false;
     }
   } catch {
@@ -917,3 +921,101 @@ window.TI = {
     lastExperimentId = id;
   },
 };
+
+function setupReviewPanel() {
+  let report;
+  const percent = p => (100*p).toFixed(1) + "%";
+  const probability = p => Number.isFinite(p) && p >= 0 && p <= 1;
+  function changeMode(review) {
+    $("captureMode").setAttribute("aria-pressed",String(!review));
+    $("reviewMode").setAttribute("aria-pressed",String(review));
+    $("captureArea").hidden = review;
+    $("reviewArea").hidden = !review;
+    if (review) $("connPanel").open = false;
+  }
+  $("captureMode").onclick = () => changeMode(false);
+  $("reviewMode").onclick = () => changeMode(true);
+  $("openDesk").onclick = () => {
+    try {
+      const server = new URL(getServerUrl());
+      if (!["http:", "https:"].includes(server.protocol)) throw new Error();
+      chrome.tabs.create({url:server.href});
+    } catch { $("reviewError").textContent = "请先检查服务地址。"; }
+  };
+  const tabs = [...document.querySelectorAll(".mode-tab")];
+  tabs.forEach((tab,i) => tab.addEventListener("keydown", event => {
+    const delta = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-3, ArrowDown:3 }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const next=tabs[(i+delta+tabs.length)%tabs.length];
+    next.click();
+    next.focus();
+  }));
+  function render() {
+    const g=report.groups[$("reviewGroup").selectedIndex];
+    const row=report.selected.find(v=>v.group===g.name);
+    const coverage=g.shortlist.picks[row.arms.length-1].coverage;
+    $("reviewTitle").textContent=report.hours+" 小时 · "+(report.strategy==="adaptive"?"自适应":"固定名额");
+    $("reviewTag").textContent=report.demo?"模拟示例":"导入报告";
+    $("coverageLabel").textContent=report.calibration.observations?"估计名单覆盖率":"模拟覆盖率 · 未校准";
+    $("reviewRate").textContent=percent(coverage);
+    $("reviewGauge").value=coverage;
+    $("reviewGoal").textContent="目标 "+percent(report.target)+" · "+(coverage>=report.target?"已达标":"未达标")+" · "+row.arms.length+" 个名额";
+    $("reviewArms").replaceChildren(...row.arms.map(arm=>{
+      const li=document.createElement("li");
+      const rate=document.createElement("b");
+      rate.textContent=percent(g.net_rates[arm]);
+      li.append(arm,rate);
+      return li;
+    }));
+    $("reviewRisk").textContent="净率前两名均被反超的风险 "+percent(g.shortlist.outside_top_two_risk);
+    $("reviewWait").textContent="再等一天的估计价值 "+g.break_even_cost_pp.toFixed(3)+" 个净率百分点";
+  }
+  $("reviewGroup").onchange=render;
+  async function read(file) {
+    $("reviewError").textContent="";
+    $("reviewResult").hidden=true;
+    $("reviewDemo").disabled=$("reviewFile").disabled=true;
+    try {
+      let data;
+      if (file) {
+        if (file.size>8*1024*1024) throw new Error("请选择小于 8 MiB 的报告。");
+        data=JSON.parse(await file.text());
+      } else {
+        const form=new FormData();
+        form.set("demo_hours","72");
+        const response=await fetch(getServerUrl()+"/api/review/analyze",{method:"POST",body:form});
+        if(!response.ok) throw new Error("请检查 TrueIntent 后端版本。");
+        data=await response.json();
+        data.target=.9;
+        data.strategy="fixed";
+        data.selected=data.groups.map(g=>({group:g.name,arms:g.shortlist.picks.slice(0,2).map(p=>p.arm)}));
+      }
+      if (!Array.isArray(data.groups) || !data.groups.length || data.groups.length>60 || new Set(data.groups.map(g=>g.name)).size!==data.groups.length ||
+          !Array.isArray(data.selected) || data.selected.length!==data.groups.length || ![24,72,168].includes(data.hours) || typeof data.demo!=="boolean" ||
+          !probability(data.target) || !Number.isInteger(data.calibration?.observations) ||
+          !["adaptive","fixed"].includes(data.strategy) || !data.groups.every(g=>{
+            const row=data.selected.find(s=>s.group===g.name);
+            return typeof g.name==="string" && Array.isArray(row?.arms) && row.arms.length>=1 && row.arms.length<=3 &&
+              probability(g.shortlist.outside_top_two_risk) && Number.isFinite(g.break_even_cost_pp) &&
+              row.arms.every((a,i)=>typeof a==="string" && a===g.shortlist.picks[i].arm &&
+                probability(g.shortlist.picks[i].coverage) && probability(g.net_rates[a]));
+          })) throw new SyntaxError();
+      report=data;
+      $("reviewGroup").replaceChildren(...data.groups.map(g=>new Option(g.name,g.name)));
+      render();
+      $("reviewResult").hidden=false;
+    } catch (e) {
+      $("reviewError").textContent=file?"无法读取。请选择决策台导出的完整 JSON 报告。":"示例加载失败，请检查本地服务地址与版本。";
+    } finally {
+      $("reviewDemo").disabled=$("reviewFile").disabled=false;
+    }
+  }
+  $("reviewDemo").onclick=()=>read();
+  $("reviewFile").onchange=event=>{
+    const file=event.target.files[0];
+    if(file) void read(file);
+    event.target.value="";
+  };
+}
+document.addEventListener("DOMContentLoaded",setupReviewPanel);

@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from . import __version__, benchmark_runs, business_assembly, business_forecasts, business_models, materials, mobile_ingest, pdp_sequence, persona_grounding, persona_tools, presets, runs, simulation_features, storage
+from .review_api import router as review_router
 from .audience import CalibrationRequest, calibrate
 from .aggregate_evaluation import evaluate as evaluate_aggregate_conversion
 from .benchmarks import REGISTRY
@@ -72,6 +73,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="TrueIntent", version=__version__, lifespan=lifespan)
+app.include_router(review_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
