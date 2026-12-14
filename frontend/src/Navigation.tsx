@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 const paths = {
+  creator: 'M3 4h18v16H3z M10 8l6 4-6 4z',
   review: 'M3 3h7v9H3z M14 3h7v5h-7z M3 16h7v5H3z M14 12h7v9h-7z',
   ab: 'M4 4h16v16H4z M12 4v16 M7 12h2 M15 12h2',
   shelf: 'M3 10v10h18V10 M2 10l3-6h14l3 6c0 4-5 4-5 0 0 4-5 4-5 0 0 4-5 4-5 0 0 4-5 4-5 0 M9 20v-5h6v5',
@@ -38,12 +39,13 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   )
 }
 const sections = [
-  ['工作空间', ['review', 'history']],
+  ['工作空间', ['review', 'creator', 'history']],
   ['营销实验', ['ab', 'shelf', 'compliance', 'concept', 'journey']],
   ['数据与研究', ['data', 'research']],
 ] as const
 export const labels = {
   review: '方案决策台',
+  creator: '内容运营',
   history: '历史记录',
   ab: '文案与海报 A/B',
   shelf: '竞品货架',

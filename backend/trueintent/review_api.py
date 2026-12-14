@@ -8,6 +8,7 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
+from . import creator
 from .campaign import Campaign, Settlement, freeze, settle
 from .decision import DecisionModel
 from .delayed_feedback import DAY, Click, Snapshot, read_inputs
@@ -149,4 +150,23 @@ def settle_campaign(request: Reveal):
     try:
         return settle(request.campaign, request.saved, request.settlement)
     except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/creator/compare")
+def compare_content(trial: creator.Trial):
+    try:
+        return creator.evaluate(trial)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/creator/forecast")
+def forecast_content(file: UploadFile, days: Annotated[int, Form()], target: Annotated[int, Form()]):
+    try:
+        raw = file.file.read(4 * 1024 * 1024 + 1)
+        if len(raw) > 4 * 1024 * 1024:
+            raise ValueError("CSV 文件最大 4 MiB")
+        return creator.analyze(raw.decode("utf-8-sig"),days,target)
+    except (ValueError, csv.Error) as exc:
         raise HTTPException(422, str(exc)) from exc

@@ -12,7 +12,7 @@ from trueintent.preregistration import digest
 from trueintent.rees46 import SOURCE_SHA256
 
 
-def replay(path):
+def cohorts(path):
     if hashlib.sha256(path.read_bytes()).hexdigest() != SOURCE_SHA256:
         raise ValueError("Unexpected REES46 source")
     df = pd.read_csv(path, dtype={"user_id": str})
@@ -40,6 +40,11 @@ def replay(path):
     early = amounts(day.index, 3)
     train = day < "2020-12-19"
     test = (day >= "2021-01-01") & (day < "2021-02-15")
+    return day, early, train, test, amounts
+
+
+def replay(path):
+    day, early, train, test, amounts = cohorts(path)
     train_final = amounts(day[train & (early == 0)].index, 14)
     late = train_final[train_final > 0]
     rates = transitions(

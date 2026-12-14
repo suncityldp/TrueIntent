@@ -44,6 +44,8 @@
 
 [Appliance campaign evaluation](docs/campaign.md) · Freeze the day-three contribution forecast, then compare it with the baseline against day-14 settlement for every assigned user. Includes an offline CLI.
 
+[Creator workspace](docs/creator.md) · Compare two headline or cover variants on one chosen outcome. Forecast 7- or 30-day views from the first 24 hours with chronological backtests by platform, account and format.
+
 ## Five Things TrueIntent Does For You
 
 | Everyday Pre-Launch Problem | How TrueIntent Helps | What You Get Out |

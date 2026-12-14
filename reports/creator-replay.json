@@ -1,0 +1,45 @@
+{
+  "upworthy": {
+    "sha256": "b2a88288c88f2b67d40413c9bdbebe79a1c0b5d9a9354180549f59f3bfff685f",
+    "seed": 42,
+    "all": {
+      "n": 8739,
+      "direction_hits": 5862,
+      "non_ties": 8718,
+      "loss_pp": 0.10091545833823472
+    },
+    "decided": {
+      "n": 1536,
+      "direction_hits": 1359,
+      "non_ties": 1535,
+      "loss_pp": 0.026689076756005525
+    },
+    "wait": {
+      "n": 7203,
+      "direction_hits": 4503,
+      "non_ties": 7183,
+      "loss_pp": 0.1167438245898388
+    }
+  },
+  "rees46": {
+    "sha256": "cbcbedc28c39a6b2add493bbbd9f71c061ad9d84087b85e64c442e4d47f418e7",
+    "forecast_sha256": "154f008a0262909ef00b30ea6883e04e5cbe47a069593ce58a37e58c6e55b631",
+    "days": 45,
+    "train_days": 86,
+    "covered": 43,
+    "errors": {
+      "early": {
+        "total_abs_per_1000": 161.10230547550438,
+        "daily_mae_per_1000": 161.1023054755044
+      },
+      "pooled": {
+        "total_abs_per_1000": 19.434532902981413,
+        "daily_mae_per_1000": 257.5074729759724
+      },
+      "typical": {
+        "total_abs_per_1000": 161.10230547550438,
+        "daily_mae_per_1000": 161.1023054755044
+      }
+    }
+  }
+}

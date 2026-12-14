@@ -1,5 +1,6 @@
 import { Navigation, labels, type Page } from './Navigation'
 import Review from './Review'
+import Creator from './Creator'
 import { useEffect, useState } from 'react'
 import AudiencePanel from './AudiencePanel'
 import BenchmarkHub from './BenchmarkHub'
@@ -113,11 +114,11 @@ export default function App() {
 }
 
 function WorkbenchApp() {
-  const [workspace, setWorkspace] = useState<'review' | 'studio' | 'history' | 'data' | 'research'>(() => localStorage.getItem('trueintent-active-run') ? 'studio' : 'review')
+  const [workspace, setWorkspace] = useState<'review' | 'creator' | 'studio' | 'history' | 'data' | 'research'>(() => localStorage.getItem('trueintent-active-run') ? 'studio' : 'review')
   const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept' | 'journey'>('ab')
   const page = workspace === 'studio' ? studioScenario : workspace
   function navigate(next: Page) {
-    if (next === 'review' || next === 'history' || next === 'data' || next === 'research') setWorkspace(next)
+    if (next === 'creator' || next === 'review' || next === 'history' || next === 'data' || next === 'research') setWorkspace(next)
     else { setWorkspace('studio'); setStudioScenario(next) }
     window.scrollTo(0,0)
   }
@@ -594,6 +595,7 @@ function WorkbenchApp() {
               data: '导入真实业务结果，核对预测与实际表现。',
               research: '查看基准实验、数据来源和验证结果。',
               review: '',
+              creator: '比较标题或封面对有效观看的影响，用历史作品估计后续播放。',
             }[page]}</p>
           </div>
           {workspace === 'studio' && (
@@ -1096,6 +1098,7 @@ function WorkbenchApp() {
           </div>
         )}
 
+        <div hidden={workspace !== 'creator'}><Creator /></div>
         {workspace === 'history' && (
           <div className="form-stack">
             {runHistory.length > 0 && (
