@@ -1,0 +1,116 @@
+{
+  "roster": {
+    "plan": {
+      "experiment_id": "demo-install",
+      "seed": "42",
+      "control": "A",
+      "treatment": "B"
+    },
+    "eligible": [
+      {
+        "unit_id": "1",
+        "assigned_on": "2026-05-01"
+      },
+      {
+        "unit_id": "2",
+        "assigned_on": "2026-05-01"
+      },
+      {
+        "unit_id": "3",
+        "assigned_on": "2026-05-01"
+      },
+      {
+        "unit_id": "4",
+        "assigned_on": "2026-05-01"
+      },
+      {
+        "unit_id": "10",
+        "assigned_on": "2026-05-01"
+      }
+    ]
+  },
+  "states": {
+    "1": {
+      "material_version": "A",
+      "state": "open"
+    },
+    "2": {
+      "material_version": "A",
+      "state": "open"
+    },
+    "3": {
+      "material_version": "B",
+      "state": "open"
+    },
+    "4": {
+      "material_version": "A",
+      "state": "unpaid"
+    },
+    "10": {
+      "material_version": "B",
+      "state": "unpaid"
+    }
+  },
+  "offers": {
+    "A": {
+      "material": {
+        "display_title": "免费安装，到手价 2999 元"
+      },
+      "ledger": {
+        "true_list_price": 4000,
+        "true_net_price": 3299,
+        "mandatory_conditions": [
+          "高空作业另收 100 元/台",
+          "仅限指定地区"
+        ]
+      },
+      "unit_fen": {
+        "subsidy": 30000,
+        "installation": 18000,
+        "reverse": 12000,
+        "goods_and_other": 270000
+      }
+    },
+    "B": {
+      "material": {
+        "display_title": "到手价 3299 元，仅限指定地区，基础安装免费，高空作业另收 100 元/台"
+      },
+      "ledger": {
+        "true_list_price": 4000,
+        "true_net_price": 3299,
+        "mandatory_conditions": [
+          "高空作业另收 100 元/台",
+          "仅限指定地区"
+        ]
+      },
+      "unit_fen": {
+        "subsidy": 5000,
+        "installation": 18000,
+        "reverse": 12000,
+        "goods_and_other": 270000
+      }
+    }
+  },
+  "development_ids": [
+    "old"
+  ],
+  "as_of": "2026-05-03",
+  "history": [
+    {
+      "experiment_id": "old",
+      "through": "2026-04-25",
+      "state": "unpaid",
+      "assigned": 100,
+      "retained": 4,
+      "refunded": 1
+    },
+    {
+      "experiment_id": "old",
+      "through": "2026-04-25",
+      "state": "open",
+      "assigned": 100,
+      "retained": 80,
+      "refunded": 20
+    }
+  ]
+}

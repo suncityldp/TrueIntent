@@ -1,0 +1,15 @@
+{
+  "source_sha256": "cbcbedc28c39a6b2add493bbbd9f71c061ad9d84087b85e64c442e4d47f418e7",
+  "metric": "first appliance purchase price, no cost or refund labels",
+  "train_users": 13394,
+  "late_train_buyers": 14,
+  "test_users": 5552,
+  "days": 45,
+  "forecast_sha256": "f16b14d534c0b79bd02d3e369f809a563cbb2eaff4a441c8f461d2af47354927",
+  "late_days": 7,
+  "observed_per_1000": 3008.717579250721,
+  "early_per_1000": 2847.6152737752163,
+  "forecast_per_1000": 2989.2830463477394,
+  "day3_mae_per_1000": 161.1023054755044,
+  "forecast_mae_per_1000": 257.5074729759724
+}

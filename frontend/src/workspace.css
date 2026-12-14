@@ -844,3 +844,11 @@ body {
     font-size: 12px;
   }
 }
+.r-dialog.campaign {width:min(650px,94vw);max-height:90dvh;overflow-wrap:anywhere}
+.campaign p,.campaign small {display:block;color:var(--muted);margin:6px 0;line-height:1.65}
+.campaign a {color:var(--accent);font-weight:600}
+.campaign article {margin-top:16px;border:1px solid var(--border);padding:16px;border-radius:12px;background:#f8f9fe}
+.campaign section,.campaign h4 {margin-top:14px}
+.campaign summary {cursor:pointer;color:var(--accent)}
+.campaign input {min-width:0;box-sizing:border-box}
+.campaign form {gap:12px}

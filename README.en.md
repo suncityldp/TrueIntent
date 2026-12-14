@@ -42,6 +42,8 @@
 
 **Branch preview** · The [decision workspace and sidebar](docs/review-budget.md) estimate 14-day retained conversion from early payments and refunds. Compare review budgets and open exported JSON shortlists in the browser extension.
 
+[Appliance campaign evaluation](docs/campaign.md) · Freeze the day-three contribution forecast, then compare it with the baseline against day-14 settlement for every assigned user. Includes an offline CLI.
+
 ## Five Things TrueIntent Does For You
 
 | Everyday Pre-Launch Problem | How TrueIntent Helps | What You Get Out |

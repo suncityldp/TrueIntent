@@ -8,6 +8,7 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
+from .campaign import Campaign, Settlement, freeze, settle
 from .decision import DecisionModel
 from .delayed_feedback import DAY, Click, Snapshot, read_inputs
 from .review_budget import adjust, allocate, calibrate
@@ -127,3 +128,25 @@ def analyze(
         return {"demo": bool(demo_hours), "hours": hours, "calibration": cal, "groups": results}
     except (ValueError, csv.Error) as exc:
         raise HTTPException(422, f"无法分析数据。{exc}") from exc
+
+
+@router.post("/freeze")
+def freeze_campaign(campaign: Campaign):
+    try:
+        return freeze(campaign)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+class Reveal(BaseModel, extra="forbid"):
+    campaign: Campaign
+    saved: dict
+    settlement: Settlement
+
+
+@router.post("/settle")
+def settle_campaign(request: Reveal):
+    try:
+        return settle(request.campaign, request.saved, request.settlement)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc

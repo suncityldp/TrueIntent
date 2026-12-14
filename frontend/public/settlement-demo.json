@@ -1,0 +1,71 @@
+{
+  "experiment_id": "demo-install",
+  "through": "2026-05-14",
+  "accounts": {
+    "1": {
+      "paid_day": 2,
+      "refunded_day": null,
+      "gmv": 329900,
+      "refund": 0,
+      "complaint": false,
+      "cancelled": false,
+      "extra_charge": false,
+      "subsidy": 30000,
+      "installation": 18000,
+      "reverse": 0,
+      "goods_and_other": 270000
+    },
+    "2": {
+      "paid_day": 2,
+      "refunded_day": 6,
+      "gmv": 329900,
+      "refund": 329900,
+      "complaint": true,
+      "cancelled": true,
+      "extra_charge": true,
+      "subsidy": 0,
+      "installation": 18000,
+      "reverse": 12000,
+      "goods_and_other": 0
+    },
+    "3": {
+      "paid_day": 2,
+      "refunded_day": null,
+      "gmv": 329900,
+      "refund": 0,
+      "complaint": false,
+      "cancelled": false,
+      "extra_charge": false,
+      "subsidy": 5000,
+      "installation": 18000,
+      "reverse": 0,
+      "goods_and_other": 270000
+    },
+    "4": {
+      "paid_day": null,
+      "refunded_day": null,
+      "gmv": 0,
+      "refund": 0,
+      "complaint": false,
+      "cancelled": false,
+      "extra_charge": false,
+      "subsidy": 0,
+      "installation": 0,
+      "reverse": 0,
+      "goods_and_other": 0
+    },
+    "10": {
+      "paid_day": null,
+      "refunded_day": null,
+      "gmv": 0,
+      "refund": 0,
+      "complaint": false,
+      "cancelled": false,
+      "extra_charge": false,
+      "subsidy": 0,
+      "installation": 0,
+      "reverse": 0,
+      "goods_and_other": 0
+    }
+  }
+}

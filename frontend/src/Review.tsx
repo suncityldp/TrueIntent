@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import CampaignDialog from './CampaignDialog'
 import { Icon } from './Navigation'
 
 type PickRow = { arm: string; coverage: number; cumulative_hit: number }
@@ -382,6 +383,7 @@ export default function Review({ active }: { active: boolean }) {
           <p>根据早期支付与退款，筛选值得继续测试的方案。</p>
         </div>
         <div className="r-buttons">
+          <CampaignDialog />
           {report && !report.demo && (
             <button onClick={() => void load(72)} disabled={loading}>
               返回示例
