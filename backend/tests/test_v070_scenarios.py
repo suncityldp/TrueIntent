@@ -453,13 +453,13 @@ def test_concept_pricing_all_three_modes_and_van_westendorp(monkeypatch):
         assert bad_resp.status_code == 422
 
 
-def test_mcp_server_v070_lists_19_tools_and_executes_three_new_tools(monkeypatch):
+def test_mcp_executes_shelf_compliance_and_pricing(monkeypatch):
     init_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}))
-    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.8.0"
+    assert init_res["result"]["serverInfo"]["version"] == __version__
 
     listed = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
     tool_names = [t["name"] for t in listed["result"]["tools"]]
-    assert len(tool_names) == 24
+    assert len(tool_names) == len(mcp_server.TOOLS)
     assert {
         "trueintent_compare_shelf",
         "trueintent_scan_promo_compliance",

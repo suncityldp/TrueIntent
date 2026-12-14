@@ -124,8 +124,8 @@ Open the [workspace](http://127.0.0.1:8000), [API docs](http://127.0.0.1:8000/do
 
 ## Browser and agent integrations
 
-- **Chrome / Edge.** Enable developer mode on the extensions page and load [extensions/chrome-sidebar](extensions/chrome-sidebar) as an unpacked extension. Capture a product page with 抓取页面 or open an exported shortlist JSON in 方案复核. [Sidebar guide](extensions/chrome-sidebar/README.md)
-- **MCP.** Install the backend dependencies. Configure the client to run `python -m trueintent.mcp_server` from the repository root using the virtual environment's Python with `PYTHONPATH=backend`. In host judging mode, the agent evaluates the material while TrueIntent prepares the blind comparison and aggregates the results. [Example configuration](.agents/plugins/trueintent/mcp_config.json) · [Tool reference](.agents/skills/trueintent/references/tools-v0.8.md) · [Agent guide](.agents/skills/trueintent/SKILL.md)
+- **Chrome / Edge.** Enable developer mode on the extensions page and load [extensions/chrome-sidebar](extensions/chrome-sidebar) as an unpacked extension. Use 内容运营 to capture a title and selected script, check claims and send the draft to the local workspace for visual review. Use 页面实验 for product pages and 方案复核 for shortlists and appliance studies. [Sidebar guide](extensions/chrome-sidebar/README.md)
+- **MCP.** Install the backend dependencies. Configure the client to run `python -m trueintent.mcp_server` from the repository root using the virtual environment's Python with `PYTHONPATH=backend`. Version 0.9.0 provides 38 tools for commerce, delayed feedback, campaign settlement and creator analytics. The agent can judge blind commerce comparisons. Point both clients at the same `TRUEINTENT_DB` to share experiment records. [Example configuration](.agents/plugins/trueintent/mcp_config.json) · [Tool reference](.agents/skills/trueintent/references/workspace.md) · [Agent guide](.agents/skills/trueintent/SKILL.md)
 
 ## License and contributions
 

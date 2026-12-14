@@ -591,3 +591,12 @@ input:focus,textarea:focus,select:focus,button:focus-visible,summary:focus-visib
 #reviewArms b {margin-left:auto}
 #reviewRisk {margin-top:14px}
 @media(max-width:350px){.grid-2{grid-template-columns:minmax(0,1fr)}.mode-tab{font-size:11px}.row-between{flex-wrap:wrap}}
+.work-tabs {gap:clamp(9px,4vw,21px)}
+#creatorArea strong {font-size:15px}
+#creatorArea .muted {line-height:1.6;margin:9px 0}
+#creatorArea .grid-2 {grid-template-columns:repeat(2,minmax(0,1fr))}
+#creatorArea textarea {resize:vertical;min-height:88px}
+#creatorArea .btn.subtle.full {text-align:left}
+#creatorStatus:empty {display:none}
+#creatorFindings {padding:6px 12px;border-radius:10px;background:#f5f4ff;color:#423490;overflow-wrap:anywhere}
+#creatorFindings p {margin:6px 0;font-size:13px;line-height:1.65}

@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from . import __version__, business_forecasts, business_models, mobile_ingest, persona_tools, storage
+from . import review_tools
 from .business_data import parse as parse_business_data, quality_report
 from .comprehension_audit import run_stimulus_comprehension_audit
 from .concept_pricing import ConceptPricingRequest, run_concept_pricing
@@ -400,6 +401,7 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["journey_a", "journey_b", "personas", "provider"],
         },
     },
+    *review_tools.TOOLS,
 ]
 
 
@@ -414,8 +416,10 @@ def _read_bytes_input(file_path: str | None, text_data: str | None, default_name
     raise ValueError("必须提供文件路径或内联 CSV 文本")
 
 
-async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any] | list:
     args = arguments or {}
+    if name in review_tools.ACTIONS:
+        return await review_tools.call(name, args)
     if name == "trueintent_list_anchor_packs":
         return {"anchor_packs": list_anchor_packs()}
 

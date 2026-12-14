@@ -114,7 +114,11 @@ export default function App() {
 }
 
 function WorkbenchApp() {
-  const [workspace, setWorkspace] = useState<'review' | 'creator' | 'studio' | 'history' | 'data' | 'research'>(() => localStorage.getItem('trueintent-active-run') ? 'studio' : 'review')
+  const [workspace, setWorkspace] = useState<'review' | 'creator' | 'studio' | 'history' | 'data' | 'research'>(() => {
+    if (location.hash.startsWith('#creator/')) return 'creator'
+    if (location.hash === '#campaign' || location.hash === '#review') return 'review'
+    return localStorage.getItem('trueintent-active-run') ? 'studio' : 'review'
+  })
   const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept' | 'journey'>('ab')
   const page = workspace === 'studio' ? studioScenario : workspace
   function navigate(next: Page) {

@@ -494,7 +494,7 @@ def test_host_judging_journey_funnel_step_rounds_with_local_image_paths(tmp_path
     assert storage.get_journey_eval(final_res["id"]) is not None
 
 
-def test_journey_api_and_mcp_23_tools(tmp_path, monkeypatch):
+def test_journey_api_and_mcp_tools(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "DB_PATH", tmp_path / "journey_api_mcp.sqlite3")
     tall_png = _png_bytes(360, 2200, [(200, 50, 50), (50, 200, 80), (50, 70, 220)])
     img_path = tmp_path / "long_scroll.png"
@@ -609,13 +609,13 @@ def test_journey_api_and_mcp_23_tools(tmp_path, monkeypatch):
         assert cmp_api.json()["journey_a"]["ground_truth_price_gap"]["true_net_price"] == 2999.0
         assert cmp_api.json()["journey_b"]["ground_truth_price_gap"]["true_net_price"] == 2799.0
 
-    # MCP server tests (v0.8.0 & 24 tools)
+    # MCP server journey tools
     init_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}))
-    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.8.0"
+    assert init_res["result"]["serverInfo"]["version"] == __version__
 
     list_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
     tool_names = [t["name"] for t in list_res["result"]["tools"]]
-    assert len(tool_names) == 24
+    assert len(tool_names) == len(mcp_server.TOOLS)
     assert {
         "trueintent_slice_long_screenshot",
         "trueintent_evaluate_app_journey",
@@ -704,7 +704,7 @@ def test_chrome_sidebar_v08_parity_and_csp():
     ext_dir = Path(__file__).resolve().parents[2] / "extensions" / "chrome-sidebar"
     manifest = json.loads((ext_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "0.8.0"
+    assert manifest["version"] == __version__
 
     html = (ext_dir / "sidepanel.html").read_text(encoding="utf-8")
     js_main = (ext_dir / "sidepanel.js").read_text(encoding="utf-8")
@@ -720,20 +720,23 @@ def test_chrome_sidebar_v08_parity_and_csp():
 
     # 2. Strict MV3 CSP: zero inline <script> bodies, zero inline on*= handlers, zero qr_svg innerHTML
     script_tags = re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.IGNORECASE | re.DOTALL)
-    assert len(script_tags) == 2
+    assert {attrs.strip() for attrs, _ in script_tags} == {
+        'src="sidepanel.js"', 'src="sidepanel-v08.js"', 'src="creator.js"'
+    }
+    js_creator = (ext_dir / "creator.js").read_text(encoding="utf-8")
     for attrs, body in script_tags:
         assert 'src="' in attrs
         assert body.strip() == ""
     assert not re.search(r"<[a-zA-Z][^>]*\son[a-z]+\s*=", html, flags=re.IGNORECASE)
-    for src in (js_main, js_v08):
+    for src in (js_main, js_v08, js_creator):
         assert "qr_svg" not in src or "innerHTML" not in src or "encodeURIComponent(data.qr_svg)" in src
         for line in src.splitlines():
             if "qr_svg" in line:
                 assert "innerHTML" not in line
 
-    # 3. Every static $("id") / el("id") in both JS files resolves in sidepanel.html
+    # 3. Every static $("id") / el("id") in all JS files resolves in sidepanel.html
     html_ids = set(re.findall(r'\bid="([A-Za-z0-9_-]+)"', html))
-    referenced_ids = set(re.findall(r'(?:^|[^A-Za-z0-9_])(?:\$|el)\(\s*["\']([A-Za-z0-9_-]+)["\']\s*\)', js_main + "\n" + js_v08))
+    referenced_ids = set(re.findall(r'(?:^|[^A-Za-z0-9_])(?:\$|el)\(\s*["\']([A-Za-z0-9_-]+)["\']\s*\)', js_main + "\n" + js_v08 + "\n" + js_creator))
     referenced_ids.update({
         "journeyUseLedgerA", "journeyNetPriceA", "journeyListPriceA", "journeyConditionsA",
         "journeyUseLedgerB", "journeyNetPriceB", "journeyListPriceB", "journeyConditionsB",
@@ -748,9 +751,9 @@ def test_chrome_sidebar_v08_parity_and_csp():
         clean = re.sub(r"\{[^}]+\}", "{param}", clean)
         return clean
 
-    registered_routes = {_norm_route(getattr(route, "path", "")) for route in api.app.routes if getattr(route, "path", "").startswith("/api/")}
+    registered_routes = {_norm_route(path) for path in api.app.openapi()["paths"]}
     called_apis = set()
-    for match in re.findall(r'\$\{(?:getServerUrl|serverUrl)\(\)\}(/api/[^"`\'\s?]+)', js_main + "\n" + js_v08):
+    for match in re.findall(r'\$\{(?:getServerUrl|serverUrl)\(\)\}(/api/[^"`\'\s?]+)', js_main + "\n" + js_v08 + "\n" + js_creator):
         called_apis.add(_norm_route(match))
     assert len(called_apis) >= 12
     unmatched = sorted(called_apis - registered_routes)

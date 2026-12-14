@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TrueIntent 侧边栏实验台",
-  "version": "0.8.0",
-  "description": "抓取商品页，比较文案与竞品，核对促销承诺、定价和购买链路。可在侧栏导入 TrueIntent 复核名单，查看预计覆盖率和反超风险。",
+  "version": "0.9.0",
+  "description": "抓取商品页与内容标题，核对促销承诺和视频脚本，比较点击与完播，复核候选名单并跟进实验结果。",
   "permissions": [
     "sidePanel",
     "activeTab",

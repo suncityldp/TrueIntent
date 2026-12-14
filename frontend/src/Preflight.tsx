@@ -130,9 +130,23 @@ export default function Preflight({
   provider: ProviderConfig
   prepare: (draft: Draft) => void
 }) {
-  const [titles, setTitles] = useState(demoTitles)
-  const [covers, setCovers] = useState(demoCovers)
-  const [script, setScript] = useState(demoScript)
+  const fromSidebar = location.hash === '#creator/draft'
+  const [titles, setTitles] = useState(fromSidebar ? ['', ''] : demoTitles)
+  const [covers, setCovers] = useState(fromSidebar ? ['', ''] : demoCovers)
+  const [script, setScript] = useState(fromSidebar ? '' : demoScript)
+  useEffect(() => {
+    if (!fromSidebar) return
+    function receive(event: Event) {
+      const { a, b, script, cover_a, cover_b } = (event as CustomEvent).detail
+      setTitles([a, b])
+      setCovers([cover_a, cover_b])
+      setScript(script)
+      event.preventDefault()
+    }
+    document.addEventListener('trueintent-draft', receive, { once: true })
+    document.dispatchEvent(new Event('trueintent-ready'))
+    return () => document.removeEventListener('trueintent-draft', receive)
+  }, [fromSidebar])
   const [photo, setPhoto] = useState<ImageBitmap | null>(null)
   const [revision, setRevision] = useState(0)
   const [vertical, setVertical] = useState(false)

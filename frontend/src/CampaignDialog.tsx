@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Navigation'
 
 type Forecast = {
@@ -44,6 +44,9 @@ const pct = (n: number) => (100 * n).toFixed(2) + '%'
 
 export default function CampaignDialog() {
   const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (location.hash === '#campaign') ref.current?.showModal()
+  }, [])
   const [reveal, setReveal] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
