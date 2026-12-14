@@ -80,3 +80,35 @@
     padding: 12px;
   }
 }
+
+.pf-vision {
+  overflow-wrap: anywhere;
+}
+.pf-vision .r-buttons,
+.pf-verdict {
+  margin-top: 16px;
+}
+.pf-verdict blockquote {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: white;
+  white-space: pre-wrap;
+}
+.pf-frames {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.pf-frames figure {
+  margin: 0;
+  font-size: 12px;
+}
+.pf-frames img {
+  width: 100%;
+  height: clamp(75px, 12vw, 180px);
+  object-fit: contain;
+  background: #10152d;
+  border-radius: 8px;
+}

@@ -1098,7 +1098,7 @@ function WorkbenchApp() {
           </div>
         )}
 
-        <div hidden={workspace !== 'creator'}><Creator /></div>
+        <div hidden={workspace !== 'creator'}><Creator provider={provider} /></div>
         {workspace === 'history' && (
           <div className="form-stack">
             {runHistory.length > 0 && (

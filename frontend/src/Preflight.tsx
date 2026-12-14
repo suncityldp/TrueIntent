@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ProviderConfig } from './types'
+import CoverReview from './CoverReview'
 import './preflight.css'
 
 type Evidence = {
@@ -6,16 +8,23 @@ type Evidence = {
   late: string[]
   audiences: { audience: string; signals: string[]; supported: string[]; early: string[] }[]
 }
+type Metrics = Record<
+  string,
+  {
+    train: number
+    test: number
+    pick: string | null
+    check?: { accuracy: number; ties: number; lower?: number }
+  }
+>
 type Check = {
   a: Evidence
   b: Evidence
   drafts: { audience: string; title: string }[]
   ranking: null | {
     scope: string[]
-    metrics: Record<
-      string,
-      { train: number; test: number; pick: string | null; check?: { accuracy: number; ties: number } }
-    >
+    metrics: Metrics
+    segments?: Record<string, Metrics>
   }
 }
 
@@ -113,11 +122,12 @@ function Cover({
   )
 }
 
-export default function Preflight() {
+export default function Preflight({ provider }: { provider: ProviderConfig }) {
   const [titles, setTitles] = useState(demoTitles)
   const [covers, setCovers] = useState(demoCovers)
   const [script, setScript] = useState(demoScript)
   const [photo, setPhoto] = useState<ImageBitmap | null>(null)
+  const [revision, setRevision] = useState(0)
   const [vertical, setVertical] = useState(false)
   const [result, setResult] = useState<Check>()
   const [error, setError] = useState('')
@@ -129,6 +139,7 @@ export default function Preflight() {
     setResult(undefined)
     setError('')
     setPhoto(null)
+    setRevision((r) => r + 1)
     form.current!.reset()
     setTitles(demo ? demoTitles : ['', ''])
     setCovers(demo ? demoCovers : ['', ''])
@@ -190,7 +201,10 @@ export default function Preflight() {
             </button>
           </div>
         </div>
-        <p>同一份脚本，两版包装。先核对承诺，再选择要实测的标题。底图仅在浏览器内裁切。脚本、文案与历史 CSV 交由当前服务计算。</p>
+        <p>
+          同一份脚本，两版包装。先核对承诺，再选择要实测的标题。常规检查只向当前站点提交脚本、文案和所选历史
+          CSV。
+        </p>
         <div className="pf-source">
           <label>
             视频脚本 · 第一段放实际开头
@@ -217,6 +231,10 @@ export default function Preflight() {
               <a href="/preflight.csv" download>
                 下载 CSV 表头
               </a>
+              <a href="/audience-history.csv" download>
+                下载分受众留存表头
+              </a>
+              <small>分组历史适用于超过 10 秒的视频，每行记录一个作品在一个受众组的表现。</small>
               <input name="history" type="file" accept=".csv" />
             </label>
           </div>
@@ -249,8 +267,8 @@ export default function Preflight() {
           ))}
         </div>
         <div className="r-buttons">
-          <button className="r-primary">{busy ? '处理中…' : '检查两版并生成改稿'}</button>
-          <small>脚本、文案及所选 CSV 发送至当前站点。无历史时只做文案核对。</small>
+          <button className="r-primary">检查两版并生成改稿</button>
+          <small>{busy ? '处理中…' : '不调用模型。无历史时只做文案核对。'}</small>
         </div>
         {error && (
           <div role="alert" className="error">
@@ -259,30 +277,42 @@ export default function Preflight() {
         )}
         {result && (
           <section aria-live="polite">
-            <h2>标题倾向 · 点击与完播</h2>
+            <h2>标题倾向 · 历史回测</h2>
             {!result.ranking ? (
               <p>尚未导入账号历史，暂不选版。受众线索仅用于检查内容匹配。</p>
             ) : (
               <>
                 <p>
                   {result.ranking.scope.join(' · ')} ·
-                  两个指标均以曝光为分母，仅使用历史标题词组。封面、脚本和受众词不参与排序。
+                  各项均以曝光人数为分母，仅使用历史标题词组。验证命中率按预测平分计半分，95% 下限排除平分。
                 </p>
-                {Object.entries(result.ranking.metrics).map(([k, v]) => (
-                  <p key={k}>
-                    <b>
-                      {k} · {v.pick ? '优先测试 ' + v.pick : '暂不选版'}
-                    </b>
-                    　训练 {v.train} 对，验证 {v.test} 对。
-                    {v.check
-                      ? '验证命中率 ' +
-                        (v.check.accuracy * 100).toFixed(1) +
-                        '%（平分 ' +
-                        v.check.ties +
-                        ' 对）'
-                      : '至少需要 20 对训练、10 对验证。'}
-                  </p>
-                ))}
+                {Object.entries(result.ranking.segments ?? { 全部受众: result.ranking.metrics }).map(
+                  ([group, metrics]) => (
+                    <article key={group}>
+                      <h3>{group}</h3>
+                      {Object.entries(metrics).map(([k, v]) => (
+                        <p key={k}>
+                          <b>
+                            {k} · {v.pick ? '优先测试 ' + v.pick : '暂不选版'}
+                          </b>
+                          　训练 {v.train} 对，验证 {v.test} 对。
+                          {v.check
+                            ? '验证命中率 ' +
+                              (v.check.accuracy * 100).toFixed(1) +
+                              '%（平分 ' +
+                              v.check.ties +
+                              ' 对）' +
+                              (v.check.lower === undefined
+                                ? ''
+                                : ' · 95% 下限 ' + (100 * v.check.lower).toFixed(1) + '%')
+                            : v.train < 20 || v.test < 10
+                              ? '至少需要 20 对训练、10 对验证。'
+                              : '标题缺少可用的历史词组。'}
+                        </p>
+                      ))}
+                    </article>
+                  ),
+                )}
               </>
             )}
             <div className="pf-options">
@@ -348,6 +378,16 @@ export default function Preflight() {
             )}
           </section>
         )}
+        <CoverReview
+          key={JSON.stringify([revision, provider.enable_vision, provider.base_url, provider.chat_model])}
+          provider={provider}
+          setBusy={setBusy}
+          titles={titles}
+          covers={covers}
+          script={script}
+          vertical={vertical}
+          photo={photo}
+        />
       </fieldset>
     </form>
   )

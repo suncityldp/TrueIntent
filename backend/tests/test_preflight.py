@@ -7,9 +7,11 @@ from trueintent.api import app
 from trueintent.preflight import (
     DAY,
     HEADER,
+    SEGMENTED,
     account_pairs,
     drafts,
     inspect,
+    rank_audiences,
     rank_history,
 )
 
@@ -111,3 +113,37 @@ def test_public_preflight():
     assert replay(directory) == json.loads(
         (ROOT / "reports/preflight.json").read_text()
     )
+
+
+def test_segmented_backtest():
+    rows = [SEGMENTED]
+    for i, r in enumerate(history()):
+        prefix = r.rsplit(",", 2)[0]
+        counts = ["300,80,220,160", "180,140,170,165"]
+        rows.extend(
+            [
+                prefix + "," + counts[i % 2] + ",老粉",
+                prefix + "," + counts[1 - i % 2] + ",新客",
+            ]
+        )
+
+    def rank(lines):
+        return rank_audiences("\n".join(lines), NOW, "显存部署指南", "开发者代码复现")[
+            "segments"
+        ]
+
+    result = rank(rows)
+    for key, picks in [("老粉", "ABAB"), ("新客", "BABA")]:
+        assert [
+            result[key][m]["pick"] for m in ("点击", "完播", "5 秒留存", "中段留存")
+        ] == list(picks)
+        assert result[key]["点击"]["check"]["lower"] == pytest.approx(
+            0.79611, abs=0.0001
+        )
+    assert rank(rows[:1] + rows[:0:-1]) == result
+    with pytest.raises(ValueError, match="5 秒"):
+        rank([SEGMENTED, rows[1].replace(",220,", ",301,")])
+    with pytest.raises(ValueError, match="标题"):
+        rank([*rows[:2], rows[2].replace("部署", "冲突")])
+    with pytest.raises(ValueError, match="重复"):
+        rank([*rows[:2], rows[1]])

@@ -1,3 +1,4 @@
+import type { ProviderConfig } from './types'
 import { useState } from 'react'
 import './creator.css'
 import Preflight from './Preflight'
@@ -334,7 +335,7 @@ function Forecast() {
     </>
   )
 }
-export default function Creator() {
+export default function Creator({ provider }: { provider: ProviderConfig }) {
   const [tab, setTab] = useState(0)
   return (
     <div className="review cr">
@@ -356,7 +357,7 @@ export default function Creator() {
       <div hidden={tab !== 1}>
         <Forecast />
       </div>
-      <div hidden={tab !== 2}><Preflight /></div>
+      <div hidden={tab !== 2}><Preflight provider={provider} /></div>
     </div>
   )
 }

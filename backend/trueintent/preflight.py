@@ -168,7 +168,9 @@ def inspect(title, cover_text, script):
 def drafts(script):
     # Use intact source sentences so units, caveats and negations survive.
     sentences = [
-        s.strip() for s in re.split(r"[\n。]+|(?<=[！？])", script) if 4 <= len(s.strip()) <= 52
+        s.strip()
+        for s in re.split(r"[\n。]+|(?<=[！？])", script)
+        if 4 <= len(s.strip()) <= 52
     ]
     result = []
     for audience, terms in AUDIENCES.items():
@@ -187,24 +189,31 @@ def drafts(script):
     return result
 
 
+RETENTION = HEADER + ",held_5s_7d,midpoint_7d"
+SEGMENTED = RETENTION + ",audience"
+
+
 def account_pairs(text, as_of):
     rows = []
     ids = set()
     titles = set()
     scope = set()
     reader = csv.reader(StringIO(text.lstrip("\ufeff")), strict=True)
-    if next(reader, []) != HEADER.split(","):
+    header = next(reader, [])
+    if header not in (HEADER.split(","), RETENTION.split(",")):
         raise ValueError("请使用发布前评估的历史 CSV 表头")
     for values in reader:
         if not values:
             continue
-        if len(values) != 9 or not all(x.strip() for x in values):
+        if len(values) != len(header) or not all(x.strip() for x in values):
             raise ValueError(f"第 {reader.line_num} 行字段不完整")
-        platform, account, kind, post, ts, title, n, c, w = [s.strip() for s in values]
+        platform, account, kind, post, ts, title, n, c, w, *retention = [
+            s.strip() for s in values
+        ]
         scope.add((platform, account, kind))
         if len(scope) > 1:
             raise ValueError("每次只比较同平台、账号及形式的作品")
-        if not all(x.isdecimal() and len(x) <= 13 for x in (ts, n, c, w)):
+        if not all(x.isdecimal() and len(x) <= 13 for x in (ts, n, c, w, *retention)):
             raise ValueError("发布时间和人数须为非负整数")
         ts, n, c, w = map(int, (ts, n, c, w))
         if not 10**8 <= ts <= as_of - 7 * DAY:
@@ -217,7 +226,11 @@ def account_pairs(text, as_of):
             raise ValueError("历史作品 ID 或标题重复")
         ids.add(post)
         titles.add(normalize(title))
-        rows.append((ts, post, title, n, c, w))
+        if retention:
+            retention = list(map(int, retention))
+            if not c >= retention[0] >= retention[1] >= w:
+                raise ValueError("要求点击人数 ≥ 5 秒留存 ≥ 中段留存 ≥ 完播")
+        rows.append((ts, post, title, n, c, w, *retention))
     if not rows or len(rows) > 5000:
         raise ValueError("请提供 1 至 5000 条成熟历史")
     rows.sort()
@@ -229,7 +242,7 @@ def account_pairs(text, as_of):
                     a[0],
                     b[0],
                     (a[2], b[2]),
-                    [int(np.sign(a[k] * b[3] - b[k] * a[3])) for k in (4, 5)],
+                    [int(np.sign(a[k] * b[3] - b[k] * a[3])) for k in range(4, len(a))],
                 )
             )
     return pairs, next(iter(scope))
@@ -239,7 +252,10 @@ def rank_history(text, as_of, a, b):
     pairs, scope = account_pairs(text, as_of)
     split = len(pairs) * 2 // 3
     output = {}
-    for k, metric in enumerate(("点击", "完播")):
+    metrics = ["点击", "完播"]
+    if next(csv.reader(StringIO(text.lstrip("\ufeff")))) == RETENTION.split(","):
+        metrics.extend(["5 秒留存", "中段留存"])
+    for k, metric in enumerate(metrics):
         test = [(*v, y[k]) for _, _, v, y in pairs[split:]]
         cutoff = pairs[split][0] if test else as_of
         train = [
@@ -264,16 +280,62 @@ def rank_history(text, as_of, a, b):
             result["check"] = checks
             # Require a positive lower Wilson bound above chance, excluding abstentions.
             n = checks["n"] - checks["ties"]
+            if n:
+                rate = checks["hits"] / n
+                z = 1.96
+                checks["lower"] = max(
+                    0.0,
+                    (
+                        rate
+                        + z * z / (2 * n)
+                        - z * math.sqrt((rate * (1 - rate) + z * z / (4 * n)) / n)
+                    )
+                    / (1 + z * z / n),
+                )
             margin = predict([(a, b, None)])[0]
             supported = all(
                 vocab.transform([normalize(a), normalize(b)]).getnnz(axis=1)
             )
-            if (
-                supported
-                and n >= 10
-                and 2 * checks["hits"] - n > 1.96 * math.sqrt(n)
-                and abs(margin) > 1e-12
-            ):
+            if supported and n >= 10 and checks["lower"] > 0.5 and abs(margin) > 1e-12:
                 result["pick"] = "A" if margin > 0 else "B"
         output[metric] = result
     return {"scope": scope, "metrics": output}
+
+
+def rank_audiences(text, as_of, a, b):
+    """Fit separate histories. Segment labels never come from inferred demographics."""
+    reader = csv.reader(StringIO(text.lstrip("\ufeff")), strict=True)
+    if next(reader, []) != SEGMENTED.split(","):
+        return rank_history(text, as_of, a, b)
+    groups = {}
+    posts = {}
+    count = 0
+    for row in reader:
+        if not row:
+            continue
+        count += 1
+        if count > 5000:
+            raise ValueError("请提供 1 至 5000 条成熟历史")
+        if len(row) != 12 or not row[-1].strip():
+            raise ValueError(f"第 {reader.line_num} 行受众数据缺失")
+        key = row[-1].strip()
+        if len(groups) >= 12 and key not in groups:
+            raise ValueError("每批最多 12 个受众分组")
+        identity = [v.strip() for v in row[:6]]
+        if posts.setdefault(identity[3], identity) != identity:
+            raise ValueError("同一作品的发布时间或标题不一致")
+        if key not in groups:
+            groups[key] = StringIO()
+            groups[key].write(RETENTION + "\n")
+        csv.writer(groups[key]).writerow(row[:-1])
+    if not groups:
+        raise ValueError("未找到受众历史")
+    segments = {}
+    scope = None
+    for key, buf in groups.items():
+        rank = rank_history(buf.getvalue(), as_of, a, b)
+        if scope is not None and scope != rank["scope"]:
+            raise ValueError("分组须使用同一平台、账号及形式")
+        scope = rank["scope"]
+        segments[key] = rank["metrics"]
+    return {"scope": scope, "metrics": {}, "segments": segments}

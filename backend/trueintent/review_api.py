@@ -9,13 +9,14 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from . import creator, preflight
+from . import creator, creator_review, preflight
 from .campaign import Campaign, Settlement, freeze, settle
 from .decision import DecisionModel
 from .delayed_feedback import DAY, Click, Snapshot, read_inputs
 from .review_budget import adjust, allocate, calibrate
 
 router = APIRouter(prefix="/api/review")
+router.include_router(creator_review.router)
 
 
 class Budget(BaseModel):
@@ -190,7 +191,7 @@ def preflight_content(
         if len(raw) > 4 * 1024 * 1024:
             raise HTTPException(422, "历史 CSV 文件最大 4 MiB")
         try:
-            ranking = preflight.rank_history(
+            ranking = preflight.rank_audiences(
                 raw.decode("utf-8-sig"), int(time.time()), a, b
             )
         except (ValueError, csv.Error) as exc:

@@ -454,7 +454,7 @@ export default function ModelDrawer({
                 checked={Boolean(provider.enable_vision)}
                 onChange={e => onChange({ ...provider, enable_vision: e.target.checked })}
               />
-              <span>启用多模态 VLM 直读原图（将方案附带的商品海报直接传给视觉聊天模型评估排版与视觉信任感）</span>
+              <span>启用多模态读图。方案评测发送商品海报原图，内容运营仅在点击盲评后发送封面缩略图和选定画面。</span>
             </label>
             <div className="row-between" style={{ marginTop: 8, marginBottom: 8 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>

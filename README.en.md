@@ -48,6 +48,8 @@
 
 [Pre-publication checks](docs/preflight.md) · Check two drafts against a script, export covers in two aspect ratios and test title preferences against one channel’s history.
 
+[Cover review and audience retention](docs/creator-vision.md) · Reverse the image order, verify script excerpts, preview frames locally and backtest title choices by audience at four funnel stages.
+
 ## Five Things TrueIntent Does For You
 
 | Everyday Pre-Launch Problem | How TrueIntent Helps | What You Get Out |
