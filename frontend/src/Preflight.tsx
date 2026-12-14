@@ -18,7 +18,7 @@ type Metrics = Record<
     check?: { accuracy: number; ties: number; lower?: number }
   }
 >
-type Check = {
+export type Check = {
   a: Evidence
   b: Evidence
   drafts: { audience: string; title: string }[]
@@ -246,6 +246,28 @@ export default function Preflight({
             </label>
           </div>
         </div>
+        <div className="r-buttons">
+          <button
+            type="button"
+            disabled={covers[0] === covers[1] || !covers[0].trim()}
+            onClick={() => {
+              setCovers([covers[0], covers[0]])
+              setResult(undefined)
+            }}
+          >
+            B 沿用 A 封面 · 测标题
+          </button>
+          <button
+            type="button"
+            disabled={titles[0] === titles[1] || !titles[0].trim()}
+            onClick={() => {
+              setTitles([titles[0], titles[0]])
+              setResult(undefined)
+            }}
+          >
+            B 沿用 A 标题 · 测封面
+          </button>
+        </div>
         <div className="pf-options">
           {(['a', 'b'] as const).map((v, i) => (
             <div key={v}>
@@ -408,6 +430,7 @@ export default function Preflight({
           key={JSON.stringify([revision, provider.enable_vision, provider.base_url, provider.chat_model])}
           provider={provider}
           prepare={prepare}
+          ranking={result?.ranking}
           setBusy={setBusy}
           titles={titles}
           covers={covers}

@@ -1,3 +1,4 @@
+import type { ProviderConfig } from './types'
 import { useEffect, useState } from 'react'
 import { metrics, request, type Draft, type Metric } from './creatorApi'
 
@@ -38,6 +39,7 @@ type Group = Scope &
     abstain: number
     brier: number | null
     advantage: number | null
+    paired: Record<string, { n: number; different: number; gain: number }>
   }
 type Report = { items: Item[]; groups: Group[] }
 const base = '/api/review/creator/ledger'
@@ -46,7 +48,119 @@ const pp = (v: number) => (v * 100).toFixed(2)
 const scope = (x: Scope) =>
   [x.platform, x.account, x.format, x.audience, factors[x.factor], metrics[x.metric], x.method].join(' · ')
 
-function Receipt({ item: r }: { item: Item }) {
+type Actions = { provider: ProviderConfig; prepare: (d: Draft) => void }
+type Revision = {
+  original: string
+  revision: { text: string; quote: string; reason: string }
+  pick: string | null
+  votes: { pick: string | null; reason: string }[]
+}
+function Revise({ item, provider, prepare }: Actions & { item: Item }) {
+  const [data, setData] = useState<Revision>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { base_url, chat_model, api_key, temperature, call_budget, request_timeout_seconds } = provider
+  async function send(form: HTMLFormElement) {
+    setData(undefined)
+    setError('')
+    setBusy(true)
+    try {
+      setData(
+        await request(
+          'ledger/' + item.lock_id + '/revise',
+          JSON.stringify({
+            script: new FormData(form).get('script'),
+            provider: { base_url, chat_model, api_key, temperature, call_budget, request_timeout_seconds },
+          }),
+        ),
+      )
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <details>
+      <summary>针对失误改稿并复测</summary>
+      {!chat_model.trim() || !base_url.trim() ? (
+        <p>请先配置聊天模型。</p>
+      ) : (
+        <>
+          <p>
+            向 {chat_model}（{base_url}
+            ）发送两版文案、变量、主指标、胜负及反向指标和下方脚本。生成一版改稿，再交换顺序复测，共 3
+            次调用。仅比较文案，使用原文而非素材编号。
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void send(e.currentTarget)
+            }}
+          >
+            <fieldset disabled={busy}>
+              <label>
+                视频脚本
+                <textarea
+                  name="script"
+                  rows={4}
+                  required
+                  maxLength={30000}
+                  onChange={() => {
+                    setData(undefined)
+                    setError('')
+                  }}
+                />
+              </label>
+              <div className="r-buttons">
+                <button>{busy ? '正在改稿和复测…' : '发送并改稿复测'}</button>
+              </div>
+            </fieldset>
+          </form>
+          {error && (
+            <div role="alert" className="error">
+              {error}
+            </div>
+          )}
+          {data && (
+            <div aria-live="polite">
+              <p>A · 原稿　{data.original}</p>
+              <strong>B · 改稿　{data.revision.text}</strong>
+              <p>脚本依据　{data.revision.quote}</p>
+              <p>{data.revision.reason}</p>
+              {data.votes.map((v, i) => (
+                <p key={i}>
+                  第 {i + 1} 轮 · {v.pick ?? '未选版'}　{v.reason}
+                </p>
+              ))}
+              <b>{data.pick ? '建议实测 ' + data.pick : '暂不选版'}</b>
+              <div className="r-buttons">
+                <button
+                  onClick={() => {
+                    prepare({
+                      a: data.original,
+                      b: data.revision.text,
+                      method: '改稿复测 · ' + chat_model,
+                      metric: item.metric,
+                      scope: [item.platform, item.account, item.format],
+                      audience: item.audience,
+                      factor: item.factor,
+                      pick: data.pick,
+                    })
+                    document.querySelector('.lg')?.scrollIntoView({ block: 'start' })
+                  }}
+                >
+                  建立新实验
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </details>
+  )
+}
+function Receipt({ item: r, provider, prepare }: { item: Item } & Actions) {
   const o = r.outcome
   return (
     <article>
@@ -60,6 +174,11 @@ function Receipt({ item: r }: { item: Item }) {
         {r.platform} · {r.account} · {r.format} · {r.audience}　{r.pick ? '预测 ' + r.pick : '未选版'}
         {o?.winner && ' → 实测 ' + o.winner}
       </p>
+      {r.comparator && (
+        <p>
+          同场对照 · {r.comparator.method} · {r.comparator.pick ?? '未选版'}
+        </p>
+      )}
       {o && o.status !== 'invalid' && (
         <>
           <b>
@@ -82,6 +201,14 @@ function Receipt({ item: r }: { item: Item }) {
           下载本次回填表
         </a>
       )}
+      {o?.status === 'misses' && (
+        <Revise
+          item={r}
+          provider={provider}
+          prepare={prepare}
+          key={JSON.stringify([provider.base_url, provider.chat_model])}
+        />
+      )}
       <details>
         <summary>两版内容与锁定凭证</summary>
         <p>
@@ -102,7 +229,12 @@ function Receipt({ item: r }: { item: Item }) {
   )
 }
 
-export default function Ledger({ draft, clear }: { draft?: Draft; clear: () => void }) {
+export default function Ledger({
+  draft,
+  clear,
+  provider,
+  prepare,
+}: { draft?: Draft; clear: () => void } & Actions) {
   const [data, setData] = useState<Report>()
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
@@ -136,6 +268,7 @@ export default function Ledger({ draft, clear }: { draft?: Draft; clear: () => v
           'ledger',
           JSON.stringify({
             ...Object.fromEntries(fields),
+            comparator: draft?.comparator,
             pick: fields.get('pick') || null,
             randomized_single_change: fields.has('randomized_single_change'),
           }),
@@ -161,7 +294,7 @@ export default function Ledger({ draft, clear }: { draft?: Draft; clear: () => v
       <div className="cr-grid">
         <form
           className="r-panel"
-          key={draft ? 'draft' : 'manual'}
+          key={JSON.stringify(draft)}
           onSubmit={(e) => {
             e.preventDefault()
             void submit(e.currentTarget, false)
@@ -288,6 +421,11 @@ export default function Ledger({ draft, clear }: { draft?: Draft; clear: () => v
                 </select>
               </label>
             </div>
+            {draft?.comparator && (
+              <p className="cr-tip">
+                同步锁定对照　{draft.comparator.method} · {draft.comparator.pick ?? '未选版'}
+              </p>
+            )}
             <label className="lg-confirm">
               <input type="checkbox" required name="randomized_single_change" />
               按用户 1∶1 随机分流，只改所选变量，观察 7 天。
@@ -343,6 +481,12 @@ export default function Ledger({ draft, clear }: { draft?: Draft; clear: () => v
                 {g.invalid} · 待回填 {g.pending}
               </p>
               {g.advantage !== null && <b>预测版 − 另一版 · 平均 {pp(g.advantage)} 个百分点</b>}
+              {Object.entries(g.paired).map(([name, x]) => (
+                <p key={name}>
+                  与{name}共同选版 {x.n} 场，其中 {x.different} 场不同。主方法减对照平均 {pp(x.gain)}{' '}
+                  个百分点。
+                </p>
+              ))}
               {g.brier !== null && (
                 <p>
                   平滑命中率 {pct(g.probability)} · Brier {g.brier.toFixed(3)}
@@ -374,7 +518,7 @@ export default function Ledger({ draft, clear }: { draft?: Draft; clear: () => v
         </div>
         {!data?.items.length && <p>可先从发布前评估带入标题或封面判断，也可以在这里手动登记开头实验。</p>}
         {(missOnly ? misses : data?.items)?.map((r) => (
-          <Receipt key={r.lock_id} item={r} />
+          <Receipt key={r.lock_id} item={r} provider={provider} prepare={prepare} />
         ))}
       </section>
     </div>

@@ -1,0 +1,39 @@
+{
+  "sha256": "b2a88288c88f2b67d40413c9bdbebe79a1c0b5d9a9354180549f59f3bfff685f",
+  "same_image": 8739,
+  "unique": 5006,
+  "training": 2391,
+  "calibration_start": "2014-08-28 04:02:04.347000",
+  "test_start": "2014-11-23 22:07:41.767000",
+  "calibration": 1152,
+  "test": 1252,
+  "valid_calibration": 1129,
+  "valid_test": 1220,
+  "decisive_test": 326,
+  "character": {
+    "calibration_pp": 0.016538,
+    "test_pp": 0.022202,
+    "hits": 193,
+    "abstentions": 0
+  },
+  "character_word": {
+    "calibration_pp": 0.023829,
+    "test_pp": 0.023001,
+    "hits": 192,
+    "abstentions": 0
+  },
+  "mlp": {
+    "calibration_pp": 0.023436,
+    "test_pp": 0.020853,
+    "hits": 190,
+    "abstentions": 0
+  },
+  "paired": {
+    "baseline": "character_word",
+    "mlp_minus_baseline_pp": -0.002149,
+    "bootstrap_95_pp": [
+      -0.014159,
+      0.009645
+    ]
+  }
+}

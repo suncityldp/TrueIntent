@@ -27,6 +27,11 @@ HEADER = [
 ]
 
 
+class Comparator(BaseModel, extra="forbid", str_strip_whitespace=True):
+    method: Label
+    pick: Literal["A", "B"] | None
+
+
 class Plan(BaseModel, extra="forbid", str_strip_whitespace=True):
     platform: Label
     account: Label
@@ -39,10 +44,13 @@ class Plan(BaseModel, extra="forbid", str_strip_whitespace=True):
     a: str = Field(min_length=1, max_length=500)
     b: str = Field(min_length=1, max_length=500)
     pick: Literal["A", "B"] | None
+    comparator: Comparator | None = None
     randomized_single_change: bool = Field(strict=True)
 
     @model_validator(mode="after")
     def design(self):
+        if self.comparator and self.method == self.comparator.method:
+            raise ValueError("同场对照应使用不同的预测方法")
         if not self.randomized_single_change:
             raise ValueError("需确认等量随机分流且只改变一个因素")
         if normalize(self.a) == normalize(self.b):
@@ -58,9 +66,12 @@ def digest(plan):
     ).hexdigest()
 
 
-def records(db):
-    rows = db.execute(
-        "SELECT lock_id,plan,outcome FROM creator_trials ORDER BY rowid DESC"
+def records(db, receipt=None):
+    query = "SELECT lock_id,plan,outcome FROM creator_trials"
+    rows = (
+        db.execute(query + " ORDER BY rowid DESC")
+        if receipt is None
+        else db.execute(query + " WHERE lock_id=?", (receipt,))
     )
     for lock_id, raw, outcome in rows:
         plan = json.loads(raw)
@@ -89,6 +100,7 @@ def summaries(items):
                 "abstain": 0,
                 "brier": 0.0,
                 "advantage": 0.0,
+                "paired": {},
             },
         )
         outcome = row["outcome"]
@@ -100,10 +112,23 @@ def summaries(items):
         if status in ("hits", "misses"):
             g["brier"] += (row["prior"]["probability"] - int(status == "hits")) ** 2
         if status in ("hits", "misses", "uncertain"):
+            baseline = row.get("comparator")
+            if baseline and baseline["pick"]:
+                pair = g["paired"].setdefault(
+                    baseline["method"], {"n": 0, "different": 0, "gain": 0.0}
+                )
+                pair["n"] += 1
+                pair["different"] += int(row["pick"] != baseline["pick"])
+                rates = outcome["primary"]
+                pair["gain"] += (
+                    rates[row["pick"].lower()] - rates[baseline["pick"].lower()]
+                )
             g["advantage"] += outcome["primary"]["delta"] * (
                 1 if row["pick"] == "B" else -1
             )
     for g in groups.values():
+        for pair in g["paired"].values():
+            pair["gain"] /= pair["n"]
         n = g["hits"] + g["misses"]
         total = n + g["uncertain"]
         g["probability"] = (g["hits"] + 1) / (n + 2)
@@ -131,7 +156,7 @@ def lock(request: Plan):
         if old:
             old_plan = json.loads(old[1])
             if digest(old_plan) == old[0] and all(
-                old_plan[k] == v for k, v in fields.items()
+                old_plan.get(k) == v for k, v in fields.items()
             ):
                 return {"lock_id": old[0], **old_plan}
             raise HTTPException(409, "该实验编号已锁定，不可改写预测")

@@ -16,7 +16,7 @@ from trueintent.preflight import normalize, phrase_model
 from scripts.evaluate_preflight import HASHES
 
 
-def replay(path):
+def split(path):
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     if sha != HASHES["upworthy"]:
         raise ValueError("Unexpected Upworthy source")
@@ -46,11 +46,6 @@ def replay(path):
     train = [r for r in rows if r.start + gap <= mid]
     calibration = [r for r in rows if mid <= r.start and r.start + gap <= last]
     test = [r for r in rows if last <= r.start]
-    labels = []
-    for r in train:
-        delta = r.clicks_a * r.impressions_b - r.clicks_b * r.impressions_a
-        labels.append((r.headline_a, r.headline_b, int(delta > 0) - int(delta < 0)))
-    predict, _ = phrase_model(labels)
     report = {
         "sha256": sha,
         "same_image": len(pairs),
@@ -61,6 +56,16 @@ def replay(path):
         "calibration": len(calibration),
         "test": len(test),
     }
+    return train, calibration, test, report
+
+
+def replay(path):
+    train, calibration, test, report = split(path)
+    labels = []
+    for r in train:
+        delta = r.clicks_a * r.impressions_b - r.clicks_b * r.impressions_a
+        labels.append((r.headline_a, r.headline_b, int(delta > 0) - int(delta < 0)))
+    predict, _ = phrase_model(labels)
     predictions = {}
     for method in ("phrases", "shorter"):
         probability = 0.5

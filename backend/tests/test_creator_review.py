@@ -149,3 +149,92 @@ def test_incomplete_ballot(review):
     replies[0]["pick"] = True
     response = TestClient(app).post(URL, json=body)
     assert response.status_code == 502 and len(calls) == 1
+
+
+def joint_data(review):
+    body, replies, calls = review
+    body["joint"] = True
+    body["provider"]["call_budget"] = 5
+    body["frames"] = [{"seconds": i + 2.5, "image": C} for i in range(0, 30, 5)]
+    replies[2]["frames"] = [
+        {
+            "seconds": r["seconds"],
+            "observation": "显卡",
+            "risk": "未见配置",
+            "edit": "加入条件",
+        }
+        for r in body["frames"]
+    ]
+    replies.extend(
+        [
+            {"pick": 1, "titles": [1, 1], "covers": [1, 2], "reason": "第一版"},
+            {"pick": 2, "titles": [2, 2], "covers": [1, 2], "reason": "第二版"},
+        ]
+    )
+    return body, replies, calls
+
+
+def test_joint_order_and_timeline(review):
+    body, _, calls = joint_data(review)
+    out = TestClient(app).post(URL, json=body).json()
+    assert out["pick"] == "A" and out["joint"]["factor"] is None
+    assert out["joint"]["covers"] == ["A", "B"]
+    assert out["joint"]["titles"] == ["A", "A"]
+    assert [x["seconds"] for x in out["timeline"]] == [2.5, 7.5, 12.5, 17.5, 22.5, 27.5]
+    assert [c[1] for c in calls] == [[A, B], [B, A], [C] * 6, [A, B], [B, A]]
+    payload = [json.loads(c[0].splitlines()[-1]) for c in calls[3:]]
+    assert payload[0]["versions"] == payload[1]["versions"][::-1]
+    assert (
+        payload[0]["script"] == body["script"] and len(payload[1]["observations"]) == 6
+    )
+
+
+@pytest.mark.parametrize(
+    "issue",
+    [
+        "fixed_first",
+        "identical",
+        "unsupported",
+        "ocr",
+        "inconsistent",
+        "bad_time",
+        "wrong_response",
+        "budget",
+    ],
+)
+def test_joint_exclusions(review, issue):
+    body, replies, calls = joint_data(review)
+    if issue == "fixed_first":
+        replies[4]["pick"] = 1
+    elif issue == "identical":
+        body["options"][1] = body["options"][0]
+    elif issue == "unsupported":
+        replies[2]["checks"][0]["quote"] = "未写过的引文"
+    elif issue == "ocr":
+        replies[0]["cards"][0]["text"] = "10GB显存"
+    elif issue == "inconsistent":
+        body["options"][1]["title"] = body["options"][0]["title"]
+    elif issue == "bad_time":
+        body["frames"][1]["seconds"] = 1
+    elif issue == "wrong_response":
+        replies[2]["frames"].reverse()
+    else:
+        body["provider"]["call_budget"] = 4
+    res = TestClient(app).post(URL, json=body)
+    if issue in ("bad_time", "budget"):
+        assert res.status_code == 422 and not calls
+    elif issue == "wrong_response":
+        assert res.status_code == 502 and len(calls) == 3
+    else:
+        assert (
+            res.status_code == 200 and not res.json()["pick"] and res.json()["reason"]
+        )
+
+
+def test_joint_same_cover_allows_title_test(review):
+    body, replies, _ = joint_data(review)
+    body["options"][1].update(caption="16GB显存", image=A)
+    replies[0]["cards"][1]["text"] = "16GB显存"
+    out = TestClient(app).post(URL, json=body).json()
+    assert out["pick"] == "A" and out["joint"]["factor"] == "title"
+    assert out["visual_pick"] is None

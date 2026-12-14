@@ -15,6 +15,7 @@ export type Draft = {
   b: string
   scope?: string[]
   audience?: string
+  comparator?: { method: string; pick: string | null }
 }
 
 export async function request(path: string, body?: FormData | string) {

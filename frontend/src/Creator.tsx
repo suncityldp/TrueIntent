@@ -1,10 +1,10 @@
 import type { ProviderConfig } from './types'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import './creator.css'
 import Preflight from './Preflight'
-import Ledger from './CreatorLedger'
 import { metrics, request, type Draft, type Metric } from './creatorApi'
 
+const Ledger = lazy(() => import('./CreatorLedger'))
 const keys = Object.keys(metrics) as Metric[]
 type Contrast = { a: number; b: number; interval: number[]; delta: number }
 type Trial = { pick: string | null; metrics: Partial<Record<Metric, Contrast>>; opposite: Metric[] }
@@ -353,7 +353,11 @@ export default function Creator({ provider }: { provider: ProviderConfig }) {
       <div hidden={tab !== 2}>
         <Preflight provider={provider} prepare={prepare} />
       </div>
-      {tab === 3 && <Ledger draft={draft} clear={() => setDraft(undefined)} />}
+      {tab === 3 && (
+        <Suspense fallback={<p role="status">正在打开复盘记录…</p>}>
+          <Ledger provider={provider} prepare={prepare} draft={draft} clear={() => setDraft(undefined)} />
+        </Suspense>
+      )}
     </div>
   )
 }

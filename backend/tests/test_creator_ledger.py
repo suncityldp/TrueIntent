@@ -210,3 +210,93 @@ def test_public_headline_calibration():
     assert replay(path) == json.loads(
         (root / "reports/creator-ledger.json").read_text()
     )
+
+
+def test_same_trial_comparator(local_db):
+    baseline = {"method": "历史标题", "pick": "B"}
+    first = lock(comparator=baseline)
+    assert (
+        client.post(
+            URL, json={**PLAN, "comparator": {**baseline, "pick": "A"}}
+        ).status_code
+        == 409
+    )
+    second = lock(trial_id="02", pick="B", comparator=baseline)
+    tie = lock(trial_id="03", comparator=baseline)
+    skip = lock(trial_id="04", comparator={**baseline, "pick": None})
+    local_db.now += 8 * DAY
+    assert (
+        upload(
+            row(first), row(second, "p2"), row(tie, "p3", 150, 150), row(skip, "p4")
+        ).status_code
+        == 200
+    )
+    g = client.get(URL).json()["groups"][0]
+    assert g["paired"]["历史标题"] == {
+        "n": 3,
+        "different": 2,
+        "gain": pytest.approx(-0.11 / 3),
+    }
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [
+        "ok",
+        "position",
+        "fiction",
+        "repeat",
+        "made_up_number",
+        "wrong_unit",
+        "judge_fiction",
+    ],
+)
+def test_targeted_revision(local_db, monkeypatch, mode):
+    from trueintent.provider import ModelClient
+
+    case = lock()
+    url = URL + "/" + case["lock_id"] + "/revise"
+    body = {
+        "provider": {"base_url": "http://localhost/v1", "chat_model": "test"},
+        "script": "16GB 显存实测。显存容量增加 3 倍。",
+    }
+    assert client.post(url, json=body).status_code == 422
+    local_db.now += 8 * DAY
+    assert upload(row(case)).status_code == 200
+    edit = {"text": "16GB 显存实测", "quote": "16GB 显存实测", "reason": "保留条件"}
+    if mode == "fiction":
+        edit["quote"] = "16GB 显存足够"
+    if mode == "repeat":
+        edit["text"] = PLAN["b"]
+    if mode == "made_up_number":
+        edit["text"] = "116GB 显存"
+    if mode == "wrong_unit":
+        edit.update(text="提速3倍", quote="显存容量增加 3 倍")
+    votes = [
+        edit,
+        {"pick": 2, "quote": "16GB 显存实测", "reason": "具体"},
+        {
+            "pick": 2 if mode == "position" else 1,
+            "quote": "未出现" if mode == "judge_fiction" else "16GB 显存实测",
+            "reason": "参数明确",
+        },
+    ]
+    sent = []
+
+    async def mock(self, system, user, image_data_urls):
+        sent.append(user)
+        return votes[len(sent) - 1], {}
+
+    monkeypatch.setattr(ModelClient, "_request_json", mock)
+    res = client.post(url, json=body)
+    if mode in ("fiction", "repeat", "made_up_number", "wrong_unit"):
+        assert res.status_code == 502 and len(sent) == 1
+    else:
+        assert res.status_code == 200 and res.json()["pick"] == (
+            "B" if mode == "ok" else None
+        )
+        assert (
+            '"lost"' in sent[0] and '"lost"' not in sent[1] and '"won"' not in sent[2]
+        )
+        assert all("模拟" not in s and "impressions" not in s for s in sent)
+    assert len(client.get(URL).json()["items"]) == 1

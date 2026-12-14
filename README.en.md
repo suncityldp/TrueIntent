@@ -52,6 +52,8 @@
 
 [Prediction ledger](docs/creator-ledger.md) · Lock a single-change title, cover or opening experiment before release, import seven-day outcomes and track calibration and errors by channel.
 
+[Joint review](docs/creator-joint.md) · Compare title and cover combinations, inspect the first 30 seconds, lock a competing prediction on the same trial and retest revisions after misses.
+
 ## Five Things TrueIntent Does For You
 
 | Everyday Pre-Launch Problem | How TrueIntent Helps | What You Get Out |
