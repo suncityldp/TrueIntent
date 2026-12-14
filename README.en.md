@@ -46,6 +46,8 @@
 
 [Creator workspace](docs/creator.md) · Compare two headline or cover variants on one chosen outcome. Forecast 7- or 30-day views from the first 24 hours with chronological backtests by platform, account and format.
 
+[Pre-publication checks](docs/preflight.md) · Check two drafts against a script, export covers in two aspect ratios and test title preferences against one channel’s history.
+
 ## Five Things TrueIntent Does For You
 
 | Everyday Pre-Launch Problem | How TrueIntent Helps | What You Get Out |

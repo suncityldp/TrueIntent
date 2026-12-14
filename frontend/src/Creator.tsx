@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './creator.css'
+import Preflight from './Preflight'
 
 const metrics = { clicks: '点击', held_5s: '留存 5 秒', completed: '完播', follows: '关注' }
 type Metric = keyof typeof metrics
@@ -338,7 +339,7 @@ export default function Creator() {
   return (
     <div className="review cr">
       <div className="r-buttons">
-        {['标题与封面 A/B', '播放预测与回测'].map((v, i) => (
+        {['标题与封面 A/B', '播放预测与回测', '发布前评估'].map((v, i) => (
           <button
             key={v}
             aria-pressed={tab === i}
@@ -355,6 +356,7 @@ export default function Creator() {
       <div hidden={tab !== 1}>
         <Forecast />
       </div>
+      <div hidden={tab !== 2}><Preflight /></div>
     </div>
   )
 }

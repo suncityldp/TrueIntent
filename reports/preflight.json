@@ -1,0 +1,155 @@
+{
+  "bilibili": {
+    "input": "7e23c66f565fc689fa83e8591cc5c0dd357ae1efddff5b6ff141516be5e66cd6",
+    "training_pairs": 31303,
+    "test_groups": 2680,
+    "phrases": {
+      "bilibili": {
+        "hits": 8852,
+        "ties": 139,
+        "n": 15840,
+        "accuracy": 0.5632260101010101
+      },
+      "youtube": {
+        "hits": 164,
+        "ties": 0,
+        "n": 328,
+        "accuracy": 0.5
+      },
+      "upworthy": {
+        "hits": 1224,
+        "ties": 1,
+        "n": 2456,
+        "accuracy": 0.49857491856677527
+      }
+    },
+    "shorter": {
+      "hits": 6794,
+      "ties": 1859,
+      "n": 15840,
+      "accuracy": 0.487594696969697
+    },
+    "evaluation": {
+      "bilibili": {
+        "hits": 7428,
+        "ties": 1472,
+        "n": 15840,
+        "accuracy": 0.5154040404040404
+      },
+      "youtube": {
+        "hits": 157,
+        "ties": 9,
+        "n": 328,
+        "accuracy": 0.4923780487804878
+      },
+      "upworthy": {
+        "hits": 1178,
+        "ties": 54,
+        "n": 2456,
+        "accuracy": 0.49063517915309446
+      }
+    }
+  },
+  "youtube": {
+    "input": "09b4eb71295752705e472ebefeac9d2afab4177b7a818af795dea62744a48eb2",
+    "training_pairs": 613,
+    "test_groups": 112,
+    "phrases": {
+      "bilibili": {
+        "hits": 5051,
+        "ties": 5827,
+        "n": 15840,
+        "accuracy": 0.5028093434343435
+      },
+      "youtube": {
+        "hits": 162,
+        "ties": 0,
+        "n": 328,
+        "accuracy": 0.49390243902439024
+      },
+      "upworthy": {
+        "hits": 1274,
+        "ties": 2,
+        "n": 2456,
+        "accuracy": 0.5191368078175895
+      }
+    },
+    "shorter": {
+      "hits": 160,
+      "ties": 9,
+      "n": 328,
+      "accuracy": 0.5015243902439024
+    },
+    "evaluation": {
+      "bilibili": {
+        "hits": 7015,
+        "ties": 1472,
+        "n": 15840,
+        "accuracy": 0.4893308080808081
+      },
+      "youtube": {
+        "hits": 148,
+        "ties": 9,
+        "n": 328,
+        "accuracy": 0.4649390243902439
+      },
+      "upworthy": {
+        "hits": 1199,
+        "ties": 54,
+        "n": 2456,
+        "accuracy": 0.499185667752443
+      }
+    }
+  },
+  "upworthy": {
+    "input": "b2a88288c88f2b67d40413c9bdbebe79a1c0b5d9a9354180549f59f3bfff685f",
+    "training_pairs": 4891,
+    "test_groups": 1683,
+    "phrases": {
+      "bilibili": {
+        "hits": 5144,
+        "ties": 5606,
+        "n": 15840,
+        "accuracy": 0.5017045454545455
+      },
+      "youtube": {
+        "hits": 170,
+        "ties": 0,
+        "n": 328,
+        "accuracy": 0.5182926829268293
+      },
+      "upworthy": {
+        "hits": 1391,
+        "ties": 1,
+        "n": 2456,
+        "accuracy": 0.566571661237785
+      }
+    },
+    "shorter": {
+      "hits": 1132,
+      "ties": 102,
+      "n": 2456,
+      "accuracy": 0.4816775244299674
+    },
+    "evaluation": {
+      "bilibili": {
+        "hits": 7237,
+        "ties": 1472,
+        "n": 15840,
+        "accuracy": 0.5033459595959596
+      },
+      "youtube": {
+        "hits": 163,
+        "ties": 9,
+        "n": 328,
+        "accuracy": 0.510670731707317
+      },
+      "upworthy": {
+        "hits": 1274,
+        "ties": 54,
+        "n": 2456,
+        "accuracy": 0.5297231270358306
+      }
+    }
+  }
+}

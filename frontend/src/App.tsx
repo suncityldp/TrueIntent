@@ -595,7 +595,7 @@ function WorkbenchApp() {
               data: '导入真实业务结果，核对预测与实际表现。',
               research: '查看基准实验、数据来源和验证结果。',
               review: '',
-              creator: '比较标题或封面对有效观看的影响，用历史作品估计后续播放。',
+              creator: '发布前检查标题和封面，发布后比较有效观看与长尾播放。',
             }[page]}</p>
           </div>
           {workspace === 'studio' && (

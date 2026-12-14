@@ -1,6 +1,7 @@
 """Stateless review workspace shared by the Web UI and the Chrome side panel."""
 
 import csv
+import time
 from io import StringIO
 from typing import Annotated, Literal
 
@@ -8,7 +9,7 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from . import creator
+from . import creator, preflight
 from .campaign import Campaign, Settlement, freeze, settle
 from .decision import DecisionModel
 from .delayed_feedback import DAY, Click, Snapshot, read_inputs
@@ -170,3 +171,33 @@ def forecast_content(file: UploadFile, days: Annotated[int, Form()], target: Ann
         return creator.analyze(raw.decode("utf-8-sig"),days,target)
     except (ValueError, csv.Error) as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/creator/preflight")
+def preflight_content(
+    a: Annotated[str, Form(max_length=180)],
+    b: Annotated[str, Form(max_length=180)],
+    script: Annotated[str, Form(max_length=30000)],
+    cover_a: Annotated[str, Form(max_length=100)] = "",
+    cover_b: Annotated[str, Form(max_length=100)] = "",
+    history: UploadFile | None = None,
+):
+    if not all(v.strip() for v in (a, b, script)):
+        raise HTTPException(422, "请填写两版标题和脚本")
+    ranking = None
+    if history:
+        raw = history.file.read(4 * 1024 * 1024 + 1)
+        if len(raw) > 4 * 1024 * 1024:
+            raise HTTPException(422, "历史 CSV 文件最大 4 MiB")
+        try:
+            ranking = preflight.rank_history(
+                raw.decode("utf-8-sig"), int(time.time()), a, b
+            )
+        except (ValueError, csv.Error) as exc:
+            raise HTTPException(422, str(exc)) from exc
+    return {
+        "a": preflight.inspect(a, cover_a, script),
+        "b": preflight.inspect(b, cover_b, script),
+        "drafts": preflight.drafts(script),
+        "ranking": ranking,
+    }

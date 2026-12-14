@@ -1,0 +1,354 @@
+import { useEffect, useRef, useState } from 'react'
+import './preflight.css'
+
+type Evidence = {
+  unmatched: string[]
+  late: string[]
+  audiences: { audience: string; signals: string[]; supported: string[]; early: string[] }[]
+}
+type Check = {
+  a: Evidence
+  b: Evidence
+  drafts: { audience: string; title: string }[]
+  ranking: null | {
+    scope: string[]
+    metrics: Record<
+      string,
+      { train: number; test: number; pick: string | null; check?: { accuracy: number; ties: number } }
+    >
+  }
+}
+
+const demoScript =
+  '16GB 显存跑 35B 模型，量化怎么选。\n我用两种量化在同一台机器上测试，依次展示显存占用和生成速度。\n编程实测如何复现。\n最后把两版生成的代码放回同一套测试里运行。'
+const demoTitles = ['16GB 显存跑 35B 模型，量化怎么选', '35B 模型提速 3 倍？编程实测']
+const demoCovers = ['16GB 显存', '提速 3 倍？']
+
+function Cover({
+  caption,
+  photo,
+  vertical,
+  version,
+}: {
+  caption: string
+  photo: ImageBitmap | null
+  vertical: boolean
+  version: string
+}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [size, setSize] = useState(0)
+  useEffect(() => {
+    const canvas = ref.current!,
+      ctx = canvas.getContext('2d')!
+    const w = (canvas.width = vertical ? 1080 : 1600),
+      h = (canvas.height = vertical ? 1440 : 900)
+    if (photo) {
+      const scale = Math.max(w / photo.width, h / photo.height)
+      ctx.drawImage(
+        photo,
+        (w - photo.width * scale) / 2,
+        (h - photo.height * scale) / 2,
+        photo.width * scale,
+        photo.height * scale,
+      )
+    } else {
+      const g = ctx.createLinearGradient(0, 0, w, h)
+      g.addColorStop(0, '#10152d')
+      g.addColorStop(0.54, '#383084')
+      g.addColorStop(1, '#0c787a')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      ctx.strokeStyle = '#9bceff44'
+      ctx.lineWidth = 4
+      for (let i = 0; i < 22; i++) {
+        ctx.beginPath()
+        ctx.ellipse(w * 0.78, h * 0.32, w * (0.17 + i * 0.016), h * 0.29, -0.62 + i * 0.026, 0, 2 * Math.PI)
+        ctx.stroke()
+      }
+    }
+    if (!caption.trim()) {
+      setSize(0)
+      return
+    }
+    const lines = caption.trim().split('\n')
+    let font = Math.min(w * 0.14, h * 0.24, (h * 0.7) / (lines.length * 1.24))
+    ctx.font = '900 ' + font + 'px "Microsoft YaHei",sans-serif'
+    font = Math.min(font, (font * w * 0.8) / Math.max(...lines.map((line) => ctx.measureText(line).width)))
+    setSize(Math.floor((font * 240) / w))
+    ctx.font = '900 ' + font + 'px "Microsoft YaHei",sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const height = font * (lines.length * 1.24 + 0.55)
+    ctx.fillStyle = 'rgba(6,10,29,.76)'
+    ctx.fillRect(0, (h - height) / 2, w, height)
+    lines.forEach((line, i) => {
+      ctx.fillStyle = i === lines.length - 1 ? '#9effde' : 'white'
+      ctx.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * font * 1.24)
+    })
+  }, [caption, photo, vertical])
+  return (
+    <>
+      <canvas ref={ref} aria-label={'封面 ' + version} />
+      <div className="r-flex">
+        <small>
+          {size === 0
+            ? '原图预览'
+            : size < 14
+              ? '缩略图文字偏小，建议删字或换行'
+              : '240px 宽预览 · 字号约 ' + size + 'px'}
+        </small>
+        <button
+          type="button"
+          onClick={() => {
+            const a = document.createElement('a')
+            a.href = ref.current!.toDataURL()
+            a.download = 'TrueIntent-' + version + (vertical ? '-3x4' : '-16x9') + '.png'
+            a.click()
+          }}
+        >
+          下载 PNG
+        </button>
+      </div>
+    </>
+  )
+}
+
+export default function Preflight() {
+  const [titles, setTitles] = useState(demoTitles)
+  const [covers, setCovers] = useState(demoCovers)
+  const [script, setScript] = useState(demoScript)
+  const [photo, setPhoto] = useState<ImageBitmap | null>(null)
+  const [vertical, setVertical] = useState(false)
+  const [result, setResult] = useState<Check>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
+  const sample = titles === demoTitles && covers === demoCovers && script === demoScript && !photo
+  useEffect(() => () => photo?.close(), [photo])
+  function reset(demo: boolean) {
+    setResult(undefined)
+    setError('')
+    setPhoto(null)
+    form.current!.reset()
+    setTitles(demo ? demoTitles : ['', ''])
+    setCovers(demo ? demoCovers : ['', ''])
+    setScript(demo ? demoScript : '')
+  }
+  async function upload(file?: File) {
+    setPhoto(null)
+    setError('')
+    if (!file) return
+    setBusy(true)
+    try {
+      setPhoto(await createImageBitmap(file))
+    } catch {
+      setError('无法读取这张图片，请换用 PNG 或 JPEG')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function run() {
+    setBusy(true)
+    setError('')
+    setResult(undefined)
+    const data = new FormData(form.current!)
+    if (!(data.get('history') as File).size) data.delete('history')
+    try {
+      const r = await fetch('/api/review/creator/preflight', { method: 'POST', body: data })
+      const d = await r.json()
+      if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : '请核对输入字段')
+      setResult(d)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form
+      ref={form}
+      className="pf r-panel"
+      onChange={(e) => {
+        if (e.target instanceof HTMLInputElement && !e.target.name) return
+        setResult(undefined)
+        setError('')
+      }}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void run()
+      }}
+    >
+      <fieldset disabled={busy}>
+        <div className="r-flex">
+          <h2>发布前评估 {sample && <small className="demo">模拟示例</small>}</h2>
+          <div className="r-buttons">
+            <button type="button" onClick={() => reset(!sample)}>
+              {sample ? '清空示例' : '恢复示例'}
+            </button>
+            <button type="button" aria-pressed={vertical} onClick={() => setVertical(!vertical)}>
+              {vertical ? '3:4 → 16:9' : '16:9 → 3:4'}
+            </button>
+          </div>
+        </div>
+        <p>同一份脚本，两版包装。先核对承诺，再选择要实测的标题。底图仅在浏览器内裁切。脚本、文案与历史 CSV 交由当前服务计算。</p>
+        <div className="pf-source">
+          <label>
+            视频脚本 · 第一段放实际开头
+            <textarea
+              required
+              rows={5}
+              maxLength={30000}
+              name="script"
+              value={script}
+              onChange={(e) => setScript(e.target.value)}
+            />
+          </label>
+          <div>
+            <label>
+              共用封面底图 · 可选
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => void upload(e.target.files?.[0])}
+              />
+            </label>
+            <label>
+              同账号成熟历史 · 可选{' '}
+              <a href="/preflight.csv" download>
+                下载 CSV 表头
+              </a>
+              <input name="history" type="file" accept=".csv" />
+            </label>
+          </div>
+        </div>
+        <div className="pf-options">
+          {(['a', 'b'] as const).map((v, i) => (
+            <div key={v}>
+              <label>
+                {v.toUpperCase()} · 标题
+                <input
+                  required
+                  name={v}
+                  maxLength={180}
+                  value={titles[i]}
+                  onChange={(e) => setTitles(titles.map((t, j) => (i === j ? e.target.value : t)))}
+                />
+              </label>
+              <label>
+                封面大字 · 可换行
+                <textarea
+                  name={'cover_' + v}
+                  rows={2}
+                  maxLength={100}
+                  value={covers[i]}
+                  onChange={(e) => setCovers(covers.map((t, j) => (i === j ? e.target.value : t)))}
+                />
+              </label>
+              <Cover version={v.toUpperCase()} photo={photo} caption={covers[i]} vertical={vertical} />
+            </div>
+          ))}
+        </div>
+        <div className="r-buttons">
+          <button className="r-primary">{busy ? '处理中…' : '检查两版并生成改稿'}</button>
+          <small>脚本、文案及所选 CSV 发送至当前站点。无历史时只做文案核对。</small>
+        </div>
+        {error && (
+          <div role="alert" className="error">
+            {error}
+          </div>
+        )}
+        {result && (
+          <section aria-live="polite">
+            <h2>标题倾向 · 点击与完播</h2>
+            {!result.ranking ? (
+              <p>尚未导入账号历史，暂不选版。受众线索仅用于检查内容匹配。</p>
+            ) : (
+              <>
+                <p>
+                  {result.ranking.scope.join(' · ')} ·
+                  两个指标均以曝光为分母，仅使用历史标题词组。封面、脚本和受众词不参与排序。
+                </p>
+                {Object.entries(result.ranking.metrics).map(([k, v]) => (
+                  <p key={k}>
+                    <b>
+                      {k} · {v.pick ? '优先测试 ' + v.pick : '暂不选版'}
+                    </b>
+                    　训练 {v.train} 对，验证 {v.test} 对。
+                    {v.check
+                      ? '验证命中率 ' +
+                        (v.check.accuracy * 100).toFixed(1) +
+                        '%（平分 ' +
+                        v.check.ties +
+                        ' 对）'
+                      : '至少需要 20 对训练、10 对验证。'}
+                  </p>
+                ))}
+              </>
+            )}
+            <div className="pf-options">
+              {(['a', 'b'] as const).map((v) => {
+                const r = result[v]
+                return (
+                  <div key={v}>
+                    <h3>{v.toUpperCase()} · 承诺与受众</h3>
+                    <p className="cr-tip">
+                      {r.unmatched.length
+                        ? '脚本未找到 ' + r.unmatched.join('、') + '，核实或删除。'
+                        : '未发现缺失的数字。请另核对单位、条件和语义。'}
+                      {r.late.length > 0 && '前 120 字未出现 ' + r.late.join('、') + '。'}
+                    </p>
+                    {r.audiences.map((x) => (
+                      <article key={x.audience}>
+                        <b>{x.audience}</b>
+                        <p>
+                          {x.signals.length ? '标题或封面提到 ' + x.signals.join('、') : '未找到明确线索'}
+                        </p>
+                        {x.signals.length > 0 && (
+                          <small>
+                            开头出现 {x.early.join('、') || '无'} · 全文出现 {x.supported.join('、') || '无'}
+                          </small>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )
+              })}
+            </div>
+            <h2>从脚本提取备选标题</h2>
+            <p>一次只替换 B 版的一项，再对照检查。封面沿用原句，请核对缩小后是否清晰。</p>
+            {result.drafts.map((d) => (
+              <article className="r-flex" key={d.title}>
+                <strong>
+                  {d.audience} · {d.title}
+                </strong>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTitles([titles[0], d.title])
+                    setResult(undefined)
+                    form.current?.querySelector<HTMLInputElement>('input[name=b]')?.focus()
+                  }}
+                >
+                  改 B 标题
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCovers([covers[0], d.title])
+                    setResult(undefined)
+                    form.current?.querySelector<HTMLTextAreaElement>('textarea[name=cover_b]')?.focus()
+                  }}
+                >
+                  改 B 封面
+                </button>
+              </article>
+            ))}
+            {!result.drafts.length && (
+              <small>未找到带受众线索的短句，请补充脚本中的实测条件或使用场景。</small>
+            )}
+          </section>
+        )}
+      </fieldset>
+    </form>
+  )
+}
