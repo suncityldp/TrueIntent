@@ -25,6 +25,7 @@ class Variant(BaseModel, extra="forbid"):
     impressions: Annotated[Count, Field(gt=0)]
     clicks: Count
     held_5s: Count | None = None
+    midpoint: Count | None = None
     completed: Count | None = None
     follows: Count | None = None
 
@@ -32,7 +33,7 @@ class Variant(BaseModel, extra="forbid"):
     def funnel(self):
         if self.clicks > self.impressions or any(
             v is not None and v > self.clicks
-            for v in (self.held_5s, self.completed, self.follows)
+            for v in (self.held_5s, self.midpoint, self.completed, self.follows)
         ):
             raise ValueError("点击不能超过曝光，后续人数不能超过点击")
         if (
@@ -41,13 +42,21 @@ class Variant(BaseModel, extra="forbid"):
             and self.completed > self.held_5s
         ):
             raise ValueError("完播人数不能超过 5 秒留存人数")
+        if self.midpoint is not None and (
+            (self.held_5s is not None and self.midpoint > self.held_5s)
+            or (self.completed is not None and self.completed > self.midpoint)
+        ):
+            raise ValueError("中段留存须介于 5 秒留存与完播之间")
         return self
+
+
+Metric = Literal["clicks", "held_5s", "midpoint", "completed", "follows"]
 
 
 class Trial(BaseModel, extra="forbid"):
     a: Variant
     b: Variant
-    metric: Literal["clicks", "held_5s", "completed", "follows"]
+    metric: Metric
 
 
 def compare(a, n, b, m):
@@ -64,7 +73,7 @@ def compare(a, n, b, m):
 def evaluate(trial: Trial):
     a, b = trial.a, trial.b
     rows = {}
-    for key in ("clicks", "held_5s", "completed", "follows"):
+    for key in ("clicks", "held_5s", "midpoint", "completed", "follows"):
         x, y = getattr(a, key), getattr(b, key)
         if (x is None) != (y is None):
             raise ValueError("同一指标须同时提供 A、B 两版人数")
@@ -73,7 +82,7 @@ def evaluate(trial: Trial):
     if trial.metric not in rows:
         raise ValueError("请提供主指标的两版人数")
     diagnostics = []
-    for key in ("held_5s", "completed", "follows"):
+    for key in ("held_5s", "midpoint", "completed", "follows"):
         if key in rows and rows["clicks"]["delta"] * rows[key]["delta"] < 0:
             diagnostics.append(key)
     return {

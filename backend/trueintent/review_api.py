@@ -1,4 +1,4 @@
-"""Stateless review workspace shared by the Web UI and the Chrome side panel."""
+"""Review workspace shared by the Web UI and the Chrome side panel."""
 
 import csv
 import time
@@ -9,7 +9,7 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from . import creator, creator_review, preflight
+from . import creator, creator_ledger, creator_review, preflight
 from .campaign import Campaign, Settlement, freeze, settle
 from .decision import DecisionModel
 from .delayed_feedback import DAY, Click, Snapshot, read_inputs
@@ -17,6 +17,7 @@ from .review_budget import adjust, allocate, calibrate
 
 router = APIRouter(prefix="/api/review")
 router.include_router(creator_review.router)
+router.include_router(creator_ledger.router)
 
 
 class Budget(BaseModel):

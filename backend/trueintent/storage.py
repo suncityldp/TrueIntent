@@ -55,6 +55,12 @@ def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
         "experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, net_outcomes TEXT, "
         "PRIMARY KEY (experiment_id, variant_id), FOREIGN KEY (experiment_id) REFERENCES experiments(id))"
     )
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS creator_trials ("
+        "lock_id TEXT PRIMARY KEY, platform TEXT NOT NULL, account TEXT NOT NULL, "
+        "trial_id TEXT NOT NULL, plan TEXT NOT NULL, outcome TEXT, "
+        "post_id TEXT, UNIQUE(platform, account, trial_id), UNIQUE(platform, account, post_id))"
+    )
     _INITIALIZED_PATHS.add(resolved)
 
 

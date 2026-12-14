@@ -158,3 +158,63 @@
   background: var(--bg);
   color: var(--muted);
 }
+
+.lg .cr-grid {
+  align-items: start;
+}
+.lg-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.review.cr .lg .lg-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  line-height: 1.55;
+}
+.lg .lg-confirm input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.lg form button {
+  margin: 12px 0;
+}
+.lg details {
+  margin: 12px 0;
+  color: var(--muted);
+}
+.lg summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.lg-status {
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.lg-status.hits {
+  background: #e2f6ef;
+  color: #006450;
+}
+.lg-status.misses,
+.lg-status.invalid {
+  background: #ffede6;
+  color: #973919;
+}
+@media (max-width: 500px) {
+  .lg-fields {
+    gap: 14px 10px;
+  }
+  .lg-content {
+    grid-column: 1 / -1;
+  }
+  .lg .r-buttons .r-primary {
+    width: 100%;
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ProviderConfig } from './types'
+import { metrics as metricLabels, type Draft, type Metric } from './creatorApi'
 import CoverReview from './CoverReview'
 import './preflight.css'
 
@@ -122,7 +123,13 @@ function Cover({
   )
 }
 
-export default function Preflight({ provider }: { provider: ProviderConfig }) {
+export default function Preflight({
+  provider,
+  prepare,
+}: {
+  provider: ProviderConfig
+  prepare: (draft: Draft) => void
+}) {
   const [titles, setTitles] = useState(demoTitles)
   const [covers, setCovers] = useState(demoCovers)
   const [script, setScript] = useState(demoScript)
@@ -307,7 +314,26 @@ export default function Preflight({ provider }: { provider: ProviderConfig }) {
                                 : ' · 95% 下限 ' + (100 * v.check.lower).toFixed(1) + '%')
                             : v.train < 20 || v.test < 10
                               ? '至少需要 20 对训练、10 对验证。'
-                              : '标题缺少可用的历史词组。'}
+                              : '标题缺少可用的历史词组。'}{' '}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              prepare({
+                                factor: 'title',
+                                metric: (Object.keys(metricLabels) as Metric[]).find(
+                                  (m) => metricLabels[m] === k,
+                                )!,
+                                a: titles[0],
+                                b: titles[1],
+                                pick: v.pick,
+                                scope: result.ranking!.scope,
+                                audience: group,
+                                method: '历史标题词组',
+                              })
+                            }
+                          >
+                            带入复盘
+                          </button>
                         </p>
                       ))}
                     </article>
@@ -381,6 +407,7 @@ export default function Preflight({ provider }: { provider: ProviderConfig }) {
         <CoverReview
           key={JSON.stringify([revision, provider.enable_vision, provider.base_url, provider.chat_model])}
           provider={provider}
+          prepare={prepare}
           setBusy={setBusy}
           titles={titles}
           covers={covers}

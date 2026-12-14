@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Draft } from './creatorApi'
 import type { ProviderConfig } from './types'
 
 type Frame = { seconds: number; image: string }
@@ -74,6 +75,7 @@ async function sample(file: File) {
 
 export default function CoverReview({
   provider,
+  prepare,
   setBusy,
   titles,
   covers,
@@ -82,6 +84,7 @@ export default function CoverReview({
   vertical,
 }: {
   provider: ProviderConfig
+  prepare: (draft: Draft) => void
   setBusy: (v: boolean) => void
   titles: string[]
   covers: string[]
@@ -225,6 +228,23 @@ export default function CoverReview({
                 {result.visual_pick ? '两轮看图都选 ' + result.visual_pick : '看图未分胜负'}
               </h3>
               {result.reason && <p>{result.reason}</p>}
+              <div className="r-buttons">
+                <button
+                  type="button"
+                  onClick={() =>
+                    prepare({
+                      factor: 'cover',
+                      metric: 'clicks',
+                      method: '封面盲评 · ' + chat_model,
+                      a: covers[0],
+                      b: covers[1],
+                      pick: result.pick,
+                    })
+                  }
+                >
+                  带入复盘 · 固定标题测封面
+                </button>
+              </div>
               <div className="pf-options">
                 {result.checks.map((c, i) => (
                   <div key={i}>

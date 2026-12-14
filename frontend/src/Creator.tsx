@@ -2,9 +2,9 @@ import type { ProviderConfig } from './types'
 import { useState } from 'react'
 import './creator.css'
 import Preflight from './Preflight'
+import Ledger from './CreatorLedger'
+import { metrics, request, type Draft, type Metric } from './creatorApi'
 
-const metrics = { clicks: '点击', held_5s: '留存 5 秒', completed: '完播', follows: '关注' }
-type Metric = keyof typeof metrics
 const keys = Object.keys(metrics) as Metric[]
 type Contrast = { a: number; b: number; interval: number[]; delta: number }
 type Trial = { pick: string | null; metrics: Partial<Record<Metric, Contrast>>; opposite: Metric[] }
@@ -41,21 +41,9 @@ const demo = {
   impressions: [30000, 30000],
   clicks: [2400, 3150],
   held_5s: [2010, 1850],
+  midpoint: [1830, 1520],
   completed: [1520, 1160],
   follows: [95, 64],
-}
-async function request(path: string, body: FormData | string) {
-  const r = await fetch('/api/review/creator/' + path, {
-    method: 'POST',
-    body,
-    headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
-  })
-  const data = await r.json()
-  if (!r.ok) {
-    const d = data.detail
-    throw new Error(typeof d === 'string' ? d : (d?.[0]?.msg ?? '请核对输入数据'))
-  }
-  return data
 }
 function Experiment() {
   const [metric, setMetric] = useState<Metric>('completed')
@@ -337,10 +325,15 @@ function Forecast() {
 }
 export default function Creator({ provider }: { provider: ProviderConfig }) {
   const [tab, setTab] = useState(0)
+  const [draft, setDraft] = useState<Draft>()
+  function prepare(next: Draft) {
+    setDraft(next)
+    setTab(3)
+  }
   return (
     <div className="review cr">
       <div className="r-buttons">
-        {['标题与封面 A/B', '播放预测与回测', '发布前评估'].map((v, i) => (
+        {['标题与封面 A/B', '播放预测与回测', '发布前评估', '预测与复盘'].map((v, i) => (
           <button
             key={v}
             aria-pressed={tab === i}
@@ -357,7 +350,10 @@ export default function Creator({ provider }: { provider: ProviderConfig }) {
       <div hidden={tab !== 1}>
         <Forecast />
       </div>
-      <div hidden={tab !== 2}><Preflight provider={provider} /></div>
+      <div hidden={tab !== 2}>
+        <Preflight provider={provider} prepare={prepare} />
+      </div>
+      {tab === 3 && <Ledger draft={draft} clear={() => setDraft(undefined)} />}
     </div>
   )
 }

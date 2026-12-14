@@ -50,6 +50,8 @@
 
 [Cover review and audience retention](docs/creator-vision.md) · Reverse the image order, verify script excerpts, preview frames locally and backtest title choices by audience at four funnel stages.
 
+[Prediction ledger](docs/creator-ledger.md) · Lock a single-change title, cover or opening experiment before release, import seven-day outcomes and track calibration and errors by channel.
+
 ## Five Things TrueIntent Does For You
 
 | Everyday Pre-Launch Problem | How TrueIntent Helps | What You Get Out |
