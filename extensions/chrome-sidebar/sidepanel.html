@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TrueIntent · 营销实验与复核</title>
+    <title>TrueIntent · 营销实验、方案复核与内容运营</title>
     <link rel="stylesheet" href="sidepanel.css" />
   </head>
   <body>
@@ -14,6 +14,7 @@
     <nav class="work-tabs" aria-label="侧栏工作区">
       <button id="captureMode" type="button" aria-pressed="true">页面实验</button>
       <button id="reviewMode" type="button" aria-pressed="false">方案复核</button>
+      <button id="creatorMode" type="button" aria-pressed="false">内容运营</button>
     </nav>
     <details id="connPanel" class="card conn-panel">
       <summary>
@@ -192,7 +193,7 @@
     <div id="tabPanelJourney" class="hidden">
       <section class="card">
         <div class="row-between">
-          <strong>App / 多步购买链路防剧透排雷（v0.9.0）</strong>
+          <strong>App 多步购买链路</strong>
           <button id="journeyPresetBtn" class="btn subtle mini" type="button">载入示例链路</button>
         </div>
         <div class="submode-switch">
@@ -338,7 +339,7 @@
 
     <div id="tabPanelHost" class="hidden">
       <section class="card">
-        <strong>零 API Key 免模型宿主盲评（v0.7.1 / v0.9.0）</strong>
+        <strong>宿主智能体盲评</strong>
         <p class="muted">无需本机大模型或外接 API Key！将其他标签页填好的素材打成防剧透盲测提示词，复制给任意 AI（ChatGPT / Claude / DeepSeek / Antigravity）作答后贴回 JSON，由 TrueIntent 精确算 ESS、偏差与留存漏斗。</p>
         <label style="margin-top:8px;">选择打包的场景（自动读取对应标签页数据）
           <select id="hostScenario">
@@ -383,10 +384,11 @@
     </main>
     <main id="reviewArea" hidden>
       <section class="card">
-        <div class="row-between"><strong>复核名单</strong><button type="button" class="btn subtle" id="openDesk">打开决策台 ↗</button></div>
+        <div class="row-between"><strong>复核名单</strong><button type="button" class="btn subtle" id="openDesk" data-desk="review">打开决策台 ↗</button></div>
         <p class="muted">选择决策台导出的 JSON 报告，文件只在侧栏内读取。</p>
         <input id="reviewFile" aria-label="导入复核报告" type="file" accept=".json,application/json"/>
         <button type="button" id="reviewDemo" class="btn subtle full">试用 72 小时模拟示例</button>
+        <button type="button" class="btn subtle full" data-desk="campaign">家电活动盲测 · 锁定与结算 ↗</button>
         <div id="reviewError" role="alert"></div>
       </section>
       <section class="card" id="reviewResult" hidden>
@@ -399,7 +401,37 @@
         <div id="reviewWait" class="muted"></div>
       </section>
     </main>
+    <main id="creatorArea" hidden>
+      <section class="card">
+        <div class="row-between">
+          <strong>发布前检查</strong>
+          <button type="button" class="btn subtle" id="readPost">读取当前页</button>
+        </div>
+        <p class="muted">读取网页标题和选中文字。检查时仅将下方内容提交到已配置的 TrueIntent 服务。</p>
+        <form id="creatorForm">
+          <label>标题 A<input name="a" required maxlength="180" placeholder="当前标题" /></label>
+          <label>标题 B<input name="b" required maxlength="180" placeholder="准备测试的新标题" /></label>
+          <div class="grid-2">
+            <label>封面大字 A<input name="cover_a" maxlength="100" placeholder="可选" /></label>
+            <label>封面大字 B<input name="cover_b" maxlength="100" placeholder="可选" /></label>
+          </div>
+          <label>视频脚本<textarea name="script" maxlength="30000" rows="4" required placeholder="在页面选中脚本后读取，或粘贴原文"></textarea></label>
+          <button class="btn primary full" type="submit">检查数字与开头</button>
+          <button class="btn subtle full" type="button" id="sendDraft">带入工作台 · 封面与前 30 秒 ↗</button>
+        </form>
+        <div id="creatorStatus" class="muted" role="status"></div>
+        <section id="creatorFindings" aria-live="polite" hidden></section>
+      </section>
+      <section class="card">
+        <strong>发布后复盘</strong>
+        <p class="muted">在工作台导入平台汇总数据，按同一批曝光用户比较两版。</p>
+        <button class="btn subtle full" data-desk="creator/compare">标题与封面 A/B ↗</button>
+        <button class="btn subtle full" data-desk="creator/forecast">播放预测与回测 ↗</button>
+        <button class="btn subtle full" data-desk="creator/ledger">锁定预测、回填与失误复测 ↗</button>
+      </section>
+    </main>
     <script src="sidepanel.js"></script>
+    <script src="creator.js"></script>
     <script src="sidepanel-v08.js"></script>
   </body>
 </html>

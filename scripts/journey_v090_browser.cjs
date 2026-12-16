@@ -3,8 +3,10 @@ const assert = require('node:assert/strict'),
   fs = require('node:fs'),
   path = require('node:path')
 const base = process.env.JOURNEY_URL || 'http://127.0.0.1:18909',
-  root = path.resolve('extensions/chrome-sidebar')
-const out = 'reports/journey-v090/'
+  root = path.resolve(process.env.SIDEBAR_PATH || 'extensions/chrome-sidebar')
+const out = process.env.JOURNEY_OUTPUT
+  ? path.resolve(process.env.JOURNEY_OUTPUT) + path.sep
+  : 'reports/journey-v090/'
 fs.mkdirSync(out, { recursive: true })
 ;(async () => {
   const ctx = await chromium.launchPersistentContext('', {
@@ -197,10 +199,13 @@ fs.mkdirSync(out, { recursive: true })
     p = await ctx.newPage()
     await p.setViewportSize({ width: 360, height: 900 })
     await p.goto('chrome-extension://' + new URL(worker.url()).host + '/sidepanel.html')
-    await p.locator('#serverUrl').evaluate((el, v) => {
-      el.value = v
-      el.dispatchEvent(new Event('input', { bubbles: true }))
-    }, base)
+    await p.locator('#healthBadge').filter({ hasText: /服务已连接|后端未启动/ }).waitFor()
+    const service = p.locator('#serverUrl')
+    if (!(await service.isVisible())) await p.locator('#connPanel summary').click()
+    await service.fill(base)
+    await service.press('Tab')
+    await p.locator('#healthBadge').filter({ hasText: '服务已连接' }).waitFor()
+    if (await service.isVisible()) await p.locator('#connPanel summary').click()
     await p.locator('#tabBtnJourney').click()
     await p.locator('#journeyDemo').click()
     await p.locator('#journeyResultBox a').first().waitFor()
@@ -219,6 +224,61 @@ fs.mkdirSync(out, { recursive: true })
         .evaluateAll((nodes) => nodes.map((n) => n.dataset.evidence)),
       history.steps.map((s) => s.evidence_ids.join(',')),
     )
+    await p.locator('#creatorMode').click()
+    const draft = {
+      a: '空调安装只要 100 元',
+      b: '高空安装另收 200 元',
+      script: '标准安装免费，高空安装另收 200 元。安装前先确认楼层和打孔位置。',
+      cover_a: '安装费 100 元',
+      cover_b: '高空费 200 元',
+    }
+    for (const [key, value] of Object.entries(draft))
+      await p.locator('#creatorForm [name="' + key + '"]').fill(value)
+    await p.locator('#creatorForm button[type="submit"]').click()
+    await p.locator('#creatorFindings').waitFor()
+    assert.match(await p.locator('#creatorFindings p').nth(0).innerText(), /未找到.*100/)
+    assert.match(await p.locator('#creatorFindings p').nth(1).innerText(), /未发现缺失数字/)
+    await screenshot('creator-sidebar')
+    const openDesk = async (selector, route) => {
+      const page = ctx.waitForEvent('page')
+      await p.locator(selector).click()
+      const desk = await page
+      await desk.waitForURL(base + '/#' + route)
+      return desk
+    }
+    const editor = await openDesk('#sendDraft', 'creator/draft')
+    await p
+      .locator('#creatorStatus')
+      .filter({ hasText: /已带入草稿/ })
+      .waitFor({ timeout: 20000 })
+    for (const [key, value] of Object.entries(draft))
+      assert.equal(
+        await editor
+          .locator('.cr [name="' + key + '"]:visible')
+          .first()
+          .inputValue(),
+        value,
+      )
+    await editor.close()
+    for (const [route, title] of Object.entries({
+      'creator/compare': '标题与封面 A/B',
+      'creator/forecast': '播放预测与回测',
+      'creator/ledger': '预测与复盘',
+    })) {
+      const desk = await openDesk('[data-desk="' + route + '"]', route)
+      await desk.locator('.cr .r-buttons button[aria-pressed="true"]').filter({ hasText: title }).first().waitFor()
+      await desk.close()
+    }
+    await p.locator('#reviewMode').click()
+    await p.locator('#reviewDemo').click()
+    await p.locator('#reviewArms li').first().waitFor()
+    const review = await openDesk('#openDesk', 'review')
+    await review.locator('.review h1').first().waitFor()
+    await review.close()
+    const campaign = await openDesk('[data-desk="campaign"]', 'campaign')
+    await campaign.locator('dialog[open] #campaign-title').waitFor()
+    await campaign.close()
+    console.log('Creator preflight, draft handoff, five desktop links and review sample OK')
     await p.goto(link.href)
     await p.locator('.j-results').waitFor()
     assert.match(await p.locator('.j-results').innerText(), /333.33/)
@@ -228,10 +288,12 @@ fs.mkdirSync(out, { recursive: true })
     console.log('V09-18 V09-20 OK', ctx.browser()?.version(), JSON.stringify(network))
   } catch (e) {
     console.error(errors, network, (await p.locator('body').innerText()).slice(-280))
-    await p.screenshot({ path: '.tmp/failed09.png' })
+    await p.screenshot({ path: out + 'failed09.png' })
     throw e
   } finally {
     stub.close()
+    // Close the report and extension tabs before shutting down the persistent Chromium profile.
+    for (const page of ctx.pages()) await page.close()
     await ctx.close()
   }
 })().catch((e) => {

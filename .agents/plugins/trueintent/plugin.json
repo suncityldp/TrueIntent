@@ -1,5 +1,5 @@
 {
   "name": "trueintent",
-  "version": "0.9.0",
-  "description": "TrueIntent v0.9.0 pre-launch e-commerce screening & NetCVR calibration workbench: supports Mobile App Purchase Journey Funnel (phone QR scan / long-screenshot slicing / anti-spoiler N-step funnel & cross-platform comparison), Zero-API-Key Host-Agent Blind Judging (with screenshot vision), A/B offer screening, competitor shelf comparison, zero-LLM promo compliance check, concept & pricing probe, PDP media audit, hesitant shopper follow-ups, and real outcome calibration (24 MCP tools)."
+  "version": "0.9.1",
+  "description": "TrueIntent for commerce and creator experiments. Screen offers and purchase journeys, forecast delayed refunds, allocate review slots and reconcile appliance campaigns. Review titles, thumbnails and video openings, backtest views, lock predictions, import outcomes and retest misses with 38 MCP tools."
 }

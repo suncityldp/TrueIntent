@@ -6,7 +6,7 @@
 
 TrueIntent 是一套可以在本地运行的电商与内容实验工作台。上线前，检查顾客会怎样理解「免费安装」、观众能否在开头看到标题承诺的结果。上线后，用支付、退款、完播和关注数据，检验当初的判断。
 
-**v0.9.0 · 录屏逐屏盲测**　首屏写着到手 2,499 元，结算时才说要交旧机。没有旧机的顾客会在哪一步发现自己得付 2,999 元？从工作台进入「录屏逐屏盲测」，点「打开离线示例」即可逐屏核对，复制 B 提前写明资格，再导出修改单。示例使用合成画面与固定回答，无需密钥。[操作和接口](docs/journey-v090.md) · [验收记录](reports/v090-acceptance.md) · [版本变化](CHANGELOG.md)
+**v0.9.1 · 录屏逐屏盲测**　首屏写着到手 2,499 元，结算时才说要交旧机。没有旧机的顾客会在哪一步发现自己得付 2,999 元？从工作台进入「录屏逐屏盲测」，点「打开离线示例」即可逐屏核对，复制 B 提前写明资格，再导出修改单。示例使用合成画面与固定回答，无需密钥。[操作和接口](docs/journey-v090.md) · [合并验收](reports/v091-acceptance.md) · [逐屏测试](reports/v090-acceptance.md) · [版本变化](CHANGELOG.md)
 
 | 电商运营 · 哪些方案值得继续测？ | 内容运营 · 哪一版带来更多完整观看？ |
 | --- | --- |
@@ -126,8 +126,8 @@ PYTHONPATH=backend python -m uvicorn trueintent.api:app --host 127.0.0.1 --port 
 
 ## 浏览器与智能体
 
-- **Chrome / Edge**。在扩展管理页开启开发者模式，加载已解压的 [extensions/chrome-sidebar](extensions/chrome-sidebar)。在商品页打开侧栏并点「抓取页面」，或在「方案复核」打开决策台导出的 JSON。[侧栏指南](extensions/chrome-sidebar/README.md)
-- **MCP**。安装后端依赖后，让客户端在仓库根目录使用虚拟环境的 Python，设置 `PYTHONPATH=backend`，运行 `python -m trueintent.mcp_server`。宿主代评模式由当前智能体判断，TrueIntent 负责准备盲测与汇总结果。[配置样例](.agents/plugins/trueintent/mcp_config.json) · [工具列表](.agents/skills/trueintent/references/tools-v0.8.md) · [智能体指南](.agents/skills/trueintent/SKILL.md)
+- **Chrome / Edge**。在扩展管理页开启开发者模式，加载已解压的 [extensions/chrome-sidebar](extensions/chrome-sidebar)。在「内容运营」读取当前页标题和选区，检查两版脚本依据，再把草稿带到工作台评估封面和前 30 秒。「页面实验」可抓取商品页，「方案复核」可导入名单或打开家电盲测。[侧栏指南](extensions/chrome-sidebar/README.md)
+- **MCP**。安装后端依赖后，让客户端在仓库根目录使用虚拟环境的 Python，设置 `PYTHONPATH=backend`，运行 `python -m trueintent.mcp_server`。0.9.1 提供 38 个工具，覆盖电商、延迟反馈、家电结算和内容运营。电商盲测支持宿主代评。要与 Web 共享复盘记录，两端使用同一个 `TRUEINTENT_DB`。[配置样例](.agents/plugins/trueintent/mcp_config.json) · [工具列表](.agents/skills/trueintent/references/workspace.md) · [智能体指南](.agents/skills/trueintent/SKILL.md)
 
 ## 许可与贡献
 

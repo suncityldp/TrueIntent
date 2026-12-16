@@ -1,0 +1,20 @@
+{
+  "full": {
+    "passed": 459,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 439.31,
+    "journey_v090": 32,
+    "review_tools": 6
+  },
+  "clients": {
+    "passed": 21,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 6.31,
+    "journey_v090": 0,
+    "review_tools": 6
+  }
+}

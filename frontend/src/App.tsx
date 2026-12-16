@@ -114,8 +114,14 @@ export default function App() {
 }
 
 function WorkbenchApp() {
-  const [workspace, setWorkspace] = useState<'review' | 'creator' | 'studio' | 'history' | 'data' | 'research'>(() => location.search.includes('journey=') || localStorage.getItem('trueintent-active-run') ? 'studio' : 'review')
-  const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept' | 'journey'>(location.search.includes('journey=')?'journey':'ab')
+  const hasJourney = new URLSearchParams(location.search).has('journey')
+  const [workspace, setWorkspace] = useState<'review' | 'creator' | 'studio' | 'history' | 'data' | 'research'>(() => {
+    if (hasJourney) return 'studio'
+    if (location.hash.startsWith('#creator/')) return 'creator'
+    if (location.hash === '#campaign' || location.hash === '#review') return 'review'
+    return localStorage.getItem('trueintent-active-run') ? 'studio' : 'review'
+  })
+  const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept' | 'journey'>(hasJourney ? 'journey' : 'ab')
   const page = workspace === 'studio' ? studioScenario : workspace
   function navigate(next: Page) {
     if (next === 'creator' || next === 'review' || next === 'history' || next === 'data' || next === 'research') setWorkspace(next)

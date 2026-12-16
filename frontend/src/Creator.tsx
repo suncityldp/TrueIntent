@@ -324,7 +324,15 @@ function Forecast() {
   )
 }
 export default function Creator({ provider }: { provider: ProviderConfig }) {
-  const [tab, setTab] = useState(0)
+  const [tab, setTab] = useState(() => {
+    switch (location.hash) {
+      case '#creator/forecast': return 1
+      case '#creator/draft':
+      case '#creator/preflight': return 2
+      case '#creator/ledger': return 3
+      default: return 0
+    }
+  })
   const [draft, setDraft] = useState<Draft>()
   function prepare(next: Draft) {
     setDraft(next)

@@ -72,7 +72,7 @@ async function checkHealth() {
     const res = await fetch(`${getServerUrl()}/api/health`);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    const ver = data.version || "0.9.0";
+    const ver = data.version || "版本未知";
     badge.textContent = "服务已连接";
     badge.classList.remove("off");
     updateConnSummary(`已连 v${ver}`);
@@ -926,22 +926,16 @@ function setupReviewPanel() {
   let report;
   const percent = p => (100*p).toFixed(1) + "%";
   const probability = p => Number.isFinite(p) && p >= 0 && p <= 1;
-  function changeMode(review) {
-    $("captureMode").setAttribute("aria-pressed",String(!review));
-    $("reviewMode").setAttribute("aria-pressed",String(review));
-    $("captureArea").hidden = review;
-    $("reviewArea").hidden = !review;
-    if (review) $("connPanel").open = false;
+  const modes = ["capture", "review", "creator"];
+  for (const mode of modes) {
+    $(mode + "Mode").onclick = () => {
+      for (const key of modes) {
+        $(key + "Mode").setAttribute("aria-pressed", String(key === mode));
+        $(key + "Area").hidden = key !== mode;
+      }
+      if (mode !== "capture") $("connPanel").open = false;
+    };
   }
-  $("captureMode").onclick = () => changeMode(false);
-  $("reviewMode").onclick = () => changeMode(true);
-  $("openDesk").onclick = () => {
-    try {
-      const server = new URL(getServerUrl());
-      if (!["http:", "https:"].includes(server.protocol)) throw new Error();
-      chrome.tabs.create({url:server.href});
-    } catch { $("reviewError").textContent = "请先检查服务地址。"; }
-  };
   const tabs = [...document.querySelectorAll(".mode-tab")];
   tabs.forEach((tab,i) => tab.addEventListener("keydown", event => {
     const delta = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-3, ArrowDown:3 }[event.key];

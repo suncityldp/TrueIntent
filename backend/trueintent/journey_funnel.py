@@ -1,4 +1,4 @@
-"""N-step anti-spoiler mobile App purchase journey funnel engine (v0.9.0)."""
+"""N-step anti-spoiler mobile App purchase journey funnel engine (v0.9.1)."""
 
 from __future__ import annotations
 

@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 from io import BytesIO
@@ -172,6 +173,19 @@ def joint_data(review):
         ]
     )
     return body, replies, calls
+
+
+def test_mcp_joint_review_uses_local_jpegs(review, tmp_path):
+    from trueintent import mcp_server
+
+    body, _, calls = joint_data(review)
+    for i, item in enumerate(body["options"] + body["frames"]):
+        path = tmp_path / f"{i}.jpg"
+        path.write_bytes(base64.b64decode(item["image"].split(",")[1]))
+        item["image"] = str(path)
+    out = asyncio.run(mcp_server.call_tool("trueintent_creator_vision", body))
+    assert out["pick"] == "A" and out["joint"]["covers"] == ["A", "B"]
+    assert len(calls) == 5 and calls[0][1] == [A, B] and calls[1][1] == [B, A]
 
 
 def test_joint_order_and_timeline(review):

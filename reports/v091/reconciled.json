@@ -1,0 +1,25 @@
+{
+  "rows": [
+    {
+      "id": "03ad17b6982c294bcfdc84db93ae175b6bc0feb2ca18526e93d25de89de1e3d7",
+      "variant_id": "A",
+      "denominator": "assigned",
+      "paid_rate": 0.04,
+      "net_rate": 0.032,
+      "contribution_per_100": 720.0,
+      "refund_users": 8,
+      "refund_orders": 8
+    },
+    {
+      "id": "fc3698263aaf44defc39919fe13b60035978ddf2934e568eb4df25944a2fa071",
+      "variant_id": "B",
+      "denominator": "assigned",
+      "paid_rate": 0.036,
+      "net_rate": 0.035,
+      "contribution_per_100": 865.0,
+      "refund_users": 1,
+      "refund_orders": 1
+    }
+  ],
+  "status": "exploratory"
+}

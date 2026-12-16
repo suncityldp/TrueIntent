@@ -1,0 +1,40 @@
+{
+  "health": {
+    "status": "ok",
+    "version": "0.9.1"
+  },
+  "research": [
+    "aa-stability",
+    "hillstrom-email-rct"
+  ],
+  "root": true,
+  "history": true,
+  "export": true,
+  "replay": true,
+  "paired_pp": 16.666666666666668,
+  "reconcile": {
+    "rows": [
+      {
+        "id": "1242b44a207a5de6d1b3ccd67de88181e9ca426ab594076f49cf37e14bb7b3db",
+        "variant_id": "A",
+        "denominator": "assigned",
+        "paid_rate": 0.04,
+        "net_rate": 0.032,
+        "contribution_per_100": 720.0,
+        "refund_users": 8,
+        "refund_orders": 8
+      },
+      {
+        "id": "c8b795a1fe0c741647be240cac4abd90f7ce0a175722ee79160d61678e6429c9",
+        "variant_id": "B",
+        "denominator": "assigned",
+        "paid_rate": 0.036,
+        "net_rate": 0.035,
+        "contribution_per_100": 865.0,
+        "refund_users": 1,
+        "refund_orders": 1
+      }
+    ],
+    "status": "exploratory"
+  }
+}
