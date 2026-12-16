@@ -1,0 +1,1 @@
+merchant_code,campaign_id,experiment_id,variant_id,sku_id,audience_id,binding_id,locked_at,allocation_unit,randomized,mde,planned_users,traffic_share,refund_window_days,primary_metric,stopping_rule,measurement_start,measurement_end,estimate,lower_bound,upper_bound,price_questions,refund_users

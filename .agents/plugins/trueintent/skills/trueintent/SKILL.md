@@ -1,7 +1,7 @@
 ---
 name: trueintent
 description: >-
-  Use TrueIntent (v0.8.0) across 24 MCP tools to screen e-commerce offers and
+  Use TrueIntent (v0.9.0) across 24 MCP tools to screen e-commerce offers and
   mobile App purchase journeys before launch—supporting Mobile App Purchase Journey
   Funnel (long-screenshot slicing, keyframe dedup, phone QR upload, N-step
   anti-spoiler funnel & cross-platform comparison), Zero-API-Key Host-Agent Blind
@@ -11,7 +11,7 @@ description: >-
   and NetCVR calibration.
 ---
 
-# TrueIntent 使用与调度指南（v0.8.0 · 移动端 App 购买链路 & 零外部 Key 宿主代评）
+# TrueIntent 使用与调度指南（v0.9.0 · 移动端 App 购买链路 & 零外部 Key 宿主代评）
 
 当用户需要验证 **App 端多步购买链路**（或对比两个不同平台下单录屏）、商品页面、促销文案、定价或详情页素材时，使用本技能调用 TrueIntent 的 **24 个零依赖 MCP 工具**。
 
@@ -78,4 +78,5 @@ description: >-
 
 - 快速命令行启动零依赖 MCP Server：`PYTHONPATH=backend python -m trueintent.mcp_server`
 - 启动桌面+手机扫码局域网上传工作台：`.\scripts\start-trueintent.ps1 -Lan`
-- 完整 24 项 MCP 工具入参及示例配方：[references/tools-v0.8.md](references/tools-v0.8.md)（历史版本保留于 [references/tools-v0.7.md](references/tools-v0.7.md) 与 [references/tools-v0.6.md](references/tools-v0.6.md)）
+- [v0.9 逐屏预检和宿主示例](references/journey-v0.9.md)。每轮只转交单个角色的 copy_tasks 条目与本题脱敏附件，单独新建会话。完整素材、未来步骤、账本和任务清单只留在调度端。
+- 24 项 MCP 工具的基础入参与配方见[references/tools-v0.8.md](references/tools-v0.8.md)（历史版本保留于 [references/tools-v0.7.md](references/tools-v0.7.md) 与 [references/tools-v0.6.md](references/tools-v0.6.md)）

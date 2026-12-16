@@ -1,8 +1,9 @@
-"""Zero-API-key host-agent blind judging orchestration (v0.8.0)."""
+"""Zero-API-key host-agent blind judging orchestration (v0.9.0)."""
 
 from __future__ import annotations
 
 import hashlib
+from pathlib import Path
 import json
 import re
 from collections import deque
@@ -78,19 +79,6 @@ def _collect_stimulus_image_paths(normalized: dict[str, Any]) -> list[str]:
             if p and p not in paths:
                 paths.append(p)
     return paths
-
-
-def _price_hint_from_steps(steps: list[dict[str, Any]], ledger: dict[str, Any] | None) -> float | None:
-    if isinstance(ledger, dict) and isinstance(ledger.get("true_net_price"), (int, float)):
-        return float(ledger["true_net_price"])
-    nums: list[float] = []
-    for st in steps:
-        txt = str(st.get("visible_price_text") or "")
-        for m in re.finditer(r"(\d+(?:\.\d+)?)", txt):
-            val = float(m.group(1))
-            if 1.0 <= val <= 200000.0:
-                nums.append(val)
-    return nums[0] if nums else None
 
 
 class HostPrepareRequest(BaseModel):
@@ -580,18 +568,17 @@ async def _normalize_scenario_payload(
         return normalized, personas_source
 
     if scenario == "journey_funnel":
-        steps = payload.get("steps") or []
-        ledger = payload.get("ground_truth_ledger")
-        price_hint = _price_hint_from_steps(steps, ledger if isinstance(ledger, dict) else None)
-        title_hint = str(payload.get("journey_name") or f"{payload.get('app_platform', '电商App')}购买链路")
-        personas, personas_source = await _ensure_personas(payload, title_hint, price_hint, persona_count)
+        personas, personas_source = await _ensure_personas(payload, "移动购物", None, persona_count)
         payload["personas"] = personas
         payload["provider"] = provider_dict
         payload["seed"] = int(payload.get("seed", seed))
         if "cautious_prior" not in payload:
             payload["cautious_prior"] = True
         validated = JourneyFunnelRequest.model_validate(payload)
-        return validated.model_dump(), personas_source
+        quality, _ = journey_funnel.inspect_inputs(validated, host=True, require=True)
+        for step, row in zip(validated.steps, quality["steps"]):
+            step.expected_image_hash = row["image_hash"]
+        return validated.model_dump(mode="json"), personas_source
 
     if scenario == "followup_hesitant":
         exp_id = str(payload.get("experiment_id") or "").strip()
@@ -691,16 +678,24 @@ def _build_journey_round_tasks(
     app_platform = str(normalized.get("app_platform") or "other")
     cautious = bool(normalized.get("cautious_prior", True))
     sys_prompt = journey_funnel.build_journey_system_prompt(app_platform, cautious_prior=cautious)
-    img_path = _export_material_image_path(step.material_id)
+    img_path = None
+    if step.expected_image_hash:
+        content = journey_funnel.image_bytes(step.material_id)
+        if not content or hashlib.sha256(content).hexdigest() != step.expected_image_hash:
+            raise ValueError("当前屏素材不可用，请复核")
+        path = storage.DB_PATH.parent / "host_vision_cache" / (step.expected_image_hash + ".png")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        img_path = str(path.resolve())
 
     tasks: list[dict[str, Any]] = []
     task_map: dict[str, str] = {}
     for idx, pid in enumerate(active_persona_ids):
-        tid = f"T{start_counter + idx:03d}"
+        tid = f"T{start_counter + idx:03d}-{uuid4().hex[:16]}"
         prompt_str = journey_funnel.build_journey_step_prompt(
             personas_by_id[pid],
             step,
-            len(steps),
+            journey_funnel.role_code(personas_by_id[pid], list(personas_by_id.values())),
             app_platform,
             memories[pid],
         )
@@ -769,6 +764,9 @@ async def prepare_host_judging(request: HostPrepareRequest) -> dict[str, Any]:
             "expected_response_schema": _expected_schema_for("journey_funnel", normalized),
             "host_execution_guide": HOST_EXECUTION_GUIDE_ZH,
             "tasks": tasks,
+            "isolation_warning": "如已看过账本或全素材，宿主上下文未隔离。请为每项任务另开独立上下文。",
+            "copy_tasks": [dict(system=sys_prompt, prompt=t["prompt"],
+                                attachments=[Path(p).name for p in t.get("image_paths", [])]) for t in tasks],
         }
 
     capture = _CapturePromptClient()
@@ -849,6 +847,8 @@ def _normalize_judgments(judgments: list[dict[str, Any]] | dict[str, dict[str, A
         if not isinstance(entry, dict) or not entry.get("task_id"):
             raise ValueError("judgments 列表每项必须包含 task_id 与评判字段或 response 对象")
         tid = str(entry["task_id"])
+        if tid in by_id:
+            raise ValueError("重复 task_id")
         if isinstance(entry.get("response"), dict):
             by_id[tid] = entry["response"]
         else:
@@ -878,6 +878,8 @@ async def _aggregate_journey_round(
 
     submitted_ids = [tid for tid in round_task_map if tid in judgments_by_id]
     missing_ids = [tid for tid in round_task_map if tid not in judgments_by_id]
+    if set(judgments_by_id) - set(round_task_map):
+        raise ValueError("任务版本或轮次不匹配")
     if not submitted_ids:
         raise ValueError("未匹配到当前步骤任何有效 task_id 的宿主评判结果")
 
@@ -886,7 +888,12 @@ async def _aggregate_journey_round(
     for tid, pid in round_task_map.items():
         persona = personas_by_id[pid]
         if tid in judgments_by_id:
-            norm = journey_funnel.normalize_journey_step_response(judgments_by_id[tid])
+            try:
+                norm = journey_funnel.normalize_journey_step_response(judgments_by_id[tid])
+            except ValueError:
+                round_state["records"].append(dict(persona_id=pid, step_index=cur_step.step_index,
+                                                   task_id=tid, status="invalid_response"))
+                continue
             round_state["records"].append({
                 "persona_id": pid,
                 "segment": persona.segment,
@@ -894,6 +901,8 @@ async def _aggregate_journey_round(
                 "step_index": cur_step.step_index,
                 "task_id": tid,
                 "status": "ok",
+                "attempts": [{"attempt":1,"status":"ok","attached_image_count":int(bool(cur_step.expected_image_hash))}],
+                "step_id": cur_step.step_id or f"s{cur_step.step_index}",
                 "response": norm,
             })
             memories[pid] = journey_funnel.advance_persona_memory(
@@ -901,7 +910,7 @@ async def _aggregate_journey_round(
             )
             if norm["step_action"] == "abandon":
                 abandoned_this_step += 1
-            else:
+            elif norm["step_action"] != "backtrack":
                 next_active_ids.append(pid)
         else:
             round_state["records"].append({
@@ -910,7 +919,7 @@ async def _aggregate_journey_round(
                 "weight": float(persona.weight),
                 "step_index": cur_step.step_index,
                 "task_id": tid,
-                "status": "failed",
+                "status": "technical_failure",
                 "error": f"宿主智能体未提交任务 {tid} 的评判结果",
             })
 
@@ -955,6 +964,9 @@ async def _aggregate_journey_round(
             "host_execution_guide": HOST_EXECUTION_GUIDE_ZH,
             "blinding_caveat": BLINDING_CAVEAT_ZH,
             "tasks": next_tasks,
+            "isolation_warning": "如已看过账本或全素材，宿主上下文未隔离。请为每项任务另开独立上下文。",
+            "copy_tasks": [dict(system=sys_prompt, prompt=t["prompt"],
+                                attachments=[Path(p).name for p in t.get("image_paths", [])]) for t in next_tasks],
         }
 
     # Final round completed (all steps done or all personas abandoned)
@@ -968,8 +980,12 @@ async def _aggregate_journey_round(
         app_platform=str(normalized.get("app_platform") or "other"),
         ground_truth_ledger=ledger,
         seed=int(normalized.get("seed", 42)),
-        chat_model=effective_host_model,
+        confirmed_sku=normalized.get("confirmed_sku"),
+        chat_model=effective_host_model, version=normalized.get("report_schema_version", 1),
     )
+    from .journey_report import freeze
+    req = JourneyFunnelRequest.model_validate(normalized)
+    freeze(result,req,journey_funnel.inspect_inputs(req,host=True)[0])
     if save:
         storage.save_journey_eval(result)
 
@@ -1001,12 +1017,15 @@ async def aggregate_host_judging(request: HostAggregateRequest) -> dict[str, Any
     judgments_by_id = _normalize_judgments(request.judgments)
 
     if scenario == "journey_funnel":
-        return await _aggregate_journey_round(
-            packet,
-            judgments_by_id,
-            effective_host_model=effective_host_model,
-            save=request.save,
+        key = journey_funnel.digest(judgments_by_id)
+        if packet.get("last_submission") == key:
+            return packet["last_result"]
+        result = await _aggregate_journey_round(
+            packet, judgments_by_id, effective_host_model=effective_host_model, save=request.save,
         )
+        packet.update(last_submission=key, last_result=result)
+        storage.save_host_judging_packet(packet)
+        return result
 
     normalized = deepcopy(packet["normalized_payload"])
     normalized["provider"] = _host_provider(effective_host_model).model_dump()

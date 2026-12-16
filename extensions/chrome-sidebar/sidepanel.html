@@ -192,7 +192,7 @@
     <div id="tabPanelJourney" class="hidden">
       <section class="card">
         <div class="row-between">
-          <strong>App / 多步购买链路防剧透排雷（v0.8.0）</strong>
+          <strong>App / 多步购买链路防剧透排雷（v0.9.0）</strong>
           <button id="journeyPresetBtn" class="btn subtle mini" type="button">载入示例链路</button>
         </div>
         <div class="submode-switch">
@@ -329,6 +329,8 @@
           </details>
         </div>
 
+        <button id="journeyDemo" type="button" class="btn full">离线逐屏示例</button>
+        <label><input type="checkbox" id="journeyReviewed">已复核画面及可见文字，隐私已遮挡</label>
         <button id="runJourneyBtn" class="btn primary full" style="margin-top:8px;" type="button">运行 6 人防剧透购买链路排雷</button>
         <div id="journeyResultBox" class="hidden" style="margin-top:8px;"></div>
       </section>
@@ -336,7 +338,7 @@
 
     <div id="tabPanelHost" class="hidden">
       <section class="card">
-        <strong>零 API Key 免模型宿主盲评（v0.7.1 / v0.8.0）</strong>
+        <strong>零 API Key 免模型宿主盲评（v0.7.1 / v0.9.0）</strong>
         <p class="muted">无需本机大模型或外接 API Key！将其他标签页填好的素材打成防剧透盲测提示词，复制给任意 AI（ChatGPT / Claude / DeepSeek / Antigravity）作答后贴回 JSON，由 TrueIntent 精确算 ESS、偏差与留存漏斗。</p>
         <label style="margin-top:8px;">选择打包的场景（自动读取对应标签页数据）
           <select id="hostScenario">
@@ -359,7 +361,8 @@
 
         <div id="hostPacketBox" class="hidden" style="margin-top:10px;">
           <div id="hostPacketSummary" class="notice"></div>
-          <button id="hostCopyPromptBtn" class="btn primary full" type="button">一键复制完整盲评提示词给任意 AI</button>
+          <label id="hostSingleLabel" hidden>当前任务（每个角色使用独立新会话，仅附本题图片）<select id="hostSingleTask"></select></label>
+          <button id="hostCopyPromptBtn" class="btn primary full" type="button">复制当前盲评提示词</button>
           <details class="adv-panel" style="margin-top:8px;">
             <summary>
               <span>查看待复制的盲评提示词</span>

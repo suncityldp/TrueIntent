@@ -1,0 +1,21 @@
+{
+  "duration_s": 25,
+  "resolution": "540x960",
+  "personas": 6,
+  "steps": 3,
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python": "3.14.3",
+  "extraction_seconds": 0.4992937999777496,
+  "decoded": 25,
+  "retained": 3,
+  "selected": [
+    2000,
+    11000,
+    23000
+  ],
+  "total_seconds": 4.40595599997323,
+  "calls": 18,
+  "ocr_calls": 0,
+  "retries": 0,
+  "cache_hits": 0
+}

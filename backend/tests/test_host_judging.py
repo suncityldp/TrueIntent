@@ -661,9 +661,9 @@ def test_host_judging_api_and_mcp_endpoints(tmp_path, monkeypatch):
         assert agg_resp.status_code == 200
         assert agg_resp.json()["host_model"] == "claude-host-test"
 
-    # (h) MCP server v0.8.0: 24 tools + tools/call end-to-end
+    # (h) MCP server v0.9.0: 24 tools + tools/call end-to-end
     init_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}))
-    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.8.0"
+    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.9.0"
 
     list_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
     tool_names = [t["name"] for t in list_res["result"]["tools"]]

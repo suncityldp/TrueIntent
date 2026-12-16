@@ -72,7 +72,7 @@ async function checkHealth() {
     const res = await fetch(`${getServerUrl()}/api/health`);
     if (!res.ok) throw new Error();
     const data = await res.json();
-    const ver = data.version || "0.8.0";
+    const ver = data.version || "0.9.0";
     badge.textContent = "服务已连接";
     badge.classList.remove("off");
     updateConnSummary(`已连 v${ver}`);

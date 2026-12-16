@@ -1,0 +1,1 @@
+campaign_id,sku_id,method,budget,held_out,fact_or_misreading,severe_tp,severe_fp,severe_fn,segments,top3_hits,localized_correct,localized_total,abs_error_sum,valid_prices,eligible_prices,review_minutes,cost

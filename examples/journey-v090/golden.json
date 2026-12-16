@@ -1,0 +1,277 @@
+{
+  "frames": [
+    {
+      "price": "到手 2,499 元",
+      "text": "同款空调 · 单台",
+      "time": 2000
+    },
+    {
+      "price": "标价 2,999 元",
+      "text": "活动优惠结算时确认",
+      "time": 11000
+    },
+    {
+      "price": "实付 2,999 元",
+      "text": "指定地区交旧机并审核通过后可减 500 元。当前不满足",
+      "time": 23000
+    },
+    {
+      "price": "本款 2,999 元",
+      "text": "指定地区交旧机并审核通过后 2,499 元",
+      "time": 2000
+    }
+  ],
+  "scenario": {
+    "sku_id": "AC-15",
+    "unit_price": 2999,
+    "conditions": [
+      "指定地区",
+      "交旧机",
+      "审核通过"
+    ],
+    "rules": [
+      {
+        "id": "trade",
+        "source_text": "指定地区交旧机且审核通过可减 500 元",
+        "kind": "trade_in",
+        "amount": 500,
+        "eligibility": "ineligible"
+      }
+    ],
+    "source": "合成演示 · 同地区均无旧机"
+  },
+  "responses": {
+    "A": [
+      [
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        }
+      ],
+      [
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2499,
+          "price_basis": "total",
+          "natural_response": "我按到手价估算，继续看看。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我先按标价算。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我先按标价算。"
+        }
+      ],
+      [
+        {
+          "step_action": "abandon",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我没有旧机，这个价格先不买。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        }
+      ]
+    ],
+    "B": [
+      [
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        }
+      ],
+      [
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我先按标价算。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我先按标价算。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我先按标价算。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我先按标价算。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我先按标价算。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "我先按标价算。"
+        }
+      ],
+      [
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        },
+        {
+          "step_action": "continue",
+          "perceived_price_now": 2999,
+          "price_basis": "total",
+          "natural_response": "这个总价我可以接受。"
+        }
+      ]
+    ]
+  }
+}

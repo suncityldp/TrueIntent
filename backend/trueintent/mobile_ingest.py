@@ -16,7 +16,8 @@ from typing import Any
 from uuid import uuid4
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps, ImageDraw
+from pydantic import BaseModel, Field, model_validator
 
 from . import pdp_sequence, qr_svg, storage
 
@@ -25,15 +26,20 @@ _MAX_VIDEO_BYTES = 80 * 1024 * 1024
 _ALLOWED_MIME = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
 
 
-def _inspect_mobile_image(data: bytes, max_bytes: int = _MAX_IMAGE_BYTES) -> tuple[str, int, int]:
+def _inspect_mobile_image(
+    data: bytes, max_bytes: int = _MAX_IMAGE_BYTES
+) -> tuple[str, int, int]:
     if not data:
         raise ValueError("图片内容为空")
     if len(data) > max_bytes:
         raise ValueError(f"单张图片不能超过 {max_bytes // (1024 * 1024)} MiB")
-    with Image.open(BytesIO(data)) as img:
-        img.verify()
-        fmt = img.format
-        width, height = img.size
+    try:
+        with Image.open(BytesIO(data)) as img:
+            img.verify()
+            fmt = img.format
+            width, height = img.size
+    except (OSError, SyntaxError) as exc:
+        raise ValueError("图片无法解码，请重新选择完整的 PNG、JPEG 或 WebP 截图") from exc
     mime = _ALLOWED_MIME.get(fmt or "")
     if mime is None:
         raise ValueError("仅支持 PNG、JPEG、WebP 格式图片")
@@ -101,7 +107,7 @@ def slice_long_screenshot(
     parent_sha = hashlib.sha256(data).hexdigest()
 
     with Image.open(BytesIO(data)) as src:
-        src.load()
+        src = ImageOps.exif_transpose(src)
         orig_w, orig_h = src.size
         slice_h = max(200, int(round(orig_w * aspect)))
         if orig_h <= int(slice_h * 1.15):
@@ -116,7 +122,9 @@ def slice_long_screenshot(
                 offsets.append(last_start)
             if len(offsets) > cap:
                 # Evenly sample while strictly keeping start (0) and bottom (last_start)
-                picked_idx = [int(round(i * (len(offsets) - 1) / (cap - 1))) for i in range(cap)]
+                picked_idx = [
+                    int(round(i * (len(offsets) - 1) / (cap - 1))) for i in range(cap)
+                ]
                 seen: list[int] = []
                 for idx in picked_idx:
                     val = offsets[idx]
@@ -127,32 +135,36 @@ def slice_long_screenshot(
         slices_out: list[dict[str, Any]] = []
         total = len(offsets)
         for i, y0 in enumerate(offsets):
-            y1 = orig_h if total == 1 and effective_h == orig_h else min(orig_h, y0 + effective_h)
+            y1 = (
+                orig_h
+                if total == 1 and effective_h == orig_h
+                else min(orig_h, y0 + effective_h)
+            )
             crop = src.crop((0, y0, orig_w, y1))
             saved = _save_normalized_frame(
                 crop,
                 f"{Path(filename).stem}_s{i + 1:02d}.jpg",
                 model_id="mobile_long_slicer",
             )
-            if i == 0:
-                stage_guess = "pdp_above_fold"
-                action_guess = "打开商品详情首屏"
-            elif i == total - 1:
-                stage_guess = "pdp_scroll"
-                action_guess = "滑到底部查看参数与售后保障"
-            else:
-                stage_guess = "pdp_scroll"
-                action_guess = f"继续下滑浏览第 {i + 1} 屏"
-
-            slices_out.append({
-                "step_index": i + 1,
-                **saved,
-                "y_start": int(y0),
-                "y_end": int(y1),
-                "is_above_fold": i == 0,
-                "stage_type_guess": stage_guess,
-                "user_action_guess": action_guess,
-            })
+            stage_guess, action_guess = "other", "阅读顺序"
+            slices_out.append(
+                {
+                    "step_index": i + 1,
+                    **saved,
+                    "source_id": parent_sha,
+                    "source_type": "long",
+                    "timestamp_ms": None,
+                    "step_id": saved["material_id"],
+                    "frame_id": saved["material_id"],
+                    "reviewed": False,
+                    "overlap_px": max(0, offsets[i - 1] + effective_h - y0) if i else 0,
+                    "y_start": int(y0),
+                    "y_end": int(y1),
+                    "is_above_fold": i == 0,
+                    "stage_type_guess": stage_guess,
+                    "user_action_guess": action_guess,
+                }
+            )
 
     return {
         "parent_sha256": parent_sha,
@@ -170,11 +182,91 @@ def _cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.clip(np.dot(a, b) / denom, -1.0, 1.0))
 
 
+class Region(BaseModel):
+    bbox_norm: tuple[float, float, float, float]
+    role: str = "价格"
+    text: str = ""
+
+    @model_validator(mode="after")
+    def bounds(self):
+        x, y, w, h = self.bbox_norm
+        if not (0 <= x < x + w <= 1 and 0 <= y < y + h <= 1):
+            raise ValueError("框选范围越界")
+        return self
+
+    def box(self, width, height):
+        x, y, w, h = self.bbox_norm
+        return (
+            int(x * width),
+            int(y * height),
+            int(np.ceil((x + w) * width)),
+            int(np.ceil((y + h) * height)),
+        )
+
+
+class FocusCheck(BaseModel):
+    material_ids: list[str] = Field(min_length=2, max_length=120)
+    regions: list[Region] = Field(min_length=1)
+
+
+def focus_changes(req):
+    previous = None
+    changes = []
+    noise = [r for r in req.regions if r.role == "动画"]
+    focus = [r for r in req.regions if r.role != "动画"]
+    for mid in req.material_ids:
+        raw = storage.get_material_raw(mid)
+        if not raw:
+            raise ValueError("原图不可用，请重新上传")
+        with Image.open(BytesIO(raw[0])) as img:
+            pixels = np.asarray(
+                ImageOps.exif_transpose(img).convert("L").resize((540, 960)),
+                dtype=np.int16,
+            )
+        if previous is not None:
+            diff = np.abs(previous - pixels) > 32
+            for r in focus:
+                x, y, right, bottom = r.box(540, 960)
+                if diff[y:bottom, x:right].sum() >= 3:
+                    changes.append(mid)
+                    break
+            else:
+                if noise:
+                    for r in noise:
+                        x, y, right, bottom = r.box(540, 960)
+                        diff[y:bottom, x:right] = False
+                    if diff.sum() >= 3:
+                        changes.append(mid)
+                    else:
+                        continue
+        previous = pixels
+    return changes
+
+
+class Mask(BaseModel):
+    material_id: str
+    regions: list[Region] = Field(min_length=1)
+
+
+def redact(mask):
+    raw = storage.get_material_raw(mask.material_id)
+    if not raw:
+        raise ValueError("原图不可用")
+    with Image.open(BytesIO(raw[0])) as im:
+        image = ImageOps.exif_transpose(im).convert("RGB")
+        for region in mask.regions:
+            ImageDraw.Draw(image).rectangle(region.box(*image.size), fill="black")
+        return _save_normalized_frame(
+            image, "masked.jpg", quality=98, model_id="redacted"
+        )
+
+
 def dedup_keyframe_sequence(
     frames: list[tuple[bytes, str, float | None]],
     *,
     similarity_threshold: float = 0.92,
     max_steps: int = 10,
+    regions: list[Region] | None = None,
 ) -> dict[str, Any]:
     """Deduplicate consecutive screen-recording / burst screenshots using perceptual visual cosine distance."""
     if not frames:
@@ -182,62 +274,97 @@ def dedup_keyframe_sequence(
     thresh = max(0.75, min(0.995, float(similarity_threshold)))
     cap = max(2, min(12, int(max_steps)))
 
-    validated: list[tuple[bytes, str, float | None, np.ndarray]] = []
-    for raw_bytes, fname, ts in frames:
-        _inspect_mobile_image(raw_bytes)
-        vec = pdp_sequence._perceptual_image_vector(raw_bytes)
-        validated.append((raw_bytes, fname, ts, vec))
-
-    # Candidate selection against last kept frame
-    kept: list[tuple[int, bytes, str, float | None, np.ndarray, float]] = []
-    for idx, (raw_bytes, fname, ts, vec) in enumerate(validated):
-        if idx == 0:
-            kept.append((idx, raw_bytes, fname, ts, vec, 1.0))
-            continue
-        prev_vec = kept[-1][4]
-        sim = _cosine_similarity(prev_vec, vec)
-        is_last = idx == len(validated) - 1
-        if sim < thresh or (is_last and sim < 0.96):
-            kept.append((idx, raw_bytes, fname, ts, vec, max(0.0, 1.0 - sim)))
-
-    if len(kept) > cap:
-        # Always preserve first and final transition, keep largest transition deltas in between
-        interior = kept[1:-1]
-        interior_sorted = sorted(interior, key=lambda item: item[5], reverse=True)[: cap - 2]
-        interior_chrono = sorted(interior_sorted, key=lambda item: item[0])
-        kept = [kept[0], *interior_chrono, kept[-1]]
-
-    steps_out: list[dict[str, Any]] = []
-    total_kept = len(kept)
-    for pos, (_, raw_bytes, fname, ts, _, delta) in enumerate(kept):
-        with Image.open(BytesIO(raw_bytes)) as img:
-            img.load()
-            saved = _save_normalized_frame(img, fname, model_id="mobile_keyframe_dedup")
-        if pos == 0:
-            stage_guess = "pdp_above_fold"
-            action_guess = "进入页面首屏"
-        elif pos == total_kept - 1 and total_kept >= 3:
-            stage_guess = "checkout_confirm"
-            action_guess = "到达关键决策/结算页"
-        else:
-            stage_guess = "other"
-            action_guess = f"点击切换至第 {pos + 1} 步"
-        steps_out.append({
-            "step_index": pos + 1,
+    if len(frames) > 120:
+        raise ValueError("请分段上传，每段最多 120 个候选")
+    source = hashlib.sha256()
+    for raw, _, _ in frames:
+        source.update(hashlib.sha256(raw).digest())
+    candidates, steps_out = [], []
+    prev = None
+    for idx, (raw, name, ts) in enumerate(frames):
+        _inspect_mobile_image(raw)
+        vec = pdp_sequence._perceptual_image_vector(raw)
+        with Image.open(BytesIO(raw)) as im:
+            img = ImageOps.exif_transpose(im).convert("RGB")
+            pixels = np.asarray(img.convert("L").resize((540, 960)), dtype=np.int16)
+            sharp = float(np.diff(pixels, axis=0).var())
+            saved = _save_normalized_frame(img, name, model_id="mobile_keyframe_dedup")
+        sim = _cosine_similarity(prev_vec, vec) if prev is not None else 0.0
+        reason = "首帧"
+        active = prev is None
+        changed = []
+        if prev is not None:
+            diff = np.abs(pixels - prev) > 32
+            for region in regions or []:
+                x, y, r, b = region.box(540, 960)
+                if diff[y:b, x:r].sum() >= 3:
+                    changed.append(region.role)
+            tiles = diff.reshape(24, 40, 12, 45).sum(axis=(1, 3))
+            local = int(tiles[2:-1].max())
+            if changed:
+                active, reason = True, "关注区变化 · " + "、".join(changed)
+            elif local >= 9 or sim < thresh and diff[80:920].sum() >= 20:
+                active, reason = True, "局部变化，核对价格、规格与资格"
+            else:
+                reason = "相似画面或边栏变化"
+        item = dict(
             **saved,
-            "elapsed_seconds": round(float(ts), 2) if ts is not None else None,
-            "transition_delta": round(float(delta), 4),
-            "stage_type_guess": stage_guess,
-            "user_action_guess": action_guess,
-        })
-
-    return {
-        "total_input_frames": len(validated),
-        "kept_count": len(steps_out),
-        "dropped_duplicate_count": len(validated) - len(steps_out),
-        "similarity_threshold": thresh,
-        "steps": steps_out,
-    }
+            source_id=source.hexdigest(),
+            frame_id=saved["material_id"],
+            step_id=saved["material_id"],
+            source_type="video" if ts is not None else "image",
+            timestamp_ms=round(ts * 1000) if ts is not None else None,
+            elapsed_seconds=ts,  # Legacy source offset in seconds, never dwell time.
+            stage_type_guess="other",
+            user_action_guess="浏览当前页",
+            transition_delta=round(max(0.0, 1.0 - sim), 5),
+            selected=active,
+            reason=reason,
+            reviewed=False,
+            sharpness=sharp,
+            step_index=len(steps_out) + 1,
+        )
+        candidates.append(item)
+        if (
+            not active
+            and sharp > steps_out[-1]["sharpness"] * 1.15
+            and idx > 1
+            and not changed
+        ):
+            steps_out.pop()["selected"] = False
+            item.update(
+                selected=True,
+                reason="相似画面中较清晰的一帧",
+                step_index=len(steps_out) + 1,
+            )
+        if item["selected"]:
+            steps_out.append(item)
+            prev, prev_vec = pixels, vec
+    # Keep blurred transitions recoverable, and retain any explicit focus changes.
+    for a, m, z in zip(steps_out, steps_out[1:], steps_out[2:]):
+        if (
+            m["timestamp_ms"] is not None
+            and m["reason"].startswith("局部变化")
+            and m["sharpness"] < 0.15 * min(a["sharpness"], z["sharpness"])
+        ):
+            m.update(selected=False, reason="疑似模糊转场，可恢复核对")
+    steps_out = [s for s in steps_out if s["selected"]]
+    for number, item in enumerate(steps_out, 1):
+        item["step_index"] = number
+    n = len(steps_out)
+    return dict(
+        total_input_frames=len(frames),
+        kept_count=n,
+        dropped_duplicate_count=len(frames) - n,
+        similarity_threshold=thresh,
+        steps=steps_out,
+        candidates=candidates,
+        guidance="请补帧或转单页体检"
+        if n < 2
+        else "请人工选取或分段"
+        if n > cap
+        else "请复核后送模",
+    )
 
 
 def extract_frames_from_video_bytes(
@@ -253,11 +380,15 @@ def extract_frames_from_video_bytes(
     if not video_bytes:
         raise ValueError("录屏文件为空")
     if len(video_bytes) > _MAX_VIDEO_BYTES:
-        raise ValueError("录屏文件超过 80 MiB，请裁剪到 60 秒以内或在手机上传页直接抽帧上传")
+        raise ValueError(
+            "录屏文件超过 80 MiB，请裁剪到 60 秒以内或在手机上传页直接抽帧上传"
+        )
 
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
-        raise ValueError("服务器未安装 ffmpeg；请改用手机/浏览器上传页本地自动抽帧，或直接上传滚动长截图/多张截图")
+        raise ValueError(
+            "服务器未安装 ffmpeg；请改用手机/浏览器上传页本地自动抽帧，或直接上传滚动长截图/多张截图"
+        )
 
     fps = max(0.25, min(4.0, float(sample_fps)))
     raw_cap = max(2, min(120, int(max_raw_frames)))
@@ -279,7 +410,7 @@ def extract_frames_from_video_bytes(
             "-i",
             str(in_path),
             "-vf",
-            f"fps={fps},scale='min(720,iw)':-2",
+            f"fps={fps},scale='min(1080,iw)':-2",
             "-frames:v",
             str(raw_cap),
             "-q:v",
@@ -287,9 +418,13 @@ def extract_frames_from_video_bytes(
             out_pattern,
         ]
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
+            proc = subprocess.run(
+                cmd, capture_output=True, text=True, timeout=60, check=False
+            )
         except subprocess.TimeoutExpired as exc:
-            raise ValueError("录屏抽帧超时（超过 60 秒），请缩短视频时长或改用浏览端抽帧") from exc
+            raise ValueError(
+                "录屏抽帧超时（超过 60 秒），请缩短视频时长或改用浏览端抽帧"
+            ) from exc
         if proc.returncode != 0:
             err = (proc.stderr or "").strip()[:240]
             raise ValueError(f"ffmpeg 拆帧失败：{err or '请检查视频格式是否完整'}")
@@ -302,7 +437,9 @@ def extract_frames_from_video_bytes(
             for idx, p in enumerate(frame_paths)
         ]
 
-    res = dedup_keyframe_sequence(frames, similarity_threshold=similarity_threshold, max_steps=max_steps)
+    res = dedup_keyframe_sequence(
+        frames, similarity_threshold=similarity_threshold, max_steps=max_steps
+    )
     res["source_mode"] = "server_ffmpeg"
     return res
 
@@ -349,7 +486,9 @@ def create_capture_session(
     session_id = secrets.token_urlsafe(7).replace("-", "").replace("_", "")[:10]
     token = secrets.token_urlsafe(12)
     now = datetime.now(timezone.utc)
-    expires_at = (now + timedelta(minutes=max(5, min(240, int(ttl_minutes))))).isoformat()
+    expires_at = (
+        now + timedelta(minutes=max(5, min(240, int(ttl_minutes))))
+    ).isoformat()
 
     lan_ip = detect_lan_ipv4()
     clean_host = (request_host or "127.0.0.1:8000").strip()
@@ -360,7 +499,11 @@ def create_capture_session(
         hostname, port_part = clean_host, ""
 
     scheme = "https" if request_scheme == "https" else "http"
-    mobile_host = f"{lan_ip}{port_part}" if hostname in {"127.0.0.1", "localhost", "0.0.0.0"} and lan_ip != "127.0.0.1" else clean_host
+    mobile_host = (
+        f"{lan_ip}{port_part}"
+        if hostname in {"127.0.0.1", "localhost", "0.0.0.0"} and lan_ip != "127.0.0.1"
+        else clean_host
+    )
     query = f"s={session_id}&t={token}"
     mobile_url = f"{scheme}://{mobile_host}/mobile-capture?{query}"
     local_url = f"{scheme}://{clean_host}/mobile-capture?{query}"
@@ -398,7 +541,9 @@ def verify_capture_session(session_id: str, token: str) -> dict[str, Any]:
     session = storage.get_mobile_capture_session(session_id)
     if session is None:
         raise LookupError(f"扫码上传会话不存在：{session_id}")
-    if not token or not hmac.compare_digest(_token_sha256(token), str(session.get("token_hash", ""))):
+    if not token or not hmac.compare_digest(
+        _token_sha256(token), str(session.get("token_hash", ""))
+    ):
         raise PermissionError("上传访问口令无效，请重新扫码")
     expires_raw = str(session.get("expires_at") or "")
     try:
@@ -422,7 +567,9 @@ def append_capture_items(
     raw_session = storage.get_mobile_capture_session(session_id)
     assert raw_session is not None
     existing = [] if replace else list(raw_session.get("items") or [])
-    combined = (existing + list(new_steps))[:12]
+    combined = existing + list(new_steps)
+    if len(combined) > 120:
+        raise ValueError("候选超过 120，请分段上传")
     reindexed: list[dict[str, Any]] = []
     for idx, step in enumerate(combined, start=1):
         entry = dict(step)

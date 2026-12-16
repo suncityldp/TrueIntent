@@ -11,7 +11,11 @@ from .evaluation import _read_csv
 
 METADATA = {"id", "source_sha256", "feature_family", "feature_version", "model_id", "feature_available_at"}
 OPTIONAL_METADATA = {"simulation_run_id"}
+JOURNEY_COLUMNS = ("first_signed_gap", "verified_share", "max_adjacent_delta", "paired_coverage",
+                   "first_condition_step", "price_unknown_rate")
+
 FAMILY_COLUMNS = {
+    "journey_v2": JOURNEY_COLUMNS,
     "llm": ("llm_score",),
     "direct": ("direct_intent_score",),
     "ssr": ("ssr_p1", "ssr_p2", "ssr_p3", "ssr_p4", "ssr_p5"),
@@ -42,7 +46,7 @@ def _parse_feature_batch(data: bytes, source_sha256: str, expected: dict[str, di
     elif family in FAMILY_COLUMNS:
         columns = FAMILY_COLUMNS[family]
     else:
-        raise ValueError("feature_family 须为 content_embedding、llm、direct、ssr、comprehension 或 appliance_3d")
+        raise ValueError("feature_family 须为 content_embedding、llm、direct、ssr、comprehension 、appliance_3d 或 journey_v2")
     optional_metadata = set(rows[0]) & OPTIONAL_METADATA
     if set(rows[0]) != METADATA | optional_metadata | set(columns):
         raise ValueError("AI 特征文件只允许所选特征族的数值列与来源元数据列")
@@ -56,6 +60,8 @@ def _parse_feature_batch(data: bytes, source_sha256: str, expected: dict[str, di
     received = {row["id"] for row in rows}
     if received != set(expected):
         raise ValueError(f"AI 特征与业务预测输入 id 不一致：缺少 {len(set(expected) - received)} 条，多出 {len(received - set(expected))} 条")
+    if family=="journey_v2" and len(received)!=len(rows):
+        raise ValueError("重复业务行")
     values = {}
     available_times = []
     for row in rows:
@@ -81,6 +87,11 @@ def _parse_feature_batch(data: bytes, source_sha256: str, expected: dict[str, di
             if not math.isfinite(value):
                 raise ValueError(f"{column} 须为有限数值")
             numeric[column] = value
+        if family=="journey_v2":
+            if not optional_metadata or not re.fullmatch("[a-f0-9]{64}",row["simulation_run_id"]):
+                raise ValueError("需要冻结链路的快照摘要")
+            if any(not 0<=numeric[k]<=1 for k in ("verified_share","paired_coverage","price_unknown_rate")):
+                raise ValueError("链路覆盖率须在 0 到 1 之间")
         if family == "llm" and not 0 <= numeric["llm_score"] <= 1:
             raise ValueError("llm_score 须在 0 到 1 之间")
         if family == "direct" and not 1 <= numeric["direct_intent_score"] <= 5:

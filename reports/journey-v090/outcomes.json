@@ -1,0 +1,30 @@
+[
+  {
+    "variant_id": "A",
+    "assigned_users": "1000",
+    "paid_users": "40",
+    "refund_or_cancel_users": "8",
+    "refund_order_count": "8",
+    "gmv": "40000",
+    "refund_amount": "8000",
+    "total_cost": "24800",
+    "id": "ed17aeda320c0d739c40c6682b1972b7d89ea65e06005df13c25514f24895d39",
+    "binding_id": "7d225b51f1dbd37169ad1367235f79de03206d3611aa5a32dc1c5df12df7e94d",
+    "snapshot_id": "2dafb6ec6f54619e24bf0954dbbee33b44d10d7c317562f8d6a0918ecc50e525",
+    "observed_at": "2026-12-19T03:13:18.994369+00:00"
+  },
+  {
+    "variant_id": "B",
+    "assigned_users": "1000",
+    "paid_users": "36",
+    "refund_or_cancel_users": "1",
+    "refund_order_count": "1",
+    "gmv": "36000",
+    "refund_amount": "1000",
+    "total_cost": "26350",
+    "id": "832c25ef1d9df88856edc3750aa634b891923a32c186795c6bfdfc0afaedbbb7",
+    "binding_id": "ca822e4c71f0d00f2fea119de757bdd7ba5f68f0654c5dc8b32e3e510a4c524d",
+    "snapshot_id": "f4e8aeb187bbb0109e820bf9c3c463c89cb17cce85df639f43708e353a236e5b",
+    "observed_at": "2026-12-19T03:13:18.994369+00:00"
+  }
+]

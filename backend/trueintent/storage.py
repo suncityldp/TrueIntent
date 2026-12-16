@@ -43,6 +43,7 @@ def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
     connection.execute("CREATE TABLE IF NOT EXISTS grounded_panels (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS host_judging_packets (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS mobile_capture_sessions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
+    connection.execute("CREATE TABLE IF NOT EXISTS journey_bindings (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS journey_evals (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     # Sidecar extension tables preserve strict 3-column positional compatibility for legacy SQLite tables
     connection.execute(

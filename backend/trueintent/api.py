@@ -1,4 +1,6 @@
+import asyncio
 import hashlib
+from . import journey_report, journey_demo, journey_business
 import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -26,7 +28,7 @@ from .comprehension_audit import ComprehensionAuditRequest, run_stimulus_compreh
 from .evaluation import evaluate as evaluate_predictions
 from .intent_evaluation import evaluate as evaluate_intent
 from .journey_funnel import (
-    JourneyCompareRequest,
+    JourneyCompareRequest, inspect_inputs, InputBlocked,
     JourneyFunnelRequest,
     run_journey_compare,
     run_journey_funnel,
@@ -283,6 +285,22 @@ async def slice_long_material(
         raise HTTPException(status_code=422, detail=f"长截图切屏失败：{exc}") from exc
 
 
+@app.post("/api/materials/focus")
+def focus(req:mobile_ingest.FocusCheck):
+    try:
+        return mobile_ingest.focus_changes(req)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+
+@app.post("/api/materials/redact")
+def redact_material(mask: mobile_ingest.Mask):
+    try:
+        return mobile_ingest.redact(mask)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+
 @app.post("/api/materials/ingest-video")
 async def ingest_video_material(
     file: UploadFile = File(...),
@@ -308,6 +326,7 @@ async def ingest_video_material(
 async def dedup_sequence_materials(
     files: list[UploadFile] = File(...),
     timestamps_json: str = Form("[]"),
+    regions_json: str = Form("[]"),
     similarity_threshold: float = Form(0.92),
     max_steps: int = Form(10),
 ):
@@ -331,6 +350,7 @@ async def dedup_sequence_materials(
         return await run_in_threadpool(
             mobile_ingest.dedup_keyframe_sequence,
             frames,
+            regions=[mobile_ingest.Region.model_validate(r) for r in json.loads(regions_json)],
             similarity_threshold=similarity_threshold,
             max_steps=max_steps,
         )
@@ -393,6 +413,7 @@ async def upload_to_mobile_capture_session(
             )
             new_steps = [
                 {
+                    **s,
                     "material_id": s["material_id"],
                     "raw_url": s["raw_url"],
                     "stage_type": s["stage_type_guess"],
@@ -412,6 +433,7 @@ async def upload_to_mobile_capture_session(
             )
             new_steps = [
                 {
+                    **s,
                     "material_id": s["material_id"],
                     "raw_url": s["raw_url"],
                     "stage_type": s["stage_type_guess"],
@@ -420,7 +442,7 @@ async def upload_to_mobile_capture_session(
                     "width": s["width"],
                     "height": s["height"],
                 }
-                for s in extracted["steps"]
+                for s in extracted["candidates"]
             ]
         else:
             try:
@@ -442,6 +464,7 @@ async def upload_to_mobile_capture_session(
             deduped = await run_in_threadpool(mobile_ingest.dedup_keyframe_sequence, frames)
             new_steps = [
                 {
+                    **s,
                     "material_id": s["material_id"],
                     "raw_url": s["raw_url"],
                     "stage_type": s["stage_type_guess"],
@@ -450,22 +473,29 @@ async def upload_to_mobile_capture_session(
                     "width": s["width"],
                     "height": s["height"],
                 }
-                for s in deduped["steps"]
+                for s in deduped["candidates"]
             ]
     except (ValueError, OSError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     try:
         updated = mobile_ingest.append_capture_items(session_id, eff_token, new_steps, replace=replace)
-    except (LookupError, PermissionError) as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (LookupError, PermissionError, ValueError) as exc:
+        raise HTTPException(status_code=422 if isinstance(exc, ValueError) else 403, detail=str(exc)) from exc
     return updated
+
+
+@app.post("/api/journey/preflight")
+def journey_preflight(request: JourneyCompareRequest | JourneyFunnelRequest):
+    return inspect_inputs(request, host=request.host_mode)[0]
 
 
 @app.post("/api/journey/evaluate")
 async def evaluate_journey(request: JourneyFunnelRequest):
     try:
         return await run_journey_funnel(request)
+    except InputBlocked as exc:
+        raise HTTPException(status_code=422, detail=exc.report) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
@@ -476,10 +506,115 @@ async def evaluate_journey(request: JourneyFunnelRequest):
 async def compare_journeys(request: JourneyCompareRequest):
     try:
         return await run_journey_compare(request)
+    except InputBlocked as exc:
+        raise HTTPException(status_code=422, detail=exc.report) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValidationError) as exc:
         raise HTTPException(status_code=502, detail=f"双链路 A/B 对比失败：{exc}") from exc
+
+
+_journey_jobs = {}
+
+
+@app.post("/api/journey/jobs")
+async def start_journey(request: JourneyCompareRequest | JourneyFunnelRequest):
+    quality = inspect_inputs(request)[0]
+    if not quality["ready"] or not request.provider:
+        raise HTTPException(422,quality if not quality["ready"] else "请配置模型")
+    key = str(uuid4())
+    control = {"state":"running","events":0,"attempts":0,"total":len(request.personas)*len(quality["steps"])}
+    async def execute():
+        try:
+            fn = run_journey_compare if isinstance(request,JourneyCompareRequest) else run_journey_funnel
+            result = await fn(request,control=control)
+            control.update(state="finished",result_id=result["id"])
+        except Exception as exc:
+            control.update(state="failed",error=type(exc).__name__)
+        finally:
+            asyncio.get_running_loop().call_later(3600,_journey_jobs.pop,key,None)
+    _journey_jobs[key]=(control,asyncio.create_task(execute()))
+    return {"id":key}
+
+
+@app.get("/api/journey/jobs/{key}")
+def journey_progress(key: UUID):
+    job=_journey_jobs.get(str(key))
+    if not job:
+        raise HTTPException(404,"任务已过期，请查看历史")
+    return job[0]
+
+
+@app.post("/api/journey/jobs/{key}/cancel")
+def cancel_journey(key: UUID):
+    state=journey_progress(key)
+    if state["state"]=="running":
+        state["cancelled"]=True
+    return state
+
+
+@app.post("/api/journey/replay/{key}")
+def replay_journey(key:str,changes:dict):
+    original=storage.get_journey_eval(key)
+    if not original:
+        raise HTTPException(404,"找不到报告")
+    try:
+        result=journey_report.replay(original,changes)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    storage.save_journey_eval(result)
+    return result
+
+
+@app.get("/api/journey/export/{key}")
+def export_journey(key:str,format:Literal["json","md"]="json"):
+    result=storage.get_journey_eval(key)
+    if not result or result.get("report_schema_version")!=2:
+        raise HTTPException(422,"需要新版报告")
+    data=journey_report.markdown(result) if format=="md" else json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False)
+    return Response(data,media_type="text/markdown" if format=="md" else "application/json",
+                    headers={"Content-Disposition":f'attachment; filename="journey-{result["id"]}.{format}"'})
+
+
+@app.get("/api/journey/demo")
+def demo_draft(variant:Literal["A","B"]="A"):
+    return journey_demo.draft(variant)
+
+
+@app.post("/api/journey/demo/run")
+async def demo_run(request: JourneyCompareRequest | JourneyFunnelRequest):
+    try:
+        return await journey_demo.execute(request)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+
+@app.post("/api/journey/bind/{key}")
+def bind_journey(key:str,plan:journey_business.Plan):
+    report=storage.get_journey_eval(key)
+    if not report:
+        raise HTTPException(404,"报告不存在")
+    try:
+        binding=journey_business.bind(report,plan)
+        with storage.connect() as db:
+            db.execute("INSERT INTO journey_bindings VALUES (?,?)",
+                       (binding["binding_id"],json.dumps(binding,ensure_ascii=False)))
+        return binding
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+
+
+@app.post("/api/journey/reconcile")
+def reconcile_journey(rows:list[journey_business.Outcome]):
+    if not rows:
+        raise HTTPException(422,"缺少结果")
+    with storage.connect() as db:
+        bindings=[json.loads(x[0]) for o in rows for x in db.execute(
+            "SELECT payload FROM journey_bindings WHERE id=?",(o.binding_id,))]
+    try:
+        return journey_business.reconcile(bindings,rows)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
 
 
 @app.get("/api/journey/history")
@@ -492,7 +627,7 @@ def get_journey_result(journey_id: str):
     item = storage.get_journey_eval(journey_id)
     if item is None:
         raise HTTPException(status_code=404, detail="购买链路评估记录不存在")
-    return item
+    return journey_report.history(item)
 
 
 @app.post("/api/ssr/optimize-temperature")

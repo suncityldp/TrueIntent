@@ -716,7 +716,26 @@ export type JourneyStageType =
   | 'checkout_confirm'
   | 'other'
 
+export type Region = {bbox_norm: number[], role: string, text: string}
 export type JourneyStep = {
+  step_id?: string
+  frame_id?: string
+  source_id?: string
+  source_type?: string
+  timestamp_ms?: number | null
+  revision?: number
+  selected?: boolean
+  reviewed?: boolean
+  reason?: string
+  text_source?: string
+  coverage?: string
+  sku_id?: string | null
+  specification?: string
+  quantity?: number
+  regions?: Region[]
+  locked?: boolean
+  expected_image_hash?: string | null
+  scenario?: Record<string,unknown> | null
   step_index: number
   stage_type: JourneyStageType
   user_action_taken: string

@@ -1,0 +1,93 @@
+[
+  {
+    "id": "ed17aeda320c0d739c40c6682b1972b7d89ea65e06005df13c25514f24895d39",
+    "plan": {
+      "campaign_id": "synthetic",
+      "experiment_id": "trial",
+      "variant_id": "A",
+      "sku_id": "AC-15",
+      "product_title": "",
+      "product_description": "",
+      "marketing_copy": "到手 2,499 元 同款空调 · 单台",
+      "final_price": "",
+      "promotion_rules": "",
+      "service_benefits": "",
+      "channel": "",
+      "traffic_source": "",
+      "material_version": "2dafb6ec6f54619e24bf0954dbbee33b44d10d7c317562f8d6a0918ecc50e525",
+      "available_at": "2026-12-16T03:13:18.759656+00:00",
+      "measurement_start": "2026-12-17T03:13:18.994369Z",
+      "measurement_end": "2026-12-18T03:13:18.994369Z",
+      "attribution_window": "",
+      "measurement_unit": "",
+      "assignment_unit": "",
+      "audience_id": "no-device",
+      "use_frozen_weights": false
+    },
+    "snapshot_id": "2dafb6ec6f54619e24bf0954dbbee33b44d10d7c317562f8d6a0918ecc50e525",
+    "run_id": "f45d9c0c-8879-4ebf-8634-d9c2b1bbf645",
+    "feature_family": "journey_v2",
+    "feature_version": "journey-2.0",
+    "feature_available_at": "2026-12-16T03:13:18.759656+00:00",
+    "frozen_at": "2026-12-16T03:13:18.994369+00:00",
+    "source_sha256": "7b6d851ba4c34d5bcd59e2e1c15639de2adfe557eac049002c8a44213679500b",
+    "model_id": "synthetic-fixed",
+    "features": {
+      "first_signed_gap": 500.0,
+      "verified_share": 1.0,
+      "max_adjacent_delta": 333.33,
+      "paired_coverage": 1.0,
+      "first_condition_step": 3,
+      "price_unknown_rate": 0.0
+    },
+    "missing": [],
+    "binding_id": "7d225b51f1dbd37169ad1367235f79de03206d3611aa5a32dc1c5df12df7e94d"
+  },
+  {
+    "id": "832c25ef1d9df88856edc3750aa634b891923a32c186795c6bfdfc0afaedbbb7",
+    "plan": {
+      "campaign_id": "synthetic",
+      "experiment_id": "trial",
+      "variant_id": "B",
+      "sku_id": "AC-15",
+      "product_title": "",
+      "product_description": "",
+      "marketing_copy": "本款 2,999 元 指定地区交旧机并审核通过后 2,499 元",
+      "final_price": "",
+      "promotion_rules": "",
+      "service_benefits": "",
+      "channel": "",
+      "traffic_source": "",
+      "material_version": "f4e8aeb187bbb0109e820bf9c3c463c89cb17cce85df639f43708e353a236e5b",
+      "available_at": "2026-12-16T03:13:18.802995+00:00",
+      "measurement_start": "2026-12-17T03:13:18.994369Z",
+      "measurement_end": "2026-12-18T03:13:18.994369Z",
+      "attribution_window": "",
+      "measurement_unit": "",
+      "assignment_unit": "",
+      "audience_id": "no-device",
+      "use_frozen_weights": false
+    },
+    "snapshot_id": "f4e8aeb187bbb0109e820bf9c3c463c89cb17cce85df639f43708e353a236e5b",
+    "run_id": "26d507dd-ef1a-4ead-ae2e-afb12555ddc9",
+    "feature_family": "journey_v2",
+    "feature_version": "journey-2.0",
+    "feature_available_at": "2026-12-16T03:13:18.802995+00:00",
+    "frozen_at": "2026-12-16T03:13:18.994369+00:00",
+    "source_sha256": "b58496d09acf011f8cd97862e1dd007f23cc085c2e754bbe61f2789994f95523",
+    "model_id": "synthetic-fixed",
+    "features": {
+      "first_signed_gap": 0.0,
+      "verified_share": 1.0,
+      "max_adjacent_delta": null,
+      "paired_coverage": null,
+      "first_condition_step": 1,
+      "price_unknown_rate": 0.0
+    },
+    "missing": [
+      "max_adjacent_delta",
+      "paired_coverage"
+    ],
+    "binding_id": "ca822e4c71f0d00f2fea119de757bdd7ba5f68f0654c5dc8b32e3e510a4c524d"
+  }
+]

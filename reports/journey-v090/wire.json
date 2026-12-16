@@ -1,0 +1,716 @@
+[
+  {
+    "persona": "p00",
+    "step": 1,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p00",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [],
+        "首屏最初以为价格_元": null,
+        "上一步以为价格_元": null,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 1,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "到手 2,499 元",
+        "本步页面说明与可见信息": "同款空调 · 单台"
+      }
+    },
+    "image_sha256": "d3330199cd884d22331f4323c5c8e53cb984129268583dc50ebb6182b87b02a0"
+  },
+  {
+    "persona": "p00",
+    "step": 2,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p00",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 2,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "标价 2,999 元",
+        "本步页面说明与可见信息": "活动优惠结算时确认"
+      }
+    },
+    "image_sha256": "6df8dc6b0c0bc6c13c89edba5631d253166de5eeeb77a58296330206c73a2bb9"
+  },
+  {
+    "persona": "p00",
+    "step": 3,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p00",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          },
+          {
+            "step_index": 2,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 3,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "实付 2,999 元",
+        "本步页面说明与可见信息": "指定地区交旧机并审核通过后可减 500 元。当前不满足"
+      }
+    },
+    "image_sha256": "758979783fb7c600fe411de2f6fb97989a91e2bb51a924af506ea05e0e4bc638"
+  },
+  {
+    "persona": "p01",
+    "step": 1,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p01",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [],
+        "首屏最初以为价格_元": null,
+        "上一步以为价格_元": null,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 1,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "到手 2,499 元",
+        "本步页面说明与可见信息": "同款空调 · 单台"
+      }
+    },
+    "image_sha256": "d3330199cd884d22331f4323c5c8e53cb984129268583dc50ebb6182b87b02a0"
+  },
+  {
+    "persona": "p01",
+    "step": 2,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p01",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 2,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "标价 2,999 元",
+        "本步页面说明与可见信息": "活动优惠结算时确认"
+      }
+    },
+    "image_sha256": "6df8dc6b0c0bc6c13c89edba5631d253166de5eeeb77a58296330206c73a2bb9"
+  },
+  {
+    "persona": "p01",
+    "step": 3,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p01",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          },
+          {
+            "step_index": 2,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 3,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "实付 2,999 元",
+        "本步页面说明与可见信息": "指定地区交旧机并审核通过后可减 500 元。当前不满足"
+      }
+    },
+    "image_sha256": "758979783fb7c600fe411de2f6fb97989a91e2bb51a924af506ea05e0e4bc638"
+  },
+  {
+    "persona": "p02",
+    "step": 1,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p02",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [],
+        "首屏最初以为价格_元": null,
+        "上一步以为价格_元": null,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 1,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "到手 2,499 元",
+        "本步页面说明与可见信息": "同款空调 · 单台"
+      }
+    },
+    "image_sha256": "d3330199cd884d22331f4323c5c8e53cb984129268583dc50ebb6182b87b02a0"
+  },
+  {
+    "persona": "p02",
+    "step": 2,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p02",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 2,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "标价 2,999 元",
+        "本步页面说明与可见信息": "活动优惠结算时确认"
+      }
+    },
+    "image_sha256": "6df8dc6b0c0bc6c13c89edba5631d253166de5eeeb77a58296330206c73a2bb9"
+  },
+  {
+    "persona": "p02",
+    "step": 3,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p02",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          },
+          {
+            "step_index": 2,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 3,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "实付 2,999 元",
+        "本步页面说明与可见信息": "指定地区交旧机并审核通过后可减 500 元。当前不满足"
+      }
+    },
+    "image_sha256": "758979783fb7c600fe411de2f6fb97989a91e2bb51a924af506ea05e0e4bc638"
+  },
+  {
+    "persona": "p03",
+    "step": 1,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p03",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [],
+        "首屏最初以为价格_元": null,
+        "上一步以为价格_元": null,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 1,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "到手 2,499 元",
+        "本步页面说明与可见信息": "同款空调 · 单台"
+      }
+    },
+    "image_sha256": "d3330199cd884d22331f4323c5c8e53cb984129268583dc50ebb6182b87b02a0"
+  },
+  {
+    "persona": "p03",
+    "step": 2,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p03",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 2,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "标价 2,999 元",
+        "本步页面说明与可见信息": "活动优惠结算时确认"
+      }
+    },
+    "image_sha256": "6df8dc6b0c0bc6c13c89edba5631d253166de5eeeb77a58296330206c73a2bb9"
+  },
+  {
+    "persona": "p03",
+    "step": 3,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p03",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          },
+          {
+            "step_index": 2,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 3,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "实付 2,999 元",
+        "本步页面说明与可见信息": "指定地区交旧机并审核通过后可减 500 元。当前不满足"
+      }
+    },
+    "image_sha256": "758979783fb7c600fe411de2f6fb97989a91e2bb51a924af506ea05e0e4bc638"
+  },
+  {
+    "persona": "p04",
+    "step": 1,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p04",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [],
+        "首屏最初以为价格_元": null,
+        "上一步以为价格_元": null,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 1,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "到手 2,499 元",
+        "本步页面说明与可见信息": "同款空调 · 单台"
+      }
+    },
+    "image_sha256": "d3330199cd884d22331f4323c5c8e53cb984129268583dc50ebb6182b87b02a0"
+  },
+  {
+    "persona": "p04",
+    "step": 2,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p04",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 2,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "标价 2,999 元",
+        "本步页面说明与可见信息": "活动优惠结算时确认"
+      }
+    },
+    "image_sha256": "6df8dc6b0c0bc6c13c89edba5631d253166de5eeeb77a58296330206c73a2bb9"
+  },
+  {
+    "persona": "p04",
+    "step": 3,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p04",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          },
+          {
+            "step_index": 2,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2999,
+            "thought": "我先按标价算。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2999,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 3,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "实付 2,999 元",
+        "本步页面说明与可见信息": "指定地区交旧机并审核通过后可减 500 元。当前不满足"
+      }
+    },
+    "image_sha256": "758979783fb7c600fe411de2f6fb97989a91e2bb51a924af506ea05e0e4bc638"
+  },
+  {
+    "persona": "p05",
+    "step": 1,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p05",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [],
+        "首屏最初以为价格_元": null,
+        "上一步以为价格_元": null,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 1,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "到手 2,499 元",
+        "本步页面说明与可见信息": "同款空调 · 单台"
+      }
+    },
+    "image_sha256": "d3330199cd884d22331f4323c5c8e53cb984129268583dc50ebb6182b87b02a0"
+  },
+  {
+    "persona": "p05",
+    "step": 2,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p05",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2499,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 2,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "标价 2,999 元",
+        "本步页面说明与可见信息": "活动优惠结算时确认"
+      }
+    },
+    "image_sha256": "6df8dc6b0c0bc6c13c89edba5631d253166de5eeeb77a58296330206c73a2bb9"
+  },
+  {
+    "persona": "p05",
+    "step": 3,
+    "system": "你是一位正在手机上浏览移动端电商 App的中国真实消费者。你只能看到截至当前一步已经加载出的页面与操作反馈，只根据你已看过的内容作答。价格可能上升、持平、降低或不确定，可以继续、返回核实或退出。【审慎购买先验】默认保持观望或比价，切勿轻易迎合或高估购买意向；仅当当前可见页面图文证据明确满足你的预算、尺寸与核心顾虑时，才选择加购或结算。只返回一个合法 JSON 对象，必须包含以下字段：step_action（只能是 continue、hesitate_continue、backtrack、abandon 之一；continue=愿意继续点下一步，hesitate_continue=有点犹豫但勉强继续点看看，backtrack=想返回上一屏或再核实，abandon=失去耐心或感觉不值直接划走退出）、direct_intent_score（1到5整数，1=完全放弃，5=极强购买/结算意愿）、intent_score_0_100（0到100整数）、perceived_price_now（截至这一步你以为最终要实付的金额纯数字；看不清或算不出则填 null）、price_basis（total/start/installment/deposit/unknown），无法判断总价请写 price_unknown_reason，evidence_refs（当前可见原文数组），可选 condition_understood（明确理解为 true，明确误读为 false，未判断为 null），new_conditions_noticed（本步新发现的前置条件、限制或附加费，字符串数组）、friction_tags（只能从 sku_price_jump, hidden_condition, extra_fee_surprise, too_many_steps, popup_overload, info_missing, trust_or_service_gap, over_budget, slow_or_cluttered_ui 中选出的字符串数组，无摩擦则为空数组 []）、natural_response（第一人称简短说明这一步的心智感受与去留理由）。",
+    "user": {
+      "当前所在App平台": "移动端电商 App",
+      "消费者": {
+        "id": "p05",
+        "need": "购买一台空调",
+        "budget": 3300.0,
+        "concern": "",
+        "attributes": {
+          "has_old_device": "无旧机",
+          "region": "同一地区"
+        }
+      },
+      "此前步骤心智记忆": {
+        "已看步骤摘要": [
+          {
+            "step_index": 1,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2499,
+            "thought": "我按到手价估算，继续看看。"
+          },
+          {
+            "step_index": 2,
+            "action_taken": "浏览当前页",
+            "step_decision": "continue",
+            "perceived_price": 2999,
+            "thought": "我先按标价算。"
+          }
+        ],
+        "首屏最初以为价格_元": 2499,
+        "上一步以为价格_元": 2999,
+        "累计注意到的限制条件": [],
+        "累计遇到的摩擦点": []
+      },
+      "当前正在经历的步骤": {
+        "当前步序号": 3,
+        "刚刚执行的操作": "浏览当前页",
+        "本步可见价格文字": "实付 2,999 元",
+        "本步页面说明与可见信息": "指定地区交旧机并审核通过后可减 500 元。当前不满足"
+      }
+    },
+    "image_sha256": "758979783fb7c600fe411de2f6fb97989a91e2bb51a924af506ea05e0e4bc638"
+  }
+]

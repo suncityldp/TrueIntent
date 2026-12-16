@@ -307,7 +307,8 @@
   }
 
   function setStepsArray(target, nextSteps) {
-    const normalized = nextSteps.slice(0, 12).map((st, idx) => ({ ...st, step_index: idx + 1 }));
+    if(el("journeyReviewed")) el("journeyReviewed").checked=false;
+    const normalized = nextSteps.map((st, idx) => ({ ...st, step_index: idx + 1 }));
     if (target === "B") {
       journeyState.stepsB = normalized;
     } else {
@@ -482,7 +483,8 @@
   }
 
   function applyExtractedSteps(rawSteps, target) {
-    const mapped = (rawSteps || []).slice(0, 12).map((it, idx) => ({
+    const mapped = (rawSteps || []).filter(it=>it.selected!==false).map((it, idx) => ({
+      ...it,
       step_index: idx + 1,
       stage_type: it.stage_type || it.stage_type_guess || "other",
       user_action_taken: it.user_action_taken || it.user_action_guess || `第 ${idx + 1} 步操作`,
@@ -494,7 +496,7 @@
     setStepsArray(target, mapped);
   }
 
-  function extractVideoFramesInBrowser(file, maxFrames = 16, maxWidth = 720) {
+  function extractVideoFramesInBrowser(file, maxFrames = 90, maxWidth = 1080) {
     return new Promise((resolve, reject) => {
       const video = document.createElement("video");
       video.muted = true;
@@ -565,7 +567,7 @@
     try {
       let resData;
       try {
-        const { files, timestamps } = await extractVideoFramesInBrowser(file, 16, 720);
+        const { files, timestamps } = await extractVideoFramesInBrowser(file, 90, 1080);
         const form = new FormData();
         form.append("timestamps_json", JSON.stringify(timestamps));
         files.forEach((f) => form.append("files", f));
@@ -637,7 +639,8 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          app_platform: el("journeyPlatformA")?.value || "douyin",
+          report_schema_version:2,
+        app_platform: el("journeyPlatformA")?.value || "douyin",
           journey_name: (el("journeyNameA")?.value || "移动端购买链路").trim(),
         }),
       });
@@ -757,6 +760,23 @@
       box.classList.remove("hidden");
     }
 
+    if(data.report_schema_version===2){
+      const link=document.createElement("a");
+      link.href=serverUrl()+"/?journey="+encodeURIComponent(data.id);
+      link.textContent="打开同一份 Web 详情";link.target="_blank";link.rel="noopener";
+      box.appendChild(link);
+      for(const line of [data.demo,...data.warnings,...data.findings.slice(0,3).map(x=>x.fact+x.concern+x.suggestion)].filter(Boolean)){
+        box.appendChild(buildBannerNotice("notice",line));
+      }
+      const states = {rankable:"可比较", individual_only:"仅个例", low_coverage:"覆盖或有效人数不足", unavailable:"无法估计"};
+      for(const step of data.steps){
+        const d=step.vs_previous;
+        const row=document.createElement("p");
+        row.textContent="第 "+step.step_index+" 屏 · "+step.time_label+" · "+(d?("同人差 "+(d.delta??"无法估计")+" · "+d.pair_count+" 对 · 覆盖 "+(100*d.weighted_coverage).toFixed(1)+"% · "+states[d.display_state]):"首屏偏差 "+(step.mean_signed_gap??"未知"));
+        row.dataset.evidence=step.evidence_ids.join(",");
+        box.appendChild(row);
+      }
+    }
     const headTitle = headingLabel ? `${headingLabel}（${platLabel} · ${data.journey_name}）` : `${platLabel} · ${data.journey_name}`;
     box.appendChild(
       buildBannerNotice(
@@ -768,17 +788,17 @@
     const grid = document.createElement("div");
     grid.className = "kpi-grid";
     if (data.unknown_share != null) addKpi(grid, "结果未知", (data.unknown_share * 100).toFixed(1) + "%");
-    addKpi(grid, "已确认完成占比", `${(Number(data.terminal_completion_share || 0) * 100).toFixed(1)}%`);
-    addKpi(grid, "中途劝退退出率", `${(Number(data.overall_abandon_share || 0) * 100).toFixed(1)}%`);
+    addKpi(grid, "模拟完成占比", `${(Number(data.terminal_completion_share || 0) * 100).toFixed(1)}%`);
+    addKpi(grid, "主动退出占比", `${(Number(data.overall_abandon_share || 0) * 100).toFixed(1)}%`);
     addKpi(
       grid,
-      "最大流失步",
-      data.top_dropoff_step ? `第 ${data.top_dropoff_step.step_index} 步 (${data.top_dropoff_step.stage_type})` : "无明显中途退出",
+      "主动退出最多",
+      data.top_dropoff_step ? `第 ${data.top_dropoff_step.step_index} 步` : "未观察到主动退出",
     );
     addKpi(
       grid,
-      "最大心理涨价步",
-      data.max_price_shock_step ? `第 ${data.max_price_shock_step.step_index} 步 (+¥${data.max_price_shock_step.price_shock_vs_step1})` : "无明显涨价",
+      "最大累计上调",
+      data.max_price_shock_step ? `第 ${data.max_price_shock_step.step_index} 步 (+¥${data.max_price_shock_step.price_shock_vs_step1})` : "未排名，查看配对覆盖",
     );
     box.appendChild(grid);
 
@@ -803,7 +823,7 @@
       const stageTxt = STAGE_OPTIONS.find((x) => x.value === st.stage_type)?.label || st.stage_type;
       left.textContent = `第 ${st.step_index} 步 · ${stageTxt}`;
       const right = document.createElement("span");
-      right.textContent = `留存进入 ${(Number(st.entered_share || 0) * 100).toFixed(0)}% · 流失 ${(Number(st.step_dropoff_rate || 0) * 100).toFixed(0)}%`;
+      right.textContent = `留存进入 ${(Number(st.entered_share || 0) * 100).toFixed(0)}% · 主动退出 ${st.step_dropoff_rate==null?"未知":(st.step_dropoff_rate*100).toFixed(0)+"%"}`;
       row.appendChild(left);
       row.appendChild(right);
       card.appendChild(row);
@@ -851,8 +871,8 @@
       box.appendChild(buildBannerNotice("notice", "有效配对 " + cmp.paired_count + " 人 · 权重覆盖 " + (cmp.paired_weight_share * 100).toFixed(1) + "%"));
     }
     const aboveNoise = cmp.noise_verdict === "signal_above_noise";
-    const diffPct = cmp.terminal_completion_diff_a_minus_b != null
-      ? `${(Number(cmp.terminal_completion_diff_a_minus_b) * 100).toFixed(1)}%`
+    const diffPct = cmp.terminal_completion_diff_b_minus_a_pp != null
+      ? `${Number(cmp.terminal_completion_diff_b_minus_a_pp).toFixed(2)} 个百分点`
       : "-";
     const sePct = cmp.terminal_completion_paired_se != null
       ? `${(Number(cmp.terminal_completion_paired_se) * 100).toFixed(1)}%`
@@ -860,7 +880,7 @@
     box.appendChild(
       buildBannerNotice(
         aboveNoise ? "notice" : "notice warn",
-        `跨平台双链路配对对照（探索性初筛）· ${cmp.summary_zh || ""}（完单差值 A-B: ${diffPct}，配对 SE: ${sePct}，ESS ${Number(data.effective_sample_size || 0).toFixed(1)}）`,
+        `跨平台双链路配对对照（探索性初筛）· ${cmp.summary_zh || ""}（模拟完成差 B-A: ${diffPct}，配对 SE: ${sePct}，ESS ${Number(data.effective_sample_size || 0).toFixed(1)}）`,
       ),
     );
 
@@ -873,15 +893,6 @@
       box.appendChild(div);
       renderJourneySingleResult(data.journey_b, box, "链路 B");
     }
-  }
-
-  function inferJourneyPriceHint(stepsA, ledgerA) {
-    if (ledgerA?.true_net_price > 0) return Number(ledgerA.true_net_price);
-    for (const s of stepsA) {
-      const m = (s.visible_price_text || "").match(/(\d+(?:\.\d+)?)/);
-      if (m) return Number(m[1]);
-    }
-    return Number(el("price")?.value || 1999) || 1999;
   }
 
   async function runJourneyEval() {
@@ -922,16 +933,17 @@
     );
 
     try {
-      const priceHint = inferJourneyPriceHint(journeyState.stepsA, ledgerA);
+      if(!el("journeyReviewed").checked) throw new Error("请先复核并遮挡隐私");
       const genRes = await fetch(`${serverUrl()}/api/personas/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario: nameA, count: 6, product_price: priceHint, use_llm: false }),
+        body: JSON.stringify({ scenario: "移动购物", count: 6, use_llm: false }),
       });
       const genData = await genRes.json();
       if (!genRes.ok) throw new Error(genData.detail || genRes.statusText);
 
       const cleanStep = (s, idx) => ({
+        step_id:s.step_id, timestamp_ms:s.timestamp_ms,source_id:s.source_id,sku_id:s.sku_id, reviewed:true,
         step_index: idx + 1,
         stage_type: s.stage_type || "other",
         user_action_taken: (s.user_action_taken || `第 ${idx + 1} 步`).trim(),
@@ -949,6 +961,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            report_schema_version:2,
             journey_a: {
               id: "journey_a",
               name: nameA,
@@ -979,6 +992,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             app_platform: platformA,
+            report_schema_version:2,
             journey_name: nameA,
             steps: journeyState.stepsA.map(cleanStep),
             ground_truth_ledger: ledgerA,
@@ -1001,7 +1015,21 @@
   }
 
   // -------------------- Tab 6: Zero-API Host Judging --------------------
-  function formatHostPrompt(packet) {
+  function showHostTask(packet) {
+    const select = el("hostSingleTask");
+    el("hostSingleLabel").hidden = !packet.copy_tasks;
+    select.replaceChildren();
+    if (packet.copy_tasks) {
+      packet.tasks.forEach((task, i) => select.add(new Option(task.task_id, String(i))));
+    }
+    select.onchange = () => {
+      el("hostPromptPreview").value = formatHostPrompt(packet, select.selectedIndex);
+    };
+    select.onchange();
+  }
+
+  function formatHostPrompt(packet, i) {
+    if (packet.copy_tasks) return JSON.stringify({...packet.copy_tasks[i], task_id: packet.tasks[i].task_id});
     const hasImages = (packet.tasks || []).some((t) => Array.isArray(t.image_paths) && t.image_paths.length > 0);
     const lines = [
       `# TrueIntent 零 API 盲评任务包（packet_id: ${packet.packet_id} · scenario: ${packet.scenario}）`,
@@ -1057,6 +1085,7 @@
       return window.TI?.getComplianceInputs() || { error: "请先填好防误导体检字段" };
     }
     if (scenario === "journey_funnel") {
+      if(!el("journeyReviewed").checked)return {error:"请复核画面及文字后再生成宿主任务"};
       const err = validateSteps(journeyState.stepsA, "链路 A");
       if (err) return { error: err };
       return {
@@ -1113,10 +1142,9 @@
         const roundNote = data.round_status === "awaiting_step_judgments"
           ? ` · 第 ${data.current_step}/${data.total_steps} 步（防剧透逐轮）`
           : "";
-        summaryEl.textContent = `已生成任务包 ${data.packet_id} · 场景 ${data.scenario}${roundNote} · 共 ${data.total_tasks} 题。复制下方提示词给任意 AI，把返回的 JSON 贴入下方。`;
+        summaryEl.textContent = (data.isolation_warning||"")+`已生成任务包 ${data.packet_id} · 场景 ${data.scenario}${roundNote} · 共 ${data.total_tasks} 题。复制下方提示词给任意 AI，把返回的 JSON 贴入下方。`;
       }
-      const preview = el("hostPromptPreview");
-      if (preview) preview.value = formatHostPrompt(data);
+      showHostTask(data);
       const jInput = el("hostJudgmentsInput");
       if (jInput) jInput.value = "";
       el("hostResultBox")?.classList.add("hidden");
@@ -1190,12 +1218,11 @@
       if (data.round_status === "next_step_required") {
         activeHostPacket = {
           ...activeHostPacket,
-          tasks: data.tasks,
+          tasks: data.tasks,copy_tasks:data.copy_tasks,
           system_instructions: data.system_instructions,
           expected_response_schema: data.expected_response_schema,
         };
-        const preview = el("hostPromptPreview");
-        if (preview) preview.value = formatHostPrompt(activeHostPacket);
+        showHostTask(activeHostPacket);
         const jInput = el("hostJudgmentsInput");
         if (jInput) jInput.value = "";
         const summaryEl = el("hostPacketSummary");
@@ -1352,6 +1379,15 @@
       setIngestStatus(`已从手机扫码会话导入 ${items.length} 步到链路 B。`);
     });
 
+    el("journeyDemo")?.addEventListener("click",async()=>{
+      try{
+        const draft=await (await fetch(serverUrl()+"/api/journey/demo")).json();
+        const res=await fetch(serverUrl()+"/api/journey/demo/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(draft)});
+        const report=await res.json();
+        if(!res.ok)throw new Error(JSON.stringify(report.detail));
+        renderJourneySingleResult(report,el("journeyResultBox"));
+      }catch(e){setStatus(String(e));}
+    });
     el("runJourneyBtn")?.addEventListener("click", () => void runJourneyEval());
     el("hostPrepareBtn")?.addEventListener("click", () => void prepareHostPacket());
     el("hostCopyPromptBtn")?.addEventListener("click", () => void copyHostPrompt());

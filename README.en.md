@@ -6,6 +6,8 @@
 
 TrueIntent is a local workspace for e-commerce and creator experiments. Before launch, check what shoppers might expect from “free installation” or whether a video delivers on its headline. After launch, test those predictions against payments, refunds, completed views and follows.
 
+**v0.9.0 · Screen-by-screen review**　A listing shows CNY 2,499. Only checkout mentions the trade-in requirement. When does a shopper without an old appliance realize the price is CNY 2,999? Select **录屏逐屏盲测 → 打开离线示例**, check the evidence, copy A to B, disclose eligibility up front and export the comparison. The offline example uses synthetic screens and fixed answers. No API key is needed. [Guide](docs/journey-v090.md) · [Checks](reports/v090-acceptance.md) · [Changes](CHANGELOG.md)
+
 | Commerce · Which offers deserve another test? | Creators · Which version gets more people to finish? |
 | --- | --- |
 | [![Shortlist and estimated coverage for installation offers](docs/assets/review-workspace.png)](docs/assets/review-workspace.png) | [![Two variants compared from exposure through follow](docs/assets/creator-comparison.png)](docs/assets/creator-comparison.png) |

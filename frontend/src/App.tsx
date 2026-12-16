@@ -1,13 +1,13 @@
 import { Navigation, labels, type Page } from './Navigation'
 import Review from './Review'
 import Creator from './Creator'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import AudiencePanel from './AudiencePanel'
 import BenchmarkHub from './BenchmarkHub'
 import ComplianceStudio from './ComplianceStudio'
 import ConceptPricingStudio from './ConceptPricingStudio'
 import DataModelsHub from './DataModelsHub'
-import JourneyStudio from './JourneyStudio'
+const JourneyStudio = lazy(() => import('./JourneyStudio'))
 import MobileCapturePage from './MobileCapturePage'
 import ModelDrawer from './ModelDrawer'
 import QuickToolsModal from './QuickToolsModal'
@@ -114,8 +114,8 @@ export default function App() {
 }
 
 function WorkbenchApp() {
-  const [workspace, setWorkspace] = useState<'review' | 'creator' | 'studio' | 'history' | 'data' | 'research'>(() => localStorage.getItem('trueintent-active-run') ? 'studio' : 'review')
-  const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept' | 'journey'>('ab')
+  const [workspace, setWorkspace] = useState<'review' | 'creator' | 'studio' | 'history' | 'data' | 'research'>(() => location.search.includes('journey=') || localStorage.getItem('trueintent-active-run') ? 'studio' : 'review')
+  const [studioScenario, setStudioScenario] = useState<'ab' | 'shelf' | 'compliance' | 'concept' | 'journey'>(location.search.includes('journey=')?'journey':'ab')
   const page = workspace === 'studio' ? studioScenario : workspace
   function navigate(next: Page) {
     if (next === 'creator' || next === 'review' || next === 'history' || next === 'data' || next === 'research') setWorkspace(next)
@@ -581,6 +581,7 @@ function WorkbenchApp() {
     <div className="app-shell">
       <Navigation page={page} go={navigate} model={modelConfigured ? provider.chat_model : ''} settings={() => setModelDrawerOpen(true)} />
       <main className="workspace">
+        {workspace==='review'&&<div className="action-row" style={{marginBottom:16}}><button className="primary" onClick={()=>navigate('journey')}>录屏逐屏盲测</button><button onClick={()=>navigate('compliance')}>免模型快扫</button><button onClick={()=>navigate('ab')}>版本比较</button></div>}
         <div hidden={workspace !== 'review'}><Review active={workspace === 'review'} /></div>
         {workspace !== 'review' && <div className="page-head">
           <div>
@@ -728,12 +729,12 @@ function WorkbenchApp() {
 
             {studioScenario === 'journey' && (
               <>
-                <JourneyStudio
+                <Suspense fallback={<p>载入逐屏工作台…</p>}><JourneyStudio
                   presets={journeyPresets}
                   personas={personas}
                   provider={provider}
                   onOpenModelDrawer={() => setModelDrawerOpen(true)}
-                />
+                /></Suspense>
                 <AudiencePanel
                   personas={personas}
                   templates={audienceTemplates}

@@ -51,7 +51,7 @@ export const labels = {
   shelf: '竞品货架',
   compliance: '促销承诺核查',
   concept: '新品与定价',
-  journey: '购买链路',
+  journey: '购买链路 · 逐屏盲测',
   data: '真实数据校准',
   research: '实验与基准',
 }

@@ -1,12 +1,11 @@
+import JourneyReport, { type Report, type Draft } from './JourneyReport'
+import FrameReview from './FrameReview'
 import { useEffect, useState } from 'react'
 import { extractVideoFramesInBrowser } from './MobileCapturePage'
 import {
   api,
-  fmt,
   type AppPlatform,
   type GroundTruthLedger,
-  type JourneyCompareResult,
-  type JourneyFunnelResult,
   type JourneyPreset,
   type JourneyStageType,
   type JourneyStep,
@@ -43,18 +42,6 @@ const STAGE_OPTIONS: { value: JourneyStageType; label: string }[] = [
   { value: 'checkout_confirm', label: '提交订单结算确认页' },
   { value: 'other', label: '其他交互步骤' },
 ]
-
-const FRICTION_LABELS: Record<string, string> = {
-  sku_price_jump: '选SKU突然涨价',
-  hidden_condition: '隐藏前置门槛',
-  extra_fee_surprise: '结算冒出附加费/延保',
-  too_many_steps: '跳转繁琐失去耐心',
-  popup_overload: '弹窗干扰太重',
-  info_missing: '关键参数找不到',
-  trust_or_service_gap: '售后/履约不信任',
-  over_budget: '超出预算底线',
-  slow_or_cluttered_ui: '页面杂乱费解',
-}
 
 function defaultSteps(): JourneyStep[] {
   return [
@@ -93,23 +80,35 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
   const [mode, setMode] = useState<'single' | 'compare'>('single')
   const [platform, setPlatform] = useState<AppPlatform>(presets[0]?.app_platform ?? 'douyin')
   const [journeyName, setJourneyName] = useState(presets[0]?.journey_name ?? 'App 购买链路排雷')
-  const [steps, setSteps] = useState<JourneyStep[]>(presets[0]?.steps ?? defaultSteps())
+  const [steps, setSteps] = useState<JourneyStep[]>(() =>
+    (presets[0]?.steps ?? defaultSteps()).map((s) => ({ ...s, step_id: s.step_id || crypto.randomUUID() })),
+  )
 
   // Secondary journey for A/B compare mode (independent platform & ledger)
   const [platformB, setPlatformB] = useState<AppPlatform>(presets[1]?.app_platform ?? 'taobao')
   const [journeyBName, setJourneyBName] = useState(presets[1]?.journey_name ?? '透明直降对照链路')
-  const [stepsB, setStepsB] = useState<JourneyStep[]>(() => (presets[1]?.steps ?? defaultSteps()))
+  const [stepsB, setStepsB] = useState<JourneyStep[]>(() => presets[1]?.steps ?? defaultSteps())
   const [importTarget, setImportTarget] = useState<'A' | 'B'>('A')
 
   const [useLedger, setUseLedger] = useState(Boolean(presets[0]?.ground_truth_ledger))
   const [trueNetPrice, setTrueNetPrice] = useState<number>(presets[0]?.ground_truth_ledger?.true_net_price ?? 2999)
-  const [trueListPrice, setTrueListPrice] = useState<number>(presets[0]?.ground_truth_ledger?.true_list_price ?? 3299)
-  const [conditionsText, setConditionsText] = useState((presets[0]?.ground_truth_ledger?.mandatory_conditions ?? []).join('\n'))
+  const [trueListPrice, setTrueListPrice] = useState<number>(
+    presets[0]?.ground_truth_ledger?.true_list_price ?? 3299,
+  )
+  const [conditionsText, setConditionsText] = useState(
+    (presets[0]?.ground_truth_ledger?.mandatory_conditions ?? []).join('\n'),
+  )
 
   const [useLedgerB, setUseLedgerB] = useState(Boolean(presets[1]?.ground_truth_ledger))
-  const [trueNetPriceB, setTrueNetPriceB] = useState<number>(presets[1]?.ground_truth_ledger?.true_net_price ?? 2999)
-  const [trueListPriceB, setTrueListPriceB] = useState<number>(presets[1]?.ground_truth_ledger?.true_list_price ?? 3299)
-  const [conditionsTextB, setConditionsTextB] = useState((presets[1]?.ground_truth_ledger?.mandatory_conditions ?? []).join('\n'))
+  const [trueNetPriceB, setTrueNetPriceB] = useState<number>(
+    presets[1]?.ground_truth_ledger?.true_net_price ?? 2999,
+  )
+  const [trueListPriceB, setTrueListPriceB] = useState<number>(
+    presets[1]?.ground_truth_ledger?.true_list_price ?? 3299,
+  )
+  const [conditionsTextB, setConditionsTextB] = useState(
+    (presets[1]?.ground_truth_ledger?.mandatory_conditions ?? []).join('\n'),
+  )
   const [cautiousPrior, setCautiousPrior] = useState(true)
 
   const [qrOpen, setQrOpen] = useState(false)
@@ -122,8 +121,62 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
   const [recognizingStep, setRecognizingStep] = useState<number | null>(null)
   const [error, setError] = useState('')
 
-  const [singleResult, setSingleResult] = useState<JourneyFunnelResult | null>(null)
-  const [compareResult, setCompareResult] = useState<JourneyCompareResult | null>(null)
+  const [result, setResult] = useState<Report>()
+  const [history, setHistory] = useState<{ id: string; journey_name: string; created_at: string }[]>([])
+  const [progress, setProgress] = useState('')
+  const [job, setJob] = useState('')
+  const [quality, setQuality] = useState<string[]>([])
+  const [confirmed, setConfirmed] = useState('')
+  const [confirmedB, setConfirmedB] = useState('')
+  const [panel, setPanel] = useState<Persona[]>()
+  const [offline, setOffline] = useState(false)
+  const [seed, setSeed] = useState(42)
+  const [target, setTarget] = useState('')
+  const [factor, setFactor] = useState('资格')
+  const [parent, setParent] = useState('')
+  const currentPanel = panel || personas
+  useEffect(() => {
+    setQuality([])
+  }, [steps, stepsB, mode, provider, platform, platformB, offline])
+  function show(r: Report) {
+    setResult(r)
+    setTarget('')
+    window.history.replaceState(null, '', '?journey=' + r.id)
+    setTimeout(() => document.getElementById('j-output')?.focus(), 50)
+  }
+  function restore(d: Draft) {
+    setSteps(d.steps)
+    setJourneyName(d.journey_name)
+    setPlatform(d.app_platform)
+    setCautiousPrior(d.cautious_prior)
+    setPanel(d.personas)
+    setSeed(d.seed)
+    setUseLedger(!!d.ground_truth_ledger)
+    setConfirmed(d.confirmed_sku || '')
+    if (d.ground_truth_ledger) {
+      setTrueNetPrice(d.ground_truth_ledger.true_net_price)
+      setTrueListPrice(d.ground_truth_ledger.true_list_price)
+      setConditionsText(d.ground_truth_ledger.mandatory_conditions.join('\n'))
+    }
+    setMode('single')
+  }
+  async function reopen(id: string) {
+    try {
+      const r = await api<Report>('/api/journey/' + id)
+      show(r)
+    } catch (e) {
+      setError(String(e))
+    }
+  }
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('journey')
+    if (id) void reopen(id)
+  }, [])
+  useEffect(() => {
+    void api<{ items: typeof history }>('/api/journey/history')
+      .then((r) => setHistory(r.items))
+      .catch((e) => setError(String(e)))
+  }, [result])
 
   useEffect(() => {
     if (presets.length > 0 && activePresetId === 'custom' && steps.length === 0) {
@@ -133,7 +186,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       const p2 = presets[1]
       setPlatformB(p2.app_platform)
       setJourneyBName(p2.journey_name)
-      setStepsB(p2.steps.map(s => ({ ...s })))
+      setStepsB(p2.steps.map((s) => ({ ...s })))
       if (p2.ground_truth_ledger) {
         setUseLedgerB(true)
         setTrueNetPriceB(p2.ground_truth_ledger.true_net_price)
@@ -153,7 +206,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
         const latest = await api<MobileCaptureSession>(
           `/api/mobile-capture/sessions/${encodeURIComponent(sid)}?token=${encodeURIComponent(tok)}`,
         )
-        setQrSession(prev => (prev ? { ...prev, items: latest.items } : latest))
+        setQrSession((prev) => (prev ? { ...prev, items: latest.items } : latest))
       } catch {
         // ignore transient polling error
       }
@@ -165,7 +218,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
     setActivePresetId(p.id)
     setPlatform(p.app_platform)
     setJourneyName(p.journey_name)
-    setSteps(p.steps.map(s => ({ ...s })))
+    setSteps(p.steps.map((s) => ({ ...s, step_id: s.step_id || crypto.randomUUID() })))
     if (p.ground_truth_ledger) {
       setUseLedger(true)
       setTrueNetPrice(p.ground_truth_ledger.true_net_price)
@@ -174,18 +227,25 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
     } else {
       setUseLedger(false)
     }
-    setSingleResult(null)
-    setCompareResult(null)
+    setResult(undefined)
     setError('')
   }
 
   function applyCapturedItemsToTarget(
-    items: { material_id: string; stage_type: JourneyStageType; user_action_taken: string; elapsed_seconds?: number | null }[],
+    items: (Partial<JourneyStep> & {
+      material_id: string
+      stage_type: JourneyStageType
+      user_action_taken: string
+      elapsed_seconds?: number | null
+    })[],
     targetOverride?: 'A' | 'B',
   ) {
     if (items.length === 0) return
     const resolvedTarget: 'A' | 'B' = targetOverride ?? (mode === 'compare' ? importTarget : 'A')
-    const mapped: JourneyStep[] = items.slice(0, 12).map((it, idx) => ({
+    const mapped: JourneyStep[] = items.map((it, idx) => ({
+      ...it,
+      reviewed: false,
+      step_id: it.step_id || it.material_id,
       step_index: idx + 1,
       stage_type: it.stage_type || 'other',
       user_action_taken: it.user_action_taken || `第 ${idx + 1} 步操作`,
@@ -194,6 +254,16 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       visible_price_text: '',
       visible_summary: '',
     }))
+    setOffline(false)
+    setPanel(undefined)
+    setParent('')
+    setResult(undefined)
+    if (resolvedTarget === 'A') {
+      setJourneyName('录屏逐屏盲测')
+      setConfirmed('')
+    } else setConfirmedB('')
+    if (resolvedTarget === 'A') setUseLedger(false)
+    else setUseLedgerB(false)
     setActivePresetId('custom')
     if (resolvedTarget === 'B') {
       setStepsB(mapped)
@@ -201,9 +271,11 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       setSteps(mapped)
     }
     if (!provider.enable_vision) {
-      setIngestStatus(`已导入 ${mapped.length} 步截图到链路 ${resolvedTarget}；建议在右上「配置模型连接」开启视觉读图（或点击每步「识图填词」）。`)
+      setIngestStatus(
+        `已导入 ${mapped.length} 步截图到链路 ${resolvedTarget}；建议在右上「配置模型连接」开启视觉读图（或点击每步「识图填词」）。`,
+      )
     } else {
-      setIngestStatus(`已导入 ${mapped.length} 步关键画面到链路 ${resolvedTarget}，可直接补充每步价格/点击动作并开跑。`)
+      setIngestStatus(`已导入 ${mapped.length} 个候选画面到链路 ${resolvedTarget}，请复核后运行。`)
     }
   }
 
@@ -228,17 +300,26 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
     setIngestBusy(true)
     setError('')
     try {
-      let res: { kept_count: number; dropped_duplicate_count: number; steps: { material_id: string; stage_type_guess: JourneyStageType; user_action_guess: string; elapsed_seconds?: number | null }[] }
+      let res: {
+        kept_count: number
+        dropped_duplicate_count: number
+        candidates: {
+          material_id: string
+          stage_type_guess: JourneyStageType
+          user_action_guess: string
+          elapsed_seconds?: number | null
+        }[]
+      }
       try {
         const { files, timestamps } = await extractVideoFramesInBrowser(file, {
-          maxFrames: 18,
-          maxWidth: 720,
+          maxFrames: 90,
+          maxWidth: 1080,
           onProgress: setIngestStatus,
         })
         setIngestStatus(`本地抽帧完成（${files.length} 帧），正在感知去重提取状态跃迁关键步...`)
         const form = new FormData()
         form.append('timestamps_json', JSON.stringify(timestamps))
-        files.forEach(f => form.append('files', f))
+        files.forEach((f) => form.append('files', f))
         res = await api('/api/materials/dedup-sequence', { method: 'POST', body: form })
       } catch {
         setIngestStatus('浏览器端解码受限，尝试使用本机 ffmpeg 拆帧...')
@@ -247,7 +328,8 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
         res = await api('/api/materials/ingest-video', { method: 'POST', body: form })
       }
       applyCapturedItemsToTarget(
-        res.steps.map(s => ({
+        res.candidates.map((s) => ({
+          ...s,
           material_id: s.material_id,
           stage_type: s.stage_type_guess,
           user_action_taken: s.user_action_guess,
@@ -276,7 +358,8 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
         slices: { material_id: string; stage_type_guess: JourneyStageType; user_action_guess: string }[]
       }>('/api/materials/slice-long', { method: 'POST', body: form })
       applyCapturedItemsToTarget(
-        res.slices.map(s => ({
+        res.slices.map((s) => ({
+          ...s,
           material_id: s.material_id,
           stage_type: s.stage_type_guess,
           user_action_taken: s.user_action_guess,
@@ -299,12 +382,18 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
     setIngestStatus(`正在导入并去重 ${fileList.length} 张 App 截图...`)
     try {
       const form = new FormData()
-      Array.from(fileList).forEach(f => form.append('files', f))
+      Array.from(fileList).forEach((f) => form.append('files', f))
       const res = await api<{
-        steps: { material_id: string; stage_type_guess: JourneyStageType; user_action_guess: string; elapsed_seconds?: number | null }[]
+        candidates: {
+          material_id: string
+          stage_type_guess: JourneyStageType
+          user_action_guess: string
+          elapsed_seconds?: number | null
+        }[]
       }>('/api/materials/dedup-sequence', { method: 'POST', body: form })
       applyCapturedItemsToTarget(
-        res.steps.map(s => ({
+        res.candidates.map((s) => ({
+          ...s,
           material_id: s.material_id,
           stage_type: s.stage_type_guess,
           user_action_taken: s.user_action_guess,
@@ -339,11 +428,13 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       form.append('api_key', provider.api_key)
       const extracted = await api<MaterialRecord>('/api/materials/images', { method: 'POST', body: form })
       const items = extracted.extraction?.items ?? []
-      const priceItems = items.filter(it => it.field_name === 'price' || it.field_name === 'promotion')
-      const otherItems = items.filter(it => it.field_name !== 'price')
-      const priceTxt = priceItems.map(it => it.value).join('；')
-      const summaryTxt = otherItems.map(it => `${it.value}（${it.evidence_text || it.region}）`).join('；')
+      const priceItems = items.filter((it) => it.field_name === 'price' || it.field_name === 'promotion')
+      const otherItems = items.filter((it) => it.field_name !== 'price')
+      const priceTxt = priceItems.map((it) => it.value).join('；')
+      const summaryTxt = otherItems.map((it) => `${it.value}（${it.evidence_text || it.region}）`).join('；')
       updateStep(which, idx, {
+        text_source: 'ocr',
+        reviewed: false,
         ...(priceTxt ? { visible_price_text: priceTxt } : {}),
         ...(summaryTxt ? { visible_summary: summaryTxt } : {}),
       })
@@ -357,15 +448,15 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
   function updateStep(which: 'A' | 'B', idx: number, patch: Partial<JourneyStep>) {
     setActivePresetId('custom')
     const setter = which === 'A' ? setSteps : setStepsB
-    setter(prev => prev.map((s, i) => (i === idx ? { ...s, ...patch } : s)))
+    setter((prev) => prev.map((s, i) => (i === idx ? { ...s, revision: (s.revision ?? 1) + 1, ...patch } : s)))
   }
 
   function moveStep(which: 'A' | 'B', idx: number, dir: -1 | 1) {
     const setter = which === 'A' ? setSteps : setStepsB
-    setter(prev => {
+    setter((prev) => {
       const target = idx + dir
       if (target < 0 || target >= prev.length) return prev
-      const copy = prev.map(s => ({ ...s }))
+      const copy = prev.map((s) => ({ ...s }))
       const tmp = copy[idx]
       copy[idx] = copy[target]
       copy[target] = tmp
@@ -374,20 +465,20 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
   }
 
   function removeStep(which: 'A' | 'B', idx: number) {
-    const setter = which === 'A' ? setSteps : setStepsB
-    setter(prev => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== idx).map((s, i) => ({ ...s, step_index: i + 1 }))))
+    updateStep(which, idx, { selected: false })
   }
 
   function addStep(which: 'A' | 'B') {
     const setter = which === 'A' ? setSteps : setStepsB
-    setter(prev => {
-      if (prev.length >= 12) return prev
+    setter((prev) => {
+      if (prev.filter((s) => s.selected !== false).length >= 12) return prev
       return [
         ...prev,
         {
           step_index: prev.length + 1,
+          step_id: crypto.randomUUID(),
           stage_type: 'other',
-          user_action_taken: `第 ${prev.length + 1} 步点击查看`,
+          user_action_taken: '浏览当前页',
           elapsed_seconds: null,
           material_id: null,
           visible_price_text: '',
@@ -407,276 +498,675 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       true_list_price: Number(listPrice) || 0,
       true_net_price: Number(netPrice) || 0,
       subsidy_cap_amount: null,
-      mandatory_conditions: conds.split(/\n+/).map(s => s.trim()).filter(Boolean),
+      mandatory_conditions: conds
+        .split(/\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
       included_services: [],
     }
   }
 
+  function post<T>(path: string, body: unknown) {
+    return api<T>('/api/journey/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+  function hasInvalidScenario() {
+    const invalid = document.querySelector<HTMLTextAreaElement>('.j-studio textarea:invalid')
+    if (!invalid) return false
+    const details = invalid.closest('details')
+    if (details) details.open = true
+    invalid.reportValidity()
+    return true
+  }
+
   async function runEvaluation() {
-    if (!provider.chat_model.trim()) {
-      onOpenModelDrawer()
-      setError('运行 App 购买链路排雷前请先配置聊天/多模态模型（或使用 MCP 宿主代评模式）。')
-      return
-    }
+    if (hasInvalidScenario()) return
     setBusy(true)
     setError('')
+    setProgress('检查当前画面与可见文字')
     try {
-      const ledgerA = buildLedgerFor('A')
-      if (mode === 'single') {
-        const res = await api<JourneyFunnelResult>('/api/journey/evaluate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            app_platform: platform,
-            journey_name: journeyName,
-            steps: steps.map((s, i) => ({ ...s, step_index: i + 1 })),
-            ground_truth_ledger: ledgerA,
-            personas,
-            provider,
-            cautious_prior: cautiousPrior,
-          }),
-        })
-        setSingleResult(res)
-        setCompareResult(null)
-      } else {
-        const ledgerB = buildLedgerFor('B')
-        const res = await api<JourneyCompareResult>('/api/journey/compare', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            journey_a: {
-              id: 'journey_a',
-              name: journeyName,
-              app_platform: platform,
-              steps: steps.map((s, i) => ({ ...s, step_index: i + 1 })),
-              ground_truth_ledger: ledgerA,
-            },
-            journey_b: {
-              id: 'journey_b',
-              name: journeyBName,
-              app_platform: platformB,
-              steps: stepsB.map((s, i) => ({ ...s, step_index: i + 1 })),
-              ground_truth_ledger: ledgerB,
-            },
-            personas,
-            provider,
-            cautious_prior: cautiousPrior,
-          }),
-        })
-        setCompareResult(res)
-        setSingleResult(null)
+      const selected = (list: JourneyStep[]): JourneyStep[] =>
+        list
+          .filter((s) => s.selected !== false)
+          .map((s, i) => ({
+            ...s,
+            step_index: i + 1,
+            step_id: s.step_id || s.frame_id,
+            expected_image_hash: null,
+          }))
+      const a = {
+        id: 'A',
+        name: journeyName,
+        app_platform: platform,
+        steps: selected(steps),
+        ground_truth_ledger: buildLedgerFor('A'),
+        confirmed_sku: confirmed || null,
       }
-    } catch (cause) {
-      setError(String(cause))
+      const b = {
+        id: 'B',
+        name: journeyBName,
+        app_platform: platformB,
+        steps: selected(stepsB),
+        ground_truth_ledger: buildLedgerFor('B'),
+        confirmed_sku: confirmedB || null,
+      }
+      for (const v of mode === 'single' ? [a] : [a, b]) {
+        if (v.steps.length < 2 || v.steps.length > 12)
+          throw Error(v.id + ' 版请选取 2–12 屏。可补帧、分段或转单页体检。')
+      }
+      const conf = {
+        report_schema_version: 2,
+        personas: currentPanel,
+        provider: offline || !provider.chat_model.trim() ? null : provider,
+        cautious_prior: cautiousPrior,
+        seed,
+        host_mode: offline,
+      }
+      const body =
+        mode === 'single'
+          ? { ...conf, ...a, journey_name: journeyName }
+          : {
+              ...conf,
+              journey_a: a,
+              journey_b: b,
+              target_step_id: target || null,
+              factor,
+              parent_id: parent || null,
+            }
+      const check = await post<{
+        ready: boolean
+        steps: {
+          variant_id: string
+          step_index: number
+          advice: string
+          blocking: boolean
+          image_hash: string | null
+        }[]
+      }>('preflight', body)
+      setQuality(check.steps.map((q) => q.variant_id + ' · 第 ' + q.step_index + ' 屏 ' + q.advice))
+      for (const q of check.steps)
+        (q.variant_id === 'B' ? b : a).steps[q.step_index - 1].expected_image_hash = q.image_hash
+      const issue = check.steps.find((q) => q.blocking)
+      if (issue) {
+        const list = issue.variant_id === 'B' ? stepsB : steps
+        const idx = list.indexOf(list.filter((s) => s.selected !== false)[issue.step_index - 1])
+        document.getElementById('frame' + issue.variant_id + idx)?.focus()
+        throw Error(issue.variant_id + ' 第 ' + issue.step_index + ' 屏 ' + issue.advice)
+      }
+      if (offline) {
+        show(await post<Report>('demo/run', body))
+        return
+      }
+      if (!provider.chat_model.trim()) {
+        onOpenModelDrawer()
+        throw Error('请配置模型或打开离线示例')
+      }
+      const task = await post<{ id: string }>('jobs', body)
+      setJob(task.id)
+      for (;;) {
+        const status = await api<{
+          state: string
+          events: number
+          attempts: number
+          total: number
+          result_id: string
+          error: string
+        }>('/api/journey/jobs/' + task.id)
+        if (status.state === 'finished') {
+          await reopen(status.result_id)
+          break
+        }
+        if (status.state === 'failed') throw Error(status.error)
+        setProgress('已处理 ' + status.events + ' / 最多 ' + status.total + ' 屏次 · 请求尝试 ' + status.attempts)
+        await new Promise((r) => setTimeout(r, 400))
+      }
+    } catch (e) {
+      setError(String(e))
     } finally {
       setBusy(false)
+      setJob('')
+      setProgress('')
     }
+  }
+
+  async function copyB() {
+    if (!result || 'comparison' in result) return
+    setError('')
+    const a = result.snapshot.request
+    restore(a)
+    setParent(result.id)
+    setOffline(!!result.demo)
+    const event = a.steps.find((x) => x.step_id === target) ?? a.steps[0]
+    if (!event.step_id) {
+      setError('请先为流程确认事件 ID 并重测')
+      return
+    }
+    setTarget(event.step_id)
+    setPlatformB(a.app_platform)
+    setJourneyBName(a.journey_name + ' · B')
+    setUseLedgerB(!!a.ground_truth_ledger)
+    setConfirmedB(a.confirmed_sku || '')
+    if (a.ground_truth_ledger) {
+      setTrueNetPriceB(a.ground_truth_ledger.true_net_price)
+      setTrueListPriceB(a.ground_truth_ledger.true_list_price)
+      setConditionsTextB(a.ground_truth_ledger.mandatory_conditions.join('\n'))
+    }
+    const b = structuredClone(a.steps)
+    if (result.demo && factor === '资格' && event === a.steps[0]) {
+      const d = await api<Draft>('/api/journey/demo?variant=B')
+      b[0] = d.steps[0]
+    } else {
+      const rule = event.scenario
+      const conditions = rule?.conditions as string[] | undefined
+      const fees = rule?.fees as
+        { name: string; amount: number; required?: boolean; included?: boolean }[] | undefined
+      const suggestion =
+        factor === '资格'
+          ? (conditions || a.ground_truth_ledger?.mandatory_conditions)?.join('，')
+          : factor === '规格' && rule?.unit_price != null
+            ? (event.specification || event.sku_id) + ' 标价 ' + rule.unit_price + ' 元'
+            : factor === '服务费'
+              ? fees
+                  ?.filter((x) => x.required && !x.included)
+                  .map((x) => x.name + ' ' + x.amount + ' 元')
+                  .join('，')
+              : null
+      if (!suggestion || (provider.enable_vision && event.material_id))
+        setError('请补充已核实的披露文字或上传修订图。' + (suggestion || ''))
+      else b[a.steps.indexOf(event)].visible_summary += ' ' + suggestion
+    }
+    setStepsB(b)
+    setMode('compare')
+    setTimeout(() => document.getElementById('frameB' + a.steps.indexOf(event))?.focus(), 50)
   }
 
   function renderTimeline(which: 'A' | 'B', list: JourneyStep[]) {
     return (
       <div className="journey-timeline">
-        {list.map((step, idx) => (
-          <div key={`${which}_${idx}`} className="journey-step-card">
-            <div className="journey-step-head">
-              <strong>
-                第 {idx + 1} 步
-                {step.elapsed_seconds != null ? ` · ${step.elapsed_seconds}s` : ''}
-              </strong>
-              <div className="action-row">
-                {step.material_id && (
+        <p>
+          {list.length} 个候选 · 已选 {list.filter((s) => s.selected !== false).length} 屏 · 待复核{' '}
+          {list.filter((s) => s.selected !== false && s.reviewed === false).length} 屏
+        </p>
+        {list.some(
+          (s, i) => i > 0 && s.timestamp_ms != null && (list[i - 1].timestamp_ms ?? 0) > s.timestamp_ms,
+        ) && <p role="alert">已手工调整顺序，时间戳未按录屏递增。</p>}
+        <div className="j-strip">
+          {list.map((s, i) => (
+            <button
+              type="button"
+              key={i}
+              onClick={() =>
+                s.selected === false
+                  ? updateStep(which, i, { selected: true })
+                  : document.getElementById('frame' + which + i)?.focus()
+              }
+            >
+              {s.material_id && <img src={'/api/materials/images/' + s.material_id + '/raw'} alt="" />}
+              {s.selected === false ? '恢复' : '查看'} #{i + 1}{' '}
+              {s.timestamp_ms != null ? s.timestamp_ms / 1000 + 's' : ''}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            const setter = which === 'A' ? setSteps : setStepsB
+            setter((old) => old.map((s) => (s.selected === false ? s : { ...s, reviewed: true })))
+          }}
+        >
+          确认已选画面和文字均已脱敏
+        </button>
+        {list.some((s) => s.regions?.length) && (
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const debounce = list.some((s) => s.regions?.some((r) => r.role === '动画'))
+                const first = list.find((s) => s.material_id)
+                const hits = await api<string[]>('/api/materials/focus', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    material_ids: list.map((s) => s.material_id).filter(Boolean),
+                    regions: list.flatMap((s) => s.regions || []),
+                  }),
+                })
+                const setter = which === 'A' ? setSteps : setStepsB
+                setter((prev) =>
+                  prev.map((s) =>
+                    s.material_id && hits.includes(s.material_id)
+                      ? { ...s, selected: true, reason: '关注区变化', reviewed: false }
+                      : debounce && s !== first && s.material_id && !s.locked && !s.regions?.length
+                        ? { ...s, selected: false, reason: '动画或重复画面，可恢复' }
+                        : s,
+                  ),
+                )
+                setIngestStatus('关注区变化 ' + hits.length + ' 帧，请确认')
+              } catch (e) {
+                setError(String(e))
+              }
+            }}
+          >
+            {list.some((s) => s.regions?.some((r) => r.role === '动画'))
+              ? '应用动画去抖并找回关注区变化'
+              : '按关注区找回变化帧'}
+          </button>
+        )}
+        {list.map((step, idx) =>
+          step.selected === false ? null : (
+            <div key={step.frame_id || idx} tabIndex={-1} id={'frame' + which + idx} className="journey-step-card">
+              <small>
+                {step.reason} {step.reviewed === false ? '· 待确认' : ''}
+              </small>
+              <details>
+                <summary>后台核价情景 · 可选</summary>
+                <p>仅供事后核价。填写 SKU、单价、优惠及服务，留空沿用下方简单账本。</p>
+                <label>
+                  商品单价（元）
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    disabled={!step.sku_id}
+                    placeholder="先确认下方 SKU"
+                    value={String(step.scenario?.unit_price ?? '')}
+                    onChange={(e) =>
+                      updateStep(which, idx, {
+                        scenario: e.target.value
+                          ? { ...step.scenario, sku_id: step.sku_id, unit_price: e.target.value }
+                          : null,
+                      })
+                    }
+                  />
+                </label>
+                {step.scenario && (
+                  <>
+                    <label>
+                      必要条件（每行一项）
+                      <textarea
+                        rows={2}
+                        value={((step.scenario.conditions as string[]) || []).join('\n')}
+                        onChange={(e) =>
+                          updateStep(which, idx, {
+                            scenario: { ...step.scenario, conditions: e.target.value.split('\n') },
+                          })
+                        }
+                      />
+                    </label>
+                    <div className="action-row">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateStep(which, idx, {
+                            scenario: {
+                              ...step.scenario,
+                              rules: [
+                                ...((step.scenario?.rules as unknown[]) || []),
+                                {
+                                  id: crypto.randomUUID(),
+                                  kind: 'subsidy',
+                                  eligibility: 'unknown',
+                                  source_text: '',
+                                  amount: '',
+                                },
+                              ],
+                            },
+                          })
+                        }
+                      >
+                        新增优惠
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateStep(which, idx, {
+                            scenario: {
+                              ...step.scenario,
+                              fees: [
+                                ...((step.scenario?.fees as unknown[]) || []),
+                                { id: crypto.randomUUID(), name: '', amount: '', required: true },
+                              ],
+                            },
+                          })
+                        }
+                      >
+                        新增费用
+                      </button>
+                    </div>
+                    {(['rules', 'fees'] as const).map((key) => {
+                      const rows = (step.scenario?.[key] as Record<string, unknown>[]) || []
+                      return rows.map((row, i) => {
+                        const set = (patch: Record<string, unknown> | null) =>
+                          updateStep(which, idx, {
+                            scenario: {
+                              ...step.scenario,
+                              [key]: patch
+                                ? rows.map((x, n) => (n === i ? { ...x, ...patch } : x))
+                                : rows.filter((_, n) => n !== i),
+                            },
+                          })
+                        const name = key === 'rules' ? 'source_text' : 'name'
+                        return (
+                          <div className="grid two" key={String(row.id)}>
+                            <label>
+                              {key === 'rules' ? '优惠原文' : '服务名称'}
+                              <input value={String(row[name])} onChange={(e) => set({ [name]: e.target.value })} />
+                            </label>
+                            {row.rate == null && (
+                              <label>
+                                金额
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  value={String(row.amount)}
+                                  onChange={(e) => set({ amount: e.target.value })}
+                                />
+                              </label>
+                            )}
+                            {key === 'rules' ? (
+                              <label>
+                                默认资格
+                                <select
+                                  value={String(row.eligibility)}
+                                  onChange={(e) => set({ eligibility: e.target.value })}
+                                >
+                                  <option value="unknown">待核实</option>
+                                  <option value="eligible">满足</option>
+                                  <option value="ineligible">不满足</option>
+                                </select>
+                              </label>
+                            ) : (
+                              <label className="check-inline">
+                                <input
+                                  type="checkbox"
+                                  checked={!!row.required}
+                                  onChange={(e) => set({ required: e.target.checked })}
+                                />
+                                必付服务
+                              </label>
+                            )}
+                            <button onClick={() => set(null)}>删除此项</button>
+                          </div>
+                        )
+                      })
+                    })}
+                    <button
+                      onClick={() => {
+                        const setter = which === 'A' ? setSteps : setStepsB
+                        setter((prev) =>
+                          prev.map((s) =>
+                            s.sku_id === step.sku_id
+                              ? { ...s, scenario: structuredClone(step.scenario), revision: (s.revision ?? 1) + 1 }
+                              : s,
+                          ),
+                        )
+                      }}
+                    >
+                      将账本应用到所有同款屏幕
+                    </button>
+                  </>
+                )}
+                <p>高级设置可编辑分组、互斥规则和费用适用条件。</p>
+                <textarea
+                  key={step.revision}
+                  rows={7}
+                  aria-label="核价情景"
+                  placeholder='{"sku_id":"AC","unit_price":2999,"fees":[{"id":"f","name":"高空费","amount":200}]}'
+                  defaultValue={step.scenario ? JSON.stringify(step.scenario, null, 2) : ''}
+                  onBlur={(e) => {
+                    try {
+                      const scenario = e.target.value.trim() ? JSON.parse(e.target.value) : null
+                      if (scenario !== null && (typeof scenario !== 'object' || Array.isArray(scenario)))
+                        throw Error()
+                      e.target.setCustomValidity('')
+                      updateStep(which, idx, { scenario })
+                      setError('')
+                    } catch {
+                      e.target.setCustomValidity('请填写有效的核价情景 JSON 对象')
+                      setError('核价情景 JSON 格式错误')
+                    }
+                  }}
+                />
+              </details>
+              {mode === 'compare' && (
+                <label>
+                  事件 ID（同一环节两版填相同 ID）
+                  <input
+                    value={step.step_id || ''}
+                    onChange={(e) => updateStep(which, idx, { step_id: e.target.value })}
+                  />
+                </label>
+              )}
+              <FrameReview step={step} change={(patch) => updateStep(which, idx, patch)} fail={setError} />
+              <div className="grid two">
+                <label>
+                  时刻（毫秒）
+                  <input
+                    type="number"
+                    min="0"
+                    value={step.timestamp_ms ?? ''}
+                    onChange={(e) =>
+                      updateStep(which, idx, { timestamp_ms: e.target.value === '' ? null : +e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  确认 SKU（变更将清空本屏结构化账本）
+                  <input
+                    value={step.sku_id || ''}
+                    onChange={(e) => updateStep(which, idx, { sku_id: e.target.value, scenario: null })}
+                  />
+                </label>
+                <label>
+                  规格
+                  <input
+                    value={step.specification || ''}
+                    onChange={(e) => updateStep(which, idx, { specification: e.target.value })}
+                  />
+                </label>
+                <label>
+                  件数
+                  <input
+                    type="number"
+                    min="1"
+                    value={step.quantity ?? 1}
+                    onChange={(e) => updateStep(which, idx, { quantity: +e.target.value })}
+                  />
+                </label>
+              </div>
+              <label className="check-inline">
+                <input
+                  type="checkbox"
+                  checked={!!step.locked}
+                  onChange={(e) => updateStep(which, idx, { locked: e.target.checked })}
+                />
+                锁定人工文字
+              </label>
+              <div className="journey-step-head">
+                <strong>第 {list.slice(0, idx + 1).filter((s) => s.selected !== false).length} 屏</strong>
+                <div className="action-row">
+                  {step.material_id && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={recognizingStep !== null || step.reviewed === false || step.locked}
+                      onClick={() => void extractStepFromImage(which, idx, step.material_id!)}
+                    >
+                      {recognizingStep === idx ? '识图中...' : '识图填词'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="text-button"
-                    disabled={recognizingStep === idx}
-                    onClick={() => void extractStepFromImage(which, idx, step.material_id!)}
+                    disabled={idx === 0}
+                    onClick={() => moveStep(which, idx, -1)}
                   >
-                    {recognizingStep === idx ? '识图中...' : '识图填词'}
+                    上移
                   </button>
-                )}
-                <button type="button" className="text-button" disabled={idx === 0} onClick={() => moveStep(which, idx, -1)}>
-                  上移
-                </button>
-                <button type="button" className="text-button" disabled={idx === list.length - 1} onClick={() => moveStep(which, idx, 1)}>
-                  下移
-                </button>
-                <button type="button" className="text-button danger" disabled={list.length <= 2} onClick={() => removeStep(which, idx)}>
-                  删去
-                </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={idx === list.length - 1}
+                    onClick={() => moveStep(which, idx, 1)}
+                  >
+                    下移
+                  </button>
+                  <button type="button" className="text-button danger" onClick={() => removeStep(which, idx)}>
+                    删去
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className={`journey-step-body${step.material_id ? ' has-thumb' : ''}`}>
-              {step.material_id && (
-                <img
-                  className="journey-thumb"
-                  src={`/api/materials/images/${step.material_id}/raw`}
-                  alt={`第 ${idx + 1} 步截图`}
-                />
-              )}
-              <div className="form-stack">
-                <div className="grid two">
+              <div className={`journey-step-body${step.material_id ? ' has-thumb' : ''}`}>
+                {step.material_id && (
+                  <img
+                    className="journey-thumb"
+                    src={`/api/materials/images/${step.material_id}/raw`}
+                    alt={`第 ${idx + 1} 步截图`}
+                  />
+                )}
+                <div className="form-stack">
+                  <div className="grid two">
+                    <label>
+                      页面环节
+                      <select
+                        value={step.stage_type}
+                        onChange={(e) =>
+                          updateStep(which, idx, { stage_type: e.target.value as JourneyStageType })
+                        }
+                      >
+                        {STAGE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      本步触发操作（顾客点按什么进入此屏）
+                      <input
+                        value={step.user_action_taken}
+                        onChange={(e) => updateStep(which, idx, { user_action_taken: e.target.value })}
+                      />
+                    </label>
+                  </div>
                   <label>
-                    页面环节
+                    本步肉眼可见价格/优惠提示
+                    <input
+                      value={step.visible_price_text}
+                      onChange={(e) =>
+                        updateStep(which, idx, { visible_price_text: e.target.value, text_source: 'manual' })
+                      }
+                      placeholder="例如：券后 ¥1999 起 / 1.5匹 ¥2799 / 实付 ¥2999"
+                    />
+                  </label>
+                  <label>
+                    画面范围
                     <select
-                      value={step.stage_type}
-                      onChange={e => updateStep(which, idx, { stage_type: e.target.value as JourneyStageType })}
+                      value={step.coverage || 'screen'}
+                      onChange={(e) => updateStep(which, idx, { coverage: e.target.value })}
                     >
-                      {STAGE_OPTIONS.map(opt => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                      ))}
+                      <option value="screen">整屏</option>
+                      <option value="partial">局部截图</option>
                     </select>
                   </label>
                   <label>
-                    本步触发操作（顾客点按什么进入此屏）
-                    <input
-                      value={step.user_action_taken}
-                      onChange={e => updateStep(which, idx, { user_action_taken: e.target.value })}
+                    本步页面重点描述（如已传截图可简述或用「识图填词」）
+                    <textarea
+                      rows={2}
+                      value={step.visible_summary}
+                      onChange={(e) =>
+                        updateStep(which, idx, { visible_summary: e.target.value, text_source: 'manual' })
+                      }
+                      placeholder="简述这一步弹窗或页面露出的主要卖点、限制或加价项"
                     />
                   </label>
                 </div>
-                <label>
-                  本步肉眼可见价格/优惠提示
-                  <input
-                    value={step.visible_price_text}
-                    onChange={e => updateStep(which, idx, { visible_price_text: e.target.value })}
-                    placeholder="例如：券后 ¥1999 起 / 1.5匹 ¥2799 / 实付 ¥2999"
-                  />
-                </label>
-                <label>
-                  本步页面重点描述（如已传截图可简述或用「识图填词」）
-                  <textarea
-                    rows={2}
-                    value={step.visible_summary}
-                    onChange={e => updateStep(which, idx, { visible_summary: e.target.value })}
-                    placeholder="简述这一步弹窗或页面露出的主要卖点、限制或加价项"
-                  />
-                </label>
               </div>
             </div>
-          </div>
-        ))}
-        <button type="button" className="subtle-button" disabled={list.length >= 12} onClick={() => addStep(which)}>
-          + 添加第 {list.length + 1} 步页面
+          ),
+        )}
+        <button
+          type="button"
+          className="subtle-button"
+          disabled={list.filter((s) => s.selected !== false).length >= 12}
+          onClick={() => addStep(which)}
+        >
+          + 补帧或添加页面
         </button>
       </div>
     )
   }
 
-  function renderFunnelReport(res: JourneyFunnelResult, heading?: string) {
-    const platLabel = PLATFORM_OPTIONS.find(p => p.value === res.app_platform)?.label || res.app_platform
-    return (
-      <section className="section-block">
-        <div className="section-head">
-          <div>
-            <h2>{heading || `App 购买链路诊断 · ${res.journey_name}`}</h2>
-            <p className="muted-inline">
-              平台：{platLabel} · 模型：{res.chat_model} · {res.step_count} 步防剧透漏斗 · 模拟人群 {res.total_personas} 位（Kish 有效样本量 ESS：{fmt(res.effective_sample_size, 2)}）
-            </p>
-          </div>
-          <span className="pill">已确认完成 {fmt(res.terminal_completion_share * 100, 1)}%</span>
-        </div>
-
-        {res.completion_bounds && (
-          <p className="muted-inline">
-            主动退出 {fmt(res.overall_abandon_share * 100, 1)}% · 未知 {fmt((res.unknown_share ?? 0) * 100, 1)}%
-            {' '}· 完成占比范围 {fmt(res.completion_bounds[0] * 100, 1)}% 至 {fmt(res.completion_bounds[1] * 100, 1)}%
-          </p>
-        )}
-        <div className="kpi-grid">
-          <div className="kpi-card">
-            <span>已确认走完全程</span>
-            <strong>{fmt(res.terminal_completion_share * 100, 1)}%</strong>
-          </div>
-          <div className="kpi-card">
-            <span>头号劝退流失步骤</span>
-            <strong>
-              {res.top_dropoff_step
-                ? `第 ${res.top_dropoff_step.step_index} 步（-${fmt(res.top_dropoff_step.panel_dropoff_share * 100, 1)}%）`
-                : '未观察到主动退出'}
-            </strong>
-          </div>
-          <div className="kpi-card">
-            <span>最大心理涨价落差</span>
-            <strong>
-              {res.max_price_shock_step
-                ? `第 ${res.max_price_shock_step.step_index} 步（+¥${fmt(res.max_price_shock_step.price_shock_vs_step1, 0)}）`
-                : '未观察到涨价'}
-            </strong>
-          </div>
-          <div className="kpi-card">
-            <span>Kish 有效样本量</span>
-            <strong>{fmt(res.effective_sample_size, 2)}</strong>
-          </div>
-        </div>
-
-        {res.ground_truth_price_gap && (
-          <div className="notice">
-            <strong>后台真实到手价对比（模拟顾客全程不知情）：</strong>
-            真实到手价 ¥{fmt(res.ground_truth_price_gap.true_net_price, 0)} ·
-            首屏顾客以为 ¥{fmt(res.ground_truth_price_gap.step1_mean_perceived_price, 0)}（初始乐观落差
-            {' '}¥{fmt(res.ground_truth_price_gap.initial_optimism_gap, 0)}）→ 终步以为
-            {' '}¥{fmt(res.ground_truth_price_gap.terminal_mean_perceived_price, 0)}。
-          </div>
-        )}
-
-        <div className="funnel-bars">
-          {res.steps.map(st => (
-            <div key={st.step_index} className="funnel-bar-row">
-              <div className="funnel-step-meta">
-                <strong>第 {st.step_index} 步 · {st.user_action_taken}</strong>
-                <small>
-                  留存 {fmt(st.entered_share * 100, 1)}% ({st.entered_count}人)
-                  {st.abandoned_count > 0 ? ` · 本步流失 ${st.abandoned_count}人 (${fmt((st.step_dropoff_rate ?? 0) * 100, 0)}%)` : ''}
-                  {st.mean_perceived_price != null ? ` · 以为实付 ¥${fmt(st.mean_perceived_price, 0)}` : ''}
-                  {st.price_shock_vs_step1 != null && st.step_index > 1 && st.price_shock_vs_step1 !== 0
-                    ? `（同人较首屏 ${st.price_shock_vs_step1 > 0 ? '+' : ''}¥${fmt(st.price_shock_vs_step1, 0)}）`
-                    : ''}
-                </small>
-                {st.price_pair_count != null && st.step_index > 1 && (
-                  <small>同人报价 {st.price_pair_count} 人{st.price_composition_change != null ? ' · 人群构成影响 ¥' + fmt(st.price_composition_change, 2) : ''}</small>
-                )}
-              </div>
-              <div className="funnel-track">
-                <div className="funnel-fill" style={{ width: `${Math.max(4, Math.min(100, st.entered_share * 100))}%` }} />
-              </div>
-              {st.top_friction_tags.length > 0 && (
-                <div className="tag-row">
-                  {st.top_friction_tags.map(([tag, cnt]) => (
-                    <span key={tag} className="friction-chip">{FRICTION_LABELS[tag] || tag} ×{cnt}</span>
-                  ))}
-                </div>
-              )}
-              {st.sample_quotes.length > 0 && (
-                <div className="quote-list">
-                  {st.sample_quotes.map((q, qi) => (
-                    <div key={qi} className="quote-item">
-                      <b>[{q.segment} · {q.step_action === 'abandon' ? '在此步退出' : '犹豫'}]</b> {q.quote}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <p className="muted-inline">{res.note}</p>
-      </section>
-    )
-  }
-
   return (
-    <div className="form-stack">
+    <div className="form-stack j-studio">
+      <div className="action-row">
+        <button
+          type="button"
+          className="primary"
+          onClick={async () => {
+            try {
+              const d = await api<Draft>('/api/journey/demo')
+              restore(d)
+              setOffline(true)
+              setParent('')
+              setResult(undefined)
+              setError('')
+            } catch (e) {
+              setError(String(e))
+            }
+          }}
+        >
+          打开离线示例
+        </button>
+        <label>
+          重开历史
+          <select
+            value=""
+            onChange={(e) => {
+              if (e.target.value) void reopen(e.target.value)
+            }}
+          >
+            <option value="">选择报告</option>
+            {history.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.created_at.slice(0, 19)} {r.journey_name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {panel && (
+          <button
+            onClick={() => {
+              setPanel(undefined)
+              setOffline(false)
+              setParent('')
+            }}
+          >
+            切换到工作台面板
+          </button>
+        )}
+      </div>
+      {offline && <strong className="j-tag">合成素材 · 固定模拟响应 · 仅演示计算</strong>}
       {presets.length > 0 && (
         <div className="preset-bar">
           <span className="muted-inline">链路样例：</span>
           <div className="segmented compact">
-            {presets.map(p => (
+            {presets.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 className={activePresetId === p.id ? 'active' : ''}
-                onClick={() => applyPreset(p)}
+                onClick={() => {
+                  setOffline(false)
+                  setPanel(undefined)
+                  setParent('')
+                  applyPreset(p)
+                }}
               >
                 {p.title}
               </button>
@@ -688,9 +1178,9 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       <section className="section-block">
         <div className="section-head">
           <div>
-            <h2>App 购买流程录制导入（淘宝 / 抖音 / 拼多多 / 京东 / 小红书通吃）</h2>
+            <h2>录屏与复核</h2>
             <p className="muted-inline">
-              不用抓包，不碰反爬：手机扫码传一段 30 秒真实下单录屏、多张截图或滚动长截图，自动提取每步画面并按步防剧透测试。
+              上传后先核对缩略图。短暂出现的价格可能漏采，可手动补帧。识图前请先遮挡隐私。
             </p>
           </div>
           <button type="button" className="primary" onClick={() => void openQrSession()}>
@@ -709,7 +1199,8 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
               <strong>用手机浏览器或微信扫一扫右侧二维码打开上传页（同一 Wi-Fi 下使用）</strong>
               <p className="muted-inline">
                 扫码地址：<code>{qrSession.mobile_url}</code>
-                {qrSession.lan_ip === '127.0.0.1' && '（未检测到局域网 IP；若手机打不开请改用 `.\\scripts\\start-trueintent.ps1 -Lan` 启动）'}
+                {qrSession.lan_ip === '127.0.0.1' &&
+                  '（未检测到局域网 IP；若手机打不开请改用 `.\\scripts\\start-trueintent.ps1 -Lan` 启动）'}
               </p>
               <div className="action-row">
                 <button
@@ -756,7 +1247,8 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
                 </button>
               </div>
               <small className="muted-inline">
-                提醒：若本机仅用 127.0.0.1 启动后端，手机需与电脑同局域网并通过 <code>-Lan</code> 模式暴露 0.0.0.0 端口。
+                提醒：若本机仅用 127.0.0.1 启动后端，手机需与电脑同局域网并通过 <code>-Lan</code> 模式暴露 0.0.0.0
+                端口。
               </small>
             </div>
           </div>
@@ -766,7 +1258,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
           {mode === 'compare' && (
             <label className="inline-select">
               导入目标：
-              <select value={importTarget} onChange={e => setImportTarget(e.target.value as 'A' | 'B')}>
+              <select value={importTarget} onChange={(e) => setImportTarget(e.target.value as 'A' | 'B')}>
                 <option value="A">链路 A</option>
                 <option value="B">链路 B</option>
               </select>
@@ -774,15 +1266,43 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
           )}
           <label className="subtle-button file-btn">
             电脑选 App 录屏（自动抽关键帧）
-            <input type="file" accept="video/*" disabled={ingestBusy} hidden onChange={e => { void handleLocalVideo(e.target.files?.[0]); e.target.value = '' }} />
+            <input
+              type="file"
+              accept="video/*"
+              disabled={ingestBusy}
+              hidden
+              onChange={(e) => {
+                void handleLocalVideo(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
           </label>
           <label className="subtle-button file-btn">
             电脑选滚动长截图（自动切屏）
-            <input type="file" accept="image/*" disabled={ingestBusy} hidden onChange={e => { void handleLocalLongScreenshot(e.target.files?.[0]); e.target.value = '' }} />
+            <input
+              type="file"
+              accept="image/*"
+              disabled={ingestBusy}
+              hidden
+              onChange={(e) => {
+                void handleLocalLongScreenshot(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
           </label>
           <label className="subtle-button file-btn">
             电脑选多张截图（按序去重）
-            <input type="file" accept="image/*" multiple disabled={ingestBusy} hidden onChange={e => { void handleLocalMultiScreenshots(e.target.files); e.target.value = '' }} />
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={ingestBusy}
+              hidden
+              onChange={(e) => {
+                void handleLocalMultiScreenshots(e.target.files)
+                e.target.value = ''
+              }}
+            />
           </label>
         </div>
 
@@ -798,7 +1318,11 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
             <button type="button" className={mode === 'single' ? 'active' : ''} onClick={() => setMode('single')}>
               单条链路排雷
             </button>
-            <button type="button" className={mode === 'compare' ? 'active' : ''} onClick={() => setMode('compare')}>
+            <button
+              type="button"
+              className={mode === 'compare' ? 'active' : ''}
+              onClick={() => setMode('compare')}
+            >
               双链路 A/B 对比
             </button>
           </div>
@@ -807,15 +1331,17 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
         <div className="grid two">
           <label>
             {mode === 'compare' ? '链路 A 平台' : '目标 App 平台'}
-            <select value={platform} onChange={e => setPlatform(e.target.value as AppPlatform)}>
-              {PLATFORM_OPTIONS.map(opt => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
+            <select value={platform} onChange={(e) => setPlatform(e.target.value as AppPlatform)}>
+              {PLATFORM_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
               ))}
             </select>
           </label>
           <label>
             {mode === 'compare' ? '链路 A 名称' : '链路名称'}
-            <input value={journeyName} onChange={e => setJourneyName(e.target.value)} />
+            <input value={journeyName} onChange={(e) => setJourneyName(e.target.value)} />
           </label>
         </div>
 
@@ -823,25 +1349,37 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
 
         <details className="advanced-box">
           <summary className="collapse-summary">
-            {mode === 'compare' ? '可选：链路 A 后台真实到手价与条件（仅事后对照）' : '可选：后台真实到手价与条件（仅事后对照预期落差，全程对模拟顾客保密）'}
+            {mode === 'compare'
+              ? '可选：链路 A 后台真实到手价与条件（仅事后对照）'
+              : '可选：后台真实到手价与条件（仅事后对照预期落差，全程对模拟顾客保密）'}
           </summary>
           <label className="check-inline">
-            <input type="checkbox" checked={useLedger} onChange={e => setUseLedger(e.target.checked)} />
+            <input type="checkbox" checked={useLedger} onChange={(e) => setUseLedger(e.target.checked)} />
             <span>启用最终实付价格与门槛事后审计</span>
           </label>
           {useLedger && (
             <div className="grid two">
               <label>
                 真实无门槛/实际到手价（元）
-                <input type="number" min="0" value={trueNetPrice} onChange={e => setTrueNetPrice(Number(e.target.value))} />
+                <input
+                  type="number"
+                  min="0"
+                  value={trueNetPrice}
+                  onChange={(e) => setTrueNetPrice(Number(e.target.value))}
+                />
               </label>
               <label>
                 官方划线价（元）
-                <input type="number" min="0" value={trueListPrice} onChange={e => setTrueListPrice(Number(e.target.value))} />
+                <input
+                  type="number"
+                  min="0"
+                  value={trueListPrice}
+                  onChange={(e) => setTrueListPrice(Number(e.target.value))}
+                />
               </label>
               <label className="span-two">
                 强制前置条件（每行一条）
-                <textarea rows={2} value={conditionsText} onChange={e => setConditionsText(e.target.value)} />
+                <textarea rows={2} value={conditionsText} onChange={(e) => setConditionsText(e.target.value)} />
               </label>
             </div>
           )}
@@ -852,51 +1390,97 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
             <div className="grid two">
               <label>
                 链路 B 平台
-                <select value={platformB} onChange={e => setPlatformB(e.target.value as AppPlatform)}>
-                  {PLATFORM_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                <select value={platformB} onChange={(e) => setPlatformB(e.target.value as AppPlatform)}>
+                  {PLATFORM_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
                   ))}
                 </select>
               </label>
               <label>
                 对比链路 B 名称
-                <input value={journeyBName} onChange={e => setJourneyBName(e.target.value)} />
+                <input value={journeyBName} onChange={(e) => setJourneyBName(e.target.value)} />
               </label>
             </div>
             <div className="local-ingest-bar">
               <label className="subtle-button file-btn">
                 上传链路 B 录屏视频（自动抽帧）
-                <input type="file" accept="video/*" disabled={ingestBusy} hidden onChange={e => { void handleLocalVideo(e.target.files?.[0], 'B'); e.target.value = '' }} />
+                <input
+                  type="file"
+                  accept="video/*"
+                  disabled={ingestBusy}
+                  hidden
+                  onChange={(e) => {
+                    void handleLocalVideo(e.target.files?.[0], 'B')
+                    e.target.value = ''
+                  }}
+                />
               </label>
               <label className="subtle-button file-btn">
                 上传链路 B 滚动长截图
-                <input type="file" accept="image/*" disabled={ingestBusy} hidden onChange={e => { void handleLocalLongScreenshot(e.target.files?.[0], 'B'); e.target.value = '' }} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={ingestBusy}
+                  hidden
+                  onChange={(e) => {
+                    void handleLocalLongScreenshot(e.target.files?.[0], 'B')
+                    e.target.value = ''
+                  }}
+                />
               </label>
               <label className="subtle-button file-btn">
                 上传链路 B 多张截图
-                <input type="file" accept="image/*" multiple disabled={ingestBusy} hidden onChange={e => { void handleLocalMultiScreenshots(e.target.files, 'B'); e.target.value = '' }} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={ingestBusy}
+                  hidden
+                  onChange={(e) => {
+                    void handleLocalMultiScreenshots(e.target.files, 'B')
+                    e.target.value = ''
+                  }}
+                />
               </label>
             </div>
             {renderTimeline('B', stepsB)}
             <details className="advanced-box">
-              <summary className="collapse-summary">可选：链路 B 后台真实到手价与条件（跨平台真实底价可单独填写）</summary>
+              <summary className="collapse-summary">
+                可选：链路 B 后台真实到手价与条件（跨平台真实底价可单独填写）
+              </summary>
               <label className="check-inline">
-                <input type="checkbox" checked={useLedgerB} onChange={e => setUseLedgerB(e.target.checked)} />
+                <input type="checkbox" checked={useLedgerB} onChange={(e) => setUseLedgerB(e.target.checked)} />
                 <span>启用链路 B 最终实付价格与门槛事后审计</span>
               </label>
               {useLedgerB && (
                 <div className="grid two">
                   <label>
                     链路 B 真实到手价（元）
-                    <input type="number" min="0" value={trueNetPriceB} onChange={e => setTrueNetPriceB(Number(e.target.value))} />
+                    <input
+                      type="number"
+                      min="0"
+                      value={trueNetPriceB}
+                      onChange={(e) => setTrueNetPriceB(Number(e.target.value))}
+                    />
                   </label>
                   <label>
                     链路 B 官方划线价（元）
-                    <input type="number" min="0" value={trueListPriceB} onChange={e => setTrueListPriceB(Number(e.target.value))} />
+                    <input
+                      type="number"
+                      min="0"
+                      value={trueListPriceB}
+                      onChange={(e) => setTrueListPriceB(Number(e.target.value))}
+                    />
                   </label>
                   <label className="span-two">
                     链路 B 强制前置条件（每行一条）
-                    <textarea rows={2} value={conditionsTextB} onChange={e => setConditionsTextB(e.target.value)} />
+                    <textarea
+                      rows={2}
+                      value={conditionsTextB}
+                      onChange={(e) => setConditionsTextB(e.target.value)}
+                    />
                   </label>
                 </div>
               )}
@@ -904,64 +1488,115 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
           </div>
         )}
 
+        {useLedger && (
+          <label>
+            确认简单账本适用全组的 SKU（留空仅作参考）
+            <input value={confirmed} onChange={(e) => setConfirmed(e.target.value)} />
+          </label>
+        )}
+        {mode === 'compare' && useLedgerB && (
+          <label>
+            确认 B 账本适用全组的 SKU
+            <input value={confirmedB} onChange={(e) => setConfirmedB(e.target.value)} />
+          </label>
+        )}
+        <p>
+          {currentPanel.length} 位顾客 · {offline ? '离线固定响应' : provider.chat_model || '未选择模型'} ·{' '}
+          {offline || provider.enable_vision ? '传入复核后的图片' : '仅送文字，未读图'}
+        </p>
+        {mode === 'compare' && (
+          <p>
+            变更清单 ·{' '}
+            {stepsB
+              .map((s, i) => (JSON.stringify(s) !== JSON.stringify(steps[i]) ? '第 ' + (i + 1) + ' 屏' : ''))
+              .filter(Boolean)
+              .join('、') || '未变更'}
+            。{!provider.enable_vision && !offline && '纯文字复测不验证字号与布局。'}
+          </p>
+        )}
         <div className="run-bar">
           <label className="check-inline">
-            <input type="checkbox" checked={cautiousPrior} onChange={e => setCautiousPrior(e.target.checked)} />
-            <span>启用审慎消费先验（遇到涨价/烦琐弹窗更真实地选择退出）</span>
+            <input type="checkbox" checked={cautiousPrior} onChange={(e) => setCautiousPrior(e.target.checked)} />
+            <span>启用审慎消费先验</span>
           </label>
           <button type="button" className="primary" disabled={busy} onClick={() => void runEvaluation()}>
-            {busy
-              ? '正在逐屏模拟中...'
-              : mode === 'compare'
-                ? `运行双链路 A/B 对比（${personas.length} 位画像）`
-                : `开始 ${steps.length} 步防剧透漏斗诊断（${personas.length} 位画像）`}
+            {busy ? '正在逐屏模拟' : mode === 'compare' ? '检查并复测 A/B' : '检查并开始盲测'}
           </button>
         </div>
       </section>
 
-      {error && <div className="error" role="alert">{error}</div>}
-
-      {singleResult && renderFunnelReport(singleResult)}
-
-      {compareResult && (
-        <>
-          <section className="section-block">
-            <div className="section-head">
-              <div>
-                <h2>双链路 A/B 配对对比结论</h2>
-                <p className="muted-inline">{compareResult.comparison.summary_zh}</p>
-              </div>
-              <span className={`pill${compareResult.comparison.noise_verdict === 'signal_above_noise' ? '' : ' warn'}`}>
-                {compareResult.comparison.noise_verdict === 'insufficient_data' ? '有效配对不足' : compareResult.comparison.noise_verdict === 'signal_above_noise' ? '差异高于 1.96×SE 噪声带' : '仍处模拟噪声带内（noisy_indeterminate）'}
-              </span>
-            </div>
-            <div className="kpi-grid">
-              <div className="kpi-card">
-                <span>终端留存差（A − B）</span>
-                <strong>{compareResult.comparison.terminal_completion_diff_a_minus_b == null ? '—' : fmt(compareResult.comparison.terminal_completion_diff_a_minus_b * 100, 1) + ' 个百分点'}</strong>
-              </div>
-              <div className="kpi-card">
-                <span>配对标准误（SE）</span>
-                <strong>{compareResult.comparison.terminal_completion_paired_se != null ? `±${fmt(compareResult.comparison.terminal_completion_paired_se * 100, 1)}%` : '—'}</strong>
-              </div>
-              <div className="kpi-card">
-                <span>终步意向分差（0–100）</span>
-                <strong>{compareResult.comparison.final_intent_diff_a_minus_b == null ? '—' : fmt(compareResult.comparison.final_intent_diff_a_minus_b, 1)}</strong>
-              </div>
-              <div className="kpi-card">
-                <span>Kish 有效样本量</span>
-                <strong>{fmt(compareResult.effective_sample_size, 2)}</strong>
-              </div>
-            </div>
-            {compareResult.comparison.paired_weight_share != null && (
-              <p>有效配对 {compareResult.comparison.paired_count} 人 · 权重覆盖 {fmt(compareResult.comparison.paired_weight_share * 100, 1)}%</p>
-            )}
-            <p className="muted-inline">{compareResult.note}</p>
-          </section>
-          {renderFunnelReport(compareResult.journey_a, `链路 A · ${compareResult.journey_a.journey_name}`)}
-          {renderFunnelReport(compareResult.journey_b, `链路 B · ${compareResult.journey_b.journey_name}`)}
-        </>
+      {job && <button onClick={() => void post('jobs/' + job + '/cancel', {})}>取消后续调度</button>}
+      <div aria-live="polite">
+        {progress}
+        {quality.map((q) => (
+          <div key={q}>{q}</div>
+        ))}
+      </div>
+      {error && (
+        <div className="error" role="alert">
+          {error}
+        </div>
       )}
+      <div id="j-output" tabIndex={-1}>
+        {result && result.report_schema_version === 2 && !('comparison' in result) && (
+          <div className="action-row">
+            <label>
+              变更因素
+              <select value={factor} onChange={(e) => setFactor(e.target.value)}>
+                <option value="资格">提前披露资格</option>
+                <option value="规格">写明主力规格价格</option>
+                <option value="服务费">提前披露必付服务费</option>
+                <option value="视觉">字号与位置</option>
+              </select>
+            </label>
+            <label>
+              目标屏
+              <select value={target} onChange={(e) => setTarget(e.target.value)}>
+                {result.steps.map((s) => (
+                  <option key={s.step_index} value={s.step_id || ''}>
+                    第 {s.step_index} 屏
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button disabled={busy} onClick={() => void copyB().catch((e) => setError(String(e)))}>
+              复制为 B
+            </button>
+            <button
+              onClick={() => {
+                restore(result.snapshot.request)
+                setOffline(!!result.demo)
+                setParent(result.id)
+                document.getElementById('frameA0')?.focus()
+              }}
+            >
+              校正证据并重测
+            </button>
+            {parent === result.id && (
+              <button
+                onClick={async () => {
+                  try {
+                    if (hasInvalidScenario()) return
+                    show(
+                      await post<Report>(
+                        'replay/' + result.id,
+                        Object.fromEntries(
+                          steps.filter((s) => s.step_id).map((s) => [s.step_id, s.scenario ?? null]),
+                        ),
+                      ),
+                    )
+                  } catch (e) {
+                    setError(String(e))
+                  }
+                }}
+              >
+                仅重算账本
+              </button>
+            )}
+          </div>
+        )}
+        {result && <JourneyReport key={result.id} result={result} />}
+      </div>
     </div>
   )
 }

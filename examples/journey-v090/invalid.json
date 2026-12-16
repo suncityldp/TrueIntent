@@ -1,0 +1,22 @@
+{
+  "report_schema_version": 2,
+  "steps": [
+    {
+      "step_index": 1,
+      "material_id": "missing"
+    },
+    {
+      "step_index": 2,
+      "visible_price_text": "1999"
+    }
+  ],
+  "personas": [
+    {
+      "id": "p01",
+      "segment": "sample",
+      "need": "空调",
+      "budget": 3300,
+      "weight": 1
+    }
+  ]
+}

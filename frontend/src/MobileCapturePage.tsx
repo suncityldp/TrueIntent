@@ -27,7 +27,8 @@ export async function extractVideoFramesInBrowser(
       video.src = objectUrl
     })
 
-    const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 10
+    if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("无法获取视频时长")
+    const duration = video.duration
     const count = Math.max(2, Math.min(maxFrames, Math.ceil(duration)))
     const canvas = document.createElement('canvas')
     const scale = video.videoWidth > maxWidth ? maxWidth / video.videoWidth : 1
@@ -39,7 +40,7 @@ export async function extractVideoFramesInBrowser(
     const files: File[] = []
     const timestamps: number[] = []
     for (let i = 0; i < count; i++) {
-      const ts = count === 1 ? 0 : Math.min(Math.max(0, duration - 0.05), (i * duration) / (count - 1))
+      const ts = count === 1 ? 0 : Math.min(Math.max(0, duration - 0.05), count >= duration ? i : (i * duration) / (count - 1))
       options?.onProgress?.(`正在本地提取关键帧 ${i + 1}/${count}...`)
       await new Promise<void>((resolve, reject) => {
         const timer = window.setTimeout(() => reject(new Error('视频跳帧超时')), 5000)
@@ -54,7 +55,7 @@ export async function extractVideoFramesInBrowser(
         canvas.toBlob(
           b => (b ? resolve(b) : reject(new Error('视频帧编码失败'))),
           'image/jpeg',
-          0.82,
+          0.96,
         )
       })
       files.push(new File([blob], `frame_${String(i + 1).padStart(3, '0')}.jpg`, { type: 'image/jpeg' }))
@@ -147,8 +148,8 @@ export default function MobileCapturePage() {
       form.append('replace', String(replaceMode))
       try {
         const { files, timestamps } = await extractVideoFramesInBrowser(file, {
-          maxFrames: 18,
-          maxWidth: 720,
+          maxFrames: 90,
+          maxWidth: 1080,
           onProgress: setStatusText,
         })
         setStatusText(`已提取 ${files.length} 帧，正在上传并智能去除静止重复帧...`)

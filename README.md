@@ -6,6 +6,8 @@
 
 TrueIntent 是一套可以在本地运行的电商与内容实验工作台。上线前，检查顾客会怎样理解「免费安装」、观众能否在开头看到标题承诺的结果。上线后，用支付、退款、完播和关注数据，检验当初的判断。
 
+**v0.9.0 · 录屏逐屏盲测**　首屏写着到手 2,499 元，结算时才说要交旧机。没有旧机的顾客会在哪一步发现自己得付 2,999 元？从工作台进入「录屏逐屏盲测」，点「打开离线示例」即可逐屏核对，复制 B 提前写明资格，再导出修改单。示例使用合成画面与固定回答，无需密钥。[操作和接口](docs/journey-v090.md) · [验收记录](reports/v090-acceptance.md) · [版本变化](CHANGELOG.md)
+
 | 电商运营 · 哪些方案值得继续测？ | 内容运营 · 哪一版带来更多完整观看？ |
 | --- | --- |
 | [![方案决策台，空调安装服务的复核名单与覆盖率](docs/assets/review-workspace.png)](docs/assets/review-workspace.png) | [![标题与封面 A/B，从曝光到关注逐项比较](docs/assets/creator-comparison.png)](docs/assets/creator-comparison.png) |

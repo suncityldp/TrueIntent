@@ -1,0 +1,77 @@
+{
+  "preflight": {
+    "ready": false,
+    "steps": [
+      {
+        "variant_id": "A",
+        "step_id": "s1",
+        "step_index": 1,
+        "input_mode": "none",
+        "attached_image_count": 0,
+        "image_hash": null,
+        "issues": [
+          "VISION_DISABLED",
+          "NO_STIMULUS"
+        ],
+        "source": "manual",
+        "coverage": "screen",
+        "blocking": true,
+        "advice": "请补图或补录当屏文字并复核"
+      },
+      {
+        "variant_id": "A",
+        "step_id": "s2",
+        "step_index": 2,
+        "input_mode": "price_only",
+        "attached_image_count": 0,
+        "image_hash": null,
+        "issues": [
+          "PRICE_ONLY"
+        ],
+        "source": "manual",
+        "coverage": "screen",
+        "blocking": false,
+        "advice": "仅读价，无法判断条件是否披露"
+      }
+    ]
+  },
+  "code": 422,
+  "evaluation": {
+    "detail": {
+      "ready": false,
+      "steps": [
+        {
+          "variant_id": "A",
+          "step_id": "s1",
+          "step_index": 1,
+          "input_mode": "none",
+          "attached_image_count": 0,
+          "image_hash": null,
+          "issues": [
+            "VISION_DISABLED",
+            "NO_STIMULUS"
+          ],
+          "source": "manual",
+          "coverage": "screen",
+          "blocking": true,
+          "advice": "请补图或补录当屏文字并复核"
+        },
+        {
+          "variant_id": "A",
+          "step_id": "s2",
+          "step_index": 2,
+          "input_mode": "price_only",
+          "attached_image_count": 0,
+          "image_hash": null,
+          "issues": [
+            "PRICE_ONLY"
+          ],
+          "source": "manual",
+          "coverage": "screen",
+          "blocking": false,
+          "advice": "仅读价，无法判断条件是否披露"
+        }
+      ]
+    }
+  }
+}

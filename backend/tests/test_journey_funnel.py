@@ -1,4 +1,4 @@
-"""Tests for v0.8.0 mobile App purchase journey funnel, QR capture & long-screenshot slicer."""
+"""Tests for v0.9.0 mobile App purchase journey funnel, QR capture & long-screenshot slicer."""
 
 from __future__ import annotations
 
@@ -286,6 +286,9 @@ def test_journey_funnel_anti_spoiler_abandon_gating_price_shock_and_compare(tmp_
         JourneyStep(step_index=3, stage_type="sku_picker", user_action_taken="选1.5匹主力SKU", visible_price_text="1.5匹 ¥2799", visible_summary="SKU跳价秘密SKU文字"),
         JourneyStep(step_index=4, stage_type="checkout_confirm", user_action_taken="去结算页", visible_price_text="实付¥2999含延保提示", visible_summary="结算延保与高空费"),
     ]
+    # A ranked comparison requires a confirmed purchase object since v0.9.
+    for step in trap_steps:
+        step.sku_id = "same-model"
     req = JourneyFunnelRequest(
         app_platform="douyin",
         journey_name="高流失跳价链路",
@@ -609,9 +612,9 @@ def test_journey_api_and_mcp_23_tools(tmp_path, monkeypatch):
         assert cmp_api.json()["journey_a"]["ground_truth_price_gap"]["true_net_price"] == 2999.0
         assert cmp_api.json()["journey_b"]["ground_truth_price_gap"]["true_net_price"] == 2799.0
 
-    # MCP server tests (v0.8.0 & 24 tools)
+    # MCP server tests (v0.9.0 & 24 tools)
     init_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}))
-    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.8.0"
+    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.9.0"
 
     list_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
     tool_names = [t["name"] for t in list_res["result"]["tools"]]
@@ -704,7 +707,7 @@ def test_chrome_sidebar_v08_parity_and_csp():
     ext_dir = Path(__file__).resolve().parents[2] / "extensions" / "chrome-sidebar"
     manifest = json.loads((ext_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "0.8.0"
+    assert manifest["version"] == "0.9.0"
 
     html = (ext_dir / "sidepanel.html").read_text(encoding="utf-8")
     js_main = (ext_dir / "sidepanel.js").read_text(encoding="utf-8")

@@ -20,7 +20,7 @@ from .host_judging import (
     aggregate_host_judging,
     prepare_host_judging,
 )
-from .journey_funnel import JourneyCompareRequest, JourneyFunnelRequest, run_journey_compare, run_journey_funnel
+from .journey_funnel import inspect_inputs, JourneyCompareRequest, JourneyFunnelRequest, run_journey_compare, run_journey_funnel
 from .models import ExperimentInput, GroundTruthLedger, Persona, Provider, VisibleStimulus
 from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
 from .persona_grounding import PersonaGroundingRequest, ground_personas_from_logs
@@ -374,6 +374,9 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "app_platform": {"type": "string", "enum": ["taobao", "tmall", "douyin", "pdd", "jd", "xiaohongshu", "other"], "default": "other"},
                 "journey_name": {"type": "string"},
+                "report_schema_version": {"type":"integer","enum":[1,2]},
+                "preflight_only": {"type":"boolean"},
+                "host_mode": {"type":"boolean"},
                 "steps": {"type": "array", "minItems": 2, "maxItems": 12},
                 "ground_truth_ledger": {"type": "object"},
                 "personas": {"type": "array", "minItems": 1, "maxItems": 100},
@@ -381,7 +384,7 @@ TOOLS: list[dict[str, Any]] = [
                 "cautious_prior": {"type": "boolean", "default": True},
                 "seed": {"type": "integer", "default": 42},
             },
-            "required": ["steps", "personas", "provider"],
+            "required": ["steps", "personas"],
         },
     },
     {
@@ -390,6 +393,10 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
+                "report_schema_version": {"type":"integer","enum":[1,2]},
+                "preflight_only": {"type":"boolean"},
+                "target_step_id": {"type":"string"},
+                "factor": {"type":"string"},
                 "journey_a": {"type": "object", "description": "链路 A：{id, name, app_platform, steps, ground_truth_ledger?}"},
                 "journey_b": {"type": "object", "description": "链路 B：{id, name, app_platform, steps, ground_truth_ledger?}"},
                 "personas": {"type": "array", "minItems": 1, "maxItems": 100},
@@ -397,7 +404,7 @@ TOOLS: list[dict[str, Any]] = [
                 "cautious_prior": {"type": "boolean", "default": True},
                 "seed": {"type": "integer", "default": 42},
             },
-            "required": ["journey_a", "journey_b", "personas", "provider"],
+            "required": ["journey_a", "journey_b", "personas"],
         },
     },
 ]
@@ -623,10 +630,14 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
 
     if name == "trueintent_evaluate_app_journey":
         req = JourneyFunnelRequest.model_validate(args)
+        if args.get("preflight_only"):
+            return inspect_inputs(req,host=req.host_mode)[0]
         return await run_journey_funnel(req)
 
     if name == "trueintent_compare_app_journeys":
         req = JourneyCompareRequest.model_validate(args)
+        if args.get("preflight_only"):
+            return inspect_inputs(req,host=req.host_mode)[0]
         return await run_journey_compare(req)
 
     raise ValueError(f"未知的 TrueIntent MCP 工具：{name}")

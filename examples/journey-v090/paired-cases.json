@@ -1,0 +1,242 @@
+{
+  "format": "trueintent.journey.paired_cases.v1",
+  "cases": [
+    {
+      "id": "P0-01",
+      "weights": [
+        1,
+        1
+      ],
+      "screens": [
+        [
+          1999,
+          2999
+        ],
+        [
+          null,
+          2999
+        ]
+      ],
+      "pair": [
+        1,
+        2
+      ],
+      "expected": {
+        "n": 1,
+        "coverage": 0.5,
+        "cross": 500,
+        "delta": 0,
+        "positive_burden": 0,
+        "ess": 1
+      }
+    },
+    {
+      "id": "P0-02",
+      "weights": [
+        1,
+        1
+      ],
+      "screens": [
+        [
+          1999,
+          2999
+        ],
+        [
+          null,
+          3199
+        ]
+      ],
+      "pair": [
+        1,
+        2
+      ],
+      "expected": {
+        "n": 1,
+        "coverage": 0.5,
+        "cross": 700,
+        "delta": 200,
+        "positive_burden": 200,
+        "ess": 1
+      }
+    },
+    {
+      "id": "P0-03",
+      "weights": [
+        1,
+        1
+      ],
+      "screens": [
+        [
+          null,
+          1999
+        ],
+        [
+          2999,
+          null
+        ]
+      ],
+      "pair": [
+        1,
+        2
+      ],
+      "expected": {
+        "n": 0,
+        "coverage": 0,
+        "cross": 1000,
+        "delta": null,
+        "positive_burden": null,
+        "ess": null
+      }
+    },
+    {
+      "id": "V09-04",
+      "weights": [
+        2,
+        1,
+        1
+      ],
+      "screens": [
+        [
+          100,
+          100,
+          100
+        ],
+        [
+          130,
+          90,
+          100
+        ]
+      ],
+      "pair": [
+        1,
+        2
+      ],
+      "expected": {
+        "n": 3,
+        "coverage": 1,
+        "cross": 12.5,
+        "delta": 12.5,
+        "positive_burden": 15,
+        "ess": 2.6666666667
+      }
+    },
+    {
+      "id": "V09-05",
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "screens": [
+        [
+          300,
+          300,
+          300
+        ],
+        [
+          100,
+          100,
+          100
+        ],
+        [
+          250,
+          250,
+          250
+        ]
+      ],
+      "pair": [
+        2,
+        3
+      ],
+      "expected": {
+        "n": 3,
+        "coverage": 1,
+        "cross": 150,
+        "delta": 150,
+        "positive_burden": 150,
+        "ess": 3
+      }
+    },
+    {
+      "id": "V09-06",
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "screens": [
+        [
+          200,
+          200,
+          200
+        ],
+        [
+          300,
+          100,
+          200
+        ]
+      ],
+      "pair": [
+        1,
+        2
+      ],
+      "expected": {
+        "n": 3,
+        "coverage": 1,
+        "cross": 0,
+        "delta": 0,
+        "positive_burden": 33.33,
+        "ess": 3
+      }
+    },
+    {
+      "id": "V09-18",
+      "weights": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "screens": [
+        [
+          2499,
+          2499,
+          2499,
+          2499,
+          2499,
+          2499
+        ],
+        [
+          2499,
+          2499,
+          2499,
+          2499,
+          2999,
+          2999
+        ],
+        [
+          2999,
+          2999,
+          2999,
+          2999,
+          2999,
+          2999
+        ]
+      ],
+      "pair": [
+        2,
+        3
+      ],
+      "expected": {
+        "n": 6,
+        "coverage": 1,
+        "cross": 333.33,
+        "delta": 333.33,
+        "positive_burden": 333.33,
+        "ess": 6
+      }
+    }
+  ]
+}
