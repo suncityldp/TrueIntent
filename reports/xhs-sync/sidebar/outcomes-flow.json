@@ -1,0 +1,251 @@
+{
+  "saved": {
+    "id": "373a720908504fa393176e84481f9f25",
+    "plan": {
+      "mode": "observation",
+      "account": "陶艺试用",
+      "audience": "周末找活动的情侣",
+      "goal": "consult",
+      "entry": "search",
+      "traffic": "organic",
+      "unit": "people",
+      "denominator": "readers",
+      "definition": "同一位顾客询问余位只计一次",
+      "window_days": 7,
+      "guard": "",
+      "max_loss_pp": 0,
+      "min_gain_pp": 0,
+      "min_per_arm": 1,
+      "factor": "bundle",
+      "prediction": null,
+      "reason": "先说明双人价后有多少人询问余位",
+      "method": "编辑判断",
+      "confirmed": true,
+      "randomized": false,
+      "parent_id": null,
+      "a": {
+        "title": "周六做陶艺，两个人多少钱？",
+        "hash": "db40951730a7a7379a7f8e4fe555cd0ef9c87647aecd6f1a644406e6ca1f53f4",
+        "parts": {
+          "title": "87f66f12ab09c343dab9b658f8ca740a373aacbc2fea94d2d7e1e7be62d86810",
+          "cover": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+          "body": "c53f76bca271fb8342b6e51a0190f443129e7fd1d15767a3080c83fd0508948d"
+        },
+        "asset_hashes": []
+      },
+      "b": null,
+      "schema": "xhs-outcomes-v1",
+      "rule_version": "0.9.2/xhs-outcomes-v1"
+    },
+    "locked_at": 1798684507,
+    "prior": null,
+    "digest": "8acb9ff60f77296dd1df3dd48aa72bbae677219aa6f88c0343fa9cd755b3fae5",
+    "outcome": null,
+    "revision": 0
+  },
+  "partial": {
+    "id": "373a720908504fa393176e84481f9f25",
+    "plan": {
+      "mode": "observation",
+      "account": "陶艺试用",
+      "audience": "周末找活动的情侣",
+      "goal": "consult",
+      "entry": "search",
+      "traffic": "organic",
+      "unit": "people",
+      "denominator": "readers",
+      "definition": "同一位顾客询问余位只计一次",
+      "window_days": 7,
+      "guard": "",
+      "max_loss_pp": 0,
+      "min_gain_pp": 0,
+      "min_per_arm": 1,
+      "factor": "bundle",
+      "prediction": null,
+      "reason": "先说明双人价后有多少人询问余位",
+      "method": "编辑判断",
+      "confirmed": true,
+      "randomized": false,
+      "parent_id": null,
+      "a": {
+        "title": "周六做陶艺，两个人多少钱？",
+        "hash": "db40951730a7a7379a7f8e4fe555cd0ef9c87647aecd6f1a644406e6ca1f53f4",
+        "parts": {
+          "title": "87f66f12ab09c343dab9b658f8ca740a373aacbc2fea94d2d7e1e7be62d86810",
+          "cover": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+          "body": "c53f76bca271fb8342b6e51a0190f443129e7fd1d15767a3080c83fd0508948d"
+        },
+        "asset_hashes": []
+      },
+      "b": null,
+      "schema": "xhs-outcomes-v1",
+      "rule_version": "0.9.2/xhs-outcomes-v1"
+    },
+    "locked_at": 1798684507,
+    "prior": null,
+    "digest": "8acb9ff60f77296dd1df3dd48aa72bbae677219aa6f88c0343fa9cd755b3fae5",
+    "outcome": {
+      "record": {
+        "id": "373a720908504fa393176e84481f9f25",
+        "post_id": "TAO-01",
+        "source": "脱敏运营表",
+        "published_at": 1767403860,
+        "window_end": 1768008660,
+        "b_post_id": null,
+        "b_published_at": null,
+        "b_window_end": null,
+        "a": {
+          "base": 1000,
+          "actions": null,
+          "guard": null
+        },
+        "b": null,
+        "complete": false,
+        "disjoint": false
+      },
+      "primary": {
+        "rate_a": null,
+        "rate_b": null,
+        "delta": null,
+        "low": null,
+        "high": null
+      },
+      "guard": null,
+      "status": "incomplete",
+      "reason": "数据尚未完整，只展示已填计数和可算的比率。可在同一窗口补齐缺项。",
+      "winner": null,
+      "recorded_at": 1798684507,
+      "csv_sha256": null
+    },
+    "revision": 1
+  },
+  "result": {
+    "id": "373a720908504fa393176e84481f9f25",
+    "plan": {
+      "mode": "observation",
+      "account": "陶艺试用",
+      "audience": "周末找活动的情侣",
+      "goal": "consult",
+      "entry": "search",
+      "traffic": "organic",
+      "unit": "people",
+      "denominator": "readers",
+      "definition": "同一位顾客询问余位只计一次",
+      "window_days": 7,
+      "guard": "",
+      "max_loss_pp": 0,
+      "min_gain_pp": 0,
+      "min_per_arm": 1,
+      "factor": "bundle",
+      "prediction": null,
+      "reason": "先说明双人价后有多少人询问余位",
+      "method": "编辑判断",
+      "confirmed": true,
+      "randomized": false,
+      "parent_id": null,
+      "a": {
+        "title": "周六做陶艺，两个人多少钱？",
+        "hash": "db40951730a7a7379a7f8e4fe555cd0ef9c87647aecd6f1a644406e6ca1f53f4",
+        "parts": {
+          "title": "87f66f12ab09c343dab9b658f8ca740a373aacbc2fea94d2d7e1e7be62d86810",
+          "cover": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+          "body": "c53f76bca271fb8342b6e51a0190f443129e7fd1d15767a3080c83fd0508948d"
+        },
+        "asset_hashes": []
+      },
+      "b": null,
+      "schema": "xhs-outcomes-v1",
+      "rule_version": "0.9.2/xhs-outcomes-v1"
+    },
+    "locked_at": 1798684507,
+    "prior": null,
+    "digest": "8acb9ff60f77296dd1df3dd48aa72bbae677219aa6f88c0343fa9cd755b3fae5",
+    "outcome": {
+      "record": {
+        "id": "373a720908504fa393176e84481f9f25",
+        "post_id": "TAO-01",
+        "source": "脱敏运营表",
+        "published_at": 1767403860,
+        "window_end": 1768008660,
+        "b_post_id": null,
+        "b_published_at": null,
+        "b_window_end": null,
+        "a": {
+          "base": 1000,
+          "actions": 80,
+          "guard": null
+        },
+        "b": null,
+        "complete": true,
+        "disjoint": false
+      },
+      "primary": {
+        "rate_a": 80,
+        "rate_b": null,
+        "delta": null,
+        "low": null,
+        "high": null
+      },
+      "guard": null,
+      "status": "observation",
+      "reason": "自然观察只描述结果，不能排除发布时间、人群或投放差异，不选胜者。",
+      "winner": null,
+      "recorded_at": 1798684507,
+      "csv_sha256": "bf6dec5dfb2071af4032dfdd68be373da373d4b9bc75d1da1cf2e76f7b994fe5"
+    },
+    "revision": 2
+  },
+  "retest": {
+    "id": "d1c937c72fa94f10b53452002d4b450c",
+    "plan": {
+      "mode": "random",
+      "account": "陶艺试用",
+      "audience": "周末找活动的情侣",
+      "goal": "consult",
+      "entry": "search",
+      "traffic": "organic",
+      "unit": "people",
+      "denominator": "assigned",
+      "definition": "同一位顾客询问余位只计一次",
+      "window_days": 7,
+      "guard": "",
+      "max_loss_pp": 0,
+      "min_gain_pp": 0,
+      "min_per_arm": 100,
+      "factor": "title",
+      "prediction": "B",
+      "reason": "想检验双人价能否提高有效咨询",
+      "method": "编辑判断",
+      "confirmed": true,
+      "randomized": true,
+      "parent_id": "373a720908504fa393176e84481f9f25",
+      "a": {
+        "title": "周末做陶艺多少钱？",
+        "hash": "f027b001df79e8a85362be1f21dfa3b77a9e50af0b96515e40111034e47d4de2",
+        "parts": {
+          "title": "9b199dec30e2116fd4a4e9d03493008bcd415728101ed08d54f2f063aba9e3c8",
+          "cover": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+          "body": "7225f40274177f8d60125e5e0b723e045e52c8a115a75eac17054f2072b13d10"
+        },
+        "asset_hashes": []
+      },
+      "b": {
+        "title": "周六陶艺体验，两个人多少钱？",
+        "hash": "490a716f8be4dc9ee9092dee32a2c28637cb3ec04ef62e7201a8bb0b95047dd6",
+        "parts": {
+          "title": "955605e09eabb617fa869e96912b90b5dcffa39a0e4410aabdfe624ae2433547",
+          "cover": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+          "body": "7225f40274177f8d60125e5e0b723e045e52c8a115a75eac17054f2072b13d10"
+        },
+        "asset_hashes": []
+      },
+      "schema": "xhs-outcomes-v1",
+      "rule_version": "0.9.2/xhs-outcomes-v1"
+    },
+    "locked_at": 1798684507,
+    "prior": null,
+    "digest": "3dfbc326aca98998ebf481f6ae51729a4bdcfeead67292d2260b5c0aa08aa0ff",
+    "outcome": null,
+    "revision": 0
+  }
+}

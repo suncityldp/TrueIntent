@@ -1,0 +1,119 @@
+{
+  "labels_sha256": "705870ee4a820aeeeaa63c46a787f9097953a44de80d3b907420074fc5abce6a",
+  "scores": {
+    "keep": {
+      "matched": 1,
+      "total": 3
+    },
+    "verify": {
+      "matched": 4,
+      "total": 4
+    },
+    "edit": {
+      "matched": 3,
+      "total": 3
+    },
+    "need_evidence": {
+      "matched": 0,
+      "total": 2
+    }
+  },
+  "cases": [
+    {
+      "id": "ac-01",
+      "expected": "keep",
+      "actual": "edit",
+      "matches": false,
+      "why": "表里每行都该有日期，用定位空值一次填到位，范围、公式和收尾步骤齐全。",
+      "advice": "把操作入口或步骤索引放到首段，按操作顺序列出动作、完成标准和例外。"
+    },
+    {
+      "id": "ac-02",
+      "expected": "verify",
+      "actual": "verify",
+      "matches": true,
+      "why": "封面和报名页上同一单人体验的费用不同，读者无法确定应付多少。",
+      "advice": "正文找不到「99元」的同单位依据。正文另有「这场每人129元，含泥料、工具、上釉和一个碗的烧制」。补上对应的过程、范围或清单，否则删掉这项数字承诺。"
+    },
+    {
+      "id": "ac-03",
+      "expected": "edit",
+      "actual": "edit",
+      "matches": true,
+      "why": "两种布局和取舍都已写出，题目过泛，结尾没有让租客围绕已知限制给出具体意见。",
+      "advice": "用一个真实情境开头，说明自己试到哪一步，末尾只问能比较的具体经历。"
+    },
+    {
+      "id": "ac-04",
+      "expected": "need_evidence",
+      "actual": "edit",
+      "matches": false,
+      "why": "以怕生猫半小时内都能拍到正脸作为客户判断依据，未提供这类猫的样片或真实过程记录。",
+      "advice": "把对象、费用和限制放在一起，末段只问判断需求所需的一项信息。"
+    },
+    {
+      "id": "ac-05",
+      "expected": "verify",
+      "actual": "verify",
+      "matches": true,
+      "why": "封面给出 60 帧，正文和导出参数页均选 30 帧，影响照抄设置。",
+      "advice": "正文找不到「60」的同单位依据。补上对应的过程、范围或清单，否则删掉这项数字承诺。"
+    },
+    {
+      "id": "ac-06",
+      "expected": "keep",
+      "actual": "keep",
+      "matches": true,
+      "why": "地点、时间、适用人群、费用和预约确认方式明确，家长能直接决定并操作。",
+      "advice": "保留预约条件、费用和确认步骤。发布前再核对档期与交付范围。"
+    },
+    {
+      "id": "ac-07",
+      "expected": "edit",
+      "actual": "edit",
+      "matches": true,
+      "why": "服务范围、收费和咨询所需信息均有，店主的日常掩盖了这些要点，找服务的人要读到末尾才能判断。",
+      "advice": "把对象、费用和限制放在一起，末段只问判断需求所需的一项信息。"
+    },
+    {
+      "id": "ac-08",
+      "expected": "verify",
+      "actual": "verify",
+      "matches": true,
+      "why": "同一壶冷泡茶使用的茶叶克数前后不一致，直接决定浓淡。",
+      "advice": "正文找不到「2分钟」的同单位依据。补上对应的过程、范围或清单，否则删掉这项数字承诺。"
+    },
+    {
+      "id": "ac-09",
+      "expected": "need_evidence",
+      "actual": "verify",
+      "matches": false,
+      "why": "承诺提供不同线号的实测用量，现有内容只有称量方法，缺少买线所需的分组数据。",
+      "advice": "正文找不到「3种」的同单位依据。补上对应的过程、范围或清单，否则删掉这项数字承诺。"
+    },
+    {
+      "id": "ac-10",
+      "expected": "verify",
+      "actual": "verify",
+      "matches": true,
+      "why": "封面允许四岁儿童入场，正文最低年龄为六岁，影响家长报名资格。",
+      "advice": "正文找不到「4岁」的同单位依据。正文另有「这场孩子须年满6岁才能参加，一位大人带一位孩子共88元，材料都含了」。补上对应的过程、范围或清单，否则删掉这项数字承诺。"
+    },
+    {
+      "id": "ac-11",
+      "expected": "edit",
+      "actual": "edit",
+      "matches": true,
+      "why": "文件夹、筛选规则和选片交付步骤已有，叙述顺序倒置，标题没有点明这是给客户做照片初选的教程。",
+      "advice": "把操作入口或步骤索引放到首段，按操作顺序列出动作、完成标准和例外。"
+    },
+    {
+      "id": "ac-12",
+      "expected": "keep",
+      "actual": "edit",
+      "matches": false,
+      "why": "两种活动安排的时间和取舍清楚，读者可按自身到场时间给出会影响排期的具体建议。",
+      "advice": "用一个真实情境开头，说明自己试到哪一步，末尾只问能比较的具体经历。"
+    }
+  ]
+}

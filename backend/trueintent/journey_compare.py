@@ -21,6 +21,15 @@ def compare(a, b, request):
     target = request.target_step_id or ids[0]
     if aligned:
         for x, y in zip(left, right):
+            if request.report_schema_version == 3:
+                for field in (
+                    "reading_mode",
+                    "quote_inputs",
+                    "synthetic_reference_fen",
+                    "condition_scope",
+                ):
+                    if x.get(field) != y.get(field):
+                        confounds.append(f"第 {x['step_index']} 屏 {field}")
             for k in (
                 "sku_id",
                 "specification",
@@ -212,7 +221,33 @@ def compare(a, b, request):
     ):
         leader = observed
         summary += "旧字段 leader_id 仅表示观测方向。"
+    extra = {}
+    if request.report_schema_version == 3:
+
+        def condition_issues(report):
+            return {
+                c["condition_id"]: c["text"]
+                for c in report["condition_audit"]
+                if c["disclosure_state"] != "disclosed"
+                or c["review_state"] != "confirmed"
+            }
+
+        ia, ib = condition_issues(a), condition_issues(b)
+        diff = {"added": [], "resolved": [], "remaining": [], "incomparable": []}
+        for key in sorted(ia.keys() | ib.keys()):
+            status = (
+                "incomparable"
+                if confounds
+                else "added"
+                if key not in ia
+                else "resolved"
+                if key not in ib
+                else "remaining"
+            )
+            diff[status].append(ia.get(key) or ib[key])
+        extra["condition_changes"] = diff
     return dict(
+        **extra,
         single_variable=not confounds,
         changes=differences,
         confounds=confounds,

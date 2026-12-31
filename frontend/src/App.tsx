@@ -1,3 +1,6 @@
+import QuoteWorkbench from './QuoteWorkbench'
+const AuditWorkbench = lazy(() => import('./AuditWorkbench'))
+const OfferCheck = lazy(() => import('./OfferCheck'))
 import { Navigation, labels, type Page } from './Navigation'
 import Review from './Review'
 import Creator from './Creator'
@@ -45,17 +48,18 @@ import {
 const STORAGE_KEY_PROVIDER = 'trueintent-provider-v2'
 const LEGACY_STORAGE_KEY_PROVIDER = 'marketbench-provider-v2'
 
-const defaultProduct: Product = {
-  title: '家用新一级能效变频空调',
+type ProductDraft = Omit<Product, 'final_price'> & { final_price: number | null }
+const defaultProduct: ProductDraft = {
+  title: '',
   brand: '',
-  description: '1.5 匹一级能效，适用于卧室。以下资料为示例，请按真实商品修改。',
-  final_price: 2999,
-  benefits: '免费送装及旧机拆卸；补贴资格以商品页面实际规则为准',
+  description: '',
+  final_price: null,
+  benefits: '',
 }
 
 const defaultVariants: Variant[] = [
-  { id: 'A', name: '突出到手价', copy: '补贴后到手价 2999 元，具体国补资格以商品页面实际规则为准。' },
-  { id: 'B', name: '突出送装服务', copy: '购买享免费送装及旧机拆卸服务，最终到手价 2999 元，补贴资格以页面规则为准。' },
+  { id: 'A', name: '原稿', copy: '' },
+  { id: 'B', name: '修订稿', copy: '' },
 ]
 
 const defaultPersonas: Persona[] = [
@@ -138,9 +142,9 @@ function WorkbenchApp() {
   const [journeyPresets, setJourneyPresets] = useState<JourneyPreset[]>([])
   const [audienceTemplates, setAudienceTemplates] = useState<AudienceTemplate[]>([])
   const [anchorPacks, setAnchorPacks] = useState<AnchorPack[]>([])
-  const [activePresetId, setActivePresetId] = useState<string>('ac-subsidy-vs-service')
+  const [activePresetId, setActivePresetId] = useState<string>('custom')
 
-  const [product, setProduct] = useState<Product>(defaultProduct)
+  const [product, setProduct] = useState<ProductDraft>(defaultProduct)
   const [showProductDetails, setShowProductDetails] = useState(false)
   const [businessContext, setBusinessContext] = useState<BusinessContext>({
     campaign_id: '', experiment_id: '', sku_id: '', material_version: '', audience_id: '',
@@ -301,6 +305,7 @@ function WorkbenchApp() {
   }
 
   async function generateDrafts(focusBarriers: string[] = []) {
+    if (product.final_price == null) return setError('请先确认商品价格。')
     if (!provider.chat_model) {
       setModelDrawerOpen(true)
       setError('请先在模型设置中填写或自动检测聊天模型。')
@@ -335,7 +340,7 @@ function WorkbenchApp() {
   }
 
   function useDraft(index: number) {
-    if (!drafts || variants.length >= 8) return
+    if (!drafts || variants.length >= 8 || drafts.result.fact_checks?.[index]?.status !== 'passed') return
     setVariants([...variants, { id: nextVariantId(variants), ...drafts.result.variants[index], provenance: 'AI 草稿（已选用）' }])
     setDrafts({
       ...drafts,
@@ -371,6 +376,7 @@ function WorkbenchApp() {
   }
 
   async function execute() {
+    if (product.final_price == null) return setError('请先确认商品价格。')
     if (!provider.chat_model) {
       setModelDrawerOpen(true)
       setError('运行前请先配置聊天模型（向量模型可留空，留空将自动启用免向量 Direct Likert 模式）。')
@@ -587,7 +593,14 @@ function WorkbenchApp() {
     <div className="app-shell">
       <Navigation page={page} go={navigate} model={modelConfigured ? provider.chat_model : ''} settings={() => setModelDrawerOpen(true)} />
       <main className="workspace">
-        {workspace==='review'&&<div className="action-row" style={{marginBottom:16}}><button className="primary" onClick={()=>navigate('journey')}>录屏逐屏盲测</button><button onClick={()=>navigate('compliance')}>免模型快扫</button><button onClick={()=>navigate('ab')}>版本比较</button></div>}
+        <div hidden={workspace!=='review' && page!=='compliance'}>
+          <div className="action-row" style={{marginBottom:16}}>
+            {workspace==='review'&&<button className="primary" onClick={()=>navigate('journey')}>录屏逐屏盲测</button>}
+            <Suspense fallback={null}><OfferCheck/></Suspense>
+            <Suspense fallback={null}><AuditWorkbench/></Suspense>
+            {workspace==='review'&&<><QuoteWorkbench/><button onClick={()=>navigate('compliance')}>免模型快扫</button><button onClick={()=>navigate('ab')}>版本比较</button></>}
+          </div>
+        </div>
         <div hidden={workspace !== 'review'}><Review active={workspace === 'review'} /></div>
         {workspace !== 'review' && <div className="page-head">
           <div>
@@ -602,7 +615,7 @@ function WorkbenchApp() {
               data: '导入真实业务结果，核对预测与实际表现。',
               research: '查看基准实验、数据来源和验证结果。',
               review: '',
-              creator: '发布前检查标题和封面，发布后比较有效观看与长尾播放。',
+              creator: '检查小红书图文、视频标题与封面，发布后复盘内容表现。',
             }[page]}</p>
           </div>
           {workspace === 'studio' && (
@@ -788,7 +801,7 @@ function WorkbenchApp() {
             </details>
             {presets.length > 0 && (
               <div className="preset-bar">
-                <span className="muted-inline">快捷场景：</span>
+                <span className="muted-inline">载入模拟示例</span>
                 <div className="segmented compact">
                   {presets.map(preset => (
                     <button
@@ -831,10 +844,11 @@ function WorkbenchApp() {
                   <input
                     type="number"
                     min="0"
-                    value={product.final_price}
+                    value={product.final_price ?? ''}
+                    step="0.01"
                     onChange={e => {
                       setActivePresetId('custom')
-                      setProduct({ ...product, final_price: Number(e.target.value) })
+                      setProduct({ ...product, final_price: e.target.value === '' ? null : e.target.valueAsNumber })
                     }}
                   />
                 </label>
@@ -929,9 +943,10 @@ function WorkbenchApp() {
                       <input
                         type="checkbox"
                         checked={variant.offer != null}
+                        disabled={product.final_price == null}
                         onChange={e =>
                           updateVariant(i, {
-                            offer: e.target.checked ? { final_price: product.final_price, benefits: product.benefits } : null,
+                            offer: e.target.checked && product.final_price != null ? { final_price: product.final_price, benefits: product.benefits } : null,
                           })
                         }
                       />
@@ -998,8 +1013,8 @@ function WorkbenchApp() {
                             <p className="warn-text">事实冲突提醒：{check.warnings.join('；')}</p>
                           )}
                         </div>
-                        <button className="subtle-button" disabled={variants.length >= 8} onClick={() => useDraft(idx)}>
-                          选用并编辑
+                        <button className="subtle-button" disabled={variants.length >= 8 || check?.status !== 'passed'} onClick={() => useDraft(idx)}>
+                          {check?.status === 'passed' ? '选用待核稿' : '请先补证'}
                         </button>
                       </div>
                     )

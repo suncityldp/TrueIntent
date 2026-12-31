@@ -1,0 +1,581 @@
+{
+  "viewports": [
+    1440,
+    360,
+    390
+  ],
+  "demo": {
+    "clauses": [
+      {
+        "clause": "普通价2999元",
+        "profiles": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "amount_fen": 299900
+      },
+      {
+        "clause": "会员价2499元",
+        "profiles": [
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "amount_fen": 249900
+      },
+      {
+        "clause": "会员且领券到手价2299元",
+        "profiles": [
+          "110",
+          "111"
+        ],
+        "amount_fen": 229900
+      }
+    ],
+    "promised_by_profile": {
+      "100": 249900,
+      "101": 249900,
+      "110": 229900,
+      "111": 229900,
+      "000": 299900,
+      "001": 299900,
+      "010": 299900,
+      "011": 299900
+    },
+    "unresolved": null,
+    "ignored": [],
+    "analysis_id": "5e386e933677b3d9413a4e51361949b73b6ef113fda4a016c69218d4baa0709b",
+    "synthetic": true,
+    "decision": "understated",
+    "worst_gap_fen": 20000,
+    "rows": [
+      {
+        "profile": "000",
+        "amount_fen": 299900,
+        "promised_fen": 299900,
+        "gap_fen": 0,
+        "status": "consistent",
+        "refs": [
+          "demo-pay-000"
+        ],
+        "alternatives": [
+          {
+            "profile": "010",
+            "add": [
+              "coupon"
+            ],
+            "amount_fen": 279900,
+            "delta_fen": 20000
+          },
+          {
+            "profile": "001",
+            "add": [
+              "trade_in"
+            ],
+            "amount_fen": 279900,
+            "delta_fen": 20000
+          },
+          {
+            "profile": "011",
+            "add": [
+              "coupon",
+              "trade_in"
+            ],
+            "amount_fen": 259900,
+            "delta_fen": 40000
+          }
+        ]
+      },
+      {
+        "profile": "001",
+        "amount_fen": 279900,
+        "promised_fen": 299900,
+        "gap_fen": 0,
+        "status": "consistent",
+        "refs": [
+          "demo-pay-001"
+        ],
+        "alternatives": [
+          {
+            "profile": "011",
+            "add": [
+              "coupon"
+            ],
+            "amount_fen": 259900,
+            "delta_fen": 20000
+          }
+        ]
+      },
+      {
+        "profile": "010",
+        "amount_fen": 279900,
+        "promised_fen": 299900,
+        "gap_fen": 0,
+        "status": "consistent",
+        "refs": [
+          "demo-pay-010"
+        ],
+        "alternatives": [
+          {
+            "profile": "011",
+            "add": [
+              "trade_in"
+            ],
+            "amount_fen": 259900,
+            "delta_fen": 20000
+          }
+        ]
+      },
+      {
+        "profile": "011",
+        "amount_fen": 259900,
+        "promised_fen": 299900,
+        "gap_fen": 0,
+        "status": "consistent",
+        "refs": [
+          "demo-pay-011"
+        ],
+        "alternatives": []
+      },
+      {
+        "profile": "100",
+        "amount_fen": 249900,
+        "promised_fen": 249900,
+        "gap_fen": 0,
+        "status": "consistent",
+        "refs": [
+          "demo-pay-100"
+        ],
+        "alternatives": [
+          {
+            "profile": "101",
+            "add": [
+              "trade_in"
+            ],
+            "amount_fen": 239900,
+            "delta_fen": 10000
+          },
+          {
+            "profile": "111",
+            "add": [
+              "coupon",
+              "trade_in"
+            ],
+            "amount_fen": 229900,
+            "delta_fen": 20000
+          }
+        ]
+      },
+      {
+        "profile": "101",
+        "amount_fen": 239900,
+        "promised_fen": 249900,
+        "gap_fen": 0,
+        "status": "consistent",
+        "refs": [
+          "demo-pay-101"
+        ],
+        "alternatives": [
+          {
+            "profile": "111",
+            "add": [
+              "coupon"
+            ],
+            "amount_fen": 229900,
+            "delta_fen": 10000
+          }
+        ]
+      },
+      {
+        "profile": "110",
+        "amount_fen": 249900,
+        "promised_fen": 229900,
+        "gap_fen": 20000,
+        "status": "understated",
+        "refs": [
+          "demo-pay-110"
+        ],
+        "alternatives": [
+          {
+            "profile": "111",
+            "add": [
+              "trade_in"
+            ],
+            "amount_fen": 229900,
+            "delta_fen": 20000
+          }
+        ]
+      },
+      {
+        "profile": "111",
+        "amount_fen": 229900,
+        "promised_fen": 229900,
+        "gap_fen": 0,
+        "status": "consistent",
+        "refs": [
+          "demo-pay-111"
+        ],
+        "alternatives": []
+      }
+    ],
+    "affected": [
+      {
+        "profile": "110",
+        "amount_fen": 249900,
+        "promised_fen": 229900,
+        "gap_fen": 20000
+      }
+    ],
+    "missing": [],
+    "problems": [],
+    "repair": {
+      "text": "非会员且未领券且未交旧到手价2999元；非会员且未领券且已交旧到手价2799元；非会员且已领券且未交旧到手价2799元；非会员且已领券且已交旧到手价2599元；会员且未交旧到手价2499元；会员且未领券且已交旧到手价2399元；会员且已领券且已交旧到手价2299元",
+      "tiers": [
+        {
+          "pattern": "000",
+          "profiles": [
+            "000"
+          ],
+          "amount_fen": 299900,
+          "text": "非会员且未领券且未交旧到手价2999元"
+        },
+        {
+          "pattern": "001",
+          "profiles": [
+            "001"
+          ],
+          "amount_fen": 279900,
+          "text": "非会员且未领券且已交旧到手价2799元"
+        },
+        {
+          "pattern": "010",
+          "profiles": [
+            "010"
+          ],
+          "amount_fen": 279900,
+          "text": "非会员且已领券且未交旧到手价2799元"
+        },
+        {
+          "pattern": "011",
+          "profiles": [
+            "011"
+          ],
+          "amount_fen": 259900,
+          "text": "非会员且已领券且已交旧到手价2599元"
+        },
+        {
+          "pattern": "1*0",
+          "profiles": [
+            "100",
+            "110"
+          ],
+          "amount_fen": 249900,
+          "text": "会员且未交旧到手价2499元"
+        },
+        {
+          "pattern": "101",
+          "profiles": [
+            "101"
+          ],
+          "amount_fen": 239900,
+          "text": "会员且未领券且已交旧到手价2399元"
+        },
+        {
+          "pattern": "111",
+          "profiles": [
+            "111"
+          ],
+          "amount_fen": 229900,
+          "text": "会员且已领券且已交旧到手价2299元"
+        }
+      ],
+      "verified": true
+    },
+    "candidate": null
+  },
+  "blocked_revision": {
+    "verified": false,
+    "reason": "改稿改变了原先覆盖的人群",
+    "removed": [
+      "000",
+      "001",
+      "010",
+      "011"
+    ],
+    "added": [],
+    "mismatches": [
+      "101",
+      "111"
+    ],
+    "promised_by_profile": {
+      "100": 249900,
+      "101": 249900,
+      "110": 249900,
+      "111": 249900
+    }
+  },
+  "verified_revision": {
+    "verified": true,
+    "reason": null,
+    "removed": [],
+    "added": [],
+    "mismatches": [],
+    "promised_by_profile": {
+      "100": 249900,
+      "101": 239900,
+      "110": 249900,
+      "111": 229900,
+      "000": 299900,
+      "001": 279900,
+      "010": 279900,
+      "011": 259900
+    }
+  },
+  "altered_export_recalculated": true,
+  "manual_partial": {
+    "clauses": [
+      {
+        "clause": "非会员价199.99元",
+        "profiles": [
+          "000",
+          "001",
+          "010",
+          "011"
+        ],
+        "amount_fen": 19999
+      },
+      {
+        "clause": "会员价179元",
+        "profiles": [
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "amount_fen": 17900
+      }
+    ],
+    "promised_by_profile": {
+      "100": 17900,
+      "101": 17900,
+      "110": 17900,
+      "111": 17900,
+      "000": 19999,
+      "001": 19999,
+      "010": 19999,
+      "011": 19999
+    },
+    "unresolved": null,
+    "ignored": [],
+    "analysis_id": "804d109d404f40e09dab715a3cb59522c5966f9aaead767604ebad7df74216be",
+    "synthetic": false,
+    "decision": "understated",
+    "worst_gap_fen": 1,
+    "rows": [
+      {
+        "profile": "000",
+        "amount_fen": 20000,
+        "promised_fen": 19999,
+        "gap_fen": 1,
+        "status": "understated",
+        "refs": [
+          "proof-000"
+        ],
+        "alternatives": []
+      },
+      {
+        "profile": "001",
+        "amount_fen": null,
+        "promised_fen": 19999,
+        "gap_fen": null,
+        "status": "unknown",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "010",
+        "amount_fen": null,
+        "promised_fen": 19999,
+        "gap_fen": null,
+        "status": "unknown",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "011",
+        "amount_fen": null,
+        "promised_fen": 19999,
+        "gap_fen": null,
+        "status": "unknown",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "100",
+        "amount_fen": null,
+        "promised_fen": 17900,
+        "gap_fen": null,
+        "status": "unknown",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "101",
+        "amount_fen": null,
+        "promised_fen": 17900,
+        "gap_fen": null,
+        "status": "unknown",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "110",
+        "amount_fen": null,
+        "promised_fen": 17900,
+        "gap_fen": null,
+        "status": "unknown",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "111",
+        "amount_fen": null,
+        "promised_fen": 17900,
+        "gap_fen": null,
+        "status": "unknown",
+        "refs": [],
+        "alternatives": []
+      }
+    ],
+    "affected": [
+      {
+        "profile": "000",
+        "amount_fen": 20000,
+        "promised_fen": 19999,
+        "gap_fen": 1
+      }
+    ],
+    "missing": [
+      "001",
+      "010",
+      "011",
+      "100",
+      "101",
+      "110",
+      "111"
+    ],
+    "problems": [],
+    "repair": null,
+    "candidate": null
+  },
+  "manual_one_group": {
+    "clauses": [
+      {
+        "clause": "非会员且未交旧且未领券价199.99元",
+        "profiles": [
+          "000"
+        ],
+        "amount_fen": 19999
+      }
+    ],
+    "promised_by_profile": {
+      "000": 19999
+    },
+    "unresolved": null,
+    "ignored": [],
+    "analysis_id": "d85d3328fd5beed0bbde34e3aa9cd4426053147c17d815b9e463659b0240ff54",
+    "synthetic": false,
+    "decision": "consistent",
+    "worst_gap_fen": 0,
+    "rows": [
+      {
+        "profile": "000",
+        "amount_fen": 19999,
+        "promised_fen": 19999,
+        "gap_fen": 0,
+        "status": "consistent",
+        "refs": [
+          "proof-000"
+        ],
+        "alternatives": []
+      },
+      {
+        "profile": "001",
+        "amount_fen": null,
+        "promised_fen": null,
+        "gap_fen": null,
+        "status": "not_targeted",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "010",
+        "amount_fen": null,
+        "promised_fen": null,
+        "gap_fen": null,
+        "status": "not_targeted",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "011",
+        "amount_fen": null,
+        "promised_fen": null,
+        "gap_fen": null,
+        "status": "not_targeted",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "100",
+        "amount_fen": null,
+        "promised_fen": null,
+        "gap_fen": null,
+        "status": "not_targeted",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "101",
+        "amount_fen": null,
+        "promised_fen": null,
+        "gap_fen": null,
+        "status": "not_targeted",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "110",
+        "amount_fen": null,
+        "promised_fen": null,
+        "gap_fen": null,
+        "status": "not_targeted",
+        "refs": [],
+        "alternatives": []
+      },
+      {
+        "profile": "111",
+        "amount_fen": null,
+        "promised_fen": null,
+        "gap_fen": null,
+        "status": "not_targeted",
+        "refs": [],
+        "alternatives": []
+      }
+    ],
+    "affected": [],
+    "missing": [],
+    "problems": [],
+    "repair": null,
+    "candidate": null
+  },
+  "manual_preserved": true,
+  "errors": []
+}

@@ -1,4 +1,4 @@
-"""Tests for v0.9.1 mobile App purchase journey funnel, QR capture & long-screenshot slicer."""
+"""Tests for v0.9.2 mobile App purchase journey funnel, QR capture & long-screenshot slicer."""
 
 from __future__ import annotations
 
@@ -614,7 +614,7 @@ def test_journey_api_and_mcp_tools(tmp_path, monkeypatch):
 
     # MCP server journey tools
     init_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}))
-    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.9.1"
+    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.9.2"
 
     list_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
     tool_names = [t["name"] for t in list_res["result"]["tools"]]
@@ -724,9 +724,18 @@ def test_chrome_sidebar_v08_parity_and_csp():
     # 2. Strict MV3 CSP: zero inline <script> bodies, zero inline on*= handlers, zero qr_svg innerHTML
     script_tags = re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.IGNORECASE | re.DOTALL)
     assert {attrs.strip() for attrs, _ in script_tags} == {
-        'src="sidepanel.js"', 'src="sidepanel-v08.js"', 'src="creator.js"'
+        'src="sidepanel.js"', 'src="sidepanel-v08.js"', 'src="creator.js"', 'src="capture-v092.js"', 'src="xhs.js"'
     }
+    xhs_dir = ext_dir / "xhs-ui"
+    frame = (xhs_dir / "xhs-sidebar.html").read_text(encoding="utf-8")
+    frame_tags = re.findall(r"<script\b([^>]*)>(.*?)</script>", frame, flags=re.IGNORECASE | re.DOTALL)
+    assert len(frame_tags) == 1 and 'src="./notes.js"' in frame_tags[0][0]
+    assert (xhs_dir / "notes.js").is_file() and (xhs_dir / "xhs-sidebar.css").is_file()
+    assert not re.search(r"<[a-zA-Z][^>]*\son[a-z]+\s*=", frame, flags=re.IGNORECASE)
+    script_tags.extend(frame_tags)
     js_creator = (ext_dir / "creator.js").read_text(encoding="utf-8")
+    js_creator += "\n" + (ext_dir / "xhs.js").read_text(encoding="utf-8")
+    js_main += "\n" + (ext_dir / "capture-v092.js").read_text(encoding="utf-8")
     for attrs, body in script_tags:
         assert 'src="' in attrs
         assert body.strip() == ""

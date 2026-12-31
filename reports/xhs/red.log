@@ -1,0 +1,11 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+_____________________ test_same_number_must_keep_its_unit _____________________
+backend\tests\test_xhs.py:12: in test_same_number_must_keep_its_unit
+    assert bool(check["unmatched"]) == missing, (title, body, check["unmatched"])
+E   AssertionError: ('收纳挑战，7天不反弹', '我试了7款收纳箱，留下透明款。', [])
+E   assert False == True
+E    +  where False = bool([])
+=========================== short test summary info ===========================
+FAILED backend/tests/test_xhs.py::test_same_number_must_keep_its_unit - Asser...
+1 failed in 0.26s

@@ -163,7 +163,7 @@ def predict(input_data: bytes, model_dir: Path, model_name: str, output: Path,
         ordered_batches = [feature_batches[family] for family in ("content_embedding", "ssr") if family in feature_batches]
         ordered_batches += [batch for family, batch in feature_batches.items() if family not in {"content_embedding", "ssr"}]
         values = models[store_key][family_key].predict_proba(
-            _augmented_frame(rows, ordered_batches, extended=extended_features, drop_length_features=drop_length_features)
+            _augmented_frame(rows, ordered_batches, preprocessing=models.get("journey_preprocessing"), extended=extended_features, drop_length_features=drop_length_features)
         )[:, 1]
     elif base == "historical":
         values = np.full(len(rows), models["global_rate"])

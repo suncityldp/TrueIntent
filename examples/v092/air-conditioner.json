@@ -1,0 +1,78 @@
+{
+  "quote_version": 2,
+  "currency": "CNY",
+  "lines": [
+    {
+      "line_id": "L1",
+      "sku_id": "AC1",
+      "quantity": 1,
+      "unit_promo_fen": 400000
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "shop",
+      "kind": "fixed",
+      "stage": "discount",
+      "amount_fen": 40000,
+      "eligibility": true,
+      "applies_to": [
+        "L1"
+      ],
+      "source_ref": "fixture-shop"
+    },
+    {
+      "rule_id": "grant",
+      "kind": "rate",
+      "stage": "policy",
+      "rate_bps": 1500,
+      "cap_fen": 150000,
+      "eligibility": true,
+      "applies_to": [
+        "L1"
+      ],
+      "source_ref": "fixture-grant"
+    }
+  ],
+  "synthetic": true,
+  "advertised_price_fen": 296000,
+  "budget_now_fen": 300000,
+  "observed_at": "2026-06-02T12:00:00+08:00",
+  "flows": [
+    {
+      "event_id": "drill",
+      "order_line_id": "L1",
+      "kind": "service_later",
+      "payer": "buyer",
+      "payee": "installer",
+      "status": "confirmed",
+      "amount_fen": 12000,
+      "condition": "发生钻孔",
+      "source_ref": "drill"
+    },
+    {
+      "event_id": "ecard",
+      "order_line_id": "L1",
+      "kind": "card",
+      "payer": "shop",
+      "payee": "buyer",
+      "amount_fen": 10000,
+      "condition": "签收后符合条件",
+      "status": "conditional",
+      "source_ref": "card"
+    }
+  ],
+  "scope": {
+    "platform": "演示商场",
+    "shop": "样例店",
+    "product_id": "家用空调",
+    "sku_id": "AC1",
+    "specs": "1.5 匹整套",
+    "quantity": 1,
+    "region": "北京",
+    "channel": "app",
+    "eligibility": "资格试算",
+    "service": "基础安装及钻孔",
+    "period": "2026-06"
+  }
+}

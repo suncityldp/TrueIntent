@@ -1,0 +1,13 @@
+{
+  "frozen_utc": "2026-12-28T17:43:38.050135+00:00",
+  "pages": 72,
+  "inputs_sha256": "f47ff0353853be46db0cade9e6941bfcd32e901fb0cc460cdc9b93a6d24e05a7",
+  "predictions_sha256": "1c6edd572622183bdce01cc49fb099e3875132029666bc6b083e72339c4807af",
+  "source_sha256": {
+    "scripts/verify_offer_check.py": "8c64235b688032136437681600c4916efcb476718da2a5385c2572d4b02e8916",
+    "docs/offer-metrics.md": "989069da7bd1d819e7e3061abb5452d111dbfe7f9e2e89e30627c1063ca82e82",
+    "backend/trueintent/scan_v2.py": "8bdf27c5b0bb6d30adb213f2be20362b7a35c78c81b59aef105468dec279a6f2",
+    "backend/trueintent/offer_check.py": "82ddae78fde43436be42f76aca4b0086eac1982d225a4d10372ba0e61b0ad511",
+    "backend/trueintent/promo_compliance.py": "95875a8d51c17a380e676ca0e4036c2ae52d4d04a864ee77efe84b23916a5ddc"
+  }
+}

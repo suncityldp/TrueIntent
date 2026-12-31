@@ -1,0 +1,130 @@
+{
+  "before": {
+    "width": 900,
+    "height": 1200,
+    "sha256": "53edb4387d33b3c222dc83b2890d74ab1132f43a9ff54a3f1966ff853f582601",
+    "thumbnail_width": 180,
+    "ocr_status": "ok",
+    "ocr_reason": null,
+    "ocr_text": "家用空调怎么选\n实测3款\n仅限会员",
+    "lines": [
+      {
+        "text": "家用空调怎么选",
+        "bounds": [
+          62,
+          40,
+          723,
+          137
+        ],
+        "confidence": 0.991,
+        "thumbnail_height_px": 18.5,
+        "contrast": 14.83
+      },
+      {
+        "text": "实测3款",
+        "bounds": [
+          62,
+          535,
+          361,
+          609
+        ],
+        "confidence": 0.995,
+        "thumbnail_height_px": 14.8,
+        "contrast": 13.45
+      },
+      {
+        "text": "仅限会员",
+        "bounds": [
+          59,
+          787,
+          202,
+          828
+        ],
+        "confidence": 0.993,
+        "thumbnail_height_px": 8.2,
+        "contrast": 2.17
+      }
+    ],
+    "findings": [
+      {
+        "code": "small_text",
+        "severity": "risk",
+        "evidence": "1 处文字框缩至不足 9 像素高，「仅限会员」约 8.2 像素。",
+        "advice": "将关键信息在原图上的文字框增高至约 50 像素以上。删减修饰语，保留价格或效果的必要条件。"
+      },
+      {
+        "code": "low_contrast",
+        "severity": "risk",
+        "evidence": "有 1 处文字与平坦背景的估计对比度低于 3 比 1。「仅限会员」约为 2.17 比 1。",
+        "advice": "给这行字加纯色底，拉开字色与底色的明暗差，再缩小检查。"
+      },
+      {
+        "code": "square_crop",
+        "severity": "tip",
+        "evidence": "若居中裁成正方形，1 处文字框会被裁切，包括「家用空调怎么选」。",
+        "advice": "需要兼顾方形预览时，把关键字放进中央方框，上下各留至少 150 像素。"
+      }
+    ]
+  },
+  "after": {
+    "width": 900,
+    "height": 1200,
+    "sha256": "e3309c1ea7c18cd3bd88362ab5e72449871a690b7bef4f3223ea00e2f56f443f",
+    "thumbnail_width": 180,
+    "ocr_status": "ok",
+    "ocr_reason": null,
+    "ocr_text": "家用空调怎么选\n实测3款\n仅限会员",
+    "lines": [
+      {
+        "text": "家用空调怎么选",
+        "bounds": [
+          62,
+          319,
+          723,
+          419
+        ],
+        "confidence": 0.992,
+        "thumbnail_height_px": 19.1,
+        "contrast": 14.83
+      },
+      {
+        "text": "实测3款",
+        "bounds": [
+          62,
+          535,
+          364,
+          612
+        ],
+        "confidence": 0.998,
+        "thumbnail_height_px": 15.4,
+        "contrast": 13.45
+      },
+      {
+        "text": "仅限会员",
+        "bounds": [
+          63,
+          793,
+          284,
+          851
+        ],
+        "confidence": 0.995,
+        "thumbnail_height_px": 11.6,
+        "contrast": 13.09
+      }
+    ],
+    "findings": []
+  },
+  "engine": {
+    "available": true,
+    "reason": null,
+    "model_version": "ppocr4-cpu-tile1280-v1",
+    "model_sha256": {
+      "ch_PP-OCRv4_det_infer.onnx": "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9",
+      "ch_PP-OCRv4_rec_infer.onnx": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+      "ch_ppocr_mobile_v2.0_cls_infer.onnx": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c"
+    },
+    "host": "工作台服务端 CPU",
+    "fallback": "本次未识别，可人工标框"
+  },
+  "module_sha256": "c735c7d99926c9f36b5ad6c52c161c929f83f90202ee24d1618253780dbcff4c"
+}

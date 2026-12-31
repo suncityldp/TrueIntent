@@ -1,0 +1,36 @@
+{
+  "skills": [
+    {
+      "path": "J:\\AI\\Codex\\MarketBench\\.agents\\skills\\trueintent\\SKILL.md",
+      "enabled": true
+    }
+  ],
+  "tools": {
+    "trueintent": 38
+  },
+  "goals": {
+    "trueintent": 14
+  },
+  "decision": {
+    "objective": "general",
+    "entry": "unknown",
+    "label": "\u901a\u7528\u8bca\u65ad",
+    "entry_label": "\u5c1a\u672a\u786e\u5b9a",
+    "metric": "\u5148\u786e\u8ba4\u60f3\u89c2\u5bdf\u7684\u52a8\u4f5c",
+    "guard": "",
+    "entry_check": "\u5165\u53e3\u672a\u6307\u5b9a\uff0c\u5148\u6838\u5bf9\u6807\u9898\u548c\u5c01\u9762\u7684\u627f\u8bfa\u662f\u5426\u5728\u9996\u6bb5\u5151\u73b0\u3002",
+    "state": "verify",
+    "first": "168\u5143\u5bf9\u5e94\u6bcf\u4eba\uff0c\u4e0d\u80fd\u76f4\u63a5\u5f53\u6210\u53cc\u4eba\u3002\u8bf7\u6309\u6b63\u6587\u300c\u4e24\u4e2a\u4eba\u4e00\u8d77\u662f336\u5143\u300d\u6838\u5bf9\u5e76\u540c\u65f6\u5199\u6e05\u6761\u4ef6\u3002",
+    "source": "\u6bcf\u4eba168\u5143\uff0c\u4e24\u4e2a\u4eba\u4e00\u8d77\u662f336\u5143",
+    "location": "\u6b63\u6587",
+    "keep": "\u6bcf\u4eba168\u5143\uff0c\u4e24\u4e2a\u4eba\u4e00\u8d77\u662f336\u5143",
+    "reader": "\u8bfb\u8005\u80fd\u51c6\u786e\u8bf4\u51fa\u8fd9\u7bc7\u89e3\u51b3\u4ec0\u4e48\u95ee\u9898\u5417\uff1f",
+    "suggested": {
+      "entry": "unknown",
+      "objective": "general",
+      "reason": "\u8fd8\u6ca1\u6709\u660e\u786e\u7684\u8bfb\u8005\u52a8\u4f5c\uff0c\u5148\u68c0\u67e5\u7a3f\u4ef6\u662f\u5426\u81ea\u6d3d\u3002"
+    },
+    "concern": "",
+    "concern_found": false
+  }
+}

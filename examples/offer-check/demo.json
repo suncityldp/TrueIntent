@@ -1,0 +1,240 @@
+{
+  "request": {
+    "offer_version": 1,
+    "copy_text": "普通价2999元；会员价2499元；会员且领券到手价2299元",
+    "source_ref": "example-page",
+    "scope": {
+      "platform": "示例平台",
+      "shop": "模拟店",
+      "product_id": "demo",
+      "sku_id": "demo-S",
+      "specs": "标准",
+      "quantity": 1,
+      "region": "示例地区",
+      "channel": "模拟渠道",
+      "service": "送货",
+      "period": "示例活动",
+      "currency": "CNY"
+    },
+    "observed_at": "2026-06-01T10:00:00+08:00",
+    "synthetic": true,
+    "observations": [
+      {
+        "profile": "000",
+        "synthetic": true,
+        "proof": {
+          "scope": {
+            "platform": "示例平台",
+            "shop": "模拟店",
+            "product_id": "demo",
+            "sku_id": "demo-S",
+            "specs": "标准",
+            "quantity": 1,
+            "region": "示例地区",
+            "channel": "模拟渠道",
+            "service": "送货",
+            "period": "示例活动",
+            "currency": "CNY",
+            "eligibility": "000"
+          },
+          "source_ref": "example-checkout-0",
+          "evidence_id": "example-proof-0",
+          "observed_at": "2026-06-01T10:00:00+08:00",
+          "source_kind": "verified_checkout",
+          "review_state": "confirmed",
+          "amount_fen": 299900,
+          "price_basis": "total"
+        }
+      },
+      {
+        "profile": "001",
+        "synthetic": true,
+        "proof": {
+          "scope": {
+            "platform": "示例平台",
+            "shop": "模拟店",
+            "product_id": "demo",
+            "sku_id": "demo-S",
+            "specs": "标准",
+            "quantity": 1,
+            "region": "示例地区",
+            "channel": "模拟渠道",
+            "service": "送货",
+            "period": "示例活动",
+            "currency": "CNY",
+            "eligibility": "001"
+          },
+          "source_ref": "example-checkout-1",
+          "evidence_id": "example-proof-1",
+          "observed_at": "2026-06-01T10:00:00+08:00",
+          "source_kind": "verified_checkout",
+          "review_state": "confirmed",
+          "amount_fen": 279900,
+          "price_basis": "total"
+        }
+      },
+      {
+        "profile": "010",
+        "synthetic": true,
+        "proof": {
+          "scope": {
+            "platform": "示例平台",
+            "shop": "模拟店",
+            "product_id": "demo",
+            "sku_id": "demo-S",
+            "specs": "标准",
+            "quantity": 1,
+            "region": "示例地区",
+            "channel": "模拟渠道",
+            "service": "送货",
+            "period": "示例活动",
+            "currency": "CNY",
+            "eligibility": "010"
+          },
+          "source_ref": "example-checkout-2",
+          "evidence_id": "example-proof-2",
+          "observed_at": "2026-06-01T10:00:00+08:00",
+          "source_kind": "verified_checkout",
+          "review_state": "confirmed",
+          "amount_fen": 279900,
+          "price_basis": "total"
+        }
+      },
+      {
+        "profile": "011",
+        "synthetic": true,
+        "proof": {
+          "scope": {
+            "platform": "示例平台",
+            "shop": "模拟店",
+            "product_id": "demo",
+            "sku_id": "demo-S",
+            "specs": "标准",
+            "quantity": 1,
+            "region": "示例地区",
+            "channel": "模拟渠道",
+            "service": "送货",
+            "period": "示例活动",
+            "currency": "CNY",
+            "eligibility": "011"
+          },
+          "source_ref": "example-checkout-3",
+          "evidence_id": "example-proof-3",
+          "observed_at": "2026-06-01T10:00:00+08:00",
+          "source_kind": "verified_checkout",
+          "review_state": "confirmed",
+          "amount_fen": 259900,
+          "price_basis": "total"
+        }
+      },
+      {
+        "profile": "100",
+        "synthetic": true,
+        "proof": {
+          "scope": {
+            "platform": "示例平台",
+            "shop": "模拟店",
+            "product_id": "demo",
+            "sku_id": "demo-S",
+            "specs": "标准",
+            "quantity": 1,
+            "region": "示例地区",
+            "channel": "模拟渠道",
+            "service": "送货",
+            "period": "示例活动",
+            "currency": "CNY",
+            "eligibility": "100"
+          },
+          "source_ref": "example-checkout-4",
+          "evidence_id": "example-proof-4",
+          "observed_at": "2026-06-01T10:00:00+08:00",
+          "source_kind": "verified_checkout",
+          "review_state": "confirmed",
+          "amount_fen": 249900,
+          "price_basis": "total"
+        }
+      },
+      {
+        "profile": "101",
+        "synthetic": true,
+        "proof": {
+          "scope": {
+            "platform": "示例平台",
+            "shop": "模拟店",
+            "product_id": "demo",
+            "sku_id": "demo-S",
+            "specs": "标准",
+            "quantity": 1,
+            "region": "示例地区",
+            "channel": "模拟渠道",
+            "service": "送货",
+            "period": "示例活动",
+            "currency": "CNY",
+            "eligibility": "101"
+          },
+          "source_ref": "example-checkout-5",
+          "evidence_id": "example-proof-5",
+          "observed_at": "2026-06-01T10:00:00+08:00",
+          "source_kind": "verified_checkout",
+          "review_state": "confirmed",
+          "amount_fen": 239900,
+          "price_basis": "total"
+        }
+      },
+      {
+        "profile": "110",
+        "synthetic": true,
+        "proof": {
+          "scope": {
+            "platform": "示例平台",
+            "shop": "模拟店",
+            "product_id": "demo",
+            "sku_id": "demo-S",
+            "specs": "标准",
+            "quantity": 1,
+            "region": "示例地区",
+            "channel": "模拟渠道",
+            "service": "送货",
+            "period": "示例活动",
+            "currency": "CNY",
+            "eligibility": "110"
+          },
+          "source_ref": "example-checkout-6",
+          "evidence_id": "example-proof-6",
+          "observed_at": "2026-06-01T10:00:00+08:00",
+          "source_kind": "verified_checkout",
+          "review_state": "confirmed",
+          "amount_fen": 249900,
+          "price_basis": "total"
+        }
+      },
+      {
+        "profile": "111",
+        "synthetic": true,
+        "proof": {
+          "scope": {
+            "platform": "示例平台",
+            "shop": "模拟店",
+            "product_id": "demo",
+            "sku_id": "demo-S",
+            "specs": "标准",
+            "quantity": 1,
+            "region": "示例地区",
+            "channel": "模拟渠道",
+            "service": "送货",
+            "period": "示例活动",
+            "currency": "CNY",
+            "eligibility": "111"
+          },
+          "source_ref": "example-checkout-7",
+          "evidence_id": "example-proof-7",
+          "observed_at": "2026-06-01T10:00:00+08:00",
+          "source_kind": "verified_checkout",
+          "review_state": "confirmed",
+          "amount_fen": 229900,
+          "price_basis": "total"
+        }
+      }
+    ]
+  }
+}

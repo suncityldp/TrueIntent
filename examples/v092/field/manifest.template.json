@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "source": "unconfirmed",
+  "locked_cases": [],
+  "algorithm": "promotion-2.0-half-up",
+  "threshold": 0.12,
+  "inputs_sha256": "",
+  "frozen_at": "",
+  "unused_holdout": false,
+  "development": { "activity": [], "sku_family": [], "creative_family": [] }
+}

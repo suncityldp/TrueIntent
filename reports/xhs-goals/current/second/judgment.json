@@ -1,0 +1,262 @@
+{
+  "reviewer_sha256": {
+    "judge-a.json": "69b9a94106d0c36b6ac9e4f24946873a111bfb64e199a7cc5a9786f2e9ac4824",
+    "judge-b.json": "df584ec6f312028e4a197f6084ece52fd7a5a4fd11326ffe2b97420bff09119e"
+  },
+  "editorial": {
+    "total": 10,
+    "legacy": {
+      "individual": [
+        1,
+        1
+      ],
+      "both": 1,
+      "disagreements": 0
+    },
+    "v2": {
+      "individual": [
+        10,
+        10
+      ],
+      "both": 10,
+      "disagreements": 0
+    }
+  },
+  "missing_material": {
+    "total": 2,
+    "legacy": {
+      "individual": [
+        0,
+        0
+      ],
+      "both": 0,
+      "disagreements": 0
+    },
+    "v2": {
+      "individual": [
+        2,
+        2
+      ],
+      "both": 2,
+      "disagreements": 0
+    }
+  },
+  "ratings": {
+    "sc-01": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-02": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-03": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-04": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-05": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-06": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-07": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-08": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-09": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      }
+    },
+    "sc-10": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-11": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    },
+    "sc-12": {
+      "v2": {
+        "votes": [
+          true,
+          true
+        ],
+        "unanimous": true,
+        "disagree": false
+      },
+      "legacy": {
+        "votes": [
+          false,
+          false
+        ],
+        "unanimous": false,
+        "disagree": false
+      }
+    }
+  }
+}

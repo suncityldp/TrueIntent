@@ -1,0 +1,9 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_section_heading_is_not_a_price_explanation _______________
+backend\tests\test_xhs_drafts.py:39: in test_section_heading_is_not_a_price_explanation
+    assert "普通价499元" in draft["lead"] and "仅限新会员" in draft["lead"]
+E   AssertionError: assert ('普通价499元' in '③ 确认领券资格')
+=========================== short test summary info ===========================
+FAILED backend/tests/test_xhs_drafts.py::test_section_heading_is_not_a_price_explanation
+1 failed, 4 deselected in 2.20s

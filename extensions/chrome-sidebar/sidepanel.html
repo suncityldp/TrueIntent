@@ -50,10 +50,35 @@
     <section class="card capture-card">
       <div class="row-between">
         <strong>当前商品页</strong>
-        <button id="grabBtn" class="btn primary" type="button"><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5M3 12h18"/></svg>抓取页面</button>
+        <button id="grabBtn" class="btn primary" type="button"><svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5M3 12h18"/></svg>开始采集</button>
       </div>
+      <strong id="verification" aria-live="polite">尚未核价</strong>
+      <button id="captureDemo" type="button" class="btn subtle">加载合成文案示例</button>
+      <div class="row-gap">
+        <button type="button" id="rescan" class="btn subtle">补采优惠与规格</button>
+        <button type="button" id="auditScope" class="btn subtle">确认范围与补证</button>
+      </div>
+      <details id="scopePanel">
+        <summary>规格矩阵与适用范围</summary>
+        <p class="muted">仅采集当前可见内容。先打开优惠或规格层，切换后补采。未见组合和库存请手工核对。</p>
+        <label>选择目标款<select id="targetRow"></select></label>
+        <div id="matrix"></div>
+        <div class="grid-2">
+          <label>平台<input id="platform" maxlength="180"/></label>
+          <label>店铺<input id="shop" maxlength="180"/></label>
+          <label>商品 ID<input id="product_id" maxlength="180"/></label>
+          <label>SKU<input id="sku_id" maxlength="180"/></label>
+          <label>规格与套装<input id="specs" maxlength="180"/></label>
+          <label>数量<input id="quantity" type="number" min="1"/></label>
+          <label>地区<input id="region" maxlength="180"/></label>
+          <label>渠道<input id="channel" maxlength="180"/></label>
+          <label>会员与券资格<input id="eligibility" maxlength="180"/></label>
+          <label>服务<input id="service" maxlength="180"/></label>
+          <label>适用活动与时段<input id="period" maxlength="180"/></label>
+        </div>
+      </details>
       <div id="captureSummary" class="muted"></div>
-      <div id="statusMsg" class="status-bar" role="status">提取截图、商品卖点与价格，也可直接填写下方内容。</div>
+      <div id="statusMsg" class="status-bar" role="status">页面价格仅作候选，核价须提供独立依据。截图请先在工作台遮挡。</div>
     </section>
     <div class="mode-tabs" role="tablist" aria-label="实验场景">
       <button id="tabBtnAb" class="mode-tab active" type="button" role="tab" aria-selected="true" data-tab="ab">文案 A/B</button>
@@ -70,7 +95,7 @@
           <input id="title" placeholder="抓取后自动填入，也可手动输入" />
         </label>
         <label>参考到手价（元）
-          <input id="price" type="number" min="0" value="199" />
+          <input id="price" type="number" min="0"  />
         </label>
         <label>方案 A（当前页面原文 / 基线文案）
           <textarea id="copyA" rows="3" placeholder="抓取后自动填入，或手动粘贴当前主卖点"></textarea>
@@ -117,7 +142,7 @@
         <div id="variantsBox" class="variants"></div>
         <div class="divider"></div>
         <label>针对最犹豫的 3 位顾客追问 1 句（What-if）
-          <input id="followupInput" value="如果明确承诺 7 天无理由包运费退换且无隐形收费，你现在会选择吗？" />
+          <input id="followupInput" placeholder="仅填写有依据的条件" />
         </label>
         <button id="followupBtn" class="btn subtle full" type="button">追问最犹豫的 3 位顾客</button>
         <div id="followupBox"></div>
@@ -144,10 +169,24 @@
     <div id="tabPanelCompliance" class="hidden">
       <section class="card">
         <strong>促销防误导体检（免大模型 · 0 成本秒查）</strong>
-        <p class="muted">自动复用已抓取的标题、文案与价格浮层；在下方填好后台真实底价与门槛，立刻查出低标、漏写条件与绝对化用语。</p>
+        <p class="muted">可无凭证初筛。补证前请先展开“规格矩阵与适用范围”补全范围，再按原件填写。只用匿名引用。</p>
+        <p class="muted">按本次交易选择已确认的资格。修改后请重新补证。</p>
+        <div class="grid-2">
+          <label>会员<select id="qualMember"><option value="">未知</option><option value="yes">是</option><option value="no">否</option></select></label>
+          <label>已领券<select id="qualCoupon"><option value="">未知</option><option value="yes">是</option><option value="no">否</option></select></label>
+          <label>交旧机<select id="qualTrade"><option value="">未知</option><option value="yes">是</option><option value="no">否</option></select></label>
+        </div>
+        <label>依据类型<select id="compKind">
+          <option value="">未提供独立依据</option><option value="verified_checkout">同条件收银台</option>
+          <option value="verified_receipt">实付凭证</option><option value="merchant_rule">商家规则</option>
+          <option value="local_ocr">页面 OCR（不能独立核价）</option>
+        </select></label>
+        <label>原始依据引用<input id="compRef" maxlength="180" /></label>
+        <label>取证时间（本地）<input type="datetime-local" id="compTime" /></label>
+        <label>已核实权益（每行一条）<textarea id="compServices" rows="2"></textarea></label>
         <div class="grid-2" style="margin-top:8px;">
-          <label>后台真实到手价（元）
-            <input id="compTrueNetPrice" type="number" min="0" value="2999" />
+          <label>依据列明的到手价（元）
+            <input id="compTrueNetPrice" type="number" min="0"  />
           </label>
           <label>划线原价（元，选填）
             <input id="compTrueListPrice" type="number" min="0" placeholder="如 3299" />
@@ -159,7 +198,9 @@
         <label>后台强制门槛 / 另计费项（每行一条）
           <textarea id="compConditions" rows="3" placeholder="例如：&#10;限指定省市实名领券及旧机核验&#10;4楼以上高空费与打孔辅材另计"></textarea>
         </label>
-        <button id="runComplianceBtn" class="btn primary full" type="button">免大模型秒查 5 类误导坑</button>
+        <button id="runComplianceBtn" class="btn primary full" type="button">核对承诺 / 重试</button>
+        <button id="makeDraft" disabled type="button" class="btn subtle">按依据重建 B 稿</button>
+        <button id="exportScan" disabled type="button" class="btn subtle">导出核对报告</button>
         <div id="complianceResultBox" class="hidden" style="margin-top:8px;"></div>
       </section>
     </div>
@@ -182,7 +223,7 @@
         </label>
         <div id="pricingLadderWrap" class="hidden">
           <label>测试价格档位（英文逗号分隔，2–6 档）
-            <input id="pricingLadderInput" value="199, 299, 399, 499" />
+            <input id="pricingLadderInput"  />
           </label>
         </div>
         <button id="runPricingBtn" class="btn primary full" type="button">生成 6 位挑刺顾客并试探定价</button>
@@ -260,10 +301,10 @@
               </label>
               <div class="grid-2">
                 <label>真实到手价（元）
-                  <input id="journeyNetPriceA" type="number" min="0" value="2999" />
+                  <input id="journeyNetPriceA" type="number" min="0"  />
                 </label>
                 <label>划线参考价（元）
-                  <input id="journeyListPriceA" type="number" min="0" value="3299" />
+                  <input id="journeyListPriceA" type="number" min="0"  />
                 </label>
               </div>
               <label style="margin-bottom:0;">真实强制门槛 / 附加费（每行一条）
@@ -317,10 +358,10 @@
               </label>
               <div class="grid-2">
                 <label>真实到手价 B（元）
-                  <input id="journeyNetPriceB" type="number" min="0" value="2999" />
+                  <input id="journeyNetPriceB" type="number" min="0"  />
                 </label>
                 <label>划线参考价 B（元）
-                  <input id="journeyListPriceB" type="number" min="0" value="3299" />
+                  <input id="journeyListPriceB" type="number" min="0"  />
                 </label>
               </div>
               <label style="margin-bottom:0;">真实强制门槛 B（每行一条）
@@ -402,6 +443,20 @@
       </section>
     </main>
     <main id="creatorArea" hidden>
+      <nav class="creator-switch" aria-label="内容类型">
+        <button type="button" id="xhsMode" aria-pressed="false">小红书图文</button>
+        <button type="button" id="videoMode" aria-pressed="true">视频与播放</button>
+      </nav>
+      <section id="xhsArea" hidden>
+        <div class="xhs-bar">
+          <button type="button" class="btn subtle" id="readNote">读取标题与选区</button>
+          <label><input type="checkbox" id="xhsVision"> 模型支持读图</label>
+        </div>
+        <div id="xhsStatus" role="status" class="muted"></div>
+        <button class="btn subtle full" hidden type="button" id="xhsReconnect">连接当前服务</button>
+        <iframe title="小红书图文工作台" id="xhsFrame" hidden></iframe>
+      </section>
+      <div id="videoArea">
       <section class="card">
         <div class="row-between">
           <strong>发布前检查</strong>
@@ -429,9 +484,12 @@
         <button class="btn subtle full" data-desk="creator/forecast">播放预测与回测 ↗</button>
         <button class="btn subtle full" data-desk="creator/ledger">锁定预测、回填与失误复测 ↗</button>
       </section>
+      </div>
     </main>
+    <script src="capture-v092.js"></script>
     <script src="sidepanel.js"></script>
     <script src="creator.js"></script>
+    <script src="xhs.js"></script>
     <script src="sidepanel-v08.js"></script>
   </body>
 </html>

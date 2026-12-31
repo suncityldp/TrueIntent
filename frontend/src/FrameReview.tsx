@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import OcrReview from './OcrReview'
 import { api, type JourneyStep, type Region } from './types'
 
 export default function FrameReview({
@@ -132,8 +133,9 @@ export default function FrameReview({
             ))}
           </div>
           <button type="button" onClick={mask}>
-            遮挡并预览
+            遮挡并预览（原图将失效）
           </button>
+          <OcrReview key={step.material_id} step={step} remove={()=>change({material_id:null,visible_price_text:'',visible_summary:'',regions:[],reviewed:false,expected_image_hash:null})}/>
           <label>
             区域类型
             <select value={label} onChange={(e) => setLabel(e.target.value)}>

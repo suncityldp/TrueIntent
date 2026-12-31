@@ -2,7 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Navigation'
 
 type Forecast = {
-  pick: string
+  pick: string | null
+  campaign_version?: 2
+  synthetic?: boolean
+  economic_pick?: string | null
+  release_pick?: string | null
+  publication_status_by_variant?: Record<string, string>
+  decision_reasons?: { selection: string; by_variant: Record<string, string[]> }
+  sensitivity?: Record<
+    string,
+    { break_even_subsidy_fen: number | null; scenarios: { subsidy_fen: number; pick: string | null }[] }
+  >
+  evidence_revision?: number
+  parent_sha256?: string
+  forecast_limit?: string
+  scenario_reports?: Record<
+    string,
+    Pick<Forecast, 'economic_pick' | 'release_pick' | 'versions' | 'publication_status_by_variant'>
+  >
   baseline: string
   experiment_id: string
   sha256: string
@@ -11,20 +28,44 @@ type Forecast = {
     {
       assigned: number
       open_rate: number
-      yuan_per_1000: number
+      yuan_per_1000: number | null
+      partial_refund_fen?: number
+      price_protection_fen?: number
+      audit?: { verification_state: string; verified_price_fen: number | null; source_ref: string }
       components: Record<string, number>
-      findings: { evidence: string; suggested_fix: string; metric: string }[]
+      findings: {
+        evidence?: string
+        suggested_fix: string
+        metric?: string
+        text?: string
+        source_refs?: string[]
+      }[]
     }
   >
 }
 type Result = {
   experiment_id: string
-  pick: string
+  pick: string | null
+  synthetic?: boolean
+  adjustments?: unknown[]
   baseline: string
-  gain: number
-  regret: number
-  baseline_regret: number
-  observed: Record<string, { assigned: number; yuan_per_1000: number; rates: Record<string, number> }>
+  gain: number | null
+  regret: number | null
+  baseline_regret: number | null
+  observed: Record<
+    string,
+    {
+      assigned: number
+      yuan_per_1000: number | null
+      rates: Record<string, number | null>
+      customer_net_fen?: number
+      merchant_received_fen?: number
+      refund_fen?: number
+      price_protection_fen?: number
+      pending_users?: number
+      incomplete_costs?: number
+    }
+  >
 }
 const terms: Record<string, string> = {
   gmv: '支付金额',
@@ -38,9 +79,40 @@ const terms: Record<string, string> = {
   cancelled: '取消',
   complaint: '误解客诉',
   extra_charge: '安装加价',
+  retained: '确认留存',
+  fully_refunded_or_cancelled: '全退或取消',
+  blocked: '已拦截',
+  review_required: '待核实',
+  eligible_for_test: '可进入人工测试评估',
+  only_eligible_not_proven: '唯一可测，未证明优胜',
+  unique_eligible_leader: '可测范围内经济排名第一',
+  sensitive_to_subsidy: '商补区间内可能翻转或持平',
+  inconsistent_scenarios: '资格变化会改变可测候选，请按情景复核',
+  no_eligible_variant: '暂无可测版本',
+  missing_costs: '缺少成本，无法排名',
+  tie: '经济持平',
+  unverified: '尚未核价',
+  unknown_scope: '需补齐交易范围',
+  conflict: '凭证冲突',
+  rule_based: '仅规则试算',
+  verified: '已核价',
+  expired_scope: '适用范围已过期',
+  incomplete_capture: '采集不全',
+  eligibility_unknown: '资格待确认',
+  visual_review_pending: '视觉疑点待复核',
+  conditions_unreviewed: '条件待复核',
+  hidden_mandatory_condition: '缺少必要条件',
+  price_understatement_risk: '宣传低报',
+  service_fee_conflict: '服务收费冲突',
+  settlement_conflict: '核价与账本冲突',
+  missing_condition_evidence: '条件缺少依据',
 }
-const money = (n: number) => n.toLocaleString('zh-CN', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
-const pct = (n: number) => (100 * n).toFixed(2) + '%'
+const money = (n: number | null) =>
+  n === null ? '待补证' : n.toLocaleString('zh-CN', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
+const pct = (n: number | null) => (n === null ? '待确认' : (100 * n).toFixed(2) + '%')
+const label = (key: string) => terms[key] ?? key
+const download = (report: unknown) =>
+  'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(report, null, 2))
 
 export default function CampaignDialog() {
   const ref = useRef<HTMLDialogElement>(null)
@@ -52,10 +124,12 @@ export default function CampaignDialog() {
   const [error, setError] = useState('')
   const [lock, setLock] = useState<Forecast>()
   const [result, setResult] = useState<Result>()
+  const [parent, setParent] = useState<Forecast>()
   function clear() {
     setError('')
     setLock(undefined)
     setResult(undefined)
+    setParent(undefined)
   }
   async function submit(form: HTMLFormElement) {
     clear()
@@ -69,6 +143,17 @@ export default function CampaignDialog() {
         const saved = await read('saved')
         if (!saved?.sha256) throw new Error('请选择第 3 天保存的预测报告。')
         payload = { campaign, saved, settlement: await read('settlement') }
+      } else if ((files.get('parent') as File)?.size) {
+        const prior = await read('parent')
+        if (
+          !prior?.sha256 ||
+          prior.sha256 !== campaign.parent_sha256 ||
+          prior.experiment_id !== campaign.roster?.plan?.experiment_id ||
+          !prior.publication_status_by_variant
+        ) {
+          throw new Error('请核对原活动和修订快照中引用的 parent_sha256。')
+        }
+        setParent(prior)
       }
       const response = await fetch('/api/review/' + (reveal ? 'settle' : 'freeze'), {
         method: 'POST',
@@ -78,7 +163,9 @@ export default function CampaignDialog() {
       const data = await response.json()
       if (!response.ok) {
         const d = data.detail
-        throw new Error(Array.isArray(d) ? d[0].loc.slice(1).join('.') + ' · ' + d[0].msg : d)
+        throw new Error(
+          Array.isArray(d) ? d[0].loc.slice(1).join('.') + ' · ' + d[0].msg : (d?.suggestion ?? d),
+        )
       }
       if (reveal) setResult(data)
       else setLock(data)
@@ -129,11 +216,23 @@ export default function CampaignDialog() {
           </p>
           <label>
             活动快照 · JSON　
-            <a href="/campaign-demo.json" download>
-              下载模拟快照
-            </a>
+            <span>
+              <a href="/campaign-v2.json" download>
+                下载 v2 模拟快照
+              </a>{' '}
+              ·{' '}
+              <a href="/campaign-demo.json" download>
+                旧版
+              </a>
+            </span>
             <input name="campaign" type="file" accept=".json" required disabled={busy} />
           </label>
+          {!reveal && (
+            <label>
+              对照原锁档（修订稿选填，只读比较）
+              <input name="parent" type="file" accept=".json" disabled={busy} />
+            </label>
+          )}
           {reveal && (
             <>
               <label>
@@ -142,9 +241,15 @@ export default function CampaignDialog() {
               </label>
               <label>
                 全员结算 · JSON　
-                <a href="/settlement-demo.json" download>
-                  下载模拟结算
-                </a>
+                <span>
+                  <a href="/settlement-v2.json" download>
+                    下载 v2 模拟结算
+                  </a>{' '}
+                  ·{' '}
+                  <a href="/settlement-demo.json" download>
+                    旧版
+                  </a>
+                </span>
                 <input name="settlement" type="file" accept=".json" required disabled={busy} />
               </label>
             </>
@@ -159,17 +264,47 @@ export default function CampaignDialog() {
           )}
           {lock && (
             <div aria-live="polite">
-              <h3>
-                {lock.experiment_id === 'demo-install' ? '模拟活动' : lock.experiment_id} · 预计净贡献优先选{' '}
-                {lock.pick}
-              </h3>
+              <strong>
+                {lock.synthetic || lock.experiment_id === 'demo-install'
+                  ? '模拟活动 · 禁止投放'
+                  : lock.experiment_id}
+              </strong>
+              {lock.decision_reasons ? (
+                <>
+                  <h3>
+                    经济首选 {lock.economic_pick ?? '无'} · 可测试版本 {lock.release_pick ?? '暂缓'} ·
+                    <span style={{ display: 'inline-block' }}>
+                      未解决事项 {Object.values(lock.decision_reasons.by_variant).flat().length}
+                    </span>
+                  </h3>
+                  <p>
+                    证据修订 {lock.evidence_revision} · {label(lock.decision_reasons.selection)}。
+                    {lock.forecast_limit}
+                  </p>
+                  {lock.scenario_reports && (
+                    <details>
+                      <summary>其他资格情景 · 分别计算</summary>
+                      {Object.entries(lock.scenario_reports).map(([name, s]) => (
+                        <section key={name}>
+                          <strong>
+                            {name} · 经济首选 {s.economic_pick ?? '无'} · 可测候选 {s.release_pick ?? '暂缓'}
+                          </strong>
+                          {Object.entries(s.versions).map(([k, v]) => (
+                            <p key={k}>
+                              {k} · {money(v.yuan_per_1000)} 元 / 千人 ·{' '}
+                              {label(s.publication_status_by_variant?.[k] ?? '')}
+                            </p>
+                          ))}
+                        </section>
+                      ))}
+                    </details>
+                  )}
+                </>
+              ) : (
+                <h3>当时仅计算经济排名 · 首选 {lock.pick}</h3>
+              )}
               <p>第 3 天未退支付率优先选 {lock.baseline}。金额单位为元 / 千人，平局保留对照组。</p>
-              <a
-                download="TrueIntent-lock.json"
-                href={
-                  'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(lock, null, 2))
-                }
-              >
+              <a download="TrueIntent-lock.json" href={download(lock)}>
                 保存预测报告
               </a>
               <small>SHA-256 · {lock.sha256}</small>
@@ -178,6 +313,43 @@ export default function CampaignDialog() {
                   <h3>
                     {key} · ¥{money(v.yuan_per_1000)}
                   </h3>
+                  {lock.publication_status_by_variant && (
+                    <>
+                      <strong>
+                        {parent?.publication_status_by_variant?.[key] &&
+                          label(parent.publication_status_by_variant[key]) + ' → '}
+                        {label(lock.publication_status_by_variant[key])}
+                      </strong>
+                      <p>{lock.decision_reasons?.by_variant[key].map(label).join(' · ') || '无待办'}</p>
+                      {parent?.decision_reasons && (
+                        <small>
+                          上版待办 · {parent.decision_reasons.by_variant[key]?.map(label).join(' · ') || '无'}
+                        </small>
+                      )}
+                      {v.audit && (
+                        <p>
+                          {label(v.audit.verification_state)}{' '}
+                          {v.audit.verified_price_fen != null &&
+                            '¥' + money(v.audit.verified_price_fen / 100)}{' '}
+                          · 截至第 3 天部分退 ¥{money((v.partial_refund_fen ?? 0) / 100)}，价保 ¥
+                          {money((v.price_protection_fen ?? 0) / 100)}
+                        </p>
+                      )}
+                      {lock.sensitivity?.[key] && (
+                        <details>
+                          <summary>
+                            单笔商补平局临界值{' '}
+                            {lock.sensitivity[key].break_even_subsidy_fen?.toFixed(4) ?? '无'} 分
+                          </summary>
+                          {lock.sensitivity[key].scenarios.map((s) => (
+                            <div key={s.subsidy_fen}>
+                              商补 {s.subsidy_fen} 分 · 经济首选 {s.pick ?? '持平'}
+                            </div>
+                          ))}
+                        </details>
+                      )}
+                    </>
+                  )}
                   <p>
                     {v.assigned} 人分流 · 未退支付率 {pct(v.open_rate)}
                   </p>
@@ -193,9 +365,10 @@ export default function CampaignDialog() {
                   {v.findings.length > 0 && <h4>待验证的流失原因 · 每次只改一项</h4>}
                   {v.findings.map((f, i) => (
                     <section key={i}>
-                      <strong>{f.evidence}</strong>
+                      <strong>{f.evidence ?? f.text}</strong>
                       <p>{f.suggested_fix}</p>
-                      <small>对照观察 · {f.metric}</small>
+                      {f.metric && <small>对照观察 · {f.metric}</small>}
+                      {f.source_refs && <small>来源 · {f.source_refs.join(' / ')}</small>}
                     </section>
                   ))}
                 </article>
@@ -205,21 +378,41 @@ export default function CampaignDialog() {
           {result && (
             <div aria-live="polite">
               <p>
-                {result.experiment_id === 'demo-install' ? '模拟活动 · 仅演示计算' : result.experiment_id} ·
-                预测 {result.pick} · 基线 {result.baseline}
+                {result.synthetic || result.experiment_id === 'demo-install'
+                  ? '模拟活动 · 仅演示计算'
+                  : result.experiment_id}{' '}
+                · 预测 {result.pick ?? '不可计算'} · 基线 {result.baseline}
               </p>
-              <h3>
-                相对基线{result.gain < 0 ? '多损失' : '少损失'} ¥{money(Math.abs(result.gain))} / 千人
-              </h3>
-              <p>
-                模型错选损失 {money(result.regret)}，基线错选损失 {money(result.baseline_regret)} 元 /
-                千人。仅比较本次活动。
-              </p>
+              <a download="TrueIntent-settlement.json" href={download(result)}>
+                保存结算报告
+              </a>
+              {result.adjustments && <p>窗口后调整 {result.adjustments.length} 笔，未计入当期。</p>}
+              {result.gain !== null ? (
+                <>
+                  <h3>
+                    相对基线{result.gain < 0 ? '多损失' : '少损失'} ¥{money(Math.abs(result.gain))} / 千人
+                  </h3>
+                  <p>
+                    模型错选损失 {money(result.regret)}，基线错选损失 {money(result.baseline_regret)} 元 /
+                    千人。仅比较本次活动。
+                  </p>
+                </>
+              ) : (
+                <p>预测或结算成本不全，暂不比较错选损失。</p>
+              )}
               {Object.entries(result.observed).map(([key, v]) => (
                 <article key={key}>
                   <h3>
-                    {key} · {v.assigned} 人 · 结算 ¥{money(v.yuan_per_1000)} / 千人
+                    {key} · {v.assigned} 人 · 结算 ¥{money(v.yuan_per_1000)} / 千名分配用户
                   </h3>
+                  {v.customer_net_fen != null && (
+                    <p>
+                      顾客净付 ¥{money(v.customer_net_fen / 100)} · 商家净收 ¥
+                      {money((v.merchant_received_fen ?? 0) / 100)} · 退款 ¥{money((v.refund_fen ?? 0) / 100)}{' '}
+                      · 价保 ¥{money((v.price_protection_fen ?? 0) / 100)} · 未决 {v.pending_users} 人 ·
+                      缺成本 {v.incomplete_costs} 人
+                    </p>
+                  )}
                   <p>
                     {Object.entries(v.rates)
                       .map(([k, n]) => terms[k] + ' ' + pct(n))

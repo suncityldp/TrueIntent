@@ -19,7 +19,7 @@ type Props = {
   calibration: AudienceCalibration | null
   sampling: AudienceSampling | null
   seed: number
-  productPrice: number
+  productPrice: number | null
   productTitle: string
   provider: ProviderConfig
   busy: boolean
@@ -229,7 +229,7 @@ export default function AudiencePanel({
         body: JSON.stringify({
           scenario,
           count: genCount,
-          product_price: productPrice > 0 ? productPrice : null,
+          product_price: productPrice,
           use_llm: genUseLlm && Boolean(provider.chat_model.trim()),
           provider: genUseLlm && provider.chat_model.trim() ? provider : null,
         }),

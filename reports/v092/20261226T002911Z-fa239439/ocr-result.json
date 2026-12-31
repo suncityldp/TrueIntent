@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "resolution": [
+    720,
+    380
+  ],
+  "cold_ms": 1343.2260999979917,
+  "warm_n": 30,
+  "p50_ms": 231.3173500006087,
+  "p95_ms": 239.33981499430956,
+  "peak_worker_bytes": 151146496,
+  "failed": 0,
+  "duration_s": 16.25
+}

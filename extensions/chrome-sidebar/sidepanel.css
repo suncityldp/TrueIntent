@@ -554,6 +554,14 @@ details.adv-panel > summary::-webkit-details-marker {
 }
 body {padding:0 14px 22px;font-family:"Segoe UI","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
 [hidden]{display:none!important}
+.creator-switch{display:flex;background:#e9ecf5;padding:4px;gap:4px;border-radius:10px;margin-bottom:10px}
+.creator-switch button{flex:1;min-height:34px;color:#44536d;border:0;border-radius:7px;cursor:pointer;font:inherit;background:transparent}
+.creator-switch button[aria-pressed=true]{background:white;color:var(--primary);font-weight:650}
+.xhs-bar{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.xhs-bar label{display:flex;align-items:center;gap:4px;margin:0}
+#xhsStatus{margin:6px 0;overflow-wrap:anywhere}
+#xhsFrame{display:block;border:0;width:calc(100% + 16px);margin:0 -8px;height:max(480px,calc(100vh - 295px));background:#f6f7fb}
+#creatorArea{min-width:0}
 .head {padding:16px 16px 13px;margin:0 -14px;background:white}
 .head h1 {display:flex;align-items:center;gap:9px;font-size:19px;letter-spacing:-.7px}
 .badge:not(.off) {color:#087360;background:#e1f7ee}
@@ -600,3 +608,12 @@ input:focus,textarea:focus,select:focus,button:focus-visible,summary:focus-visib
 #creatorStatus:empty {display:none}
 #creatorFindings {padding:6px 12px;border-radius:10px;background:#f5f4ff;color:#423490;overflow-wrap:anywhere}
 #creatorFindings p {margin:6px 0;font-size:13px;line-height:1.65}
+#captureArea { overflow-wrap: anywhere; }
+#captureArea .grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+#captureArea :is(input,select,textarea,label,button) { min-width: 0; max-width: 100%; }
+#captureArea :is(.row-gap,.row-between) { flex-wrap: wrap; }
+#captureSummary, #matrix, #complianceResultBox { white-space: pre-wrap; line-height: 1.55; }
+#scopePanel { margin: 8px 0; }
+#scopePanel summary { cursor:pointer; }
+#verification { display:block; margin: 10px 0; }
+#captureArea :focus-visible { outline: 2px solid #5946ef; outline-offset: 2px; }

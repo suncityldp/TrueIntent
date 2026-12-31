@@ -2,11 +2,13 @@
 
 import json
 import re
+from decimal import Decimal
+
 import httpx
 from pydantic import BaseModel, Field, model_validator
 
 from .models import Product, Variant
-
+from .scan_v2 import ScanV2, amounts, scan_v2
 
 PROMPT_VERSION = "zh-marketing-drafts-v2"
 SYSTEM = (
@@ -23,6 +25,7 @@ _CLAIM_KEYWORDS = (
     ("免息", ("免息", "分期")),
     ("免费安装", ("免费安装", "免费送装", "送装一体", "包安装")),
     ("免费拆旧", ("免费拆旧", "旧机拆卸", "以旧换新", "拆旧")),
+    ("无理由退换", ("无理由", "包退换")),
     ("质保", ("质保", "保修", "延保")),
     ("赠品", ("赠品", "赠送", "送")),
 )
@@ -32,16 +35,15 @@ def audit_draft_facts(product: Product, marketing_copy: str) -> dict:
     """Programmatically check copy price and benefit claims against product facts."""
     warnings: list[str] = []
     fact_text = f"{product.title} {product.brand} {product.description} {product.benefits}"
-    price_matches = re.findall(r"(?:到手价?|仅需|低至|现价|售价|直降至?|实付)?\s*([0-9]+(?:\.[0-9]{1,2})?)\s*元", marketing_copy)
-    for raw_num in price_matches:
-        val = float(raw_num)
-        # Flag quoted final/price figures that undercut actual final_price without appearing as a known subsidy/fact number.
-        if val > 0 and product.final_price > 0 and abs(val - product.final_price) > 0.01:
-            if val < product.final_price and raw_num not in fact_text:
-                # Distinguish discount amounts (e.g. "立减 500 元") vs final price claims when nearby text says 到手/仅需/售价.
-                pattern = rf"(?:到手价?|仅需|低至|现价|售价|实付)\s*{re.escape(raw_num)}\s*元"
-                if re.search(pattern, marketing_copy):
-                    warnings.append(f"文案宣称价格 {raw_num} 元低于商品实际到手价 {product.final_price:g} 元，请核对是否虚构优惠")
+    for fact in amounts(marketing_copy):
+        if fact["role"] in {"total", "display"}:
+            if fact["amount_fen"] != Decimal(str(product.final_price)) * 100:
+                warnings.append(f"文案价格 {fact['text']} 与商品价格不符，请核对。")
+        elif fact["text"] not in fact_text:
+            warnings.append(f"商品事实未列明金额 {fact['text']}，请核对。")
+    for claim in re.findall(r"免费(?:送装拆旧|送装|安装|拆旧)|\d+\s*天无理由(?:退换|退货)?",marketing_copy):
+        if claim not in fact_text:
+            warnings.append(f"商品事实未明确承诺「{claim}」，请补证。")
     for label, terms in _CLAIM_KEYWORDS:
         if any(term in marketing_copy for term in terms) and not any(term in fact_text for term in terms):
             warnings.append(f"文案提及「{label}」，但商品事实与权益中未见对应依据，请人工核实")
@@ -59,6 +61,7 @@ class DraftBatch(BaseModel):
 
 class GenerationRequest(BaseModel):
     product: Product
+    scan: ScanV2 | None = None
     existing_variants: list[Variant] = Field(min_length=2, max_length=7)
     count: int = Field(ge=1, le=6)
     focus_barriers: list[str] = Field(default_factory=list, max_length=10)
@@ -78,7 +81,7 @@ class GenerationRequest(BaseModel):
 
 async def generate(request: GenerationRequest, client: httpx.AsyncClient | None = None) -> dict:
     user_payload = {
-        "商品事实": request.product.model_dump(),
+        "商品事实": request.product.model_dump(include={"title","brand","description","benefits","final_price"}),
         "已有方案": [{"name": item.name, "copy": item.marketing_copy} for item in request.existing_variants],
         "生成数量": request.count,
     }
@@ -101,7 +104,7 @@ async def generate(request: GenerationRequest, client: httpx.AsyncClient | None 
         response.raise_for_status()
         raw = response.json()
         content = raw["choices"][0]["message"]["content"]
-        if not isinstance(content, str):
+        if not isinstance(content, str) or not content.strip():
             raise ValueError("聊天模型未返回文本内容")
         content = content.strip()
         if content.startswith("```json"):
@@ -114,9 +117,21 @@ async def generate(request: GenerationRequest, client: httpx.AsyncClient | None 
         copies = [item.marketing_copy.strip() for item in drafts]
         if len(set(copies)) != len(copies) or set(copies) & {item.marketing_copy.strip() for item in request.existing_variants}:
             raise ValueError("模型返回了重复的方案文案")
+        checks = []
+        for item in drafts:
+            check = audit_draft_facts(request.product, item.marketing_copy)
+            if request.scan:
+                review = scan_v2(request.scan.model_copy(update={"candidate_copy":item.marketing_copy}))
+                check["revision_check"] = review["revision_check"]
+                if review["revision_check"]["status"] != "ready":
+                    check["warnings"].append("当前核价依据未能逐条支持该稿，请重新核实。")
+                    check["status"] = "needs_review"
+                check["analysis_id"] = review["analysis_id"]
+                check["source_facts"] = review["draft"]
+            checks.append(check)
         return {
             "variants": [item.model_dump(by_alias=True) for item in drafts],
-            "fact_checks": [audit_draft_facts(request.product, item.marketing_copy) for item in drafts],
+            "fact_checks": checks,
             "status": "model_generated_unverified",
             "model_id": request.chat_model,
             "prompt_version": PROMPT_VERSION,

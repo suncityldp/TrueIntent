@@ -1,0 +1,12 @@
+{
+  "input": {
+    "quote_version": 2,
+    "currency": "CNY",
+    "lines": [{"line_id":"L1","sku_id":"AC1","quantity":1,"unit_promo_fen":120000}],
+    "rules": [
+      {"rule_id":"shop","kind":"fixed","stage":"discount","threshold_basis":"promo_base","threshold_fen":120000,"amount_fen":20000,"eligibility":true,"applies_to":["L1"],"source_ref":"fixture-shop"},
+      {"rule_id":"platform","kind":"fixed","stage":"discount","threshold_basis":"promo_base","threshold_fen":110000,"amount_fen":10000,"eligibility":true,"applies_to":["L1"],"source_ref":"fixture-platform"}
+    ]
+  },
+  "expected": {"checkout_pay_now_fen":90000,"discount_total_fen":30000,"matched_rules":["shop","platform"]}
+}

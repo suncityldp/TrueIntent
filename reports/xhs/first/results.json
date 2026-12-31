@@ -1,0 +1,151 @@
+{
+  "pairs": 12,
+  "target_detected": 9,
+  "target_false_positive": 5,
+  "correct_direction": 4,
+  "any_risk_good": 4,
+  "cases": [
+    {
+      "id": "X01",
+      "field": "body",
+      "issue": "promise",
+      "bad": [
+        "missing_title_3款"
+      ],
+      "good": [
+        "missing_title_3款"
+      ],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "X02",
+      "field": "cover_text",
+      "issue": "condition",
+      "bad": [
+        "terms_cover"
+      ],
+      "good": [
+        "terms_cover"
+      ],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "X03",
+      "field": "body",
+      "issue": "substance",
+      "bad": [
+        "save"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "X04",
+      "field": "title",
+      "issue": "hype",
+      "bad": [
+        "hype_title"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "X05",
+      "field": "cover_text",
+      "issue": "promise",
+      "bad": [],
+      "good": [],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "X06",
+      "field": "title",
+      "issue": "condition",
+      "bad": [
+        "price_title",
+        "terms_title"
+      ],
+      "good": [
+        "price_title",
+        "terms_title"
+      ],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "X07",
+      "field": "body",
+      "issue": "hype",
+      "bad": [
+        "hype_body"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "X08",
+      "field": "body",
+      "issue": "substance",
+      "bad": [
+        "thin",
+        "save"
+      ],
+      "good": [
+        "save"
+      ],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "X09",
+      "field": "title",
+      "issue": "promise",
+      "bad": [],
+      "good": [],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "X10",
+      "field": "cover_text",
+      "issue": "condition",
+      "bad": [],
+      "good": [],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "X11",
+      "field": "body",
+      "issue": "substance",
+      "bad": [
+        "thin",
+        "save"
+      ],
+      "good": [
+        "save"
+      ],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "X12",
+      "field": "cover_text",
+      "issue": "hype",
+      "bad": [
+        "hype_cover"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": [
+        "missing_cover_2种"
+      ]
+    }
+  ]
+}

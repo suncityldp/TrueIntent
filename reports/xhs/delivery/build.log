@@ -1,0 +1,18 @@
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 83 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            0.40 kB │ gzip:   0.33 kB
+dist/assets/JourneyStudio-DcX2ljZ0.css     2.92 kB │ gzip:   1.10 kB
+dist/assets/AuditWorkbench-O6YvbyX7.css    5.34 kB │ gzip:   1.72 kB
+dist/assets/Xhs-rr43ZYRP.css               5.59 kB │ gzip:   1.78 kB
+dist/assets/OfferCheck-Bzj88xhG.css        6.04 kB │ gzip:   1.80 kB
+dist/assets/index-Mnd6FyLK.css            36.95 kB │ gzip:   8.16 kB
+dist/assets/CreatorLedger-D338A45H.js     11.03 kB │ gzip:   4.50 kB
+dist/assets/OfferCheck-BJ1gMYUW.js        17.61 kB │ gzip:   7.37 kB
+dist/assets/Xhs-tB-tWtO8.js               18.18 kB │ gzip:   7.54 kB
+dist/assets/AuditWorkbench-wGu1ko2Z.js    21.77 kB │ gzip:   6.30 kB
+dist/assets/JourneyStudio-BFrFJP8X.js     56.73 kB │ gzip:  19.28 kB
+dist/assets/index-wMbZjCZE.js            493.55 kB │ gzip: 150.28 kB
+✓ built in 914ms

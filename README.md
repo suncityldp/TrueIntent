@@ -6,6 +6,10 @@
 
 TrueIntent 是一套可以在本地运行的电商与内容实验工作台。上线前，检查顾客会怎样理解「免费安装」、观众能否在开头看到标题承诺的结果。上线后，用支付、退款、完播和关注数据，检验当初的判断。
 
+**v0.9.2 · 从宣传价到真实支出**　首页打开「优惠与实际支出 → 加载空调示例」，可看见今天需付 3,060 元，发生钻孔后累计 3,180 元。切换补贴资格再核算。侧栏采集与核价分离，逐屏新增独立 OCR 审计和 v3 特征，活动报告分列经济首选和可测试版本。合成示例仅供内部核查。
+
+[从零启动、离线 OCR 与回退](docs/v092-migration.md) · [工作台、协议和隐私](docs/v092-contracts.md) · [逐屏训练](docs/v092-journey.md) · [D3/D14](docs/v092-campaign.md) · [验收记录](reports/v092/acceptance.md) · [现场数据要求](docs/v092-field.md)
+
 **v0.9.1 · 录屏逐屏盲测**　首屏写着到手 2,499 元，结算时才说要交旧机。没有旧机的顾客会在哪一步发现自己得付 2,999 元？从工作台进入「录屏逐屏盲测」，点「打开离线示例」即可逐屏核对，复制 B 提前写明资格，再导出修改单。示例使用合成画面与固定回答，无需密钥。[操作和接口](docs/journey-v090.md) · [合并验收](reports/v091-acceptance.md) · [逐屏测试](reports/v090-acceptance.md) · [版本变化](CHANGELOG.md)
 
 | 电商运营 · 哪些方案值得继续测？ | 内容运营 · 哪一版带来更多完整观看？ |
@@ -15,7 +19,35 @@ TrueIntent 是一套可以在本地运行的电商与内容实验工作台。上
 
 两张图均来自内置模拟示例。[启动后](#启动)无需配置模型就能复现。本文对应[开发分支与草稿 PR #1](https://github.com/suncityldp/TrueIntent/pull/1)。
 
+## 小红书图文笔记
+
+打开 **内容运营 → 小红书笔记**。点「知识轮播」，把主要目标从「促进收藏」改成「有效评论」再复检，比较开头和结尾的建议。点「陶艺体验」，看怎样核对每人 168 元和双人 336 元。两个示例的基础诊断都无需模型。
+
+插件、项目 Skill、MCP 和浏览器侧栏支持同一套图文诊断、试读、发布回填与复测。[入口、安装与验证](docs/xhs-sync.md)
+
+- **笔记诊断**　贴标题和正文即可通用检查。也可指定 13 个目标中的一项，另选读者从哪里看到笔记。支持封面与最多 12 张内页，核对原文和图片，再看先改什么、该保留什么。
+- **读者盲测**　按人群逐页试读，调换原稿和修改稿的顺序再比较。可先预估调用量，确认后才向指定模型发送脱敏材料。
+- **图文复盘**　手填或导入 CSV 核对发布后的实际结果。自然发布可找线索，合格的随机分流才用于判定胜者。
+
+[上手与接口](docs/xhs.md) · [怎样试读](docs/xhs-panel.md) · [复盘与判定条件](docs/xhs-outcomes.md)
+
 ## 电商运营
+
+### 会员已经领券，为什么还要多付 200 元？
+
+首页或免模型快扫打开 **分人群核价 → 试用会员价案例**。顾客是会员，已经领券，未交旧机。页面承诺 2,299 元，收银显示 2,499 元。切换到已交旧，才能看到 2,299 元的另一张模拟凭证。
+
+粘贴自己的同款价格段，可以先看需要核对哪些人，再录入各组的独立收银凭证。保留活动承诺就下载收银复核单。若确认收银规则正确，可修改价签并检查是否遗漏非会员或抬高其他人原有的优惠价。合成案例不代表真实订单。
+
+[操作与接口](docs/offer-check.md) · [模拟凭证](examples/offer-check/demo.json) · [业务复盘与对照](reports/offer-check/review.md)
+
+### 整批商品上架前，先改哪几页？
+
+从首页打开 **批量上架核查**，点击「试跑 24 条合成样例」。优先查看来源冲突和宣传低报，选择左侧记录后核对右侧凭证、原文和建议稿。新增或删除条款后，点「按原凭证复检」。修改单保留原件结论与复检结果，实际页面改动后还需重新采集。
+
+支持一次导入 1–200 份 v2 侧栏报告和核价单，也能用 [页面表](examples/audit/pages-template.csv) 及 [独立凭证表](examples/audit/proofs-template.csv) 按交易范围核对。无模型调用。只导入授权且脱敏的材料，关闭前下载 JSON 以便复查。
+
+[操作及 API](docs/batch-audit.md) · [双表字段与样例](docs/audit-tables.md) · [本机复盘与测量](reports/audit/review.md)
 
 ### 只过了三天，五个方案要留几个？
 
@@ -127,7 +159,7 @@ PYTHONPATH=backend python -m uvicorn trueintent.api:app --host 127.0.0.1 --port 
 ## 浏览器与智能体
 
 - **Chrome / Edge**。在扩展管理页开启开发者模式，加载已解压的 [extensions/chrome-sidebar](extensions/chrome-sidebar)。在「内容运营」读取当前页标题和选区，检查两版脚本依据，再把草稿带到工作台评估封面和前 30 秒。「页面实验」可抓取商品页，「方案复核」可导入名单或打开家电盲测。[侧栏指南](extensions/chrome-sidebar/README.md)
-- **MCP**。安装后端依赖后，让客户端在仓库根目录使用虚拟环境的 Python，设置 `PYTHONPATH=backend`，运行 `python -m trueintent.mcp_server`。0.9.1 提供 38 个工具，覆盖电商、延迟反馈、家电结算和内容运营。电商盲测支持宿主代评。要与 Web 共享复盘记录，两端使用同一个 `TRUEINTENT_DB`。[配置样例](.agents/plugins/trueintent/mcp_config.json) · [工具列表](.agents/skills/trueintent/references/workspace.md) · [智能体指南](.agents/skills/trueintent/SKILL.md)
+- **MCP**。安装后端依赖后，在项目根目录用 `python -I -X utf8 scripts/start_mcp.py` 启动。Codex 的项目配置已提供此入口。0.9.2 提供 38 个工具，覆盖电商、延迟反馈、家电结算和内容运营。电商盲测支持宿主代评。要与 Web 共享复盘记录，两端使用同一个 `TRUEINTENT_DB`。[配置样例](.agents/plugins/trueintent/mcp_config.json) · [工具列表](.agents/skills/trueintent/references/workspace.md) · [智能体指南](.agents/skills/trueintent/SKILL.md)
 
 ## 许可与贡献
 

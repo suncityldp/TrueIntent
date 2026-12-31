@@ -1,0 +1,7 @@
+{
+  "node": "v20.19.5",
+  "python": "3.12.10",
+  "image": "trueintent:verify-v092",
+  "status": "passed",
+  "duration_s": 0.88
+}

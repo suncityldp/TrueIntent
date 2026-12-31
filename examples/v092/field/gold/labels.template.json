@@ -1,0 +1,20 @@
+[{
+  "case_id": "", "receipt_file": "", "receipt_sha256": "", "checked_fen": null,
+  "receipt": {
+    "source_kind": "verified_checkout", "source_ref": "", "evidence_id": "",
+    "observed_at": "", "review_state": "pending", "price_basis": "pay_now", "amount_fen": null,
+    "scope": {"platform":"","shop":"","product_id":"","sku_id":"","specs":"","quantity":null,
+              "region":"","channel":"","eligibility":"","service":"","currency":"CNY","period":""}
+  },
+  "labels": [{
+    "independent_id": "", "sku_id": "", "frame_id": "", "condition_id": "", "rect": [],
+    "benefit_text": "", "condition_text": "", "independent": false,
+    "reviews": [
+      {"id":"","buried":null,"viewport":"","location":""},
+      {"id":"","buried":null,"viewport":"","location":""}
+    ],
+    "adjudication": null
+  }],
+  "review_seconds": null,
+  "corrected": null
+}]

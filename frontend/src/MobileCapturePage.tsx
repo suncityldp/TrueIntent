@@ -68,7 +68,7 @@ export async function extractVideoFramesInBrowser(
 }
 
 export default function MobileCapturePage() {
-  const params = new URLSearchParams(window.location.search)
+  const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search)
   const sessionId = (params.get('s') || '').trim()
   const token = (params.get('t') || '').trim()
 
@@ -83,7 +83,7 @@ export default function MobileCapturePage() {
       setError('缺少会话编号或访问口令，请回到电脑端 TrueIntent 重新扫描二维码。')
       return
     }
-    api<MobileCaptureSession>(`/api/mobile-capture/sessions/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`)
+    api<MobileCaptureSession>(`/api/mobile-capture/sessions/${encodeURIComponent(sessionId)}`, { headers: { "X-Capture-Token": token } })
       .then(setSession)
       .catch(cause => setError(String(cause)))
   }, [sessionId, token])

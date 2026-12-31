@@ -56,6 +56,11 @@ def test_catalog_and_clients_match():
     assert routes == {WEB + p for p in (
         "allocate", "analyze", "freeze", "settle", "creator/compare", "creator/forecast",
         "creator/preflight", "creator/vision", "creator/ledger", "creator/ledger/template",
+        "creator/xhs", "creator/xhs/cover", "creator/xhs/reader",
+        "creator/xhs/panel/estimate", "creator/xhs/panel/run",
+        "creator/xhs/outcomes/dashboard", "creator/xhs/outcomes/lock",
+        "creator/xhs/outcomes/record", "creator/xhs/outcomes/history/{lock_id}",
+        "creator/xhs/outcomes/template/{lock_id}", "creator/xhs/outcomes/import",
         "creator/ledger/import", "creator/ledger/failures", "creator/ledger/{lock_id}/revise",
     )}
 

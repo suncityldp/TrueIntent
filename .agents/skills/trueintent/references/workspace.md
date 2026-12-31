@@ -1,6 +1,18 @@
-# TrueIntent 0.9.1 · MCP 工具与样例
+# TrueIntent 0.9.2 · MCP 工具与样例
 
 38 个工具共用当前 Python 环境。相对路径从 MCP 进程的工作目录解析，下例从仓库根目录运行。跨端复盘需让 Web 与 MCP 使用同一个 `TRUEINTENT_DB`。MCP 直接调用后端，无需启动 Web 服务。使用 `tools/list` 查看完整输入结构。
+
+## 0.9.2 核价与逐屏
+
+用 trueintent_scan_promo_compliance 的 scan_version=2 扫公开文案。独立凭证必须匹配商品、SKU、数量、地区、资格、服务和活动时点。逐屏工具传 report_schema_version=3，先预检。自然看图不得拼入 OCR 答案。活动输入 campaign_version=2 后以 release_pick 和各版本待核项报告可测状态，保留原 economic_pick。旧 pick 只表示经济排名。多行报价和本地 OCR 通过工作台 HTTP 接口调用，详见仓库 docs/v092-contracts.md。
+
+## 小红书图文笔记
+
+用 `trueintent_creator_preflight` 做单篇诊断。传 `platform="xiaohongshu"`、`title`、`body` 和 `brief`。未指定目标时用 `{"version":2,"objective":"general","entry":"unknown"}`，勿代选收藏。主动搜索用 `entry="search"`，查询词放 `brief.query`，业务目标独立填写，如 `brief.objective="consult"`。可选不同的保护目标 `brief.guard`。13 个目标、5 种入口和完整示例见 `docs/xhs.md`。顶层 `goal` 的 `save`、`search`、`consult` 仅供旧请求，勿与 `brief` 或 `pages` 混传。旧视频模式仍传 a、b、script。
+
+- 可附 `audience`、`keywords`、`cover_text` 和 `pages`。图 1 为封面，图 2 起按顺序传最多 12 条已核对的内页文字。封面已脱敏时可加 `cover_path` 和 `redacted=true`。核对 `cover.ocr_text` 后填入 `cover_text` 再查。分开报告图片可读性和文字承诺。
+- 先读 `decision.state`、`first` 和原文位置，说明最值得做的一件事、应保留的内容及发布后核验口径。遇到冲突或缺材料先核实，勿编造报价、体验或效果。
+- 逐页盲测与图文复盘同样走 `trueintent_creator_preflight` 的 `action`，见[完整操作与样例](xhs.md)。也可使用工作台或 HTTP。盲测先估算，实际发送前确认服务、费用和素材范围。模拟反应只用于提出待验证的假设。真实业务数据手填或导入专用 CSV，与原视频账本分开。
 
 ## 延迟反馈与家电活动
 
@@ -45,6 +57,7 @@ start,as_of,group,arm,clicks,paid_clicks,refunded_clicks
 | --- | --- |
 | 人群生成、检查、行为日志拟合 | `trueintent_generate_personas`、`trueintent_validate_personas`、`trueintent_ground_personas_from_logs` |
 | 文案、竞品、犹豫追问 | `trueintent_compare_offers`、`trueintent_compare_shelf`、`trueintent_followup_hesitant` |
+| 会员、领券和交旧各档能否兑现 | `trueintent_scan_promo_compliance` 只传 `copy_text` 预览取证范围。核价传 `offer_version=1`、同款范围与每组独立凭证，资格三位依次为会员、已领券、已交旧。报告差额与缺证组，改价段传 `candidate_copy` 复检。见 `docs/offer-check.md`。 |
 | 促销规则、理解偏差、详情页 | `trueintent_scan_promo_compliance`、`trueintent_audit_stimulus_comprehension`、`trueintent_evaluate_pdp_sequence` |
 | 概念与定价 | `trueintent_test_concept_pricing` |
 | 长图切分、单链路与双链路 | `trueintent_slice_long_screenshot`、`trueintent_evaluate_app_journey`、`trueintent_compare_app_journeys` |

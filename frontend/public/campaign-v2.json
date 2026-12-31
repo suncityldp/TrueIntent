@@ -1,0 +1,214 @@
+{
+  "roster": {
+    "plan": {
+      "experiment_id": "demo-install",
+      "seed": "42",
+      "control": "A",
+      "treatment": "B"
+    },
+    "eligible": [
+      {
+        "unit_id": "1",
+        "assigned_on": "2026-05-01"
+      },
+      {
+        "unit_id": "2",
+        "assigned_on": "2026-05-01"
+      },
+      {
+        "unit_id": "3",
+        "assigned_on": "2026-05-01"
+      },
+      {
+        "unit_id": "4",
+        "assigned_on": "2026-05-01"
+      },
+      {
+        "unit_id": "10",
+        "assigned_on": "2026-05-01"
+      }
+    ]
+  },
+  "states": {
+    "1": {
+      "material_version": "A",
+      "state": "open"
+    },
+    "2": {
+      "material_version": "A",
+      "state": "open"
+    },
+    "3": {
+      "material_version": "B",
+      "state": "open"
+    },
+    "4": {
+      "material_version": "A",
+      "state": "unpaid"
+    },
+    "10": {
+      "material_version": "B",
+      "state": "unpaid"
+    }
+  },
+  "offers": {
+    "A": {
+      "material": {
+        "display_title": "免费安装，到手价 2999 元"
+      },
+      "ledger": {
+        "true_list_price": 4000,
+        "true_net_price": 3299,
+        "mandatory_conditions": [
+          "高空作业另收 100 元/台",
+          "仅限指定地区"
+        ]
+      },
+      "unit_fen": {
+        "subsidy": 30000,
+        "installation": 18000,
+        "reverse": 12000,
+        "goods_and_other": 270000
+      },
+      "scope": {
+        "platform": "demo",
+        "shop": "store",
+        "product_id": "ac",
+        "sku_id": "1",
+        "specs": "1.5匹",
+        "region": "北京",
+        "channel": "App",
+        "eligibility": "会员",
+        "service": "基础安装",
+        "quantity": 1,
+        "currency": "CNY",
+        "period": "2026-05-01"
+      },
+      "source_ref": "page-A",
+      "observed_at": "2026-05-01T12:00:00+08:00",
+      "capture_complete": true,
+      "conditions_reviewed": true,
+      "eligibility_known": true,
+      "evidence": [
+        {
+          "source_kind": "verified_checkout",
+          "source_ref": "receipt-A",
+          "evidence_id": "ref-A",
+          "scope": {
+            "platform": "demo",
+            "shop": "store",
+            "product_id": "ac",
+            "sku_id": "1",
+            "specs": "1.5匹",
+            "region": "北京",
+            "channel": "App",
+            "eligibility": "会员",
+            "service": "基础安装",
+            "quantity": 1,
+            "currency": "CNY",
+            "period": "2026-05-01"
+          },
+          "observed_at": "2026-05-01T12:00:00+08:00",
+          "amount_fen": 329900,
+          "mandatory_conditions": [
+            "高空作业另收 100 元/台",
+            "仅限指定地区"
+          ],
+          "review_state": "confirmed"
+        }
+      ]
+    },
+    "B": {
+      "material": {
+        "display_title": "到手价 3299 元，仅限指定地区，基础安装免费，高空作业另收 100 元/台"
+      },
+      "ledger": {
+        "true_list_price": 4000,
+        "true_net_price": 3299,
+        "mandatory_conditions": [
+          "高空作业另收 100 元/台",
+          "仅限指定地区"
+        ]
+      },
+      "unit_fen": {
+        "subsidy": 5000,
+        "installation": 18000,
+        "reverse": 12000,
+        "goods_and_other": 270000
+      },
+      "scope": {
+        "platform": "demo",
+        "shop": "store",
+        "product_id": "ac",
+        "sku_id": "1",
+        "specs": "1.5匹",
+        "region": "北京",
+        "channel": "App",
+        "eligibility": "会员",
+        "service": "基础安装",
+        "quantity": 1,
+        "currency": "CNY",
+        "period": "2026-05-01"
+      },
+      "source_ref": "page-B",
+      "observed_at": "2026-05-01T12:00:00+08:00",
+      "capture_complete": true,
+      "conditions_reviewed": true,
+      "eligibility_known": true,
+      "evidence": [
+        {
+          "source_kind": "verified_checkout",
+          "source_ref": "receipt-B",
+          "evidence_id": "ref-B",
+          "scope": {
+            "platform": "demo",
+            "shop": "store",
+            "product_id": "ac",
+            "sku_id": "1",
+            "specs": "1.5匹",
+            "region": "北京",
+            "channel": "App",
+            "eligibility": "会员",
+            "service": "基础安装",
+            "quantity": 1,
+            "currency": "CNY",
+            "period": "2026-05-01"
+          },
+          "observed_at": "2026-05-01T12:00:00+08:00",
+          "amount_fen": 329900,
+          "mandatory_conditions": [
+            "高空作业另收 100 元/台",
+            "仅限指定地区"
+          ],
+          "review_state": "confirmed"
+        }
+      ]
+    }
+  },
+  "development_ids": [
+    "old"
+  ],
+  "as_of": "2026-05-03",
+  "history": [
+    {
+      "experiment_id": "old",
+      "through": "2026-04-25",
+      "state": "unpaid",
+      "assigned": 100,
+      "retained": 4,
+      "refunded": 1
+    },
+    {
+      "experiment_id": "old",
+      "through": "2026-04-25",
+      "state": "open",
+      "assigned": 100,
+      "retained": 80,
+      "refunded": 20
+    }
+  ],
+  "campaign_version": 2,
+  "timezone": "Asia/Shanghai",
+  "evidence_revision": 1,
+  "synthetic": true
+}

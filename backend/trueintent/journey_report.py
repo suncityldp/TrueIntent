@@ -160,12 +160,24 @@ def freeze(report, req, quality, parent=None, model=None):
         )
     findings.sort(key=lambda x: (x["priority"], -len(x["affected"]), x["step_index"]))
     payload = req.model_dump(mode="json", exclude={"provider"})
-    for p in payload["personas"]:
-        p["attributes"] = {
-            k: v
-            for k, v in p["attributes"].items()
-            if k in ("region", "has_old_device", "地区", "是否有旧机", "家庭人数")
+    v3 = req.report_schema_version == 3
+    allowed = {"region", "has_old_device", "地区", "是否有旧机", "家庭人数"}
+    if v3:
+        allowed = {
+            "region",
+            "地区",
+            "has_old_device",
+            "是否有旧机",
+            "member",
+            "is_member",
+            "会员",
+            "是否会员",
+            "has_coupon",
+            "已领店铺券",
+            "已领券",
         }
+    for p in payload["personas"]:
+        p["attributes"] = {k: v for k, v in p["attributes"].items() if k in allowed}
     if model is None:
         model = dict(
             name=report["chat_model"],
@@ -180,8 +192,8 @@ def freeze(report, req, quality, parent=None, model=None):
         model=model,
         events=events,
         quality=quality,
-        metric_version="journey-2.0",
-        prompt_version=PROMPT_VERSION,
+        metric_version="journey-3.0" if v3 else "journey-2.0",
+        prompt_version="journey-blind-v3" if v3 else PROMPT_VERSION,
         execution_status=report["execution_status"],
     )
     report.update(
@@ -190,18 +202,24 @@ def freeze(report, req, quality, parent=None, model=None):
         snapshot=snapshot,
         parent_id=parent,
         metric_version=snapshot["metric_version"],
-        prompt_version=PROMPT_VERSION,
+        prompt_version=snapshot["prompt_version"],
         evidence=evidence,
         findings=findings,
         warnings=warnings,
         data_quality=quality,
     )
+    if v3:
+        from .journey_v3 import augment
+
+        augment(report)
+        snapshot["feature_digest"]=digest([report["features"],report["missing_reasons"]])
+        report["snapshot_id"]=digest(snapshot)
     return report
 
 
 def replay(old, changes=None):
-    if old.get("report_schema_version") != 2 or "snapshot" not in old:
-        raise ValueError("需要包含逐屏记录的 v2 单链路")
+    if old.get("report_schema_version") not in (2, 3) or "snapshot" not in old:
+        raise ValueError("需要包含逐屏记录的 v2 或 v3 单链路")
     s = old["snapshot"]
     if digest(s) != old["snapshot_id"]:
         raise ValueError("快照摘要不匹配")
@@ -211,6 +229,31 @@ def replay(old, changes=None):
         for step in req.steps:
             key = step.step_id or f"s{step.step_index}"
             if key in changes:
+                if (
+                    req.report_schema_version == 3
+                    and isinstance(changes[key], dict)
+                    and "quote_inputs" in changes[key]
+                ):
+                    if set(changes[key]) - {
+                        "quote_inputs",
+                        "scenario",
+                        "condition_scope",
+                    }:
+                        raise ValueError("重放仅可修改核价及适用条件")
+                    req.steps[req.steps.index(step)] = type(step).model_validate(
+                        {
+                            **step.model_dump(),
+                            **changes[key],
+                            "synthetic_reference_fen": None,
+                            "revision": step.revision + 1,
+                        }
+                    )
+                    remaining.remove(key)
+                    continue
+                if req.report_schema_version == 3:
+                    step.synthetic_reference_fen = None
+                    step.quote_inputs = None
+                    step.revision += 1
                 step.scenario = (
                     Scenario.model_validate(changes[key])
                     if changes[key] is not None
@@ -229,7 +272,7 @@ def replay(old, changes=None):
         seed=req.seed,
         chat_model=s["model"]["name"],
         confirmed_sku=req.confirmed_sku,
-        version=2,
+        version=req.report_schema_version,
         cancelled=s["execution_status"] == "cancelled",
         policy=(req.min_pair_ess, req.min_weight_coverage),
     )
@@ -241,7 +284,7 @@ def replay(old, changes=None):
 
 
 def history(item):
-    if item.get("report_schema_version") != 2:
+    if item.get("report_schema_version") not in (2, 3):
         return dict(item, adapter="legacy_v1", migration_notice="旧口径，未做同人校正")
     for r in [item["journey_a"], item["journey_b"]] if "journey_a" in item else [item]:
         for m in r["steps"]:
@@ -260,6 +303,12 @@ def markdown(result):
         else [result]
     ):
         lines.extend(["## " + r["journey_name"], r["snapshot_id"], *r["warnings"]])
+        if r.get("report_schema_version") == 3:
+            lines.append(f"分析 ID {r['id']} · {r['metric_version']} · CNY 分")
+            for key, value in r["features"].items():
+                lines.append(
+                    f"- {key}  {value if value is not None else r['missing_reasons'][key]}"
+                )
         if not r["findings"]:
             lines.append("缺少可定位的问题证据。")
         for f in r["findings"]:

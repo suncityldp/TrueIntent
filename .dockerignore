@@ -19,3 +19,12 @@ reports/*.json
 !reports/ssr-root-cause-audit.json
 *.sqlite3
 *.log
+
+.tmp/
+.test-tmp*/
+.npm-cache/
+.pip-cache/
+*.zip
+*.bundle
+*.patch
+reports/v092/

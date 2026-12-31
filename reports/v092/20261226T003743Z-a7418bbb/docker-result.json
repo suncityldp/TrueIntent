@@ -1,0 +1,11 @@
+{
+  "image_id": "sha256:f545173513d12bbb1f5531888bdd3515d0f764da177b149ed79d3a39e520de3d",
+  "health": {
+    "status": "ok",
+    "version": "0.9.2"
+  },
+  "checkout_pay_now_fen": 90000,
+  "research": 2,
+  "status": "passed",
+  "duration_s": 4.34
+}

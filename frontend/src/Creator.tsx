@@ -5,6 +5,7 @@ import Preflight from './Preflight'
 import { metrics, request, type Draft, type Metric } from './creatorApi'
 
 const Ledger = lazy(() => import('./CreatorLedger'))
+const Xhs = lazy(() => import('./Xhs'))
 const keys = Object.keys(metrics) as Metric[]
 type Contrast = { a: number; b: number; interval: number[]; delta: number }
 type Trial = { pick: string | null; metrics: Partial<Record<Metric, Contrast>>; opposite: Metric[] }
@@ -330,10 +331,12 @@ export default function Creator({ provider }: { provider: ProviderConfig }) {
       case '#creator/draft':
       case '#creator/preflight': return 2
       case '#creator/ledger': return 3
+      case '#creator/xhs': return 4
       default: return 0
     }
   })
   const [draft, setDraft] = useState<Draft>()
+  const [opened, setOpened] = useState(tab===4)
   function prepare(next: Draft) {
     setDraft(next)
     setTab(3)
@@ -341,6 +344,7 @@ export default function Creator({ provider }: { provider: ProviderConfig }) {
   return (
     <div className="review cr">
       <div className="r-buttons">
+        <button aria-pressed={tab===4} className={tab===4?'r-primary':''} onClick={()=>{setOpened(true);setTab(4)}}>小红书笔记</button>
         {['标题与封面 A/B', '播放预测与回测', '发布前评估', '预测与复盘'].map((v, i) => (
           <button
             key={v}
@@ -352,6 +356,7 @@ export default function Creator({ provider }: { provider: ProviderConfig }) {
           </button>
         ))}
       </div>
+      {opened && <div hidden={tab!==4}><Suspense fallback={<p>载入笔记诊断…</p>}><Xhs provider={provider}/></Suspense></div>}
       <div hidden={tab !== 0}>
         <Experiment />
       </div>

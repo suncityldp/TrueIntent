@@ -5,7 +5,7 @@ from __future__ import annotations
 import unicodedata
 import re
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -53,6 +53,7 @@ _SEVERITY_WEIGHT = {"high": 28, "medium": 14, "low": 6}
 
 
 class PromoComplianceRequest(BaseModel):
+    scan_version: Literal[1] = 1
     visible_stimulus: VisibleStimulus
     ground_truth_ledger: GroundTruthLedger
     run_llm_audit: bool = False

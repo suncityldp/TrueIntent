@@ -18,8 +18,19 @@ export type Draft = {
   comparator?: { method: string; pick: string | null }
 }
 
+// The packaged extension has its own origin. Pin one loopback workbench per frame.
+let origin = ''
+export function bindSidebar(server: string) {
+  if (location.protocol !== 'chrome-extension:' || !/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(server) || origin) {
+    throw Error('小红书侧栏仅支持本机工作台')
+  }
+  origin = new URL(server).origin
+}
+export const creatorUrl = (path: string) => origin + '/api/review/creator/' + path
+
 export async function request(path: string, body?: FormData | string) {
-  const r = await fetch('/api/review/creator/' + path, {
+  const r = await fetch(creatorUrl(path), {
+    redirect: 'error',
     method: body === undefined ? 'GET' : 'POST',
     body,
     headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,

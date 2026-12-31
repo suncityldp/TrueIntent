@@ -1,0 +1,18 @@
+.q92{width:min(860px,95vw);max-height:90dvh;overflow:auto;padding:0 20px 20px;border:1px solid #ced9df;border-radius:16px;color:#173544;overflow-wrap:anywhere}
+.q92::backdrop{background:#13293770}
+.q92 header{position:sticky;top:0;padding:14px 0;background:white;border-bottom:1px solid #d6e5eb;z-index:1}
+.q92 h2{margin:0 0 6px}.q92 header button{float:right}
+.q92 .action-row,.q92 label,.q92 details,.q92 article{margin:12px 0;min-width:0;flex-wrap:wrap}
+.q92 select,.q92 input,.q92 textarea{max-width:100%}.q92 textarea{width:100%;font:14px/1.6 monospace}
+.q92 pre{white-space:pre-wrap;word-break:break-word}
+.q92-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));background:#ecf6f6;gap:10px;padding:16px;border-radius:8px}
+.q92-values strong{display:block;font-size:23px;font-variant-numeric:tabular-nums;color:#075e61}
+.q92 summary{cursor:pointer}.q92 article{border-top:1px solid #ced9df}
+.q92 [role=alert]{color:#91390d}
+
+.q92 button:not(.primary),#quote-open{border:1px solid #c9d4df;border-radius:8px;color:#233e57;background:white;font-weight:600;min-height:36px;padding:7px 13px;cursor:pointer}
+.q92 button:hover:not(:disabled),#quote-open:hover{border-color:#4c45e7;color:#4336b9;background:#f4f3ff}
+.q92 .q92-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:2px 14px;align-items:end}
+.q92 .q92-fields label{margin:6px 0}.q92 article{padding-top:14px}.q92 h3,.q92 h4{margin:12px 0}.q92 p{margin:7px 0;line-height:1.6}
+.q92 summary{font-weight:600;color:#253e65}
+.q92 button:disabled{opacity:.6;cursor:default}

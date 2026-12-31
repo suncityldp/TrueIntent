@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from pydantic import ValidationError
+
 from . import __version__, business_forecasts, business_models, mobile_ingest, persona_tools, storage
 from . import review_tools
 from .business_data import parse as parse_business_data, quality_report
@@ -26,6 +28,9 @@ from .models import ExperimentInput, GroundTruthLedger, Persona, Provider, Visib
 from .pdp_sequence import PdpSequenceRequest, evaluate_pdp_sequence
 from .persona_grounding import PersonaGroundingRequest, ground_personas_from_logs
 from .promo_compliance import PromoComplianceRequest, run_promo_compliance_scan
+from .offer_check import OfferRequest, PricePreview, assess
+from .offer_terms import parse_offers
+from .scan_v2 import ScanV2, scan_v2
 from .runner import run as run_experiment
 from .shelf_comparison import ShelfComparisonRequest, run_shelf_comparison
 from .ssr import list_anchor_packs, optimize_ssr_temperature
@@ -275,19 +280,23 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "trueintent_scan_promo_compliance",
-        "description": "促销防误导与合规风险体检（支持零大模型调用的 5 项确定性规则扫描，以及可选的真值隔离 AI 感知复核），识别低标到手价、漏写强制条件、绝对化用语、补贴封顶未明示与免费服务附加收费冲突。",
+        "description": "促销体检。只传 copy_text 预览人群；offer_version=1 核对同款多档价，profile 三位依次是会员、已领券、已交旧，每组需独立实付。scan_version=2 扫公开文案。金额为人民币整数分。旧版使用 ground_truth_ledger，可选 AI 复核。",
         "inputSchema": {
             "type": "object",
-            "properties": {
-                "visible_stimulus": {"type": "object"},
-                "ground_truth_ledger": {"type": "object"},
-                "run_llm_audit": {"type": "boolean", "default": False},
-                "personas": {"type": "array", "items": {"type": "object"}},
-                "provider": {"type": "object"},
-                "seed": {"type": "integer", "default": 42},
-                "cautious_prior": {"type": "boolean", "default": True},
-            },
-            "required": ["visible_stimulus", "ground_truth_ledger"],
+            "$defs": {**ScanV2.model_json_schema()["$defs"], **OfferRequest.model_json_schema()["$defs"]},
+            "anyOf": [
+                {k:v for k,v in ScanV2.model_json_schema().items() if k!="$defs"},
+                {k:v for k,v in OfferRequest.model_json_schema().items() if k!="$defs"},
+                PricePreview.model_json_schema(),
+                {"properties":{
+                    "scan_version":{"const":1},
+                    "visible_stimulus":{"type":"object"}, "ground_truth_ledger":{"type":"object"},
+                    "run_llm_audit":{"type":"boolean","default":False},
+                    "personas":{"type":"array","items":{"type":"object"}},
+                    "provider":{"type":"object"},"seed":{"type":"integer","default":42},
+                    "cautious_prior":{"type":"boolean","default":True},
+                },"required":["visible_stimulus","ground_truth_ledger"]},
+            ],
         },
     },
     {
@@ -375,10 +384,10 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "app_platform": {"type": "string", "enum": ["taobao", "tmall", "douyin", "pdd", "jd", "xiaohongshu", "other"], "default": "other"},
                 "journey_name": {"type": "string"},
-                "report_schema_version": {"type":"integer","enum":[1,2]},
+                "report_schema_version": {"type":"integer","enum":[1,2,3],"description":"v3 逐屏分析。steps[].quote_inputs 按角色 ID 或 * 传核价 v2 请求；condition_scope 按条件原文标明适用角色及最晚披露屏。"},
                 "preflight_only": {"type":"boolean"},
                 "host_mode": {"type":"boolean"},
-                "steps": {"type": "array", "minItems": 2, "maxItems": 12},
+                "steps": {"type": "array", "minItems": 1, "maxItems": 12},
                 "ground_truth_ledger": {"type": "object"},
                 "personas": {"type": "array", "minItems": 1, "maxItems": 100},
                 "provider": {"type": "object"},
@@ -394,7 +403,7 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "report_schema_version": {"type":"integer","enum":[1,2]},
+                "report_schema_version": {"type":"integer","enum":[1,2,3],"description":"v3 逐屏分析。steps[].quote_inputs 按角色 ID 或 * 传核价 v2 请求；condition_scope 按条件原文标明适用角色及最晚披露屏。"},
                 "preflight_only": {"type":"boolean"},
                 "target_step_id": {"type":"string"},
                 "factor": {"type":"string"},
@@ -605,6 +614,16 @@ async def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[
         return await run_shelf_comparison(req)
 
     if name == "trueintent_scan_promo_compliance":
+        if "offer_version" in args or set(args) == {"copy_text"}:
+            try:
+                if "offer_version" in args:
+                    return assess(args)
+                return parse_offers(PricePreview.model_validate(args).copy_text)
+            except ValidationError as exc:
+                code = exc.errors()[0]["type"]
+                raise ValueError(f"分人群核价输入无效（{code}），请核对商品、资格、金额与取证时间") from None
+        if args.get("scan_version") == 2:
+            return scan_v2(args)
         req = PromoComplianceRequest.model_validate(args)
         return await run_promo_compliance_scan(req)
 

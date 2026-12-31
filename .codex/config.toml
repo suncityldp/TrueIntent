@@ -1,0 +1,7 @@
+# Project-only server. All other Codex projects keep their own MCP configuration.
+[mcp_servers.trueintent]
+command = "python"
+args = ["-I", "-X", "utf8", "scripts/start_mcp.py"]
+cwd = "."
+startup_timeout_sec = 45
+tool_timeout_sec = 1800

@@ -97,12 +97,15 @@ class Script:
         i = int(payload["消费者"]["id"][1:])
         k = payload["当前正在经历的步骤"]["当前步序号"] - 1
         if not k:
-            self.variant = (
-                "B"
-                if payload["当前正在经历的步骤"]["本步可见价格文字"]
-                == self.data["frames"][3]["price"]
-                else "A"
-            )
+            text = payload["当前正在经历的步骤"]["本步可见价格文字"]
+            if text:
+                self.variant = "B" if text == self.data["frames"][3]["price"] else "A"
+            elif kwargs.get("image_data_urls"):
+                import base64
+                from .journey_funnel import image_bytes
+
+                frame = base64.b64decode(kwargs["image_data_urls"][0].split(",", 1)[1])
+                self.variant = "B" if frame == image_bytes(self.variant_b) else "A"
         return self.data["responses"][self.variant][k][i], {}, False
 
 
@@ -125,7 +128,17 @@ async def execute(req):
         base_url="http://localhost", chat_model="synthetic-fixed", enable_vision=True
     )
     fn = run_journey_compare if compare else run_journey_funnel
-    result = await fn(req, client=Script(), save=False)
+    script = Script()
+    if req.report_schema_version == 3:
+        script.variant_b = None
+        for variant in [req.journey_a, req.journey_b] if compare else [req]:
+            if variant.steps[0].visible_price_text == data["frames"][3]["price"]:
+                script.variant_b = variant.steps[0].material_id
+            for step in variant.steps:
+                if step.quote_inputs:
+                    raise ValueError("固定回答禁止混用真实核价")
+                step.synthetic_reference_fen = 299900
+    result = await fn(req, client=script, save=False)
     if compare:
         for item in (result["journey_a"], result["journey_b"]):
             item["demo"] = LABEL

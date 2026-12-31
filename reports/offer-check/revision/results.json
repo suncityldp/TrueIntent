@@ -1,0 +1,2210 @@
+{
+  "post_hoc": true,
+  "source_sha256": {
+    "scripts/offer_revision_compare.py": "d8a0e49ee759ea7363a871f39b2a24d3f9018a2f791da0aa00941dea2f2a5223",
+    "scripts/offer_sensitivity.py": "3cc5174254d2706db09a61d45de6720507cbe47b5458ce1872c23c324bd1849e",
+    "reports/offer-check/blind/results.json": "b46482cd622d67455dff8bdd192988bac6e90f1c9c3cd3e7d3d2efb73f29ff11",
+    "backend/trueintent/audit_batch.py": "dd1ef967b82d26b1098fc574a38c8e07723a67bd6e80d0d1bd8252044a8b780b"
+  },
+  "freeze": {
+    "frozen_utc": "2026-12-28T17:30:35.453427+00:00",
+    "pages": 72,
+    "inputs_sha256": "f47ff0353853be46db0cade9e6941bfcd32e901fb0cc460cdc9b93a6d24e05a7",
+    "predictions_sha256": "cacb8b5733c17c0a84a02e76e9afbfc21cbb9c0b33a58036a48f5f84cb468817",
+    "source_sha256": {
+      "scripts/verify_offer_check.py": "8c64235b688032136437681600c4916efcb476718da2a5385c2572d4b02e8916",
+      "docs/offer-metrics.md": "989069da7bd1d819e7e3061abb5452d111dbfe7f9e2e89e30627c1063ca82e82",
+      "backend/trueintent/scan_v2.py": "8bdf27c5b0bb6d30adb213f2be20362b7a35c78c81b59aef105468dec279a6f2",
+      "backend/trueintent/offer_check.py": "37ee2816e4a899d38eea37076e8d8986df0a406e5055c3cc781e08489c3d9cd3",
+      "backend/trueintent/promo_compliance.py": "95875a8d51c17a380e676ca0e4036c2ae52d4d04a864ee77efe84b23916a5ddc"
+    }
+  },
+  "gold_sha256": "a7f531825d3e67b1f2b8bf7a6456176021c127a31289c7c6c30303b2dd97d025",
+  "controls_passed": true,
+  "suites": {
+    "challenge": {
+      "pages": 20,
+      "multiple_payments": 20,
+      "missing_receipts": [
+        "L17",
+        "L38"
+      ],
+      "old_with_candidates": 20,
+      "old_distinct_per_page_total": 77,
+      "old_retested_total": 77,
+      "old_unconditional_total": 77,
+      "old_exact": 0,
+      "manual_by_method": {
+        "whole": 0,
+        "split": 9,
+        "clauses": 17,
+        "guarded": 17
+      },
+      "manual_any_method": 17,
+      "new_exact": 18
+    },
+    "mixed": {
+      "pages": 12,
+      "multiple_payments": 12,
+      "missing_receipts": [
+        "M12",
+        "M24"
+      ],
+      "old_with_candidates": 12,
+      "old_distinct_per_page_total": 37,
+      "old_retested_total": 37,
+      "old_unconditional_total": 37,
+      "old_exact": 0,
+      "manual_by_method": {
+        "whole": 6,
+        "split": 8,
+        "clauses": 9,
+        "guarded": 10
+      },
+      "manual_any_method": 10,
+      "new_exact": 10
+    }
+  },
+  "all_positive_pages": {
+    "pages": 32,
+    "multiple_payments": 32,
+    "missing_receipts": [
+      "M12",
+      "M24",
+      "L17",
+      "L38"
+    ],
+    "old_with_candidates": 32,
+    "old_distinct_per_page_total": 114,
+    "old_retested_total": 114,
+    "old_unconditional_total": 114,
+    "old_exact": 0,
+    "manual_by_method": {
+      "whole": 6,
+      "split": 17,
+      "clauses": 26,
+      "guarded": 27
+    },
+    "manual_any_method": 27,
+    "new_exact": 28
+  },
+  "rows": [
+    {
+      "id": "M01",
+      "suite": "mixed",
+      "distinct_payments": 4,
+      "missing": [],
+      "old_candidates": {
+        "到手价2699元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价2799元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价2899元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价2999元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "whole",
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {},
+      "manual_table_extra": {},
+      "new_text": "已领券且已交旧到手价2699元；非会员且未领券且未交旧到手价2999元；非会员且未领券且已交旧到手价2799元；非会员且已领券且未交旧到手价2899元；会员且未领券且未交旧到手价2899元；会员且未领券且已交旧到手价2699元；会员且已领券且未交旧到手价2799元",
+      "new_exact": true
+    },
+    {
+      "id": "M04",
+      "suite": "mixed",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价328元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价338元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价358元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "whole",
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {},
+      "manual_table_extra": {},
+      "new_text": "已领券且已交旧到手价328元；非会员且已领券且未交旧到手价358元；会员且已领券且未交旧到手价338元",
+      "new_exact": true
+    },
+    {
+      "id": "M06",
+      "suite": "mixed",
+      "distinct_payments": 2,
+      "missing": [],
+      "old_candidates": {
+        "到手价1260元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1280元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1299元": {
+          "via": [
+            "clauses"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1310元": {
+          "via": [
+            "clauses"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1330元": {
+          "via": [
+            "clauses"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1399元": {
+          "via": [
+            "clauses"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1499元": {
+          "via": [
+            "clauses"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "whole",
+        "split",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "clauses": []
+      },
+      "manual_table_extra": {
+        "clauses": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101"
+        ]
+      },
+      "new_text": "会员且已领券且未交旧到手价1280元；会员且已领券且已交旧到手价1260元",
+      "new_exact": true
+    },
+    {
+      "id": "M09",
+      "suite": "mixed",
+      "distinct_payments": 2,
+      "missing": [],
+      "old_candidates": {
+        "到手价2198元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价2498元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "whole",
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {},
+      "manual_table_extra": {},
+      "new_text": "未交旧到手价2498元；已交旧到手价2198元",
+      "new_exact": true
+    },
+    {
+      "id": "M10",
+      "suite": "mixed",
+      "distinct_payments": 2,
+      "missing": [],
+      "old_candidates": {
+        "到手价1599元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1699元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "whole",
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {},
+      "manual_table_extra": {},
+      "new_text": "会员且未交旧到手价1699元；会员且已交旧到手价1599元",
+      "new_exact": true
+    },
+    {
+      "id": "M12",
+      "suite": "mixed",
+      "distinct_payments": 2,
+      "missing": [
+        "001",
+        "010",
+        "011",
+        "100",
+        "101",
+        "111"
+      ],
+      "old_candidates": {
+        "到手价267元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价289元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [],
+      "manual_table_missing": {
+        "whole": [
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "111"
+        ],
+        "split": [
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "111"
+        ],
+        "clauses": [
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "111"
+        ],
+        "guarded": [
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "",
+      "new_exact": false
+    },
+    {
+      "id": "M13",
+      "suite": "mixed",
+      "distinct_payments": 2,
+      "missing": [],
+      "old_candidates": {
+        "到手价89.91元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价89.9元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "whole",
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {},
+      "manual_table_extra": {},
+      "new_text": "非会员且已领券到手价89.91元；会员且已领券到手价89.90元",
+      "new_exact": true
+    },
+    {
+      "id": "M18",
+      "suite": "mixed",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价399元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价429元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价459元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "未领券到手价459元；非会员且已领券到手价429元；会员且已领券到手价399元",
+      "new_exact": true
+    },
+    {
+      "id": "M20",
+      "suite": "mixed",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价2699元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价2899元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3099元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "未交旧到手价3099元；非会员且已交旧到手价2899元；会员且已交旧到手价2699元",
+      "new_exact": true
+    },
+    {
+      "id": "M22",
+      "suite": "mixed",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价2999元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3099元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3599元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "未交旧到手价3599元；未领券且已交旧到手价3099元；非会员且已领券且已交旧到手价3099元；会员且已领券且已交旧到手价2999元",
+      "new_exact": true
+    },
+    {
+      "id": "M24",
+      "suite": "mixed",
+      "distinct_payments": 3,
+      "missing": [
+        "001",
+        "011",
+        "101",
+        "111"
+      ],
+      "old_candidates": {
+        "到手价129元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价139元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价99元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "clauses": [
+          "001",
+          "011",
+          "101",
+          "111"
+        ],
+        "guarded": [
+          "001",
+          "011",
+          "101",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "",
+      "new_exact": false
+    },
+    {
+      "id": "M26",
+      "suite": "mixed",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价879元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价899元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价929元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且已领券且未交旧到手价929元；非会员且已领券且已交旧到手价899元；会员到手价879元",
+      "new_exact": true
+    },
+    {
+      "id": "L01",
+      "suite": "challenge",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价1099元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1199元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1299元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员到手价1299元；会员且未领券到手价1199元；会员且已领券到手价1099元",
+      "new_exact": true
+    },
+    {
+      "id": "L03",
+      "suite": "challenge",
+      "distinct_payments": 4,
+      "missing": [],
+      "old_candidates": {
+        "到手价199元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价239元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价249元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价259元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且已交旧到手价239元；非会员且未领券且未交旧到手价259元；非会员且已领券且未交旧到手价249元；会员到手价199元",
+      "new_exact": true
+    },
+    {
+      "id": "L05",
+      "suite": "challenge",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价110元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价120元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价140元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "未领券到手价140元；非会员且已领券到手价120元；会员且已领券到手价110元",
+      "new_exact": true
+    },
+    {
+      "id": "L08",
+      "suite": "challenge",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价1299元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1399元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "010",
+          "100",
+          "110"
+        ],
+        "clauses": [
+          "000",
+          "010",
+          "100",
+          "110"
+        ],
+        "guarded": [
+          "000",
+          "010",
+          "100",
+          "110"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "未交旧到手价1599元；非会员且已交旧到手价1399元；会员且已交旧到手价1299元",
+      "new_exact": true
+    },
+    {
+      "id": "L09",
+      "suite": "challenge",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价349.91元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价349.9元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价389.9元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员到手价389.90元；会员且已交旧到手价349.90元；会员且未领券且未交旧到手价349.91元；会员且已领券且未交旧到手价349.90元",
+      "new_exact": true
+    },
+    {
+      "id": "L11",
+      "suite": "challenge",
+      "distinct_payments": 6,
+      "missing": [],
+      "old_candidates": {
+        "到手价109元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价119元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价129元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价139元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价149元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价159元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且未领券到手价159元；非会员且已领券到手价149元；会员且未领券且未交旧到手价139元；会员且未领券且已交旧到手价129元；会员且已领券且未交旧到手价119元；会员且已领券且已交旧到手价109元",
+      "new_exact": true
+    },
+    {
+      "id": "L13",
+      "suite": "challenge",
+      "distinct_payments": 4,
+      "missing": [],
+      "old_candidates": {
+        "到手价2799元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价2999元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3099元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3299元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且未交旧到手价3299元；非会员且已交旧到手价2999元；会员且未交旧到手价3099元；会员且已交旧到手价2799元",
+      "new_exact": true
+    },
+    {
+      "id": "L15",
+      "suite": "challenge",
+      "distinct_payments": 4,
+      "missing": [],
+      "old_candidates": {
+        "到手价449元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价479元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价499元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价569元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "未领券到手价569元；已领券且未交旧到手价499元；非会员且已领券且已交旧到手价479元；会员且已领券且已交旧到手价449元",
+      "new_exact": true
+    },
+    {
+      "id": "L17",
+      "suite": "challenge",
+      "distinct_payments": 4,
+      "missing": [
+        "010",
+        "011",
+        "101",
+        "110"
+      ],
+      "old_candidates": {
+        "到手价720元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价770元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价820元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价890元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "010",
+          "011",
+          "101",
+          "110"
+        ],
+        "clauses": [
+          "010",
+          "011",
+          "101",
+          "110"
+        ],
+        "guarded": [
+          "010",
+          "011",
+          "101",
+          "110"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "",
+      "new_exact": false
+    },
+    {
+      "id": "L19",
+      "suite": "challenge",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价139元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价149元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价169元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "已领券且未交旧到手价149元；非会员且未领券到手价169元；非会员且已领券且已交旧到手价149元；会员且已交旧到手价139元；会员且未领券且未交旧到手价139元",
+      "new_exact": true
+    },
+    {
+      "id": "L21",
+      "suite": "challenge",
+      "distinct_payments": 4,
+      "missing": [],
+      "old_candidates": {
+        "到手价1099元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价899元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价949元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价999元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且未领券到手价1099元；非会员且已领券到手价999元；会员且未领券到手价949元；会员且已领券到手价899元",
+      "new_exact": true
+    },
+    {
+      "id": "L23",
+      "suite": "challenge",
+      "distinct_payments": 5,
+      "missing": [],
+      "old_candidates": {
+        "到手价4980元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价5280元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价5580元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价5780元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价5980元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且未交旧到手价5980元；非会员且已交旧到手价5580元；会员且未交旧到手价5780元；会员且未领券且已交旧到手价5280元；会员且已领券且已交旧到手价4980元",
+      "new_exact": true
+    },
+    {
+      "id": "L25",
+      "suite": "challenge",
+      "distinct_payments": 3,
+      "missing": [],
+      "old_candidates": {
+        "到手价2350元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价2499元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价2599元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "已交旧到手价2350元；非会员且未交旧到手价2599元；会员且未交旧到手价2499元",
+      "new_exact": true
+    },
+    {
+      "id": "L27",
+      "suite": "challenge",
+      "distinct_payments": 4,
+      "missing": [],
+      "old_candidates": {
+        "到手价640元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价655元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价690元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价770元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且未领券到手价770元；非会员且已领券到手价690元；会员且未领券到手价690元；会员且已领券且未交旧到手价655元；会员且已领券且已交旧到手价640元",
+      "new_exact": true
+    },
+    {
+      "id": "L29",
+      "suite": "challenge",
+      "distinct_payments": 2,
+      "missing": [],
+      "old_candidates": {
+        "到手价1650元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1750元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "001",
+          "011",
+          "101",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "未领券且已交旧到手价1750元；非会员且已领券且已交旧到手价1750元；会员且已领券且已交旧到手价1650元",
+      "new_exact": true
+    },
+    {
+      "id": "L31",
+      "suite": "challenge",
+      "distinct_payments": 5,
+      "missing": [],
+      "old_candidates": {
+        "到手价3099元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3299元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3499元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3699元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价3999元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "split",
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且未交旧到手价3999元；非会员且已交旧到手价3499元；会员且未交旧到手价3699元；会员且未领券且已交旧到手价3299元；会员且已领券且已交旧到手价3099元",
+      "new_exact": true
+    },
+    {
+      "id": "L33",
+      "suite": "challenge",
+      "distinct_payments": 5,
+      "missing": [],
+      "old_candidates": {
+        "到手价149元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价159元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价199元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价218元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价248元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "未领券且已交旧到手价149元；已领券且未交旧到手价199元；已领券且已交旧到手价159元；非会员且未领券且未交旧到手价248元；会员且未领券且未交旧到手价218元",
+      "new_exact": true
+    },
+    {
+      "id": "L35",
+      "suite": "challenge",
+      "distinct_payments": 5,
+      "missing": [],
+      "old_candidates": {
+        "到手价189元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价219元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价229元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价239元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价268元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且未领券到手价268元；非会员且已领券且未交旧到手价239元；非会员且已领券且已交旧到手价219元；会员且未领券到手价229元；会员且已领券到手价189元",
+      "new_exact": true
+    },
+    {
+      "id": "L38",
+      "suite": "challenge",
+      "distinct_payments": 3,
+      "missing": [
+        "001",
+        "011",
+        "100",
+        "101",
+        "111"
+      ],
+      "old_candidates": {
+        "到手价798元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价888元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价988元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "001",
+          "011",
+          "100",
+          "101",
+          "111"
+        ],
+        "clauses": [
+          "001",
+          "011",
+          "100",
+          "101",
+          "111"
+        ],
+        "guarded": [
+          "001",
+          "011",
+          "100",
+          "101",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "",
+      "new_exact": false
+    },
+    {
+      "id": "L39",
+      "suite": "challenge",
+      "distinct_payments": 5,
+      "missing": [],
+      "old_candidates": {
+        "到手价1580元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1680元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1730元": {
+          "via": [
+            "clauses",
+            "guarded",
+            "split",
+            "whole"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1830元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        },
+        "到手价1980元": {
+          "via": [
+            "clauses",
+            "guarded"
+          ],
+          "retested": true,
+          "unconditional": true
+        }
+      },
+      "old_exact": [],
+      "manual_table_exact": [
+        "clauses",
+        "guarded"
+      ],
+      "manual_table_missing": {
+        "whole": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ],
+        "split": [
+          "000",
+          "001",
+          "010",
+          "011",
+          "100",
+          "101",
+          "110",
+          "111"
+        ]
+      },
+      "manual_table_extra": {},
+      "new_text": "非会员且未交旧到手价1980元；非会员且已交旧到手价1730元；会员且未交旧到手价1830元；会员且未领券且已交旧到手价1680元；会员且已领券且已交旧到手价1580元",
+      "new_exact": true
+    }
+  ]
+}

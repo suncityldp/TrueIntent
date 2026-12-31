@@ -18,6 +18,8 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from .campaign_outcomes import DETAIL_FIELDS, RefundBreakdown
+
 
 class BusinessPredictionInput(BaseModel):
     campaign_id: str = Field(min_length=1)
@@ -55,7 +57,7 @@ class BusinessPredictionInput(BaseModel):
         return self
 
 
-class BusinessRow(BusinessPredictionInput):
+class BusinessRow(BusinessPredictionInput, RefundBreakdown):
     exposure_count: int = Field(ge=0)
     unique_exposed_users: int | None = Field(default=None, ge=0)
     click_count: int = Field(ge=0)
@@ -78,6 +80,11 @@ class BusinessRow(BusinessPredictionInput):
 
     @model_validator(mode="after")
     def check_pairing(self):
+        self.validate_breakdown()
+        if self.retained_users is not None:
+            if self.net_paid_users is not None and self.net_paid_users != self.retained_users:
+                raise ValueError("履约留存与净支付人数不一致")
+            self.net_paid_users = self.retained_users
         if self.paid_users > self.unique_visitors:
             raise ValueError("支付用户数超过独立访客数")
         if self.refund_or_cancel_users is not None:
@@ -121,6 +128,7 @@ OPTIONAL_OUTCOME_FIELDS = (
     "total_cost",
 )
 NET_OUTCOME_FIELDS = (
+    *DETAIL_FIELDS,
     "refund_or_cancel_users",
     "net_paid_users",
     "median_pay_delay_minutes",
@@ -302,7 +310,8 @@ def parse(data: bytes, filename: str = "business.csv") -> dict:
             problems.append({"line": line, "error": "案例、实验、方案、商品、人群、渠道、素材版本、统计窗口及口径重复"})
             continue
         seen.add(key)
-        rows.append(row.model_dump(mode="json") | {"verification_status": "user_provided"})
+        absent = {k for k in DETAIL_FIELDS if getattr(row, k) is None}
+        rows.append(row.model_dump(mode="json", exclude=absent) | {"verification_status": "user_provided"})
     if not rows and not problems:
         raise ValueError("文件没有数据行")
     return {"sha256": checksum, "source_rows": len(rows) + len(problems), "valid_rows": len(rows), "problems": problems, "quality": quality_report(rows), "rows": rows}

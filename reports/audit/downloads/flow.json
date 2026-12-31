@@ -1,0 +1,32 @@
+{
+  "demo": {
+    "block": 7,
+    "review": 12,
+    "consistent": 5,
+    "invalid": 0,
+    "total": 24,
+    "unique": 24,
+    "synthetic": 24,
+    "verified": 16,
+    "verified_real": 0,
+    "repaired": 10
+  },
+  "first_gap": 50000,
+  "edited": {
+    "status": "blocked",
+    "reasons": [
+      "unsupported_claims"
+    ]
+  },
+  "restored": true,
+  "recomputed": true,
+  "csv": true,
+  "viewports": [
+    1440,
+    390,
+    360
+  ],
+  "csv_formula_escape": true,
+  "quote_reopened": true,
+  "errors": []
+}

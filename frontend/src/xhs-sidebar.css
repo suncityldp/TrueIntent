@@ -1,0 +1,14 @@
+body{min-width:0;overflow:auto;background:#f6f7fb}
+#root.review.cr{width:auto;min-width:0;max-width:none;margin:0;padding:5px 6px 24px;display:block}
+#root .xn-top>div:first-child{display:none}
+#root .xn-top{margin:0 0 10px}
+#root .xn-switch{width:100%;display:flex;flex-wrap:wrap}
+#root .xn-switch button{flex:1;padding:6px 3px}
+#root .xn .xn-block,#root .xn .xn-input{padding:12px}
+#root .xn-tools{gap:6px;margin-bottom:10px}
+#root .xn-tools button{padding:6px 8px;font-size:12px}
+#root .xn-tools small{width:100%}
+#root .xn-layout{gap:12px}
+#root .xn :is(input,textarea,select){min-width:0}
+#root .xn .xn-output{min-width:0}
+@media(max-width:380px){#root .xn-fields,#root .xn-preview{grid-template-columns:1fr}}

@@ -2,7 +2,7 @@
   "mcpServers": {
     "trueintent": {
       "command": "python",
-      "args": ["-m", "trueintent.mcp_server"],
+      "args": ["-I", "-X", "utf8", "scripts/start_mcp.py"],
       "env": {
         "PYTHONPATH": "backend",
         "PYTHONUTF8": "1"

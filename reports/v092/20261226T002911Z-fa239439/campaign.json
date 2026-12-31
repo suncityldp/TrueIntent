@@ -1,0 +1,15 @@
+{
+  "synthetic": true,
+  "economic": [
+    "B",
+    "A"
+  ],
+  "release": [
+    "B",
+    "B"
+  ],
+  "final_sha256": "5b89861105e287b6dcadcbe43b7750f8ece69986f1c8b1b51b7ee0f7fe641c66",
+  "trial_form_smoke": true,
+  "human_participants": 0,
+  "errors": []
+}

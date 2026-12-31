@@ -1,0 +1,29 @@
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+_ test_rewrite_uses_complete_terms[\u9676\u827a\u53cc\u4eba\u5171120\u5143-\u4f53\u9a8c\u8bfe\u6bcf\u4eba120\u5143\uff0c\u4e24\u4e2a\u4eba\u4e00\u8d77\u662f240\u5143\u3002\u5468\u672b\u9700\u8981\u9884\u7ea6\u3002-keywords0-\u4e24\u4e2a\u4eba\u4e00\u8d77\u662f240\u5143] _
+backend\tests\test_xhs_drafts.py:18: in test_rewrite_uses_complete_terms
+    assert phrase in draft["cover"] and draft["cover"] in body
+E   AssertionError: assert ('两个人一起是240元' in '体验课\n选之前先问清')
+_ test_rewrite_uses_complete_terms[\u5468\u672b\u4e5f\u53ea\u898139\u5143-\u5de5\u4f5c\u65e539\u5143\uff0c\u5468\u672b49\u5143\u3002-keywords1-\u5468\u672b49\u5143] _
+backend\tests\test_xhs_drafts.py:17: in test_rewrite_uses_complete_terms
+    assert phrase in draft["lead"] and draft["lead"] in body
+E   AssertionError: assert ('周末49元' in '')
+_ test_rewrite_uses_complete_terms[\u5916\u5730\u6e38\u5ba2\u4e5f\u80fd\u62a5\u540d-\u6d3b\u52a8\u53ea\u6536\u672c\u5730\u5bb6\u5ead\uff0c\u62a5\u540d\u65f6\u5e26\u8bc1\u4ef6\u3002\u5916\u5730\u6e38\u5ba2\u53ef\u4ee5\u53c2\u89c2\uff0c\u4e0d\u80fd\u62a5\u540d\u3002-keywords2-\u53ea\u6536\u672c\u5730\u5bb6\u5ead] _
+backend\tests\test_xhs_drafts.py:17: in test_rewrite_uses_complete_terms
+    assert phrase in draft["lead"] and draft["lead"] in body
+E   AssertionError: assert ('只收本地家庭' in '')
+_________________ test_apply_suggestions_to_all_problem_cases _________________
+backend\tests\test_xhs_drafts.py:34: in test_apply_suggestions_to_all_problem_cases
+    assert not problems,problems
+E   AssertionError: [('X06', '烘焙体验课，适合你吗？', '烘焙体验课
+E     先看适用条件', 'terms_cover'), ('X06', '烘焙体验课｜先看适用条件', '烘焙体验课
+E     先看适用条件', 'terms_title'), ('X0...校外也能来报名摆旧书摊啦
+E     选之前先问清', 'scope_cover'), ('fresh-06', '校外也能来报名摆旧书摊啦，从哪里开始？', '校外也能来报名摆旧书摊啦
+E     选之前先问清', 'scope_title'), ...]
+E   assert not [('X06', '烘焙体验课，适合你吗？', '烘焙体验课\n先看适用条件', 'terms_cover'), ('X06', '烘焙体验课｜先看适用条件', '烘焙体验课\n先看适用条件', 'terms_title'), ('X0...校外也能来报名摆旧书摊啦\n选之前先问清', 'scope_cover'), ('fresh-06', '校外也能来报名摆旧书摊啦，从哪里开始？', '校外也能来报名摆旧书摊啦\n选之前先问清', 'scope_title'), ...]
+=========================== short test summary info ===========================
+FAILED backend/tests/test_xhs_drafts.py::test_rewrite_uses_complete_terms[\u9676\u827a\u53cc\u4eba\u5171120\u5143-\u4f53\u9a8c\u8bfe\u6bcf\u4eba120\u5143\uff0c\u4e24\u4e2a\u4eba\u4e00\u8d77\u662f240\u5143\u3002\u5468\u672b\u9700\u8981\u9884\u7ea6\u3002-keywords0-\u4e24\u4e2a\u4eba\u4e00\u8d77\u662f240\u5143]
+FAILED backend/tests/test_xhs_drafts.py::test_rewrite_uses_complete_terms[\u5468\u672b\u4e5f\u53ea\u898139\u5143-\u5de5\u4f5c\u65e539\u5143\uff0c\u5468\u672b49\u5143\u3002-keywords1-\u5468\u672b49\u5143]
+FAILED backend/tests/test_xhs_drafts.py::test_rewrite_uses_complete_terms[\u5916\u5730\u6e38\u5ba2\u4e5f\u80fd\u62a5\u540d-\u6d3b\u52a8\u53ea\u6536\u672c\u5730\u5bb6\u5ead\uff0c\u62a5\u540d\u65f6\u5e26\u8bc1\u4ef6\u3002\u5916\u5730\u6e38\u5ba2\u53ef\u4ee5\u53c2\u89c2\uff0c\u4e0d\u80fd\u62a5\u540d\u3002-keywords2-\u53ea\u6536\u672c\u5730\u5bb6\u5ead]
+FAILED backend/tests/test_xhs_drafts.py::test_apply_suggestions_to_all_problem_cases
+4 failed in 1.97s

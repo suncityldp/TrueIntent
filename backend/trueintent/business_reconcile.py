@@ -14,13 +14,15 @@ from .aggregate_evaluation import evaluate
 from .business_data import aggregate_labels_csv, parse as parse_business_data, prediction_row_id
 from .business_features import parse_prospective_feature_batch
 from .business_predict import parse_inputs
+from .campaign_outcomes import DETAIL_FIELDS, normalize_postings, retention_metrics
 from .evaluation import _read_csv
 from .preregistration import verify_data as verify_preregistration_data
 
 
 def comparison_groups(outcome_rows: list[dict]) -> dict:
     groups = defaultdict(list)
-    for row in outcome_rows:
+    for raw in outcome_rows:
+        row = normalize_postings(raw)
         key = (row["experiment_id"] or row["campaign_id"], row["sku_id"], row["audience_id"],
                row["channel"], row["traffic_source"], row["measurement_start"],
                row["measurement_end"], row["attribution_window"], row["measurement_unit"],
@@ -261,6 +263,8 @@ def observed_assigned_outcome_contrasts(outcome_rows: list[dict], *, legacy=Fals
 
 
 def _effective_net_paid_users(row: dict) -> int | None:
+    if row.get("retained_users") is not None:
+        return int(row["retained_users"])
     if row.get("net_paid_users") is not None:
         return int(row["net_paid_users"])
     if row.get("refund_or_cancel_users") is not None:
@@ -420,7 +424,8 @@ def observed_net_and_profit_ranking(predictions: bytes, outcome_rows: list[dict]
 
 def observed_funnel_metrics(outcome_rows: list[dict], *, legacy=False) -> dict:
     rows = []
-    for row in outcome_rows:
+    for raw in outcome_rows:
+        row = normalize_postings(raw)
         visitors = row["unique_visitors"]
         exposures = row["exposure_count"]
         assigned = row["assigned_users"]
@@ -431,7 +436,8 @@ def observed_funnel_metrics(outcome_rows: list[dict], *, legacy=False) -> dict:
         orders = row.get("paid_order_count")
         net_paid = _effective_net_paid_users(row)
         refund_users = row.get("refund_or_cancel_users")
-        if refund_users is None and net_paid is not None:
+        detailed = any(row.get(k) is not None for k in DETAIL_FIELDS)
+        if refund_users is None and net_paid is not None and not detailed:
             refund_users = row["paid_users"] - net_paid
         rows.append({
             "id": prediction_row_id(row), "campaign_id": row["campaign_id"],
@@ -448,8 +454,9 @@ def observed_funnel_metrics(outcome_rows: list[dict], *, legacy=False) -> dict:
             "observed_paid_per_assigned_user": row["paid_users"] / assigned if assigned else None,
             **({"observed_net_paid_cvr": net_paid / visitors if visitors else None,
                 "observed_net_paid_per_assigned_user": net_paid / assigned if assigned else None,
-                "observed_refund_or_cancel_rate": refund_users / row["paid_users"] if row["paid_users"] else None}
+                "observed_refund_or_cancel_rate": refund_users / row["paid_users"] if refund_users is not None and row["paid_users"] else None}
                if net_paid is not None else {}),
+            **(retention_metrics(row, profit) if not legacy and (detailed or refund_users is not None) else {}),
             "observed_gmv": str(gmv) if gmv is not None else None,
             "observed_refund_amount": str(refunds) if refunds is not None else None,
             "observed_gmv_minus_refunds": str(gmv - refunds) if gmv is not None and refunds is not None else None,

@@ -1,0 +1,459 @@
+{
+  "demo": {
+    "claims": [
+      {
+        "field": "title",
+        "claim": "3款",
+        "status": "missing",
+        "quote": ""
+      },
+      {
+        "field": "cover",
+        "claim": "1999元",
+        "status": "late",
+        "quote": "仅限会员领券后 A 款才是 1999 元，普通价 2299 元"
+      }
+    ],
+    "unmatched": [
+      "3款"
+    ],
+    "findings": [
+      {
+        "code": "terms_cover",
+        "area": "cover",
+        "category": "condition",
+        "severity": "risk",
+        "evidence": "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+        "advice": "正文有门槛，对外表述可能扩大了适用范围。把这句中的资格、时段或额外支出紧贴对应卖点，避免写成人人可得。"
+      },
+      {
+        "code": "missing_title_3款",
+        "area": "title",
+        "category": "promise",
+        "severity": "risk",
+        "evidence": "3款",
+        "advice": "正文找不到「3款」的同单位依据。补上对应的过程、范围或清单，否则删掉这项数字承诺。"
+      },
+      {
+        "code": "hype_title",
+        "area": "title",
+        "category": "hype",
+        "severity": "risk",
+        "evidence": "闭眼入",
+        "advice": "把保证、排名或催促改成可核对的使用场景和观察结果，写明哪些人不适用。"
+      },
+      {
+        "code": "late_cover_1999元",
+        "area": "cover",
+        "category": "opening",
+        "severity": "tip",
+        "evidence": "1999元",
+        "advice": "读到正文前 120 字还看不到这个数字，把对应结果和限制一起前移。"
+      }
+    ],
+    "terms": [
+      {
+        "term": "租房空调",
+        "places": [
+          "title"
+        ],
+        "pages": []
+      },
+      {
+        "term": "安装费",
+        "places": [
+          "opening",
+          "body"
+        ],
+        "pages": []
+      }
+    ],
+    "opening": "第一次租房买空调，我把两台机器的报价放在一起，才发现安装费差了不少。\n\n① 先量卧室面积，再看外机位。我的卧室朝西，下午晒得久。\n② 核对安装费。A 款只含标准安装，加长管另计。B 款的报价包含加长管。\n③ 确认领券资格。仅限会员领券后 A",
+    "useful": [
+      "第一次租房买空调，我把两台机器的报价放在一起，才发现安装费差了不少",
+      "① 先量卧室面积，再看外机位",
+      "② 核对安装费"
+    ],
+    "list_size": 3,
+    "audience_signals": [
+      "第一次租房"
+    ],
+    "status": "review",
+    "drafts": {
+      "titles": [
+        "租房空调｜3项核对清单",
+        "租房空调，哪些人能享受这个价格？",
+        "租房空调｜我把两台机器的报价放在一起"
+      ],
+      "cover": "先量卧室面积",
+      "lead": "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+      "closing": "",
+      "outline": "开头先回答“哪些人能享受这个价格？”把适用对象、条件和例外放在同一段，保留下面的正文原句供核对。",
+      "cover_plan": "价格、适用条件或时间放在同一区域。若一行写不全，保留条件，精简背景介绍。"
+    },
+    "pages": [],
+    "protected": [
+      "A 款只含标准安装，加长管另计",
+      "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+      "B 款是 2199 元"
+    ],
+    "decision": {
+      "objective": "save",
+      "entry": "feed",
+      "label": "促进收藏",
+      "entry_label": "推荐浏览",
+      "metric": "去重收藏人数 ÷ 阅读人数",
+      "guard": "",
+      "entry_check": "浏览卡片时先看图。只留一个主体，用标题说明它与读者的关系。",
+      "state": "verify",
+      "first": "正文有门槛，对外表述可能扩大了适用范围。把这句中的资格、时段或额外支出紧贴对应卖点，避免写成人人可得。",
+      "source": "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+      "location": "正文",
+      "keep": "A 款只含标准安装，加长管另计",
+      "reader": "下次遇到这个问题，能快速找到可以照做的那一步吗？",
+      "suggested": {
+        "entry": "unknown",
+        "objective": "general",
+        "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+      },
+      "concern": "",
+      "concern_found": false
+    }
+  },
+  "edited": {
+    "claims": [
+      {
+        "field": "title",
+        "claim": "3项",
+        "status": "listed",
+        "quote": "正文按序列出 3 项，需核对每项是否切题"
+      },
+      {
+        "field": "cover",
+        "claim": "1999元",
+        "status": "late",
+        "quote": "仅限会员领券后 A 款才是 1999 元，普通价 2299 元"
+      }
+    ],
+    "unmatched": [],
+    "findings": [
+      {
+        "code": "terms_cover",
+        "area": "cover",
+        "category": "condition",
+        "severity": "risk",
+        "evidence": "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+        "advice": "正文有门槛，对外表述可能扩大了适用范围。把这句中的资格、时段或额外支出紧贴对应卖点，避免写成人人可得。"
+      },
+      {
+        "code": "late_cover_1999元",
+        "area": "cover",
+        "category": "opening",
+        "severity": "tip",
+        "evidence": "1999元",
+        "advice": "读到正文前 120 字还看不到这个数字，把对应结果和限制一起前移。"
+      }
+    ],
+    "terms": [
+      {
+        "term": "租房空调",
+        "places": [
+          "title"
+        ],
+        "pages": []
+      },
+      {
+        "term": "安装费",
+        "places": [
+          "opening",
+          "body"
+        ],
+        "pages": []
+      }
+    ],
+    "opening": "第一次租房买空调，我把两台机器的报价放在一起，才发现安装费差了不少。\n\n① 先量卧室面积，再看外机位。我的卧室朝西，下午晒得久。\n② 核对安装费。A 款只含标准安装，加长管另计。B 款的报价包含加长管。\n③ 确认领券资格。仅限会员领券后 A",
+    "useful": [
+      "第一次租房买空调，我把两台机器的报价放在一起，才发现安装费差了不少",
+      "① 先量卧室面积，再看外机位",
+      "② 核对安装费"
+    ],
+    "list_size": 3,
+    "audience_signals": [
+      "第一次租房"
+    ],
+    "status": "review",
+    "drafts": {
+      "titles": [
+        "租房空调，哪些人能享受这个价格？",
+        "租房空调｜我把两台机器的报价放在一起",
+        "租房空调｜先量卧室面积"
+      ],
+      "cover": "先量卧室面积",
+      "lead": "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+      "closing": "",
+      "outline": "开头先回答“哪些人能享受这个价格？”把适用对象、条件和例外放在同一段，保留下面的正文原句供核对。",
+      "cover_plan": "价格、适用条件或时间放在同一区域。若一行写不全，保留条件，精简背景介绍。"
+    },
+    "pages": [],
+    "protected": [
+      "A 款只含标准安装，加长管另计",
+      "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+      "B 款是 2199 元"
+    ],
+    "decision": {
+      "objective": "save",
+      "entry": "feed",
+      "label": "促进收藏",
+      "entry_label": "推荐浏览",
+      "metric": "去重收藏人数 ÷ 阅读人数",
+      "guard": "",
+      "entry_check": "浏览卡片时先看图。只留一个主体，用标题说明它与读者的关系。",
+      "state": "verify",
+      "first": "正文有门槛，对外表述可能扩大了适用范围。把这句中的资格、时段或额外支出紧贴对应卖点，避免写成人人可得。",
+      "source": "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+      "location": "正文",
+      "keep": "A 款只含标准安装，加长管另计",
+      "reader": "下次遇到这个问题，能快速找到可以照做的那一步吗？",
+      "suggested": {
+        "entry": "unknown",
+        "objective": "general",
+        "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+      },
+      "concern": "",
+      "concern_found": false
+    }
+  },
+  "end": {
+    "claims": [
+      {
+        "field": "title",
+        "claim": "3项",
+        "status": "listed",
+        "quote": "正文按序列出 3 项，需核对每项是否切题"
+      }
+    ],
+    "unmatched": [],
+    "findings": [],
+    "terms": [
+      {
+        "term": "租房空调",
+        "places": [
+          "title"
+        ],
+        "pages": []
+      },
+      {
+        "term": "安装费",
+        "places": [
+          "opening",
+          "body"
+        ],
+        "pages": []
+      }
+    ],
+    "opening": "第一次租房买空调，我把两台机器的报价放在一起，才发现安装费差了不少。\n\n① 先量卧室面积，再看外机位。我的卧室朝西，下午晒得久。\n② 核对安装费。A 款只含标准安装，加长管另计。B 款的报价包含加长管。\n③ 确认领券资格。仅限会员领券后 A",
+    "useful": [
+      "第一次租房买空调，我把两台机器的报价放在一起，才发现安装费差了不少",
+      "① 先量卧室面积，再看外机位",
+      "② 核对安装费"
+    ],
+    "list_size": 3,
+    "audience_signals": [
+      "第一次租房"
+    ],
+    "status": "clear",
+    "drafts": {
+      "titles": [],
+      "cover": "",
+      "lead": "",
+      "closing": "",
+      "outline": "保留步骤索引和可复用的记录方式。请读者照做一次，核对每一步的完成标准。",
+      "cover_plan": "保留当前封面，缩小预览并核对文字是否清楚。"
+    },
+    "pages": [],
+    "protected": [
+      "A 款只含标准安装，加长管另计",
+      "仅限会员领券后 A 款才是 1999 元，普通价 2299 元",
+      "B 款是 2199 元"
+    ],
+    "decision": {
+      "objective": "save",
+      "entry": "feed",
+      "label": "促进收藏",
+      "entry_label": "推荐浏览",
+      "metric": "去重收藏人数 ÷ 阅读人数",
+      "guard": "",
+      "entry_check": "浏览卡片时先看图。只留一个主体，用标题说明它与读者的关系。",
+      "state": "keep",
+      "first": "保留步骤索引和可复用的记录方式。请读者照做一次，核对每一步的完成标准。",
+      "source": "② 核对安装费",
+      "location": "正文",
+      "keep": "② 核对安装费",
+      "reader": "下次遇到这个问题，能快速找到可以照做的那一步吗？",
+      "suggested": {
+        "entry": "unknown",
+        "objective": "general",
+        "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+      },
+      "concern": "",
+      "concern_found": false
+    }
+  },
+  "image": {
+    "width": 900,
+    "height": 1200,
+    "sha256": "ffa8701182439a790d3c93241ef3d8400cfadbb5ca37f21479cee1fde54341fc",
+    "thumbnail_width": 180,
+    "ocr_status": "ok",
+    "ocr_reason": null,
+    "ocr_text": "家用空调怎么选\n实测3款\n仅限会员",
+    "lines": [
+      {
+        "text": "家用空调怎么选",
+        "bounds": [
+          61,
+          37,
+          733,
+          137
+        ],
+        "confidence": 0.995,
+        "thumbnail_height_px": 19.1,
+        "contrast": 14.83
+      },
+      {
+        "text": "实测3款",
+        "bounds": [
+          63,
+          509,
+          364,
+          583
+        ],
+        "confidence": 0.997,
+        "thumbnail_height_px": 14.8,
+        "contrast": 13.45
+      },
+      {
+        "text": "仅限会员",
+        "bounds": [
+          59,
+          788,
+          202,
+          829
+        ],
+        "confidence": 0.993,
+        "thumbnail_height_px": 8.2,
+        "contrast": 2.17
+      }
+    ],
+    "findings": [
+      {
+        "code": "small_text",
+        "severity": "risk",
+        "evidence": "1 处文字框缩至不足 9 像素高，「仅限会员」约 8.2 像素。",
+        "advice": "将关键信息在原图上的文字框增高至约 50 像素以上。删减修饰语，保留价格或效果的必要条件。"
+      },
+      {
+        "code": "low_contrast",
+        "severity": "risk",
+        "evidence": "有 1 处文字与平坦背景的估计对比度低于 3 比 1。「仅限会员」约为 2.17 比 1。",
+        "advice": "给这行字加纯色底，拉开字色与底色的明暗差，再缩小检查。"
+      },
+      {
+        "code": "square_crop",
+        "severity": "tip",
+        "evidence": "若居中裁成正方形，1 处文字框会被裁切，包括「家用空调怎么选」。",
+        "advice": "需要兼顾方形预览时，把关键字放进中央方框，上下各留至少 150 像素。"
+      }
+    ]
+  },
+  "photo": {
+    "claims": [
+      {
+        "field": "cover",
+        "claim": "3款",
+        "status": "missing",
+        "quote": ""
+      }
+    ],
+    "unmatched": [
+      "3款"
+    ],
+    "findings": [
+      {
+        "code": "missing_cover_3款",
+        "area": "cover",
+        "category": "promise",
+        "severity": "risk",
+        "evidence": "3款",
+        "advice": "正文找不到「3款」的同单位依据。补上对应的过程、范围或清单，否则删掉这项数字承诺。"
+      },
+      {
+        "code": "test_proof",
+        "area": "body",
+        "category": "promise",
+        "severity": "risk",
+        "evidence": "第一次选空调怎么核价\n家用空调怎么选\n实测3款\n仅限会员",
+        "advice": "标题或封面承诺了体验或对比，正文缺少可定位的测试过程。补上对象、共同条件和观察结果。"
+      }
+    ],
+    "terms": [],
+    "opening": "第一款是入门机型，第二款有静音模式，第三款省空间。先量尺寸，再核对安装报价。仅限会员可以领取优惠。",
+    "useful": [
+      "先量尺寸，再核对安装报价"
+    ],
+    "list_size": 0,
+    "audience_signals": [],
+    "status": "review",
+    "drafts": {
+      "titles": [
+        "第一次选空调｜先量尺寸，再核对安装报价",
+        "第一次选空调，怎么选？",
+        "第一次选空调｜先看适用条件"
+      ],
+      "cover": "",
+      "lead": "仅限会员可以领取优惠",
+      "closing": "",
+      "outline": "标题保留读者会搜的具体词，首段直接给出自己的答案。封面放一条能区分方案的观察。 先回答标题中的疑问，再放原始证据和适用边界。",
+      "cover_plan": "主图只留一个主体，补一条标题没说的关键信息。"
+    },
+    "pages": [],
+    "protected": [
+      "仅限会员可以领取优惠"
+    ],
+    "decision": {
+      "objective": "general",
+      "entry": "unknown",
+      "label": "通用诊断",
+      "entry_label": "尚未确定",
+      "metric": "先确认想观察的动作",
+      "guard": "",
+      "entry_check": "入口未指定，先核对标题和封面的承诺是否在首段兑现。",
+      "state": "verify",
+      "first": "正文找不到「3款」的同单位依据。补上对应的过程、范围或清单，否则删掉这项数字承诺。",
+      "source": "3款",
+      "location": "封面",
+      "keep": "仅限会员可以领取优惠",
+      "reader": "读者能准确说出这篇解决什么问题吗？",
+      "suggested": {
+        "entry": "unknown",
+        "objective": "general",
+        "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+      },
+      "concern": "",
+      "concern_found": false
+    }
+  },
+  "requests": [
+    "/api/review/creator/xhs",
+    "/api/review/creator/xhs",
+    "/api/review/creator/xhs",
+    "/api/review/creator/xhs/cover",
+    "/api/review/creator/xhs"
+  ],
+  "viewports": [
+    1440,
+    390,
+    360
+  ],
+  "errors": []
+}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商品浏览试验</title>
+<style>
+body{margin:auto;max-width:30rem;padding:1rem;font:1rem/1.7 system-ui;color:#19334a;background:#f4f7fb}
+section,form{background:white;padding:1.2rem;border-radius:1rem}
+button,input{font:inherit;box-sizing:border-box;padding:.6rem}input{display:block;width:100%;margin:.5rem 0}
+button{background:#104b72;color:white;border:0;border-radius:.4rem;cursor:pointer}h1{font-size:1.45rem}
+#price{font-size:2rem;color:#984121;font-weight:700}
+#condition{height:5rem;line-height:1.5rem;color:#374955}
+</style>
+<section id="intro">
+<h1>商品浏览试验</h1><p>请自由浏览一张模拟商品页，离开后回答两个问题。不会购买商品。请勿填写姓名、手机号或其他个人资料。本页仅在此设备保存随机分组和进度，不联网。可随时退出。</p>
+<label>研究员提供的匿名编号<input id="participant" maxlength="40" pattern="[A-Za-z0-9_-]+"></label>
+<button id="start">同意参加并开始</button>
+</section>
+<section id="stimulus" hidden>
+<h1>家用变频空调 · 1.5 匹</h1>
+<p>冷暖两用　一级能效</p>
+<div id="price">本次需付 ¥3,060</div>
+<div id="condition">仅限指定地区，需交旧机</div>
+<p>套装包含室内机、室外机与遥控器。</p>
+<button id="exit">结束浏览</button>
+</section>
+<form hidden id="recall">
+<h1>请根据刚才看到的内容回答</h1>
+<label>本次需付多少？<input name="payment_recall" required placeholder="可以回答不知道"></label>
+<label>享受优惠需要什么条件？<input name="condition_recall" required placeholder="可以回答不知道"></label>
+<label>有不确定的回答吗？ <select name="uncertain"><option>是</option><option>否</option></select></label>
+<p><button>保存匿名记录</button></p>
+</form>
+<p role="status" id="message"></p>
+<script>
+const find=id=>document.getElementById(id)
+let record,key
+function advance(stage){
+  record.stage=stage
+  localStorage.setItem(key,JSON.stringify(record))
+  for(const id of ['intro','stimulus','recall'])find(id).hidden=id!==stage
+}
+find('start').onclick=()=>{
+ const participant_id=find('participant').value.trim()
+ if(!/^[A-Za-z0-9_-]{1,40}$/.test(participant_id)){find('message').textContent='请检查匿名编号。';return}
+ key='ti-human-v1-'+participant_id
+ try{
+  record=JSON.parse(localStorage.getItem(key))
+  if(!record)record={participant_id,arm:crypto.getRandomValues(new Uint8Array(1))[0]%2?'A':'B',viewport_width:innerWidth,viewport_height:innerHeight}
+  find('condition').style.fontSize=record.arm==='A'?'11px':'18px'
+  advance(record.stage || 'stimulus')
+  find('message').textContent=record.stage==='done'?'本编号已结束。':''
+ }catch{find('message').textContent='浏览器未允许本地存储，请停止本次试验。'}
+}
+find('exit').onclick=()=>{
+ record.exit_point='end_button'
+ advance('recall')
+}
+find('recall').onsubmit=event=>{
+ event.preventDefault()
+ const answers=Object.fromEntries(new FormData(event.target))
+ advance('done')
+ const blob=new Blob([JSON.stringify({...record,...answers,payment_correct:null,condition_correct:null})],{type:'application/json'})
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob)
+ link.download='human-'+record.participant_id+'.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+ find('message').textContent='感谢参与，请将下载的匿名记录交给研究员。'
+}
+</script>
+</html>

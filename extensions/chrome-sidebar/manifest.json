@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TrueIntent 侧边栏实验台",
-  "version": "0.9.1",
-  "description": "抓取商品页与内容标题，核对促销承诺、录屏逐屏盲测和视频脚本，比较点击与完播，复核候选名单并跟进实验结果。",
+  "version": "0.9.2",
+  "description": "小红书图文诊断、读者盲测与发布复盘，抓取商品页与内容标题，核对促销承诺、录屏逐屏盲测和视频脚本，比较点击与完播，复核候选名单并跟进实验结果。",
   "permissions": [
     "sidePanel",
     "activeTab",

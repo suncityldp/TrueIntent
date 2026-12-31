@@ -1,0 +1,42 @@
+{
+  "seed": 1123,
+  "synthetic": true,
+  "pages": 200,
+  "independent_scope_groups": 20,
+  "proof_rows": 20,
+  "asserted_results": {
+    "fee_not_disclosed": 40,
+    "original_and_candidate_consistent": 40,
+    "overstated_or_missing_price": 40,
+    "unsafe_candidates": 40,
+    "understatement": 40
+  },
+  "summary": {
+    "block": 80,
+    "review": 80,
+    "consistent": 40,
+    "invalid": 0,
+    "total": 200,
+    "unique": 200,
+    "synthetic": 200,
+    "verified": 200,
+    "verified_real": 0,
+    "repaired": 160
+  },
+  "snapshot_id": "682c27550264e742bd8229f87783e0b29cd92423c5ecac8098d02e21bcb731e5",
+  "replay_identical": true,
+  "no_proof_control": {
+    "block": 0,
+    "review": 200,
+    "consistent": 0,
+    "invalid": 0,
+    "total": 200,
+    "unique": 200,
+    "synthetic": 200,
+    "verified": 0,
+    "verified_real": 0,
+    "repaired": 0
+  },
+  "testclient_ms": 180.82,
+  "response_bytes": 1310672
+}

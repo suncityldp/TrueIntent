@@ -1,0 +1,12 @@
+.F                                                                       [100%]
+================================== FAILURES ===================================
+______ test_product_count_cannot_be_inferred_from_three_checklist_steps _______
+backend\tests\test_xhs.py:20: in test_product_count_cannot_be_inferred_from_three_checklist_steps
+    assert xhs.inspect_claims("比较3款","",text)["unmatched"]==["3款"]
+E   AssertionError: assert [] == ['3款']
+E     
+E     Right contains one more item: '3款'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED backend/tests/test_xhs.py::test_product_count_cannot_be_inferred_from_three_checklist_steps
+1 failed, 1 passed in 1.89s

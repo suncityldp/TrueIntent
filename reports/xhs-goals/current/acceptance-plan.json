@@ -1,0 +1,11 @@
+{
+  "design": "One further independent synthetic batch after implementation freeze. No tuning on it. 6 knowledge or how-to, 6 local. Predeclared states: keep 3, verify 4, edit 3, need_evidence 2. Separate missing materials from the 10 editorial cases. Both blinded model judgments required for acceptance. No real users.",
+  "source_sha256": {
+    "xhs.py": "8859914b634558fa3565d1911632e1da4269be8b463b55aeedea01212d426522",
+    "xhs_editor.py": "267fdc4fc1dd479e356d8188e079fa09b67fb59a2bc12269a461bc7268112677",
+    "xhs_goals.py": "00bed1f02a5fb55bf86eaafcf11879d41ef0c3c3037962d1fb928b2d366d0107",
+    "xhs_goals.json": "8e3188a6e4edd8be93923671fd0f9f6f5e6891356e2ebcfa1173967db7422caa",
+    "preflight.py": "7f127bc7ce1ece14f4a2fd87a3736467bfd24286f3e30c72621b38c6ee8a63cf"
+  },
+  "harness": "93aa021612177ca3a2292c288b62122a4bf94f666b04ebdfafd01a5c91d06b09"
+}

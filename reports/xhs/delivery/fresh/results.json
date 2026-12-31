@@ -1,0 +1,143 @@
+{
+  "pairs": 12,
+  "target_detected": 12,
+  "target_false_positive": 0,
+  "correct_direction": 12,
+  "any_risk_good": 0,
+  "cases": [
+    {
+      "id": "fresh-01",
+      "field": "body",
+      "issue": "promise",
+      "bad": [
+        "guide",
+        "checklist"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-02",
+      "field": "cover_text",
+      "issue": "condition",
+      "bad": [
+        "scope_cover"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-03",
+      "field": "title",
+      "issue": "hype",
+      "bad": [
+        "hype_title"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-04",
+      "field": "body",
+      "issue": "substance",
+      "bad": [
+        "thin",
+        "save"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-05",
+      "field": "body",
+      "issue": "promise",
+      "bad": [
+        "deliverable_title_0"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-06",
+      "field": "title",
+      "issue": "condition",
+      "bad": [
+        "scope_title"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-07",
+      "field": "body",
+      "issue": "substance",
+      "bad": [
+        "save"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-08",
+      "field": "cover_text",
+      "issue": "hype",
+      "bad": [
+        "hype_cover"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-09",
+      "field": "cover_text",
+      "issue": "condition",
+      "bad": [
+        "scope_cover"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-10",
+      "field": "body",
+      "issue": "promise",
+      "bad": [
+        "checklist"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-11",
+      "field": "title",
+      "issue": "hype",
+      "bad": [
+        "hype_title"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    },
+    {
+      "id": "fresh-12",
+      "field": "body",
+      "issue": "substance",
+      "bad": [
+        "save"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    }
+  ]
+}

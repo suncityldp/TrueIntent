@@ -1,0 +1,23 @@
+{
+  "installed": [
+    {
+      "pluginId": "trueintent@marketbench",
+      "name": "trueintent",
+      "marketplaceName": "marketbench",
+      "version": "0.9.2",
+      "installed": true,
+      "enabled": true,
+      "source": {
+        "source": "local",
+        "path": "J:\\AI\\Codex\\MarketBench\\.agents\\plugins\\trueintent"
+      },
+      "marketplaceSource": {
+        "sourceType": "local",
+        "source": "\\\\?\\J:\\AI\\Codex\\MarketBench"
+      },
+      "installPolicy": "AVAILABLE",
+      "authPolicy": "ON_INSTALL"
+    }
+  ],
+  "available": []
+}

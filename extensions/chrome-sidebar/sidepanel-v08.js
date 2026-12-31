@@ -90,13 +90,14 @@
     const pTitle = el("pricingTitle");
     const pDesc = el("pricingDesc");
     const pLadder = el("pricingLadderInput");
-    if (pTitle && !pTitle.value.trim() && grabbed.title) {
+    if (pTitle) {
       pTitle.value = grabbed.title;
     }
-    if (pDesc && !pDesc.value.trim() && grabbed.copyA) {
+    if (pDesc) {
       pDesc.value = grabbed.copyA;
     }
-    if (pLadder && grabbed.price > 0 && pLadder.value.trim() === "199, 299, 399, 499") {
+    if (pLadder) pLadder.value = "";
+    if (pLadder && grabbed.price > 0) {
       const base = Math.round(grabbed.price);
       const pts = [0.75, 0.9, 1.0, 1.2].map((r) => Math.max(1, Math.round((base * r) / 10) * 10 || Math.round(base * r)));
       pLadder.value = Array.from(new Set(pts)).join(", ");
@@ -253,7 +254,7 @@
     if (btn) btn.disabled = true;
     setStatus("正在生成 6 位挑刺顾客并试探价格/概念接受度…");
     try {
-      const priceHint = payload.price_points?.[Math.floor(payload.price_points.length / 2)] || Number(el("price")?.value || 1999) || 1999;
+      const priceHint = payload.price_points?.[Math.floor(payload.price_points.length / 2)] ?? (el("price")?.value ? el("price").valueAsNumber : null);
       const genRes = await fetch(`${serverUrl()}/api/personas/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -695,8 +696,8 @@
       setStepsArray("A", pA.steps || []);
       if (pA.ground_truth_ledger) {
         if (el("journeyUseLedgerA")) el("journeyUseLedgerA").checked = true;
-        if (el("journeyNetPriceA")) el("journeyNetPriceA").value = String(pA.ground_truth_ledger.true_net_price || 2999);
-        if (el("journeyListPriceA")) el("journeyListPriceA").value = String(pA.ground_truth_ledger.true_list_price || 3299);
+        if (el("journeyNetPriceA")) el("journeyNetPriceA").value = String(pA.ground_truth_ledger.true_net_price ?? "");
+        if (el("journeyListPriceA")) el("journeyListPriceA").value = String(pA.ground_truth_ledger.true_list_price ?? "");
         if (el("journeyConditionsA")) el("journeyConditionsA").value = (pA.ground_truth_ledger.mandatory_conditions || []).join("\n");
       }
 
@@ -709,8 +710,8 @@
         setStepsArray("B", pB.steps || []);
         if (pB.ground_truth_ledger) {
           if (el("journeyUseLedgerB")) el("journeyUseLedgerB").checked = true;
-          if (el("journeyNetPriceB")) el("journeyNetPriceB").value = String(pB.ground_truth_ledger.true_net_price || 2999);
-          if (el("journeyListPriceB")) el("journeyListPriceB").value = String(pB.ground_truth_ledger.true_list_price || 3299);
+          if (el("journeyNetPriceB")) el("journeyNetPriceB").value = String(pB.ground_truth_ledger.true_net_price ?? "");
+          if (el("journeyListPriceB")) el("journeyListPriceB").value = String(pB.ground_truth_ledger.true_list_price ?? "");
           if (el("journeyConditionsB")) el("journeyConditionsB").value = (pB.ground_truth_ledger.mandatory_conditions || []).join("\n");
         }
       }
@@ -724,8 +725,10 @@
     const suffix = target === "B" ? "B" : "A";
     const checked = el(`journeyUseLedger${suffix}`)?.checked;
     if (!checked) return null;
-    const net = Math.max(0, Number(el(`journeyNetPrice${suffix}`)?.value || 0));
-    const listRaw = Math.max(0, Number(el(`journeyListPrice${suffix}`)?.value || 0));
+    const amount = Capture.money(el(`journeyNetPrice${suffix}`).value);
+    if (amount == null) { setStatus("核价留空，不使用该链路账本。"); return null; }
+    const net = amount / 100;
+    const listRaw = (Capture.money(el(`journeyListPrice${suffix}`).value) ?? amount) / 100;
     const conditions = (el(`journeyConditions${suffix}`)?.value || "")
       .split(/\r?\n+/)
       .map((s) => s.trim())
@@ -1015,6 +1018,16 @@
   }
 
   // -------------------- Tab 6: Zero-API Host Judging --------------------
+  const usesCapture = scenario => scenario === "ab_compare" || scenario === "promo_compliance";
+  function invalidateCopyPacket() {
+    if (!usesCapture(activeHostPacket?.scenario)) return;
+    activeHostPacket = null;
+    el("hostPacketBox").classList.add("hidden");
+    el("hostResultBox").classList.add("hidden");
+    el("hostSingleTask").onchange = null;
+    el("hostPromptPreview").value = "";
+    el("hostJudgmentsInput").value = "";
+  }
   function showHostTask(packet) {
     const select = el("hostSingleTask");
     el("hostSingleLabel").hidden = !packet.copy_tasks;
@@ -1082,7 +1095,9 @@
       return buildPricingPayload();
     }
     if (scenario === "promo_compliance") {
-      return window.TI?.getComplianceInputs() || { error: "请先填好防误导体检字段" };
+      const ledger = Capture.verifiedLedger();
+      if (!ledger) return {error:"请先完成独立核价。"};
+      return {visible_stimulus:Capture.inputs().visible_stimulus,ground_truth_ledger:ledger};
     }
     if (scenario === "journey_funnel") {
       if(!el("journeyReviewed").checked)return {error:"请复核画面及文字后再生成宿主任务"};
@@ -1109,6 +1124,7 @@
 
   async function prepareHostPacket() {
     const scenario = el("hostScenario")?.value || "ab_compare";
+    const seq = Capture.current();
     const payload = buildHostScenarioPayload(scenario);
     if (payload.error) {
       setStatus(payload.error);
@@ -1133,6 +1149,7 @@
         }),
       });
       const data = await resp.json();
+      if (usesCapture(scenario) && Capture.current() !== seq) return;
       if (!resp.ok) throw new Error(data.detail || resp.statusText);
 
       activeHostPacket = data;
@@ -1189,6 +1206,7 @@
       setStatus("请先点击「1. 生成盲评任务包」。");
       return;
     }
+    const packet = activeHostPacket;
     let parsed;
     try {
       parsed = parseJudgmentsText(el("hostJudgmentsInput")?.value || "");
@@ -1213,6 +1231,7 @@
         }),
       });
       const data = await resp.json();
+      if (packet !== activeHostPacket) return;
       if (!resp.ok) throw new Error(data.detail || resp.statusText);
 
       if (data.round_status === "next_step_required") {
@@ -1430,5 +1449,5 @@
     }
   }
 
-  window.TI_V08 = { init, onPageGrabbed };
+  window.TI_V08 = { init, onPageGrabbed, invalidateCopyPacket };
 })();

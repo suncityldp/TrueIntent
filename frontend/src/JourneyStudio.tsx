@@ -44,71 +44,33 @@ const STAGE_OPTIONS: { value: JourneyStageType; label: string }[] = [
 ]
 
 function defaultSteps(): JourneyStep[] {
-  return [
-    {
-      step_index: 1,
-      stage_type: 'pdp_above_fold',
-      user_action_taken: '进入商品详情首屏',
-      elapsed_seconds: 0,
-      material_id: null,
-      visible_price_text: '补贴后 ¥1999 起',
-      visible_summary: '首屏主视觉突出低价补贴，未明说具体适配规格与前提。',
-    },
-    {
-      step_index: 2,
-      stage_type: 'sku_picker',
-      user_action_taken: '点击选择常用规格',
-      elapsed_seconds: 8,
-      material_id: null,
-      visible_price_text: '主力规格 ¥2799',
-      visible_summary: '主流配置标价高于首屏引流价。',
-    },
-    {
-      step_index: 3,
-      stage_type: 'checkout_confirm',
-      user_action_taken: '点击立即购买进结算页',
-      elapsed_seconds: 16,
-      material_id: null,
-      visible_price_text: '订单实付 ¥2999（含服务费）',
-      visible_summary: '结算页汇总展示实付金额与高空/配送说明。',
-    },
-  ]
+  return [1,2].map(step_index=>({
+    step_index, step_id: crypto.randomUUID(), stage_type:'other', user_action_taken:'浏览当前页',
+    elapsed_seconds:null,material_id:null,visible_price_text:'',visible_summary:'',
+  }))
 }
 
+type Preview = { current:unknown; consumers:unknown[]; image:string|null; system:string }
+
 export default function JourneyStudio({ presets, personas, provider, onOpenModelDrawer }: Props) {
-  const [activePresetId, setActivePresetId] = useState<string>(presets[0]?.id ?? 'custom')
+  const [activePresetId, setActivePresetId] = useState('custom')
   const [mode, setMode] = useState<'single' | 'compare'>('single')
-  const [platform, setPlatform] = useState<AppPlatform>(presets[0]?.app_platform ?? 'douyin')
-  const [journeyName, setJourneyName] = useState(presets[0]?.journey_name ?? 'App 购买链路排雷')
-  const [steps, setSteps] = useState<JourneyStep[]>(() =>
-    (presets[0]?.steps ?? defaultSteps()).map((s) => ({ ...s, step_id: s.step_id || crypto.randomUUID() })),
-  )
-
-  // Secondary journey for A/B compare mode (independent platform & ledger)
-  const [platformB, setPlatformB] = useState<AppPlatform>(presets[1]?.app_platform ?? 'taobao')
-  const [journeyBName, setJourneyBName] = useState(presets[1]?.journey_name ?? '透明直降对照链路')
-  const [stepsB, setStepsB] = useState<JourneyStep[]>(() => presets[1]?.steps ?? defaultSteps())
+  const [platform, setPlatform] = useState<AppPlatform>('other')
+  const [journeyName, setJourneyName] = useState('购买链路')
+  const [steps, setSteps] = useState<JourneyStep[]>(defaultSteps)
+  const [platformB, setPlatformB] = useState<AppPlatform>('other')
+  const [journeyBName, setJourneyBName] = useState('对照链路')
+  const [stepsB, setStepsB] = useState<JourneyStep[]>(defaultSteps)
   const [importTarget, setImportTarget] = useState<'A' | 'B'>('A')
-
-  const [useLedger, setUseLedger] = useState(Boolean(presets[0]?.ground_truth_ledger))
-  const [trueNetPrice, setTrueNetPrice] = useState<number>(presets[0]?.ground_truth_ledger?.true_net_price ?? 2999)
-  const [trueListPrice, setTrueListPrice] = useState<number>(
-    presets[0]?.ground_truth_ledger?.true_list_price ?? 3299,
-  )
-  const [conditionsText, setConditionsText] = useState(
-    (presets[0]?.ground_truth_ledger?.mandatory_conditions ?? []).join('\n'),
-  )
-
-  const [useLedgerB, setUseLedgerB] = useState(Boolean(presets[1]?.ground_truth_ledger))
-  const [trueNetPriceB, setTrueNetPriceB] = useState<number>(
-    presets[1]?.ground_truth_ledger?.true_net_price ?? 2999,
-  )
-  const [trueListPriceB, setTrueListPriceB] = useState<number>(
-    presets[1]?.ground_truth_ledger?.true_list_price ?? 3299,
-  )
-  const [conditionsTextB, setConditionsTextB] = useState(
-    (presets[1]?.ground_truth_ledger?.mandatory_conditions ?? []).join('\n'),
-  )
+  const [useLedger, setUseLedger] = useState(false)
+  const [trueNetPrice, setTrueNetPrice] = useState<number|''>('')
+  const [trueListPrice, setTrueListPrice] = useState<number|''>('')
+  const [conditionsText, setConditionsText] = useState('')
+  const [useLedgerB, setUseLedgerB] = useState(false)
+  const [trueNetPriceB, setTrueNetPriceB] = useState<number|''>('')
+  const [trueListPriceB, setTrueListPriceB] = useState<number|''>('')
+  const [conditionsTextB, setConditionsTextB] = useState('')
+  const [preview,setPreview] = useState<{frames:Preview[]; reply:(ok:boolean)=>void}>()
   const [cautiousPrior, setCautiousPrior] = useState(true)
 
   const [qrOpen, setQrOpen] = useState(false)
@@ -178,33 +140,15 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       .catch((e) => setError(String(e)))
   }, [result])
 
-  useEffect(() => {
-    if (presets.length > 0 && activePresetId === 'custom' && steps.length === 0) {
-      applyPreset(presets[0])
-    }
-    if (presets.length > 1) {
-      const p2 = presets[1]
-      setPlatformB(p2.app_platform)
-      setJourneyBName(p2.journey_name)
-      setStepsB(p2.steps.map((s) => ({ ...s })))
-      if (p2.ground_truth_ledger) {
-        setUseLedgerB(true)
-        setTrueNetPriceB(p2.ground_truth_ledger.true_net_price)
-        setTrueListPriceB(p2.ground_truth_ledger.true_list_price)
-        setConditionsTextB(p2.ground_truth_ledger.mandatory_conditions.join('\n'))
-      }
-    }
-  }, [presets.length])
-
   // Poll QR mobile capture session every 2.5s while drawer/card is open
   useEffect(() => {
     const sid = qrSession?.session_id || qrSession?.id
-    const tok = qrSession?.token
+    const tok = qrSession?.owner_token || qrSession?.token
     if (!qrOpen || !sid || !tok) return
     const timer = window.setInterval(async () => {
       try {
         const latest = await api<MobileCaptureSession>(
-          `/api/mobile-capture/sessions/${encodeURIComponent(sid)}?token=${encodeURIComponent(tok)}`,
+          `/api/mobile-capture/sessions/${encodeURIComponent(sid)}`, { headers: { "X-Capture-Token": tok } },
         )
         setQrSession((prev) => (prev ? { ...prev, items: latest.items } : latest))
       } catch {
@@ -262,8 +206,11 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       setJourneyName('录屏逐屏盲测')
       setConfirmed('')
     } else setConfirmedB('')
-    if (resolvedTarget === 'A') setUseLedger(false)
-    else setUseLedgerB(false)
+    if (resolvedTarget === 'A') {
+      setUseLedger(false); setTrueNetPrice(''); setTrueListPrice(''); setConditionsText('')
+    } else {
+      setUseLedgerB(false); setTrueNetPriceB(''); setTrueListPriceB(''); setConditionsTextB('')
+    }
     setActivePresetId('custom')
     if (resolvedTarget === 'B') {
       setStepsB(mapped)
@@ -287,7 +234,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       const created = await api<MobileCaptureSession>('/api/mobile-capture/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ app_platform: platform, journey_name: journeyName }),
+        body: JSON.stringify({ session_version: 2, app_platform: platform, journey_name: journeyName }),
       })
       setQrSession(created)
     } catch (cause) {
@@ -415,6 +362,9 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
       setError('「识图填入本步」需要先在顶部配置支持视觉的多模态模型。')
       return
     }
+    const frame=(which==='A'?steps:stepsB)[idx]
+    if(!frame.reviewed) {setError('请先脱敏并确认当前图片');return}
+    if(!window.confirm('将发送当前已确认的第 '+(idx+1)+' 屏图片到 '+provider.base_url.split('?')[0]+' · '+provider.chat_model+' 以提取文字。继续吗？'))return
     setRecognizingStep(idx)
     setError('')
     try {
@@ -494,9 +444,10 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
     const listPrice = which === 'A' ? trueListPrice : trueListPriceB
     const netPrice = which === 'A' ? trueNetPrice : trueNetPriceB
     const conds = which === 'A' ? conditionsText : conditionsTextB
+    if(listPrice===''||netPrice==='')throw Error(which+'版请补齐两项价格，或关闭简单账本')
     return {
-      true_list_price: Number(listPrice) || 0,
-      true_net_price: Number(netPrice) || 0,
+      true_list_price: listPrice,
+      true_net_price: netPrice,
       subsidy_cap_amount: null,
       mandatory_conditions: conds
         .split(/\n+/)
@@ -554,11 +505,11 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
         confirmed_sku: confirmedB || null,
       }
       for (const v of mode === 'single' ? [a] : [a, b]) {
-        if (v.steps.length < 2 || v.steps.length > 12)
-          throw Error(v.id + ' 版请选取 2–12 屏。可补帧、分段或转单页体检。')
+        if (v.steps.length < 1 || v.steps.length > 12)
+          throw Error(v.id + ' 版请选取 1–12 屏。可补帧、分段或转单页体检。')
       }
       const conf = {
-        report_schema_version: 2,
+        report_schema_version: 3,
         personas: currentPanel,
         provider: offline || !provider.chat_model.trim() ? null : provider,
         cautious_prior: cautiousPrior,
@@ -578,6 +529,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
             }
       const check = await post<{
         ready: boolean
+        preview?: Preview[]
         steps: {
           variant_id: string
           step_index: number
@@ -604,6 +556,10 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
         onOpenModelDrawer()
         throw Error('请配置模型或打开离线示例')
       }
+      if(!check.preview?.length)throw Error('无法生成待发清单')
+      const confirmedSend=await new Promise<boolean>(reply=>setPreview({frames:check.preview!,reply}))
+      setPreview(undefined)
+      if(!confirmedSend)return
       const task = await post<{ id: string }>('jobs', body)
       setJob(task.id)
       for (;;) {
@@ -619,6 +575,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
           await reopen(status.result_id)
           break
         }
+        if (status.state==='cancelled')throw Error('任务已取消，未完成的回答不参与冻结')
         if (status.state === 'failed') throw Error(status.error)
         setProgress('已处理 ' + status.events + ' / 最多 ' + status.total + ' 屏次 · 请求尝试 ' + status.attempts)
         await new Promise((r) => setTimeout(r, 400))
@@ -763,7 +720,25 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
               </small>
               <details>
                 <summary>后台核价情景 · 可选</summary>
-                <p>仅供事后核价。填写 SKU、单价、优惠及服务，留空沿用下方简单账本。</p>
+                <label>核价 v2 请求 JSON（按角色 ID 或 * 作为键）
+                  <textarea rows={3} defaultValue={step.quote_inputs?JSON.stringify(step.quote_inputs):''}
+                    key={step.step_id + String(step.revision)}
+                    onChange={e=>{
+                      try{
+                        const data=e.target.value.trim()?JSON.parse(e.target.value):undefined
+                        if(data!==undefined&&(typeof data!=='object'||!data||Array.isArray(data)))throw Error()
+                        e.target.setCustomValidity('')
+                      }catch{e.target.setCustomValidity('请填写合法的核价对象')}}
+                    }
+                    onBlur={e=>{if(e.target.validity.valid)updateStep(which,idx,{quote_inputs:e.target.value.trim()?JSON.parse(e.target.value):undefined})}} />
+                </label>
+                <label>展示模式
+                  <select value={step.reading_mode||'natural'} onChange={e=>updateStep(which,idx,{reading_mode:e.target.value as 'natural'|'assisted'})}>
+                    <option value="natural">自然浏览 · 有图时不附抄录文字</option>
+                    <option value="assisted">读屏辅助 · 附当前确认文字</option>
+                  </select>
+                </label>
+                <p>简单账本仅用于试算。正式参照价须导入同款同条件的独立核价依据。</p>
                 <label>
                   商品单价（元）
                   <input
@@ -1104,6 +1079,18 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
 
   return (
     <div className="form-stack j-studio">
+      {preview&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} style={{maxWidth:'min(92vw, 720px)',maxHeight:'85vh',overflow:'auto'}}
+          onCancel={()=>preview.reply(false)} aria-label="确认模型发送内容">
+        <h3>核对待发内容</h3>
+        <p>{provider.base_url.split('?')[0]} · {provider.chat_model}</p>
+        <p>仅向该模型发送下列内容。每人后续步骤会附带其本人在此前已走过步骤的回答摘要。</p>
+        {preview.frames.map((frame,i)=><article key={i}>
+          <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify({...frame,image:undefined},null,2)}</pre>
+          {frame.image&&<img alt="当前待发画面" style={{maxWidth:'100%'}} src={'/api/materials/images/'+frame.image+'/raw'} />}
+        </article>)}
+        <button onClick={()=>preview.reply(false)}>取消</button>
+        <button onClick={()=>preview.reply(true)}>确认向此模型发送</button>
+      </dialog>}
       <div className="action-row">
         <button
           type="button"
@@ -1142,6 +1129,12 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
         {panel && (
           <button
             onClick={() => {
+              if(offline){
+                setSteps(defaultSteps());setStepsB(defaultSteps());setUseLedger(false);setUseLedgerB(false)
+                setTrueNetPrice('');setTrueNetPriceB('');setTrueListPrice('');setTrueListPriceB('')
+                setConditionsText('');setConditionsTextB('');setResult(undefined);setMode('single')
+                setConfirmed('');setConfirmedB('');setJourneyName('购买链路')
+              }
               setPanel(undefined)
               setOffline(false)
               setParent('')
@@ -1242,6 +1235,12 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
                     导入手机已传步骤（{qrSession.items?.length ?? 0} 步）
                   </button>
                 )}
+                <button type="button" onClick={async()=>{
+                  try{
+                    await api('/api/mobile-capture/sessions/'+encodeURIComponent(qrSession.session_id||qrSession.id||''),{method:'DELETE',headers:{'X-Capture-Token':qrSession.owner_token||''}})
+                    setQrOpen(false);setQrSession(null)
+                  }catch(cause){setError(String(cause))}
+                }}>撤销上传</button>
                 <button type="button" className="text-button" onClick={() => setQrOpen(false)}>
                   收起扫码窗
                 </button>
@@ -1365,7 +1364,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
                   type="number"
                   min="0"
                   value={trueNetPrice}
-                  onChange={(e) => setTrueNetPrice(Number(e.target.value))}
+                  onChange={(e) => setTrueNetPrice(e.target.value===''?'':Number(e.target.value))}
                 />
               </label>
               <label>
@@ -1374,7 +1373,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
                   type="number"
                   min="0"
                   value={trueListPrice}
-                  onChange={(e) => setTrueListPrice(Number(e.target.value))}
+                  onChange={(e) => setTrueListPrice(e.target.value===''?'':Number(e.target.value))}
                 />
               </label>
               <label className="span-two">
@@ -1462,7 +1461,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
                       type="number"
                       min="0"
                       value={trueNetPriceB}
-                      onChange={(e) => setTrueNetPriceB(Number(e.target.value))}
+                      onChange={(e) => setTrueNetPriceB(e.target.value===''?'':Number(e.target.value))}
                     />
                   </label>
                   <label>
@@ -1471,7 +1470,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
                       type="number"
                       min="0"
                       value={trueListPriceB}
-                      onChange={(e) => setTrueListPriceB(Number(e.target.value))}
+                      onChange={(e) => setTrueListPriceB(e.target.value===''?'':Number(e.target.value))}
                     />
                   </label>
                   <label className="span-two">
@@ -1538,7 +1537,7 @@ export default function JourneyStudio({ presets, personas, provider, onOpenModel
         </div>
       )}
       <div id="j-output" tabIndex={-1}>
-        {result && result.report_schema_version === 2 && !('comparison' in result) && (
+        {result && result.report_schema_version >= 2 && !('comparison' in result) && (
           <div className="action-row">
             <label>
               变更因素

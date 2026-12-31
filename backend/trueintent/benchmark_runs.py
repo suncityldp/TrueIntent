@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
@@ -57,7 +58,17 @@ def save(run_id: UUID, benchmark_id: str, entry: dict, source: bytes,
     (temporary / "manifest.json").write_bytes(manifest_data)
     (temporary / "manifest.sha256").write_text(
         f"{hashlib.sha256(manifest_data).hexdigest()}  manifest.json\n", encoding="ascii")
-    temporary.rename(base / str(run_id))
+    # A freshly closed directory may still have a transient Windows handle.
+    # Never replace an earlier run or retry unrelated permission errors.
+    target = base / str(run_id)
+    for delay in (0.025, 0.05, 0.1, 0.2, 0.4, None):
+        try:
+            temporary.rename(target)
+            break
+        except PermissionError as exc:
+            if delay is None or getattr(exc, "winerror", None) not in (5, 32) or target.exists():
+                raise
+            time.sleep(delay)
     return manifest
 
 

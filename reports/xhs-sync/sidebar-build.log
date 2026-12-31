@@ -1,0 +1,13 @@
+
+> trueintent-frontend@0.9.2 build:sidebar
+> tsc -b && node build-sidebar.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 42 modules transformed.
+rendering chunks...
+computing gzip size...
+../extensions/chrome-sidebar/xhs-ui/xhs-sidebar.html    0.37 kB │ gzip:  0.29 kB
+../extensions/chrome-sidebar/xhs-ui/xhs-sidebar.css    44.68 kB │ gzip:  9.60 kB
+../extensions/chrome-sidebar/xhs-ui/notes.js          292.40 kB │ gzip: 94.56 kB
+✓ built in 705ms

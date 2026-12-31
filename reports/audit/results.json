@@ -1,0 +1,310 @@
+{
+  "source_base": "main@8618c78f520da5689ed7b2970f6c86c244d81c51 + v0.9.2 local working tree",
+  "uncommitted": true,
+  "baseline_manifest": "../v092/source-sha256.json",
+  "baseline_files_checked": 126,
+  "synthetic": true,
+  "live_merchant_validation": false,
+  "hosted_ci_run": false,
+  "browser_flow": {
+    "demo": {
+      "block": 7,
+      "review": 12,
+      "consistent": 5,
+      "invalid": 0,
+      "total": 24,
+      "unique": 24,
+      "synthetic": 24,
+      "verified": 16,
+      "verified_real": 0,
+      "repaired": 10
+    },
+    "first_gap": 50000,
+    "edited": {
+      "status": "blocked",
+      "reasons": [
+        "unsupported_claims"
+      ]
+    },
+    "restored": true,
+    "recomputed": true,
+    "csv": true,
+    "viewports": [
+      1440,
+      390,
+      360
+    ],
+    "csv_formula_escape": true,
+    "quote_reopened": true,
+    "errors": []
+  },
+  "capacity": {
+    "seed": 1123,
+    "synthetic": true,
+    "pages": 200,
+    "independent_scope_groups": 20,
+    "proof_rows": 20,
+    "asserted_results": {
+      "fee_not_disclosed": 40,
+      "original_and_candidate_consistent": 40,
+      "overstated_or_missing_price": 40,
+      "unsafe_candidates": 40,
+      "understatement": 40
+    },
+    "summary": {
+      "block": 80,
+      "review": 80,
+      "consistent": 40,
+      "invalid": 0,
+      "total": 200,
+      "unique": 200,
+      "synthetic": 200,
+      "verified": 200,
+      "verified_real": 0,
+      "repaired": 160
+    },
+    "snapshot_id": "682c27550264e742bd8229f87783e0b29cd92423c5ecac8098d02e21bcb731e5",
+    "replay_identical": true,
+    "no_proof_control": {
+      "block": 0,
+      "review": 200,
+      "consistent": 0,
+      "invalid": 0,
+      "total": 200,
+      "unique": 200,
+      "synthetic": 200,
+      "verified": 0,
+      "verified_real": 0,
+      "repaired": 0
+    },
+    "testclient_ms": 180.82,
+    "response_bytes": 1310672
+  },
+  "previous_single": {
+    "browser": "145.0.7632.6",
+    "mode": "previous-single",
+    "single_ms": [
+      1026.39,
+      892.04,
+      882.2,
+      907.74,
+      907.61
+    ],
+    "batch_ms": [],
+    "metrics": {
+      "input_sha256": "bc316ae3676acff350a665ecc6bbfe540691de5007770f658a8734c68dfc8ce2",
+      "documents": 40,
+      "pricing_sha256": "55589382f1160873263e468c974382cdb2a3937b2d1956121d71ac4512e0e850",
+      "omitted_condition_usable": 20,
+      "complete_usable": 20,
+      "detected_understatements": 10
+    },
+    "single_median_ms": 907.61
+  },
+  "paired": {
+    "browser": "145.0.7632.6",
+    "mode": "paired",
+    "single_ms": [
+      1024.45,
+      1025.36,
+      915.9,
+      942.79,
+      916.37
+    ],
+    "batch_ms": [
+      90.11,
+      68.24,
+      65.2,
+      67.75,
+      68.08
+    ],
+    "metrics": {
+      "input_sha256": "bc316ae3676acff350a665ecc6bbfe540691de5007770f658a8734c68dfc8ce2",
+      "documents": 40,
+      "pricing_sha256": "55589382f1160873263e468c974382cdb2a3937b2d1956121d71ac4512e0e850",
+      "omitted_condition_usable": 0,
+      "complete_usable": 20,
+      "detected_understatements": 10
+    },
+    "single_median_ms": 942.79,
+    "batch_median_ms": 68.08,
+    "ratio": 13.848266745005875
+  },
+  "ratio_before_vs_batch": 13.331521739130435,
+  "boundary": "Browser file selection to export Blob text parsed. Excludes human effort and OS file persistence.",
+  "old_pytest_nodes": 546,
+  "missing_old_nodes": 0,
+  "new_nodes_by_file": {
+    "backend/tests/test_batch_audit.py": 17,
+    "backend/tests/test_audit_tables.py": 48,
+    "backend/tests/test_revision_guard.py": 34
+  },
+  "run": {
+    "run_id": "20261227T172849Z-75f9816c",
+    "suites": {
+      "prepare": {
+        "node": "v20.19.5",
+        "python": "3.12.10",
+        "image": "trueintent:audit-local",
+        "status": "passed",
+        "duration_s": 0.77
+      },
+      "regression": {
+        "status": "passed",
+        "counts": {
+          "passed": 645
+        },
+        "baseline": 459,
+        "missing": [],
+        "skipped": [],
+        "failed": [],
+        "duration_s": 332.34
+      },
+      "browser": {
+        "requests": 15,
+        "checks": [
+          {
+            "case": "E2E-2",
+            "checkout_fen": 306000,
+            "gap_fen": 6000,
+            "unknown_scenarios": 2
+          },
+          {
+            "width": 360,
+            "cases": [
+              "A01",
+              "A03",
+              "A04",
+              "A06",
+              "A07",
+              "K06",
+              "E2E-1"
+            ]
+          },
+          {
+            "width": 390,
+            "cases": [
+              "A01",
+              "A03",
+              "A04",
+              "A06",
+              "A07",
+              "K06",
+              "E2E-1"
+            ]
+          },
+          {
+            "width": 1440,
+            "cases": [
+              "A01",
+              "A03",
+              "A04",
+              "A06",
+              "A07",
+              "K06",
+              "E2E-1"
+            ]
+          },
+          {
+            "site": "jd",
+            "variant": "dynamic",
+            "count": 1
+          },
+          {
+            "site": "jd",
+            "variant": "partial",
+            "count": 0
+          },
+          {
+            "site": "tmall",
+            "variant": "dynamic",
+            "count": 2
+          },
+          {
+            "site": "tmall",
+            "variant": "partial",
+            "count": 0
+          },
+          {
+            "site": "douyin",
+            "variant": "dynamic",
+            "count": 1
+          },
+          {
+            "site": "douyin",
+            "variant": "partial",
+            "count": 0
+          },
+          {
+            "site": "pdd",
+            "variant": "dynamic",
+            "count": 2
+          },
+          {
+            "site": "pdd",
+            "variant": "partial",
+            "count": 0
+          },
+          {
+            "case": "A10",
+            "stale": false,
+            "worker_generation": true,
+            "tab_change": true,
+            "synthetic_separate": true
+          },
+          {
+            "case": "K02",
+            "same_analysis": true
+          }
+        ],
+        "status": "passed",
+        "duration_s": 84.08
+      },
+      "ocr": {
+        "status": "passed",
+        "resolution": [
+          720,
+          380
+        ],
+        "cold_ms": 1496.4185999997426,
+        "warm_n": 30,
+        "p50_ms": 221.54850000151782,
+        "p95_ms": 227.4333099983778,
+        "peak_worker_bytes": 148320256,
+        "failed": 0,
+        "duration_s": 15.59
+      },
+      "docker": {
+        "image_id": "sha256:1c048812c1809f533ddb523387cd604cee236e5944b49e4773f9ebcbc6b77a72",
+        "health": {
+          "status": "ok",
+          "version": "0.9.2"
+        },
+        "checkout_pay_now_fen": 90000,
+        "research": 2,
+        "status": "passed",
+        "duration_s": 7.11
+      },
+      "trace": {
+        "status": "passed",
+        "cases": {
+          "passed": 100
+        }
+      }
+    },
+    "exit_code": 0,
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.22631-SP0"
+  },
+  "sha256": {
+    "TrueIntent-audit-MV3.zip": "71bdb44753b1730d726910c6568efdc37507718e80bca72a4a4da75756b3aec6",
+    "audit-starter.zip": "8a7208700a8b41871635a36ea9c67a2c285dfca264f9b2f72e734b6de986b595",
+    "downloads/demo-archive.json": "b3bbb6c058fab307054af46e9a10cf819ea99141ed19b9b7b0849677ac87e674",
+    "downloads/demo-work-order.csv": "38b1bb7fd576b83f7aba2d1d4a4110e4875e60afca1a6f3a0edc038708dfd67f",
+    "changes.json": "72233a362716ec8f47d296eb117cb64845924a35205abe2e00131e1583726a4e"
+  },
+  "legacy_browser_cleanup": {
+    "timed_out": true,
+    "isolated_cleanup_exit": 0
+  }
+}

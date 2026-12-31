@@ -1,0 +1,34 @@
+FFFFF.                                                                   [100%]
+================================== FAILURES ===================================
+_ test_scope_changes[\u5468\u4e00\u5230\u5468\u65e5\u5957\u796899\u5143-\u5468\u4e00\u5230\u5468\u4e94\u5957\u796899\u5143-\u5de5\u4f5c\u65e5\u5957\u796899\u5143\uff0c\u5468\u672b\u8981\u4ed8129\u5143\u3002-condition] _
+backend\tests\test_xhs_context.py:15: in test_scope_changes
+    assert triggers(bad)
+E   AssertionError: assert False
+E    +  where False = <function test_scope_changes.<locals>.triggers at 0x00000111A9D1C360>('周一到周日套票99元')
+_ test_scope_changes[\u5168\u5468\u914d\u9001\u6bcf\u53558\u5143-\u5468\u672b\u914d\u9001\u6bcf\u53558\u5143-\u5468\u516d\u5468\u65e5\u6bcf\u53558\u5143\uff0c\u5468\u4e00\u5230\u5468\u4e94\u6bcf\u535510\u5143\u3002-condition] _
+backend\tests\test_xhs_context.py:15: in test_scope_changes
+    assert triggers(bad)
+E   AssertionError: assert False
+E    +  where False = <function test_scope_changes.<locals>.triggers at 0x000001118CFE8CC0>('全周配送每单8元')
+_ test_scope_changes[\u684c\u6cbf2cm\u4e5f\u80fd\u5b89\u88c5-\u684c\u6cbf4\u5398\u7c73\u53ef\u4ee5\u5b89\u88c5-\u684c\u6cbf\u539a\u5ea6\u81f3\u5c11\u89814\u5398\u7c73\uff0c\u8bf7\u5148\u6d4b\u91cf\u3002-condition] _
+backend\tests\test_xhs_context.py:15: in test_scope_changes
+    assert triggers(bad)
+E   AssertionError: assert False
+E    +  where False = <function test_scope_changes.<locals>.triggers at 0x000001118D045C60>('桌沿2cm也能安装')
+_ test_scope_changes[\u6bcf\u4e2a\u65b0\u624b\u90fd\u4e00\u5b9a\u5b66\u5f97\u4f1a-\u65b0\u624b\u5b66\u4f1a\u524d\u5f97\u6ce8\u610f\u4ec0\u4e48-\u7b2c\u4e00\u6b21\u505a\u8981\u5148\u628a\u6750\u6599\u644a\u5f00\uff0c\u6309\u5927\u5c0f\u6392\u5217\u3002-hype] _
+backend\tests\test_xhs_context.py:15: in test_scope_changes
+    assert triggers(bad)
+E   AssertionError: assert False
+E    +  where False = <function test_scope_changes.<locals>.triggers at 0x000001118D0460C0>('每个新手都一定学得会')
+_ test_scope_changes[\u9644\u53ef\u590d\u5236\u7684\u9080\u8bf7\u6a21\u677f-\u805a\u4f1a\u5e03\u7f6e\u5b9e\u62cd-\u6211\u4eec\u628a\u684c\u5b50\u642c\u5230\u7a97\u8fb9\uff0c\u7a7a\u51fa\u4e00\u6392\u6905\u5b50\u3002-promise] _
+backend\tests\test_xhs_context.py:14: in test_scope_changes
+    assert not triggers(good)
+E   AssertionError: assert not True
+E    +  where True = <function test_scope_changes.<locals>.triggers at 0x000001118D045EE0>('聚会布置实拍')
+=========================== short test summary info ===========================
+FAILED backend/tests/test_xhs_context.py::test_scope_changes[\u5468\u4e00\u5230\u5468\u65e5\u5957\u796899\u5143-\u5468\u4e00\u5230\u5468\u4e94\u5957\u796899\u5143-\u5de5\u4f5c\u65e5\u5957\u796899\u5143\uff0c\u5468\u672b\u8981\u4ed8129\u5143\u3002-condition]
+FAILED backend/tests/test_xhs_context.py::test_scope_changes[\u5168\u5468\u914d\u9001\u6bcf\u53558\u5143-\u5468\u672b\u914d\u9001\u6bcf\u53558\u5143-\u5468\u516d\u5468\u65e5\u6bcf\u53558\u5143\uff0c\u5468\u4e00\u5230\u5468\u4e94\u6bcf\u535510\u5143\u3002-condition]
+FAILED backend/tests/test_xhs_context.py::test_scope_changes[\u684c\u6cbf2cm\u4e5f\u80fd\u5b89\u88c5-\u684c\u6cbf4\u5398\u7c73\u53ef\u4ee5\u5b89\u88c5-\u684c\u6cbf\u539a\u5ea6\u81f3\u5c11\u89814\u5398\u7c73\uff0c\u8bf7\u5148\u6d4b\u91cf\u3002-condition]
+FAILED backend/tests/test_xhs_context.py::test_scope_changes[\u6bcf\u4e2a\u65b0\u624b\u90fd\u4e00\u5b9a\u5b66\u5f97\u4f1a-\u65b0\u624b\u5b66\u4f1a\u524d\u5f97\u6ce8\u610f\u4ec0\u4e48-\u7b2c\u4e00\u6b21\u505a\u8981\u5148\u628a\u6750\u6599\u644a\u5f00\uff0c\u6309\u5927\u5c0f\u6392\u5217\u3002-hype]
+FAILED backend/tests/test_xhs_context.py::test_scope_changes[\u9644\u53ef\u590d\u5236\u7684\u9080\u8bf7\u6a21\u677f-\u805a\u4f1a\u5e03\u7f6e\u5b9e\u62cd-\u6211\u4eec\u628a\u684c\u5b50\u642c\u5230\u7a97\u8fb9\uff0c\u7a7a\u51fa\u4e00\u6392\u6905\u5b50\u3002-promise]
+5 failed, 1 passed in 1.69s

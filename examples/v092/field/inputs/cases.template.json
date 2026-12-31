@@ -1,0 +1,26 @@
+{
+  "cases": [{
+    "case_id": "", "platform": "", "activity": "", "sku_family": "", "creative_family": "",
+    "channel": "", "region": "", "device": "", "adapter_version": "",
+    "captured_at": "", "timezone": "Asia/Shanghai",
+    "purpose": "field_acceptance", "authorized": false, "authorized_scope": "",
+    "capture": "", "dynamic_change": false, "manual_match": false,
+    "observed_combinations": [], "member": null, "coupon": null, "subsidy": null,
+    "rules_text": "", "rules_version": "", "public_material": "", "material_sha256": "",
+    "quote": {
+      "quote_version": 2, "currency": "CNY", "observed_at": "", "source_ref": "",
+      "scope": {"platform":"","shop":"","product_id":"","sku_id":"","specs":"","quantity":null,
+                "region":"","channel":"","eligibility":"","service":"","currency":"CNY","period":""},
+      "lines":[{"line_id":"","sku_id":"","quantity":null,"unit_promo_fen":null}],
+      "basket_complete":null, "rules":[], "flows":[]
+    },
+    "negative_controls": {},
+    "automatic_version": "", "automatic_unedited": false,
+    "automatic": [{
+      "sku_id": "", "frame_id": "", "condition_id": "", "rect": [],
+      "benefit":{"height_px":null,"contrast":null},
+      "condition":{"height_px":null,"contrast":null,"top":null,"viewport_height":null}
+    }]
+  }],
+  "excluded": []
+}

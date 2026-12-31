@@ -1,0 +1,1437 @@
+{
+  "fixture": "local scripted HTTP replies",
+  "first": {
+    "claims": [
+      {
+        "field": "title",
+        "claim": "4",
+        "status": "early",
+        "quote": "千问 4 为什么又重复查同一张表？"
+      }
+    ],
+    "unmatched": [],
+    "findings": [],
+    "terms": [
+      {
+        "term": "千问4",
+        "places": [
+          "title",
+          "opening",
+          "body"
+        ],
+        "pages": []
+      },
+      {
+        "term": "历史思考",
+        "places": [
+          "title",
+          "opening",
+          "body"
+        ],
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "opening": "千问 4 为什么又重复查同一张表？我用两轮对话重现了问题。\n\n先检查客户端是否保留历史思考，再核对模板。图 2 是开关位置，图 3 解释两个设置的区别。\n\n你用哪个框架，在哪一步出现重复？",
+    "useful": [
+      "千问 4 为什么又重复查同一张表？",
+      "先检查客户端是否保留历史思考，再核对模板",
+      "图 2 是开关位置，图 3 解释两个设置的区别"
+    ],
+    "list_size": 0,
+    "audience_signals": [
+      "千问4"
+    ],
+    "status": "improve",
+    "drafts": {
+      "titles": [
+        "千问4，要检查哪些设置？",
+        "先检查客户端是否保留历史思考，再核对模板",
+        "历史思考，要注意什么？"
+      ],
+      "cover": "先检查客户端是否保留历史思考，再核对模板",
+      "lead": "先检查客户端是否保留历史思考，再核对模板",
+      "closing": "下次遇到同样的问题，可以按上面的顺序逐项核对。",
+      "outline": "把操作入口或步骤索引放到首段，按操作顺序列出动作、完成标准和例外。",
+      "cover_plan": "露出一个关键操作和它的位置，把步骤索引留在内页。"
+    },
+    "pages": [
+      {
+        "number": 2,
+        "action": "保留",
+        "evidence": "先检查客户端有没有保留上一轮历史思考。",
+        "reason": "有可核对的文字，预览时确认前后页能连起来。"
+      },
+      {
+        "number": 3,
+        "action": "保留",
+        "evidence": "保留历史与调整当前思考深度是两个设置。",
+        "reason": "有可核对的文字，预览时确认前后页能连起来。"
+      }
+    ],
+    "protected": [],
+    "decision": {
+      "objective": "save",
+      "entry": "search",
+      "label": "促进收藏",
+      "entry_label": "主动搜索",
+      "metric": "去重收藏人数 ÷ 阅读人数",
+      "guard": "",
+      "entry_check": "搜索「千问4重复操作怎么排查」时，卡片与首段没有完整原词，核对是否已有等义回答。不要为了匹配而堆词。",
+      "state": "edit",
+      "first": "把操作入口或步骤索引放到首段，按操作顺序列出动作、完成标准和例外。",
+      "source": "先检查客户端是否保留历史思考，再核对模板",
+      "location": "正文",
+      "keep": "千问 4 为什么又重复查同一张表？",
+      "reader": "下次遇到这个问题，能快速找到可以照做的那一步吗？",
+      "suggested": {
+        "entry": "unknown",
+        "objective": "general",
+        "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+      },
+      "concern": "",
+      "concern_found": false
+    }
+  },
+  "comments": {
+    "claims": [
+      {
+        "field": "title",
+        "claim": "4",
+        "status": "early",
+        "quote": "千问 4 为什么又重复查同一张表？"
+      }
+    ],
+    "unmatched": [],
+    "findings": [],
+    "terms": [
+      {
+        "term": "千问4",
+        "places": [
+          "title",
+          "opening",
+          "body"
+        ],
+        "pages": []
+      },
+      {
+        "term": "历史思考",
+        "places": [
+          "title",
+          "opening",
+          "body"
+        ],
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "opening": "千问 4 为什么又重复查同一张表？我用两轮对话重现了问题。\n\n先检查客户端是否保留历史思考，再核对模板。图 2 是开关位置，图 3 解释两个设置的区别。\n\n你用哪个框架，在哪一步出现重复？",
+    "useful": [
+      "千问 4 为什么又重复查同一张表？",
+      "先检查客户端是否保留历史思考，再核对模板",
+      "图 2 是开关位置，图 3 解释两个设置的区别"
+    ],
+    "list_size": 0,
+    "audience_signals": [
+      "千问4"
+    ],
+    "status": "clear",
+    "drafts": {
+      "titles": [],
+      "cover": "",
+      "lead": "",
+      "closing": "",
+      "outline": "保留原有提问。引导读者补充具体条件与现象，避免追加泛泛的互动口号。",
+      "cover_plan": "保留当前封面，缩小预览并核对文字是否清楚。"
+    },
+    "pages": [
+      {
+        "number": 2,
+        "action": "保留",
+        "evidence": "先检查客户端有没有保留上一轮历史思考。",
+        "reason": "有可核对的文字，预览时确认前后页能连起来。"
+      },
+      {
+        "number": 3,
+        "action": "保留",
+        "evidence": "保留历史与调整当前思考深度是两个设置。",
+        "reason": "有可核对的文字，预览时确认前后页能连起来。"
+      }
+    ],
+    "protected": [],
+    "decision": {
+      "objective": "comment",
+      "entry": "search",
+      "label": "有效评论",
+      "entry_label": "主动搜索",
+      "metric": "有效评论人数 ÷ 阅读人数",
+      "guard": "",
+      "entry_check": "搜索「千问4重复操作怎么排查」时，卡片与首段没有完整原词，核对是否已有等义回答。不要为了匹配而堆词。",
+      "state": "keep",
+      "first": "保留原有提问。引导读者补充具体条件与现象，避免追加泛泛的互动口号。",
+      "source": "你用哪个框架，在哪一步出现重复？",
+      "location": "正文",
+      "keep": "你用哪个框架，在哪一步出现重复？",
+      "reader": "读者能用自己的经历补充什么具体信息？",
+      "suggested": {
+        "entry": "unknown",
+        "objective": "general",
+        "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+      },
+      "concern": "",
+      "concern_found": false
+    }
+  },
+  "second": {
+    "claims": [
+      {
+        "field": "title",
+        "claim": "4",
+        "status": "early",
+        "quote": "千问 4 为什么又重复查同一张表？"
+      }
+    ],
+    "unmatched": [],
+    "findings": [],
+    "terms": [
+      {
+        "term": "千问4",
+        "places": [
+          "title",
+          "opening",
+          "body"
+        ],
+        "pages": []
+      },
+      {
+        "term": "历史思考",
+        "places": [
+          "opening",
+          "body"
+        ],
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "opening": "千问 4 为什么又重复查同一张表？我用两轮对话重现了问题。\n\n先检查客户端是否保留历史思考，再核对模板。图 2 是开关位置，图 3 解释两个设置的区别。\n\n你用哪个框架，在哪一步出现重复？",
+    "useful": [
+      "千问 4 为什么又重复查同一张表？",
+      "先检查客户端是否保留历史思考，再核对模板",
+      "图 2 是开关位置，图 3 解释两个设置的区别"
+    ],
+    "list_size": 0,
+    "audience_signals": [
+      "千问4"
+    ],
+    "status": "improve",
+    "drafts": {
+      "titles": [
+        "千问4，要检查哪些设置？",
+        "先检查客户端是否保留历史思考，再核对模板",
+        "历史思考，要注意什么？"
+      ],
+      "cover": "先检查客户端是否保留历史思考，再核对模板",
+      "lead": "先检查客户端是否保留历史思考，再核对模板",
+      "closing": "下次遇到同样的问题，可以按上面的顺序逐项核对。",
+      "outline": "把操作入口或步骤索引放到首段，按操作顺序列出动作、完成标准和例外。",
+      "cover_plan": "露出一个关键操作和它的位置，把步骤索引留在内页。"
+    },
+    "pages": [
+      {
+        "number": 2,
+        "action": "保留",
+        "evidence": "先检查客户端有没有保留上一轮历史思考。",
+        "reason": "有可核对的文字，预览时确认前后页能连起来。"
+      },
+      {
+        "number": 3,
+        "action": "保留",
+        "evidence": "保留历史与调整当前思考深度是两个设置。",
+        "reason": "有可核对的文字，预览时确认前后页能连起来。"
+      }
+    ],
+    "protected": [],
+    "decision": {
+      "objective": "save",
+      "entry": "search",
+      "label": "促进收藏",
+      "entry_label": "主动搜索",
+      "metric": "去重收藏人数 ÷ 阅读人数",
+      "guard": "",
+      "entry_check": "搜索「千问4重复操作怎么排查」时，卡片与首段没有完整原词，核对是否已有等义回答。不要为了匹配而堆词。",
+      "state": "edit",
+      "first": "把操作入口或步骤索引放到首段，按操作顺序列出动作、完成标准和例外。",
+      "source": "先检查客户端是否保留历史思考，再核对模板",
+      "location": "正文",
+      "keep": "千问 4 为什么又重复查同一张表？",
+      "reader": "下次遇到这个问题，能快速找到可以照做的那一步吗？",
+      "suggested": {
+        "entry": "unknown",
+        "objective": "general",
+        "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+      },
+      "concern": "",
+      "concern_found": false
+    }
+  },
+  "receipt": {
+    "factor": "bundle",
+    "fingerprint": "3ef8967f050b7c54c4af7f724fdb8b875103641356510e0fd215f1c55a3f5938",
+    "max_calls": 40,
+    "max_images": 0,
+    "budget_ok": true
+  },
+  "run": {
+    "factor": "bundle",
+    "fingerprint": "3ef8967f050b7c54c4af7f724fdb8b875103641356510e0fd215f1c55a3f5938",
+    "max_calls": 40,
+    "max_images": 0,
+    "budget_ok": true,
+    "calls": 40,
+    "images": 0,
+    "model": "fixture-note",
+    "goal": "save",
+    "guard": null,
+    "guard_note": "",
+    "entry": "search",
+    "mode": "assisted",
+    "pick": "B",
+    "reason": "各模拟读者换序后仍偏好同一版，建议优先验证。不能据此推算真人行为。多项同时变更，仅比较整套方案",
+    "summary": {
+      "reversed": 0,
+      "abstained": 0,
+      "incomplete": 0,
+      "insufficient": 0,
+      "single": 0,
+      "valid": 2
+    },
+    "results": [
+      {
+        "persona": "本地运行千问4的开发者",
+        "paths": [
+          {
+            "variant": "A",
+            "status": "completed",
+            "expectation": "想看操作",
+            "hesitation": "能找到设置吗",
+            "action": "收藏",
+            "retelling": "要核对客户端设置",
+            "steps": [
+              {
+                "stage": "图 1 · 标题与封面",
+                "decision": "点开",
+                "reason": "问题贴合",
+                "quote": "千问4越聊越笨？先查历史思考",
+                "location": {
+                  "source": "title",
+                  "page": null,
+                  "start": 0,
+                  "end": 14
+                },
+                "verified": true
+              },
+              {
+                "stage": "正文首段",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "千问 4 为什么又重复查",
+                "location": {
+                  "source": "body",
+                  "page": null,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "图 2 · 内页 1",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "先检查客户端有没有保留上",
+                "location": {
+                  "source": "page",
+                  "page": 2,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "图 3 · 内页 2",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "保留历史与调整当前思考深",
+                "location": {
+                  "source": "page",
+                  "page": 3,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "正文余文",
+                "decision": "读完",
+                "reason": "检查操作入口",
+                "quote": "先检查客户端是否保留历史",
+                "location": {
+                  "source": "body",
+                  "page": null,
+                  "start": 31,
+                  "end": 43
+                },
+                "verified": true
+              }
+            ],
+            "error": ""
+          },
+          {
+            "variant": "B",
+            "status": "completed",
+            "expectation": "想看操作",
+            "hesitation": "能找到设置吗",
+            "action": "收藏",
+            "retelling": "要核对客户端设置",
+            "steps": [
+              {
+                "stage": "图 1 · 标题与封面",
+                "decision": "点开",
+                "reason": "问题贴合",
+                "quote": "千问4设置在哪？",
+                "location": {
+                  "source": "title",
+                  "page": null,
+                  "start": 0,
+                  "end": 8
+                },
+                "verified": true
+              },
+              {
+                "stage": "正文首段",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "千问 4 为什么又重复查",
+                "location": {
+                  "source": "body",
+                  "page": null,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "图 2 · 内页 1",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "先检查客户端有没有保留上",
+                "location": {
+                  "source": "page",
+                  "page": 2,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "图 3 · 内页 2",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "保留历史与调整当前思考深",
+                "location": {
+                  "source": "page",
+                  "page": 3,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "正文余文",
+                "decision": "读完",
+                "reason": "检查操作入口",
+                "quote": "先检查客户端是否保留历史",
+                "location": {
+                  "source": "body",
+                  "page": null,
+                  "start": 31,
+                  "end": 43
+                },
+                "verified": true
+              }
+            ],
+            "error": ""
+          }
+        ],
+        "votes": [
+          {
+            "order": "AB",
+            "pick": "B",
+            "reason": "说清楚操作入口"
+          },
+          {
+            "order": "BA",
+            "pick": "B",
+            "reason": "说清楚操作入口"
+          }
+        ],
+        "cross": [
+          {
+            "factor": "title",
+            "fixed": "A",
+            "votes": [
+              {
+                "order": "AB",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              },
+              {
+                "order": "BA",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              }
+            ],
+            "pick": "B",
+            "status": "stable",
+            "reason": "两轮均偏好同一方案"
+          },
+          {
+            "factor": "title",
+            "fixed": "B",
+            "votes": [
+              {
+                "order": "AB",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              },
+              {
+                "order": "BA",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              }
+            ],
+            "pick": "B",
+            "status": "stable",
+            "reason": "两轮均偏好同一方案"
+          },
+          {
+            "factor": "cover",
+            "fixed": "A",
+            "votes": [
+              {
+                "order": "AB",
+                "pick": null,
+                "reason": "说清楚操作入口"
+              },
+              {
+                "order": "BA",
+                "pick": null,
+                "reason": "说清楚操作入口"
+              }
+            ],
+            "pick": null,
+            "status": "abstained",
+            "reason": "至少一轮选择都不选或难以判断"
+          },
+          {
+            "factor": "cover",
+            "fixed": "B",
+            "votes": [
+              {
+                "order": "AB",
+                "pick": "A",
+                "reason": "说清楚操作入口"
+              },
+              {
+                "order": "BA",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              }
+            ],
+            "pick": null,
+            "status": "reversed",
+            "reason": "换序后偏好发生反转"
+          }
+        ],
+        "status": "stable",
+        "pick": "B",
+        "reason": "两轮均偏好同一方案"
+      },
+      {
+        "persona": "想核对配置的开发者",
+        "paths": [
+          {
+            "variant": "A",
+            "status": "completed",
+            "expectation": "想看操作",
+            "hesitation": "能找到设置吗",
+            "action": "收藏",
+            "retelling": "要核对客户端设置",
+            "steps": [
+              {
+                "stage": "图 1 · 标题与封面",
+                "decision": "点开",
+                "reason": "问题贴合",
+                "quote": "千问4越聊越笨？先查历史思考",
+                "location": {
+                  "source": "title",
+                  "page": null,
+                  "start": 0,
+                  "end": 14
+                },
+                "verified": true
+              },
+              {
+                "stage": "正文首段",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "千问 4 为什么又重复查",
+                "location": {
+                  "source": "body",
+                  "page": null,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "图 2 · 内页 1",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "先检查客户端有没有保留上",
+                "location": {
+                  "source": "page",
+                  "page": 2,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "图 3 · 内页 2",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "保留历史与调整当前思考深",
+                "location": {
+                  "source": "page",
+                  "page": 3,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "正文余文",
+                "decision": "读完",
+                "reason": "检查操作入口",
+                "quote": "先检查客户端是否保留历史",
+                "location": {
+                  "source": "body",
+                  "page": null,
+                  "start": 31,
+                  "end": 43
+                },
+                "verified": true
+              }
+            ],
+            "error": ""
+          },
+          {
+            "variant": "B",
+            "status": "completed",
+            "expectation": "想看操作",
+            "hesitation": "能找到设置吗",
+            "action": "收藏",
+            "retelling": "要核对客户端设置",
+            "steps": [
+              {
+                "stage": "图 1 · 标题与封面",
+                "decision": "点开",
+                "reason": "问题贴合",
+                "quote": "千问4设置在哪？",
+                "location": {
+                  "source": "title",
+                  "page": null,
+                  "start": 0,
+                  "end": 8
+                },
+                "verified": true
+              },
+              {
+                "stage": "正文首段",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "千问 4 为什么又重复查",
+                "location": {
+                  "source": "body",
+                  "page": null,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "图 2 · 内页 1",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "先检查客户端有没有保留上",
+                "location": {
+                  "source": "page",
+                  "page": 2,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "图 3 · 内页 2",
+                "decision": "继续",
+                "reason": "检查操作入口",
+                "quote": "保留历史与调整当前思考深",
+                "location": {
+                  "source": "page",
+                  "page": 3,
+                  "start": 0,
+                  "end": 12
+                },
+                "verified": true
+              },
+              {
+                "stage": "正文余文",
+                "decision": "读完",
+                "reason": "检查操作入口",
+                "quote": "先检查客户端是否保留历史",
+                "location": {
+                  "source": "body",
+                  "page": null,
+                  "start": 31,
+                  "end": 43
+                },
+                "verified": true
+              }
+            ],
+            "error": ""
+          }
+        ],
+        "votes": [
+          {
+            "order": "AB",
+            "pick": "B",
+            "reason": "说清楚操作入口"
+          },
+          {
+            "order": "BA",
+            "pick": "B",
+            "reason": "说清楚操作入口"
+          }
+        ],
+        "cross": [
+          {
+            "factor": "title",
+            "fixed": "A",
+            "votes": [
+              {
+                "order": "AB",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              },
+              {
+                "order": "BA",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              }
+            ],
+            "pick": "B",
+            "status": "stable",
+            "reason": "两轮均偏好同一方案"
+          },
+          {
+            "factor": "title",
+            "fixed": "B",
+            "votes": [
+              {
+                "order": "AB",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              },
+              {
+                "order": "BA",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              }
+            ],
+            "pick": "B",
+            "status": "stable",
+            "reason": "两轮均偏好同一方案"
+          },
+          {
+            "factor": "cover",
+            "fixed": "A",
+            "votes": [
+              {
+                "order": "AB",
+                "pick": null,
+                "reason": "说清楚操作入口"
+              },
+              {
+                "order": "BA",
+                "pick": null,
+                "reason": "说清楚操作入口"
+              }
+            ],
+            "pick": null,
+            "status": "abstained",
+            "reason": "至少一轮选择都不选或难以判断"
+          },
+          {
+            "factor": "cover",
+            "fixed": "B",
+            "votes": [
+              {
+                "order": "AB",
+                "pick": "A",
+                "reason": "说清楚操作入口"
+              },
+              {
+                "order": "BA",
+                "pick": "B",
+                "reason": "说清楚操作入口"
+              }
+            ],
+            "pick": null,
+            "status": "reversed",
+            "reason": "换序后偏好发生反转"
+          }
+        ],
+        "status": "stable",
+        "pick": "B",
+        "reason": "两轮均偏好同一方案"
+      }
+    ]
+  },
+  "calls": [
+    {
+      "stage": "card",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "card"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "正文首段",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "图 2 · 内页 1",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "图 3 · 内页 2",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "正文余文",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "card",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "card"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "正文首段",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "图 2 · 内页 1",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "图 3 · 内页 2",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "正文余文",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": "促进收藏",
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options",
+        "objective"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": "促进收藏",
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options",
+        "objective"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "card",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "card"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "正文首段",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "图 2 · 内页 1",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "图 3 · 内页 2",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "正文余文",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "card",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "card"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "正文首段",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "图 2 · 内页 1",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "图 3 · 内页 2",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "正文余文",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "title",
+        "expectation",
+        "hesitation",
+        "previous",
+        "stage",
+        "last",
+        "text"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": "促进收藏",
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options",
+        "objective"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": "促进收藏",
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options",
+        "objective"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    },
+    {
+      "stage": "vote",
+      "objective": null,
+      "keys": [
+        "persona",
+        "entry",
+        "query",
+        "options"
+      ],
+      "model": "fixture-note"
+    }
+  ],
+  "shop": {
+    "claims": [
+      {
+        "field": "title",
+        "claim": "168元",
+        "status": "early",
+        "quote": "陶艺体验每人168元，两个人一起是336元"
+      }
+    ],
+    "unmatched": [],
+    "findings": [
+      {
+        "code": "scope_title",
+        "area": "title",
+        "category": "condition",
+        "severity": "risk",
+        "evidence": "陶艺体验，双人共168元",
+        "advice": "168元对应每人，不能直接当成双人。请按正文「两个人一起是336元」核对并同时写清条件。"
+      }
+    ],
+    "terms": [
+      {
+        "term": "陶艺体验",
+        "places": [
+          "title",
+          "opening",
+          "body"
+        ],
+        "pages": []
+      }
+    ],
+    "opening": "陶艺体验每人168元，两个人一起是336元。费用含泥料与烧制。\n成品需要另约时间到店取件。可以留言询问周末还有哪些时间可以预约。",
+    "useful": [
+      "陶艺体验每人168元，两个人一起是336元"
+    ],
+    "list_size": 0,
+    "audience_signals": [
+      "两个人",
+      "周末"
+    ],
+    "status": "review",
+    "drafts": {
+      "titles": [
+        "陶艺体验，两个人一起要多少钱？",
+        "陶艺体验，适合你吗？"
+      ],
+      "cover": "陶艺体验每人168元，两个人一起是336元",
+      "lead": "陶艺体验每人168元，两个人一起是336元",
+      "closing": "",
+      "outline": "开头先回答“两个人一起要多少钱？”把适用对象、条件和例外放在同一段，保留下面的正文原句供核对。",
+      "cover_plan": "价格、适用条件或时间放在同一区域。若一行写不全，保留条件，精简背景介绍。"
+    },
+    "pages": [],
+    "protected": [
+      "陶艺体验每人168元，两个人一起是336元"
+    ],
+    "decision": {
+      "objective": "consult",
+      "entry": "search",
+      "label": "有效咨询",
+      "entry_label": "主动搜索",
+      "metric": "去重有效咨询人数 ÷ 阅读人数",
+      "guard": "",
+      "entry_check": "搜索「双人陶艺体验多少钱」时，卡片与首段没有完整原词，核对是否已有等义回答。不要为了匹配而堆词。",
+      "state": "verify",
+      "first": "168元对应每人，不能直接当成双人。请按正文「两个人一起是336元」核对并同时写清条件。",
+      "source": "陶艺体验每人168元，两个人一起是336元",
+      "location": "正文",
+      "keep": "陶艺体验每人168元，两个人一起是336元",
+      "reader": "读者能明确自己是否符合条件，还需要问哪一件事吗？",
+      "suggested": {
+        "entry": "unknown",
+        "objective": "general",
+        "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+      },
+      "concern": "",
+      "concern_found": false
+    }
+  },
+  "errors": [],
+  "steps": []
+}

@@ -718,6 +718,9 @@ export type JourneyStageType =
 
 export type Region = {bbox_norm: number[], role: string, text: string}
 export type JourneyStep = {
+  reading_mode?: 'natural' | 'assisted'
+  quote_inputs?: Record<string,unknown>
+  synthetic_reference_fen?: number
   step_id?: string
   frame_id?: string
   source_id?: string
@@ -877,6 +880,7 @@ export type MobileCapturedItem = {
 }
 
 export type MobileCaptureSession = {
+  owner_token?: string;
   id?: string
   session_id?: string
   token?: string

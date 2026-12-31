@@ -455,7 +455,7 @@ def test_concept_pricing_all_three_modes_and_van_westendorp(monkeypatch):
 
 def test_mcp_executes_shelf_compliance_and_pricing(monkeypatch):
     init_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}))
-    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.9.1"
+    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.9.2"
 
     listed = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
     tool_names = [t["name"] for t in listed["result"]["tools"]]

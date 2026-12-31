@@ -663,7 +663,7 @@ def test_host_judging_api_and_mcp_endpoints(tmp_path, monkeypatch):
 
     # (h) MCP tool discovery and tools/call end-to-end
     init_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize"}))
-    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.9.1"
+    assert init_res["result"]["serverInfo"]["version"] == __version__ == "0.9.2"
 
     list_res = asyncio.run(mcp_server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
     tool_names = [t["name"] for t in list_res["result"]["tools"]]

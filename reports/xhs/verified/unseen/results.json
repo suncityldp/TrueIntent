@@ -1,0 +1,105 @@
+{
+  "pairs": 8,
+  "target_detected": 5,
+  "target_false_positive": 2,
+  "correct_direction": 3,
+  "any_risk_good": 5,
+  "cases": [
+    {
+      "id": "unseen-01",
+      "field": "title",
+      "issue": "promise",
+      "bad": [
+        "guide",
+        "checklist"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": [
+        "thin"
+      ]
+    },
+    {
+      "id": "unseen-02",
+      "field": "cover_text",
+      "issue": "promise",
+      "bad": [
+        "deliverable_cover_0"
+      ],
+      "good": [
+        "test_proof"
+      ],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "unseen-03",
+      "field": "cover_text",
+      "issue": "condition",
+      "bad": [],
+      "good": [],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "unseen-04",
+      "field": "title",
+      "issue": "condition",
+      "bad": [],
+      "good": [],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "unseen-05",
+      "field": "title",
+      "issue": "hype",
+      "bad": [],
+      "good": [],
+      "separated": false,
+      "other_risks_good": [
+        "thin"
+      ]
+    },
+    {
+      "id": "unseen-06",
+      "field": "body",
+      "issue": "hype",
+      "bad": [
+        "hype_body"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": [
+        "thin"
+      ]
+    },
+    {
+      "id": "unseen-07",
+      "field": "body",
+      "issue": "substance",
+      "bad": [
+        "thin",
+        "save"
+      ],
+      "good": [
+        "thin",
+        "save"
+      ],
+      "separated": false,
+      "other_risks_good": []
+    },
+    {
+      "id": "unseen-08",
+      "field": "body",
+      "issue": "substance",
+      "bad": [
+        "thin",
+        "save"
+      ],
+      "good": [],
+      "separated": true,
+      "other_risks_good": []
+    }
+  ]
+}

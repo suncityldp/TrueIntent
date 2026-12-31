@@ -1,0 +1,39 @@
+.xn [hidden]{display:none!important}
+.xn .xn-switch{display:flex;padding:3px;gap:4px;background:#e9eaf5;border-radius:11px;max-width:100%}
+.xn .xn-switch button{background:transparent;border:1px solid transparent;color:var(--muted);padding:6px 14px}
+.xn .xn-switch button[aria-pressed=true]{color:var(--accent-hover);background:#fff;border-color:#e1e1f4;box-shadow:0 1px 3px #30357c12}
+.xn .xn-tools{margin:0 0 14px}
+.xn-tools:empty{display:none}
+.xn label{min-width:0}
+.xn select{font-size:14px;background-color:#fff;color:var(--ink);border-radius:8px;padding:10px 9px;min-width:0;max-width:100%;width:100%;border:1px solid var(--border-strong)}
+.xn .xn-more{border:1px solid var(--border);background:#fafbff;padding:11px 13px;border-radius:9px;font-size:13px;color:var(--accent-hover)}
+.xn .xn-more[open] summary{margin-bottom:10px}
+.xn .xn-more label,.xn .xn-more small{margin-block:8px}
+.xn-decision{border-top:3px solid var(--accent)}
+.xn-decision h3{font-size:17px}
+.xn .xn-metric small{display:block;margin:0 0 4px}
+.xn-decision p b,.xn-person p b{color:var(--ink)}
+.xn-badges{display:flex;gap:5px;margin:0 0 9px;flex-wrap:wrap}
+.xn-badges span{background:var(--accent-soft);color:var(--accent-hover);padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600}
+.xn-metric,.xn-proposal{margin-top:12px;padding:12px 14px;border-radius:9px;background:#f4f7fc}
+.xn-proposal button{margin-top:8px}
+.xn .xn-lost{color:#a4381f;padding-left:12px;border-left:3px solid #f8ac79}
+.xn-page-edit,.xn-person-edit{display:flex;gap:10px;align-items:center;margin:8px 0}
+.xn-page-edit img{width:70px;max-height:112px;object-fit:contain}
+.xn-person-edit label{flex:1}
+.xn-person-edit button{flex:none}
+.xn-page .xn-between{gap:8px;flex-wrap:wrap}
+.xn-page .r-buttons{gap:4px}
+.xn-page .r-buttons button{padding:4px 8px;font-size:12px}
+.xn-person .xn-step{margin-top:8px;border-left:3px solid #d4d5ed;padding:4px 14px}
+.xn-person .xn-step blockquote{background:white;padding:0}
+.xn-input fieldset .xn-more,.xn-input fieldset>label,.xn-input fieldset>small{margin-block:12px}
+@media(max-width:580px){
+  .xn .xn-switch{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+  .xn .xn-switch button{padding-inline:4px}
+  .xn-page-edit{flex-wrap:wrap}
+  .xn .xn-tools{gap:6px}
+  .xn .xn-tools small:first-child{width:100%}
+  .xn .xn-tools button{font-size:12px;padding-inline:8px}
+  .xn-block .xn-between{flex-wrap:wrap}
+}

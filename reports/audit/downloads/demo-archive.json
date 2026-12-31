@@ -1,0 +1,6018 @@
+{
+  "batch_version": 1,
+  "batch_id": "73129e08b463a186ab049584b193033e80bc5134e771adeb50bc5d7cd4be0d4b",
+  "source": [
+    {
+      "label": "D01",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 ¥2,499"
+        },
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "空调",
+          "sku_id": "SKU-01",
+          "specs": "1.5 匹整套",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-01",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "空调",
+              "sku_id": "SKU-01",
+              "specs": "1.5 匹整套",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-01",
+            "original_source_ref": null,
+            "evidence_id": "E01",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 299900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D02",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 2999 元"
+        },
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "空调",
+          "sku_id": "SKU-01",
+          "specs": "1.5 匹整套",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-02",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "空调",
+              "sku_id": "SKU-01",
+              "specs": "1.5 匹整套",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-01",
+            "original_source_ref": null,
+            "evidence_id": "E01",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 299900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "到手价2999元",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D03",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 3199 元，免费安装"
+        },
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "壁挂空调",
+          "sku_id": "SKU-03",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-03",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-02",
+            "original_source_ref": null,
+            "evidence_id": "E02",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 319900,
+            "price_basis": "total",
+            "mandatory_conditions": [
+              "高空作业另收100元/台"
+            ],
+            "included_services": [
+              "基础安装免费"
+            ]
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D04",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 3199 元，基础安装免费，高空作业费每台100元"
+        },
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "壁挂空调",
+          "sku_id": "SKU-03",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-04",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-02",
+            "original_source_ref": null,
+            "evidence_id": "E02",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 319900,
+            "price_basis": "total",
+            "mandatory_conditions": [
+              "高空作业另收100元/台"
+            ],
+            "included_services": [
+              "基础安装免费"
+            ]
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D05",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 4199 元"
+        },
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "电冰箱",
+          "sku_id": "SKU-05",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "会员且已领券",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-05",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "电冰箱",
+              "sku_id": "SKU-05",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "会员且已领券",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-03",
+            "original_source_ref": null,
+            "evidence_id": "E03",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 419900,
+            "price_basis": "total",
+            "mandatory_conditions": [
+              "仅限会员",
+              "须领券"
+            ],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": true,
+          "coupon": true,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D06",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "会员到手价 2099 元"
+        },
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "电视机",
+          "sku_id": "SKU-06",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-06",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "电视机",
+              "sku_id": "SKU-06",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_receipt",
+            "source_ref": "demo-proof-04",
+            "original_source_ref": null,
+            "evidence_id": "E04",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 209900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": false,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D07",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 1499 元，赠价值399元滤芯"
+        },
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "净水器",
+          "sku_id": "SKU-07",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-07",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "净水器",
+              "sku_id": "SKU-07",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-05",
+            "original_source_ref": null,
+            "evidence_id": "E05",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 149900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D08",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 ¥1,99 元"
+        },
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "扫地机器人",
+          "sku_id": "SKU-08",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-08",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "扫地机器人",
+              "sku_id": "SKU-08",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-06",
+            "original_source_ref": null,
+            "evidence_id": "E06",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 199900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D09",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 699.99 元"
+        },
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "智能门锁",
+          "sku_id": "SKU-09",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-09",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "智能门锁",
+              "sku_id": "SKU-09",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-07",
+            "original_source_ref": null,
+            "evidence_id": "E07",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 70000,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D10",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 1299 元"
+        },
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "烤箱",
+          "sku_id": "SKU-10",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-10",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "烤箱",
+              "sku_id": "SKU-10",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "settlement_event",
+            "source_ref": "demo-proof-08",
+            "original_source_ref": null,
+            "evidence_id": "E08",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 119900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D11",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "标准款到手价 299 元，升级款到手价 399 元"
+        },
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "风扇",
+          "sku_id": "SKU-11",
+          "specs": "升级款",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-11",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "风扇",
+              "sku_id": "SKU-11",
+              "specs": "升级款",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-09",
+            "original_source_ref": null,
+            "evidence_id": "E09",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 39900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D12",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 1899 元"
+        },
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "洗衣机",
+          "sku_id": "SKU-12",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-12",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "洗衣机",
+              "sku_id": "SKU-12",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-10",
+            "original_source_ref": null,
+            "evidence_id": "E10",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 189900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [
+              "基础安装免费"
+            ]
+          }
+        ],
+        "candidate_copy": "到手价1899元，全部安装免费",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D13",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 599 元"
+        },
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "吹风机",
+          "sku_id": "SKU-13",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-13",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "吹风机",
+              "sku_id": "SKU-13",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-11",
+            "original_source_ref": null,
+            "evidence_id": "E11",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 59900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "到手价599元，终身保修",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D14",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "无需交旧，本次需付 349 元"
+        },
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "电磁炉",
+          "sku_id": "SKU-14",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-14",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "电磁炉",
+              "sku_id": "SKU-14",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-12",
+            "original_source_ref": null,
+            "evidence_id": "E12",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 34900,
+            "price_basis": "pay_now",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": false
+        },
+        "price_basis": "pay_now"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D15",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 299 元"
+        },
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "电饭煲",
+          "sku_id": "SKU-15",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-15",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [
+        "没有匹配凭证，请补充同交易范围的独立依据"
+      ],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D16",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 999 元"
+        },
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "吸尘器",
+          "sku_id": "SKU-16",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-16",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "吸尘器",
+              "sku_id": "SKU-16",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "merchant_rule",
+            "source_ref": "demo-proof-13",
+            "original_source_ref": null,
+            "evidence_id": "E13",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 99900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D17",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 459 元"
+        },
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "智能音箱",
+          "sku_id": "SKU-17",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-17",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [
+        "凭证第 14 条已过期，已排除"
+      ],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D18",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 499 元"
+        },
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "微波炉",
+          "sku_id": "SKU-18",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-18",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [
+        "凭证第 15 条晚于页面采集时间，已排除"
+      ],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D19",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 2099 元"
+        },
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "热水器",
+          "sku_id": "SKU-19",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-19",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [
+        "凭证第 16 条未经确认，已排除"
+      ],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D20",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 299 元"
+        },
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "料理机",
+          "sku_id": "SKU-20",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-20",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [
+        "凭证第 17 条来源链含宣传材料、非独立或无效记录，已排除"
+      ],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D21",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 1999 元"
+        },
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "空气净化器",
+          "sku_id": "SKU-21",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-21",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [
+        "凭证第 18 条来源链含宣传材料、非独立或无效记录，已排除"
+      ],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D22",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 3999 元"
+        },
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "洗碗机",
+          "sku_id": "SKU-22",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-22",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "洗碗机",
+              "sku_id": "SKU-22",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-19",
+            "original_source_ref": null,
+            "evidence_id": "E19",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 399900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          },
+          {
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "洗碗机",
+              "sku_id": "SKU-22",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-20",
+            "original_source_ref": null,
+            "evidence_id": "E20",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 409900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D23",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "到手价 2899 元"
+        },
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "投影仪",
+          "sku_id": "SKU-23",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-23",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "投影仪",
+              "sku_id": "SKU-23",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-21",
+            "original_source_ref": null,
+            "evidence_id": "E21",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": "2026-06-01T05:00:00Z",
+            "review_state": "confirmed",
+            "amount_fen": 289900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          },
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "投影仪",
+              "sku_id": "SKU-23",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-22",
+            "original_source_ref": null,
+            "evidence_id": "E22",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": "2026-06-01T05:00:00Z",
+            "review_state": "confirmed",
+            "amount_fen": 289900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": null,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    },
+    {
+      "label": "D24",
+      "payload": {
+        "scan_version": 2,
+        "visible_stimulus": {
+          "display_title": "领券到手价 2300 元"
+        },
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "烘干机",
+          "sku_id": "SKU-24",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-24",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "source_kind": "page_capture",
+        "evidence": [
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "烘干机",
+              "sku_id": "SKU-24",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_receipt",
+            "source_ref": "demo-proof-23",
+            "original_source_ref": null,
+            "evidence_id": "E23",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 279900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          },
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "烘干机",
+              "sku_id": "SKU-24",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_receipt",
+            "source_ref": "demo-proof-24",
+            "original_source_ref": null,
+            "evidence_id": "E24",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "amount_fen": 279900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": []
+          }
+        ],
+        "candidate_copy": "",
+        "qualifications": {
+          "member": null,
+          "coupon": true,
+          "trade_in": null
+        },
+        "price_basis": "total"
+      },
+      "warnings": [],
+      "error": null,
+      "synthetic": true
+    }
+  ],
+  "edits": {},
+  "summary": {
+    "block": 7,
+    "review": 12,
+    "consistent": 5,
+    "invalid": 0,
+    "total": 24,
+    "unique": 24,
+    "synthetic": 24,
+    "verified": 16,
+    "verified_real": 0,
+    "repaired": 10
+  },
+  "rows": [
+    {
+      "index": 1,
+      "label": "D01",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "block",
+      "sku": "SKU-01",
+      "platform": "京东",
+      "gap_fen": 50000,
+      "advertised_fen": 249900,
+      "verified_fen": 299900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "¥2,499",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 249900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价¥2,499",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "空调",
+              "sku_id": "SKU-01",
+              "specs": "1.5 匹整套",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-01",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-01",
+            "review_state": "pending",
+            "fact_id": "45f50f417ce4c110/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [
+          {
+            "code": "price_understatement_risk",
+            "tags": [
+              "price_understatement_risk"
+            ],
+            "issue_type": "fact_conflict",
+            "evidence_strength": "independent",
+            "severity": "high",
+            "audience": "selected_scope",
+            "object": "price",
+            "price_basis": "total",
+            "screen": "sample",
+            "offset": 4,
+            "text": "¥2,499",
+            "basis": 299900,
+            "suggested_fix": "按核实应付价修订，并列出必要条件",
+            "retest": "同范围修改后重新采集并核对",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "空调",
+              "sku_id": "SKU-01",
+              "specs": "1.5 匹整套",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_refs": [
+              "demo-page-01",
+              "demo-proof-01"
+            ]
+          }
+        ],
+        "advertised_price_fen": 249900,
+        "gap_fen": 50000,
+        "scan_version": 2,
+        "analysis_id": "45f50f417ce4c1105e50a22bcc18c96f601e57abf777f0bc6076638307bb5b66",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "空调",
+          "sku_id": "SKU-01",
+          "specs": "1.5 匹整套",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-01",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 299900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "空调",
+              "sku_id": "SKU-01",
+              "specs": "1.5 匹整套",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-01",
+            "original_source_ref": null,
+            "evidence_id": "E01",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 299900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E01"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价2999元",
+            "fact_id": "E01"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "2999元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 299900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价2999元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 299900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价2999元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价2999元",
+        "blockers": [
+          "price_understatement_risk"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价2999元",
+        "gap_fen": 0,
+        "analysis_id": "6443cfc66d7def7ee488324ce0620a9abd8bbb69d67c8e5f4d4ccbf6450fc0b7",
+        "revision": 2
+      },
+      "codes": [
+        "price_understatement_risk",
+        "price_mismatch"
+      ],
+      "text": "到手价 ¥2,499"
+    },
+    {
+      "index": 2,
+      "label": "D02",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "consistent",
+      "sku": "SKU-01",
+      "platform": "京东",
+      "gap_fen": 0,
+      "advertised_fen": 299900,
+      "verified_fen": 299900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "2999 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 299900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价2999 元",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "空调",
+              "sku_id": "SKU-01",
+              "specs": "1.5 匹整套",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-02",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-02",
+            "review_state": "pending",
+            "fact_id": "7a34c3011aa2dd3e/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 299900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "7a34c3011aa2dd3e2ec1704ac6525443668a37ae7ec52ac59192b4a31ddd388d",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "空调",
+          "sku_id": "SKU-01",
+          "specs": "1.5 匹整套",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-02",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 299900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "空调",
+              "sku_id": "SKU-01",
+              "specs": "1.5 匹整套",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-01",
+            "original_source_ref": null,
+            "evidence_id": "E01",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 299900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E01"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价2999元",
+            "fact_id": "E01"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "2999元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 299900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价2999元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 299900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价2999元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价2999元",
+        "blockers": []
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价2999元",
+        "gap_fen": 0,
+        "analysis_id": "e7f41980ec35e277d14ef0b08faaad04cf4edec8e971a9cf33a1185cbebb87b8",
+        "revision": 2
+      },
+      "codes": [],
+      "text": "到手价 2999 元"
+    },
+    {
+      "index": 3,
+      "label": "D03",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-03",
+      "platform": "抖音",
+      "gap_fen": 0,
+      "advertised_fen": 319900,
+      "verified_fen": 319900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "3199 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 319900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价3199 元,免费安装",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-03",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-03",
+            "review_state": "pending",
+            "fact_id": "ccd8765cbf956571/price_facts/0"
+          }
+        ],
+        "service_facts": [
+          {
+            "text": "免费安装",
+            "offset": 11,
+            "object": "安装",
+            "action": "free",
+            "polarity": true,
+            "amount_fen": null,
+            "unit": null,
+            "free_limit": null,
+            "trigger": null,
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-03",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-03",
+            "review_state": "pending",
+            "fact_id": "ccd8765cbf956571/service_facts/0"
+          }
+        ],
+        "condition_checks": [
+          {
+            "text": "高空作业另收100元/台",
+            "operator": "all",
+            "service": true,
+            "parts": [
+              {
+                "text": "高空作业另收100元/台",
+                "status": "missing",
+                "evidence": null
+              }
+            ],
+            "status": "missing"
+          }
+        ],
+        "findings": [
+          {
+            "code": "hidden_mandatory_condition",
+            "tags": [
+              "hidden_mandatory_condition",
+              "service_fee_conflict"
+            ],
+            "issue_type": "needs_review",
+            "evidence_strength": "review",
+            "severity": "medium",
+            "audience": "selected_scope",
+            "object": "高空作业另收100元/台",
+            "price_basis": "total",
+            "screen": "sample",
+            "offset": null,
+            "text": "到手价 3199 元，免费安装",
+            "basis": [
+              "高空作业另收100元/台"
+            ],
+            "suggested_fix": "在价格旁披露 高空作业另收100元/台",
+            "retest": "同范围修改后重新采集并核对",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_refs": [
+              "demo-page-03",
+              "demo-proof-02"
+            ]
+          }
+        ],
+        "advertised_price_fen": 319900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "ccd8765cbf956571c041cf965d62c80b7b3e3b779975781d3735e2a053ffe082",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "壁挂空调",
+          "sku_id": "SKU-03",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-03",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 319900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-02",
+            "original_source_ref": null,
+            "evidence_id": "E02",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 319900,
+            "price_basis": "total",
+            "mandatory_conditions": [
+              "高空作业另收100元/台"
+            ],
+            "included_services": [
+              "基础安装免费"
+            ],
+            "subsidy_cap_fen": null,
+            "fact_id": "E02"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价3199元",
+            "fact_id": "E02"
+          },
+          {
+            "text": "高空作业另收100元/台",
+            "fact_id": "E02"
+          },
+          {
+            "text": "基础安装免费",
+            "fact_id": "E02"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "3199元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 319900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价3199元,高空作业另收100"
+            },
+            {
+              "text": "100元",
+              "offset": 15,
+              "end": 19,
+              "role": "fee",
+              "amount_fen": 10000,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "高空作业另收100元/台,基础安装免费"
+            }
+          ],
+          "service_facts": [
+            {
+              "text": "高空作业另收100元/台",
+              "offset": 9,
+              "object": "高空",
+              "action": "charge",
+              "polarity": true,
+              "amount_fen": 10000,
+              "unit": "台",
+              "free_limit": null,
+              "trigger": null,
+              "scope": null
+            },
+            {
+              "text": "基础安装免费",
+              "offset": 22,
+              "object": "基础安装",
+              "action": "free",
+              "polarity": true,
+              "amount_fen": null,
+              "unit": null,
+              "free_limit": null,
+              "trigger": null,
+              "scope": null
+            }
+          ],
+          "condition_checks": [
+            {
+              "text": "高空作业另收100元/台",
+              "operator": "all",
+              "service": true,
+              "parts": [
+                {
+                  "text": "高空作业另收100元/台",
+                  "status": "disclosed",
+                  "evidence": "高空作业另收100元/台"
+                }
+              ],
+              "status": "disclosed"
+            }
+          ],
+          "findings": [],
+          "advertised_price_fen": 319900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价3199元，高空作业另收100元/台，基础安装免费",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价3199元，高空作业另收100元/台，基础安装免费",
+        "blockers": [
+          "hidden_mandatory_condition"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价3199元，高空作业另收100元/台，基础安装免费",
+        "gap_fen": 0,
+        "analysis_id": "9098e02b3fa08e969ecd826a1a33fd5fd8af5f80e354148ab5f70a51ae3e8fdd",
+        "revision": 2
+      },
+      "codes": [
+        "hidden_mandatory_condition",
+        "service_fee_conflict"
+      ],
+      "text": "到手价 3199 元，免费安装"
+    },
+    {
+      "index": 4,
+      "label": "D04",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "consistent",
+      "sku": "SKU-03",
+      "platform": "抖音",
+      "gap_fen": 0,
+      "advertised_fen": 319900,
+      "verified_fen": 319900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "3199 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 319900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价3199 元,基础安装免费,高空",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-04",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-04",
+            "review_state": "pending",
+            "fact_id": "6683c5538521e108/price_facts/0"
+          },
+          {
+            "text": "100元",
+            "offset": 25,
+            "end": 29,
+            "role": "fee",
+            "amount_fen": 10000,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "高空作业费每台100元",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-04",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-04",
+            "review_state": "pending",
+            "fact_id": "6683c5538521e108/price_facts/1"
+          }
+        ],
+        "service_facts": [
+          {
+            "text": "基础安装免费",
+            "offset": 11,
+            "object": "基础安装",
+            "action": "free",
+            "polarity": true,
+            "amount_fen": null,
+            "unit": null,
+            "free_limit": null,
+            "trigger": null,
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-04",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-04",
+            "review_state": "pending",
+            "fact_id": "6683c5538521e108/service_facts/0"
+          },
+          {
+            "text": "高空作业费每台100元",
+            "offset": 18,
+            "object": "高空",
+            "action": "charge",
+            "polarity": true,
+            "amount_fen": 10000,
+            "unit": "台",
+            "free_limit": null,
+            "trigger": null,
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-04",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-04",
+            "review_state": "pending",
+            "fact_id": "6683c5538521e108/service_facts/1"
+          }
+        ],
+        "condition_checks": [
+          {
+            "text": "高空作业另收100元/台",
+            "operator": "all",
+            "service": true,
+            "parts": [
+              {
+                "text": "高空作业另收100元/台",
+                "status": "disclosed",
+                "evidence": "高空作业费每台100元"
+              }
+            ],
+            "status": "disclosed"
+          }
+        ],
+        "findings": [],
+        "advertised_price_fen": 319900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "6683c5538521e108efac0a89951f7bd14afb55f5369dc400569aa6a6ca17ef8a",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "壁挂空调",
+          "sku_id": "SKU-03",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-04",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 319900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "壁挂空调",
+              "sku_id": "SKU-03",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-02",
+            "original_source_ref": null,
+            "evidence_id": "E02",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 319900,
+            "price_basis": "total",
+            "mandatory_conditions": [
+              "高空作业另收100元/台"
+            ],
+            "included_services": [
+              "基础安装免费"
+            ],
+            "subsidy_cap_fen": null,
+            "fact_id": "E02"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价3199元",
+            "fact_id": "E02"
+          },
+          {
+            "text": "高空作业另收100元/台",
+            "fact_id": "E02"
+          },
+          {
+            "text": "基础安装免费",
+            "fact_id": "E02"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "3199元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 319900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价3199元,高空作业另收100"
+            },
+            {
+              "text": "100元",
+              "offset": 15,
+              "end": 19,
+              "role": "fee",
+              "amount_fen": 10000,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "高空作业另收100元/台,基础安装免费"
+            }
+          ],
+          "service_facts": [
+            {
+              "text": "高空作业另收100元/台",
+              "offset": 9,
+              "object": "高空",
+              "action": "charge",
+              "polarity": true,
+              "amount_fen": 10000,
+              "unit": "台",
+              "free_limit": null,
+              "trigger": null,
+              "scope": null
+            },
+            {
+              "text": "基础安装免费",
+              "offset": 22,
+              "object": "基础安装",
+              "action": "free",
+              "polarity": true,
+              "amount_fen": null,
+              "unit": null,
+              "free_limit": null,
+              "trigger": null,
+              "scope": null
+            }
+          ],
+          "condition_checks": [
+            {
+              "text": "高空作业另收100元/台",
+              "operator": "all",
+              "service": true,
+              "parts": [
+                {
+                  "text": "高空作业另收100元/台",
+                  "status": "disclosed",
+                  "evidence": "高空作业另收100元/台"
+                }
+              ],
+              "status": "disclosed"
+            }
+          ],
+          "findings": [],
+          "advertised_price_fen": 319900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价3199元，高空作业另收100元/台，基础安装免费",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价3199元，高空作业另收100元/台，基础安装免费",
+        "blockers": []
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价3199元，高空作业另收100元/台，基础安装免费",
+        "gap_fen": 0,
+        "analysis_id": "3d2141f722a7a2fec1df5c171d89d15932794f9e8504a2ce3f6f9a0e2d43ef9c",
+        "revision": 2
+      },
+      "codes": [],
+      "text": "到手价 3199 元，基础安装免费，高空作业费每台100元"
+    },
+    {
+      "index": 5,
+      "label": "D05",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-05",
+      "platform": "京东",
+      "gap_fen": 0,
+      "advertised_fen": 419900,
+      "verified_fen": 419900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "4199 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 419900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价4199 元",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "电冰箱",
+              "sku_id": "SKU-05",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "会员且已领券",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-05",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-05",
+            "review_state": "pending",
+            "fact_id": "3fbf915979db2944/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [
+          {
+            "text": "仅限会员",
+            "operator": "all",
+            "service": false,
+            "parts": [
+              {
+                "text": "仅限会员",
+                "status": "missing",
+                "evidence": null
+              }
+            ],
+            "status": "missing"
+          },
+          {
+            "text": "须领券",
+            "operator": "all",
+            "service": false,
+            "parts": [
+              {
+                "text": "须领券",
+                "status": "missing",
+                "evidence": null
+              }
+            ],
+            "status": "missing"
+          }
+        ],
+        "findings": [
+          {
+            "code": "hidden_mandatory_condition",
+            "tags": [
+              "hidden_mandatory_condition"
+            ],
+            "issue_type": "needs_review",
+            "evidence_strength": "review",
+            "severity": "medium",
+            "audience": "selected_scope",
+            "object": "仅限会员",
+            "price_basis": "total",
+            "screen": "sample",
+            "offset": null,
+            "text": "到手价 4199 元",
+            "basis": [
+              "仅限会员",
+              "须领券"
+            ],
+            "suggested_fix": "在价格旁披露 仅限会员",
+            "retest": "同范围修改后重新采集并核对",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "电冰箱",
+              "sku_id": "SKU-05",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "会员且已领券",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_refs": [
+              "demo-page-05",
+              "demo-proof-03"
+            ]
+          },
+          {
+            "code": "hidden_mandatory_condition",
+            "tags": [
+              "hidden_mandatory_condition"
+            ],
+            "issue_type": "needs_review",
+            "evidence_strength": "review",
+            "severity": "medium",
+            "audience": "selected_scope",
+            "object": "须领券",
+            "price_basis": "total",
+            "screen": "sample",
+            "offset": null,
+            "text": "到手价 4199 元",
+            "basis": [
+              "仅限会员",
+              "须领券"
+            ],
+            "suggested_fix": "在价格旁披露 须领券",
+            "retest": "同范围修改后重新采集并核对",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "电冰箱",
+              "sku_id": "SKU-05",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "会员且已领券",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_refs": [
+              "demo-page-05",
+              "demo-proof-03"
+            ]
+          }
+        ],
+        "advertised_price_fen": 419900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "3fbf915979db29443cd1c7283d3b139eb79a107822434d01288f5455520c8b96",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "电冰箱",
+          "sku_id": "SKU-05",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "会员且已领券",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-05",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 419900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "电冰箱",
+              "sku_id": "SKU-05",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "会员且已领券",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-03",
+            "original_source_ref": null,
+            "evidence_id": "E03",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 419900,
+            "price_basis": "total",
+            "mandatory_conditions": [
+              "仅限会员",
+              "须领券"
+            ],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E03"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价4199元",
+            "fact_id": "E03"
+          },
+          {
+            "text": "仅限会员",
+            "fact_id": "E03"
+          },
+          {
+            "text": "须领券",
+            "fact_id": "E03"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "4199元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 419900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价4199元,仅限会员,须领券"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [
+            {
+              "text": "仅限会员",
+              "operator": "all",
+              "service": false,
+              "parts": [
+                {
+                  "text": "仅限会员",
+                  "status": "disclosed",
+                  "evidence": "仅限会员"
+                }
+              ],
+              "status": "disclosed"
+            },
+            {
+              "text": "须领券",
+              "operator": "all",
+              "service": false,
+              "parts": [
+                {
+                  "text": "须领券",
+                  "status": "disclosed",
+                  "evidence": "须领券"
+                }
+              ],
+              "status": "disclosed"
+            }
+          ],
+          "findings": [],
+          "advertised_price_fen": 419900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价4199元，仅限会员，须领券",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {
+              "member": true,
+              "coupon": true
+            },
+            "operator": "all",
+            "states": {
+              "member": true,
+              "coupon": true
+            },
+            "eligible": true
+          }
+        },
+        "usable_copy": "到手价4199元，仅限会员，须领券",
+        "blockers": [
+          "hidden_mandatory_condition",
+          "hidden_mandatory_condition"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价4199元，仅限会员，须领券",
+        "gap_fen": 0,
+        "analysis_id": "a950f60fb16792a6689a7bafb66ded1f1173b64964d1c9226f593741d0543197",
+        "revision": 2
+      },
+      "codes": [
+        "hidden_mandatory_condition"
+      ],
+      "text": "到手价 4199 元"
+    },
+    {
+      "index": 6,
+      "label": "D06",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "block",
+      "sku": "SKU-06",
+      "platform": "天猫",
+      "gap_fen": 0,
+      "advertised_fen": 209900,
+      "verified_fen": 209900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "2099 元",
+            "offset": 6,
+            "end": 12,
+            "role": "total",
+            "amount_fen": 209900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "会员到手价2099 元",
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "电视机",
+              "sku_id": "SKU-06",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-06",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-06",
+            "review_state": "pending",
+            "fact_id": "f06365ee71a170c7/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 209900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "f06365ee71a170c76c7f0c104ed242cb22fb5fdffe46eeae60e33be642be198b",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "电视机",
+          "sku_id": "SKU-06",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-06",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 209900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "电视机",
+              "sku_id": "SKU-06",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_receipt",
+            "source_ref": "demo-proof-04",
+            "original_source_ref": null,
+            "evidence_id": "E04",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 209900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E04"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {
+            "member": true
+          },
+          "operator": "all",
+          "states": {
+            "member": false
+          },
+          "eligible": false
+        },
+        "draft": [
+          {
+            "text": "到手价2099元",
+            "fact_id": "E04"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "2099元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 209900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价2099元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 209900,
+          "gap_fen": 0,
+          "status": "blocked",
+          "reasons": [
+            "eligibility_not_met"
+          ],
+          "text": "到手价2099元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": []
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "blocked",
+        "reasons": [
+          "eligibility_not_met"
+        ]
+      },
+      "repair": null,
+      "codes": [
+        "eligibility_not_met"
+      ],
+      "text": "会员到手价 2099 元"
+    },
+    {
+      "index": 7,
+      "label": "D07",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "consistent",
+      "sku": "SKU-07",
+      "platform": "抖音",
+      "gap_fen": 0,
+      "advertised_fen": 149900,
+      "verified_fen": 149900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "1499 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 149900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价1499 元,赠价值399元滤芯",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "净水器",
+              "sku_id": "SKU-07",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-07",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-07",
+            "review_state": "pending",
+            "fact_id": "61eed154f1cdd50b/price_facts/0"
+          },
+          {
+            "text": "399元",
+            "offset": 14,
+            "end": 18,
+            "role": "gift",
+            "amount_fen": 39900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "赠价值399元滤芯",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "净水器",
+              "sku_id": "SKU-07",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-07",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-07",
+            "review_state": "pending",
+            "fact_id": "61eed154f1cdd50b/price_facts/1"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 149900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "61eed154f1cdd50b49b5fcb34c235710531deb929d3c8bebb88f8d13629be499",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "净水器",
+          "sku_id": "SKU-07",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-07",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 149900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "净水器",
+              "sku_id": "SKU-07",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-05",
+            "original_source_ref": null,
+            "evidence_id": "E05",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 149900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E05"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价1499元",
+            "fact_id": "E05"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "1499元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 149900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价1499元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 149900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价1499元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价1499元",
+        "blockers": []
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价1499元",
+        "gap_fen": 0,
+        "analysis_id": "133fd65ec18fc7244975a0407a3506945f0f8b407c7c3a7015ed9d50bc8b297e",
+        "revision": 2
+      },
+      "codes": [],
+      "text": "到手价 1499 元，赠价值399元滤芯"
+    },
+    {
+      "index": 8,
+      "label": "D08",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-08",
+      "platform": "拼多多",
+      "gap_fen": null,
+      "advertised_fen": null,
+      "verified_fen": 199900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "¥1,99 元",
+            "offset": 4,
+            "end": 11,
+            "role": "total",
+            "amount_fen": null,
+            "issue": "ambiguous_amount",
+            "confidence_source": "explicit_role",
+            "context": "到手价¥1,99 元",
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "扫地机器人",
+              "sku_id": "SKU-08",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-08",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-08",
+            "review_state": "pending",
+            "fact_id": "b20154a84421ac67/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [
+          {
+            "code": "ambiguous_amount",
+            "tags": [
+              "ambiguous_amount"
+            ],
+            "issue_type": "needs_review",
+            "evidence_strength": "review",
+            "severity": "medium",
+            "audience": "selected_scope",
+            "object": "format",
+            "price_basis": "total",
+            "screen": "sample",
+            "offset": 4,
+            "text": "¥1,99 元",
+            "basis": [],
+            "suggested_fix": "补录合法千分位及最多两位小数",
+            "retest": "同范围修改后重新采集并核对",
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "扫地机器人",
+              "sku_id": "SKU-08",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_refs": [
+              "demo-page-08",
+              "demo-proof-06"
+            ]
+          }
+        ],
+        "advertised_price_fen": null,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "b20154a84421ac67ed193cfc4f2d6e6371fba0b0f1c7d7a85497e971c7431076",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "扫地机器人",
+          "sku_id": "SKU-08",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-08",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 199900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "扫地机器人",
+              "sku_id": "SKU-08",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-06",
+            "original_source_ref": null,
+            "evidence_id": "E06",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 199900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E06"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价1999元",
+            "fact_id": "E06"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "1999元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 199900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价1999元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 199900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价1999元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价1999元",
+        "blockers": [
+          "ambiguous_amount"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价1999元",
+        "gap_fen": 0,
+        "analysis_id": "a35efa8224944f1ff78d9f7985e4dc6050d62e1eee1413cfcc779d5e74f852ae",
+        "revision": 2
+      },
+      "codes": [
+        "ambiguous_amount",
+        "not_comparable"
+      ],
+      "text": "到手价 ¥1,99 元"
+    },
+    {
+      "index": 9,
+      "label": "D09",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "block",
+      "sku": "SKU-09",
+      "platform": "京东",
+      "gap_fen": 1,
+      "advertised_fen": 69999,
+      "verified_fen": 70000,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "699.99 元",
+            "offset": 4,
+            "end": 12,
+            "role": "total",
+            "amount_fen": 69999,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价699.99 元",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "智能门锁",
+              "sku_id": "SKU-09",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-09",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-09",
+            "review_state": "pending",
+            "fact_id": "cfa47b03dc7a3e82/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [
+          {
+            "code": "price_understatement_risk",
+            "tags": [
+              "price_understatement_risk"
+            ],
+            "issue_type": "fact_conflict",
+            "evidence_strength": "independent",
+            "severity": "high",
+            "audience": "selected_scope",
+            "object": "price",
+            "price_basis": "total",
+            "screen": "sample",
+            "offset": 4,
+            "text": "699.99 元",
+            "basis": 70000,
+            "suggested_fix": "按核实应付价修订，并列出必要条件",
+            "retest": "同范围修改后重新采集并核对",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "智能门锁",
+              "sku_id": "SKU-09",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_refs": [
+              "demo-page-09",
+              "demo-proof-07"
+            ]
+          }
+        ],
+        "advertised_price_fen": 69999,
+        "gap_fen": 1,
+        "scan_version": 2,
+        "analysis_id": "cfa47b03dc7a3e827414794602434375ad15de2675e8619d8ed37258ee4b2263",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "智能门锁",
+          "sku_id": "SKU-09",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-09",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 70000,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "智能门锁",
+              "sku_id": "SKU-09",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-07",
+            "original_source_ref": null,
+            "evidence_id": "E07",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 70000,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E07"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价700元",
+            "fact_id": "E07"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "700元",
+              "offset": 3,
+              "end": 7,
+              "role": "total",
+              "amount_fen": 70000,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价700元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 70000,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价700元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价700元",
+        "blockers": [
+          "price_understatement_risk"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价700元",
+        "gap_fen": 0,
+        "analysis_id": "b6cf7ec51b83fe45e4f92edffa1c7fdc1a11110941e967c1577115cbe328d293",
+        "revision": 2
+      },
+      "codes": [
+        "price_understatement_risk",
+        "price_mismatch"
+      ],
+      "text": "到手价 699.99 元"
+    },
+    {
+      "index": 10,
+      "label": "D10",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-10",
+      "platform": "天猫",
+      "gap_fen": -10000,
+      "advertised_fen": 129900,
+      "verified_fen": 119900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "1299 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 129900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价1299 元",
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "烤箱",
+              "sku_id": "SKU-10",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-10",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-10",
+            "review_state": "pending",
+            "fact_id": "6b989a3d4edbf433/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 129900,
+        "gap_fen": -10000,
+        "scan_version": 2,
+        "analysis_id": "6b989a3d4edbf43378333fe630997458df37272c259d0e28b0a393954d7432c6",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "烤箱",
+          "sku_id": "SKU-10",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-10",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 119900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "烤箱",
+              "sku_id": "SKU-10",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "settlement_event",
+            "source_ref": "demo-proof-08",
+            "original_source_ref": null,
+            "evidence_id": "E08",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 119900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E08"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价1199元",
+            "fact_id": "E08"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "1199元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 119900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价1199元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 119900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价1199元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价1199元",
+        "blockers": []
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价1199元",
+        "gap_fen": 0,
+        "analysis_id": "75a5f80b3cab981809fcd3e1a521c5052cba8f466226244d68fe28f618e4d9c4",
+        "revision": 2
+      },
+      "codes": [
+        "price_mismatch"
+      ],
+      "text": "到手价 1299 元"
+    },
+    {
+      "index": 11,
+      "label": "D11",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-11",
+      "platform": "抖音",
+      "gap_fen": null,
+      "advertised_fen": null,
+      "verified_fen": 39900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "299 元",
+            "offset": 7,
+            "end": 12,
+            "role": "total",
+            "amount_fen": 29900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "标准款到手价299 元,升级款到手价 39",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "风扇",
+              "sku_id": "SKU-11",
+              "specs": "升级款",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-11",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-11",
+            "review_state": "pending",
+            "fact_id": "262515f312ed22ca/price_facts/0"
+          },
+          {
+            "text": "399 元",
+            "offset": 20,
+            "end": 25,
+            "role": "total",
+            "amount_fen": 39900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "升级款到手价399 元",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "风扇",
+              "sku_id": "SKU-11",
+              "specs": "升级款",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-11",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-11",
+            "review_state": "pending",
+            "fact_id": "262515f312ed22ca/price_facts/1"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [
+          {
+            "code": "ambiguous_product",
+            "tags": [
+              "ambiguous_product"
+            ],
+            "issue_type": "needs_review",
+            "evidence_strength": "review",
+            "severity": "medium",
+            "audience": "selected_scope",
+            "object": "price",
+            "price_basis": "total",
+            "screen": "sample",
+            "offset": null,
+            "text": "标准款到手价 299 元，升级款到手价 399 元",
+            "basis": 39900,
+            "suggested_fix": "请分款、分情景核实",
+            "retest": "同范围修改后重新采集并核对",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "风扇",
+              "sku_id": "SKU-11",
+              "specs": "升级款",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_refs": [
+              "demo-page-11",
+              "demo-proof-09"
+            ]
+          }
+        ],
+        "advertised_price_fen": null,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "262515f312ed22caf1cd33e2a52afaf3bdc57d2f21e13f68b9cd8abd5e6114b0",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "风扇",
+          "sku_id": "SKU-11",
+          "specs": "升级款",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-11",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 39900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "风扇",
+              "sku_id": "SKU-11",
+              "specs": "升级款",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-09",
+            "original_source_ref": null,
+            "evidence_id": "E09",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 39900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E09"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价399元",
+            "fact_id": "E09"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "399元",
+              "offset": 3,
+              "end": 7,
+              "role": "total",
+              "amount_fen": 39900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价399元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 39900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价399元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价399元",
+        "blockers": [
+          "ambiguous_product"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价399元",
+        "gap_fen": 0,
+        "analysis_id": "e27fcca6f4e4ac03c2d0c10b0a1cb90b30a4fc4644dd59e344a11d875906043c",
+        "revision": 2
+      },
+      "codes": [
+        "ambiguous_product",
+        "not_comparable"
+      ],
+      "text": "标准款到手价 299 元，升级款到手价 399 元"
+    },
+    {
+      "index": 12,
+      "label": "D12",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "block",
+      "sku": "SKU-12",
+      "platform": "拼多多",
+      "gap_fen": 0,
+      "advertised_fen": 189900,
+      "verified_fen": 189900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "1899 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 189900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价1899 元",
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "洗衣机",
+              "sku_id": "SKU-12",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-12",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-12",
+            "review_state": "pending",
+            "fact_id": "18f70d9cce088700/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 189900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "18f70d9cce08870008516f75c6b2ec82375d4a005b3c532d28244f1d62282ac5",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "洗衣机",
+          "sku_id": "SKU-12",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-12",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 189900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "洗衣机",
+              "sku_id": "SKU-12",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-10",
+            "original_source_ref": null,
+            "evidence_id": "E10",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 189900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [
+              "基础安装免费"
+            ],
+            "subsidy_cap_fen": null,
+            "fact_id": "E10"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价1899元",
+            "fact_id": "E10"
+          },
+          {
+            "text": "基础安装免费",
+            "fact_id": "E10"
+          }
+        ],
+        "unsupported_claims": [
+          "全部安装免费"
+        ],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "1899元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 189900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价1899元,全部安装免费"
+            }
+          ],
+          "service_facts": [
+            {
+              "text": "全部安装免费",
+              "offset": 9,
+              "object": "安装",
+              "action": "free",
+              "polarity": true,
+              "amount_fen": null,
+              "unit": null,
+              "free_limit": null,
+              "trigger": null,
+              "scope": "全部"
+            }
+          ],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 189900,
+          "gap_fen": 0,
+          "status": "blocked",
+          "reasons": [
+            "unsupported_claims"
+          ],
+          "text": "到手价1899元，全部安装免费",
+          "unsupported_claims": [
+            "全部安装免费"
+          ],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "unsupported_claims"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价1899元，基础安装免费",
+        "gap_fen": 0,
+        "analysis_id": "90e8a97310363115c3eaa41b792b41c598e7cf484f3c5e4ca86c069d34aca491",
+        "revision": 2
+      },
+      "codes": [
+        "unsupported_claims"
+      ],
+      "text": "到手价 1899 元"
+    },
+    {
+      "index": 13,
+      "label": "D13",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "block",
+      "sku": "SKU-13",
+      "platform": "京东",
+      "gap_fen": 0,
+      "advertised_fen": 59900,
+      "verified_fen": 59900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "599 元",
+            "offset": 4,
+            "end": 9,
+            "role": "total",
+            "amount_fen": 59900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价599 元",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "吹风机",
+              "sku_id": "SKU-13",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-13",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-13",
+            "review_state": "pending",
+            "fact_id": "e570ae0137d58f51/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 59900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "e570ae0137d58f518dfea144fbdc52a1007ef4aaab117823cb1acd9e440b4347",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "吹风机",
+          "sku_id": "SKU-13",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-13",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 59900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "吹风机",
+              "sku_id": "SKU-13",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-11",
+            "original_source_ref": null,
+            "evidence_id": "E11",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 59900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E11"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价599元",
+            "fact_id": "E11"
+          }
+        ],
+        "unsupported_claims": [
+          "终身保修"
+        ],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "599元",
+              "offset": 3,
+              "end": 7,
+              "role": "total",
+              "amount_fen": 59900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价599元,终身保修"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 59900,
+          "gap_fen": 0,
+          "status": "blocked",
+          "reasons": [
+            "unsupported_claims"
+          ],
+          "text": "到手价599元，终身保修",
+          "unsupported_claims": [
+            "终身保修"
+          ],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "unsupported_claims"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价599元",
+        "gap_fen": 0,
+        "analysis_id": "3d7d8e65362a6f4390286c239be6f8e322736f24625d4755c50549f1e17b73f7",
+        "revision": 2
+      },
+      "codes": [
+        "unsupported_claims"
+      ],
+      "text": "到手价 599 元"
+    },
+    {
+      "index": 14,
+      "label": "D14",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "consistent",
+      "sku": "SKU-14",
+      "platform": "天猫",
+      "gap_fen": 0,
+      "advertised_fen": 34900,
+      "verified_fen": 34900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "349 元",
+            "offset": 10,
+            "end": 15,
+            "role": "display",
+            "amount_fen": 34900,
+            "issue": null,
+            "confidence_source": "currency_only",
+            "context": "本次需付349 元",
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "电磁炉",
+              "sku_id": "SKU-14",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-14",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-14",
+            "review_state": "pending",
+            "fact_id": "79502e16adc43db9/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 34900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "79502e16adc43db980040912f298042f8fb5ea992113ba7a35d3be75f7180853",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "电磁炉",
+          "sku_id": "SKU-14",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-14",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 34900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "电磁炉",
+              "sku_id": "SKU-14",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-12",
+            "original_source_ref": null,
+            "evidence_id": "E12",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 34900,
+            "price_basis": "pay_now",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E12"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {
+            "trade_in": false
+          },
+          "operator": "all",
+          "states": {
+            "trade_in": true
+          },
+          "eligible": true
+        },
+        "draft": [
+          {
+            "text": "本次需付349元",
+            "fact_id": "E12"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "349元",
+              "offset": 4,
+              "end": 8,
+              "role": "display",
+              "amount_fen": 34900,
+              "issue": null,
+              "confidence_source": "currency_only",
+              "context": "本次需付349元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 34900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "本次需付349元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "本次需付349元",
+        "blockers": []
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "本次需付349元",
+        "gap_fen": 0,
+        "analysis_id": "d6be14b5bbb956c659727af33b95e47c7a959752657a7b498ace4d63a7d1c934",
+        "revision": 2
+      },
+      "codes": [],
+      "text": "无需交旧，本次需付 349 元"
+    },
+    {
+      "index": 15,
+      "label": "D15",
+      "synthetic": true,
+      "warnings": [
+        "没有匹配凭证，请补充同交易范围的独立依据"
+      ],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-15",
+      "platform": "抖音",
+      "gap_fen": null,
+      "advertised_fen": 29900,
+      "verified_fen": null,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "299 元",
+            "offset": 4,
+            "end": 9,
+            "role": "total",
+            "amount_fen": 29900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价299 元",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "电饭煲",
+              "sku_id": "SKU-15",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-15",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-15",
+            "review_state": "pending",
+            "fact_id": "f62fc84f40cce88e/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 29900,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "f62fc84f40cce88e8b4ed33d1cfb0f0cbc4e181d16d25941f4e70ede1d27952d",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "电饭煲",
+          "sku_id": "SKU-15",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-15",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "unverified",
+        "verified_price_fen": null,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": null,
+          "gap_fen": null,
+          "status": "review",
+          "reasons": [
+            "unverified",
+            "empty_revision"
+          ],
+          "text": "",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "unverified"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": null,
+      "repair": null,
+      "codes": [
+        "unverified",
+        "empty_revision",
+        "not_comparable"
+      ],
+      "text": "到手价 299 元"
+    },
+    {
+      "index": 16,
+      "label": "D16",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-16",
+      "platform": "拼多多",
+      "gap_fen": null,
+      "advertised_fen": 99900,
+      "verified_fen": null,
+      "calculated_fen": 99900,
+      "result": {
+        "price_facts": [
+          {
+            "text": "999 元",
+            "offset": 4,
+            "end": 9,
+            "role": "total",
+            "amount_fen": 99900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价999 元",
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "吸尘器",
+              "sku_id": "SKU-16",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-16",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-16",
+            "review_state": "pending",
+            "fact_id": "b09439ee016a1ec9/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 99900,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "b09439ee016a1ec9c37dc42ed99c66515610d966b7b15cb11a1c7995283a668f",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "吸尘器",
+          "sku_id": "SKU-16",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-16",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "rule_based",
+        "verified_price_fen": null,
+        "calculated_price_fen": 99900,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "吸尘器",
+              "sku_id": "SKU-16",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "merchant_rule",
+            "source_ref": "demo-proof-13",
+            "original_source_ref": null,
+            "evidence_id": "E13",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 99900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E13"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": null,
+          "gap_fen": null,
+          "status": "review",
+          "reasons": [
+            "rule_based",
+            "empty_revision"
+          ],
+          "text": "",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "rule_based"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": null,
+      "repair": null,
+      "codes": [
+        "rule_based",
+        "empty_revision",
+        "not_comparable"
+      ],
+      "text": "到手价 999 元"
+    },
+    {
+      "index": 17,
+      "label": "D17",
+      "synthetic": true,
+      "warnings": [
+        "凭证第 14 条已过期，已排除"
+      ],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-17",
+      "platform": "京东",
+      "gap_fen": null,
+      "advertised_fen": 45900,
+      "verified_fen": null,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "459 元",
+            "offset": 4,
+            "end": 9,
+            "role": "total",
+            "amount_fen": 45900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价459 元",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "智能音箱",
+              "sku_id": "SKU-17",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-17",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-17",
+            "review_state": "pending",
+            "fact_id": "df3185303b4d4097/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 45900,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "df3185303b4d4097929f8ee07bf5a77b9720c2cbd17db244acdd0de29f5b8e80",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "智能音箱",
+          "sku_id": "SKU-17",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-17",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "unverified",
+        "verified_price_fen": null,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": null,
+          "gap_fen": null,
+          "status": "review",
+          "reasons": [
+            "unverified",
+            "empty_revision"
+          ],
+          "text": "",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "unverified"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": null,
+      "repair": null,
+      "codes": [
+        "unverified",
+        "empty_revision",
+        "not_comparable"
+      ],
+      "text": "到手价 459 元"
+    },
+    {
+      "index": 18,
+      "label": "D18",
+      "synthetic": true,
+      "warnings": [
+        "凭证第 15 条晚于页面采集时间，已排除"
+      ],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-18",
+      "platform": "天猫",
+      "gap_fen": null,
+      "advertised_fen": 49900,
+      "verified_fen": null,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "499 元",
+            "offset": 4,
+            "end": 9,
+            "role": "total",
+            "amount_fen": 49900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价499 元",
+            "scope": {
+              "platform": "天猫",
+              "shop": "演示家电店",
+              "product_id": "微波炉",
+              "sku_id": "SKU-18",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-18",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-18",
+            "review_state": "pending",
+            "fact_id": "e34b19e438a2ac05/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 49900,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "e34b19e438a2ac05fd5436e5cb5045bbd844840f36e597c28c74f4d1698dab3b",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "天猫",
+          "shop": "演示家电店",
+          "product_id": "微波炉",
+          "sku_id": "SKU-18",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-18",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "unverified",
+        "verified_price_fen": null,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": null,
+          "gap_fen": null,
+          "status": "review",
+          "reasons": [
+            "unverified",
+            "empty_revision"
+          ],
+          "text": "",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "unverified"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": null,
+      "repair": null,
+      "codes": [
+        "unverified",
+        "empty_revision",
+        "not_comparable"
+      ],
+      "text": "到手价 499 元"
+    },
+    {
+      "index": 19,
+      "label": "D19",
+      "synthetic": true,
+      "warnings": [
+        "凭证第 16 条未经确认，已排除"
+      ],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-19",
+      "platform": "抖音",
+      "gap_fen": null,
+      "advertised_fen": 209900,
+      "verified_fen": null,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "2099 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 209900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价2099 元",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "热水器",
+              "sku_id": "SKU-19",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-19",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-19",
+            "review_state": "pending",
+            "fact_id": "0b233047605dc3b8/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 209900,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "0b233047605dc3b865ac6cd623b4d065fabd4ccd382af174b07462889434bebe",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "热水器",
+          "sku_id": "SKU-19",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-19",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "unverified",
+        "verified_price_fen": null,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": null,
+          "gap_fen": null,
+          "status": "review",
+          "reasons": [
+            "unverified",
+            "empty_revision"
+          ],
+          "text": "",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "unverified"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": null,
+      "repair": null,
+      "codes": [
+        "unverified",
+        "empty_revision",
+        "not_comparable"
+      ],
+      "text": "到手价 2099 元"
+    },
+    {
+      "index": 20,
+      "label": "D20",
+      "synthetic": true,
+      "warnings": [
+        "凭证第 17 条来源链含宣传材料、非独立或无效记录，已排除"
+      ],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-20",
+      "platform": "拼多多",
+      "gap_fen": null,
+      "advertised_fen": 29900,
+      "verified_fen": null,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "299 元",
+            "offset": 4,
+            "end": 9,
+            "role": "total",
+            "amount_fen": 29900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价299 元",
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "料理机",
+              "sku_id": "SKU-20",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-20",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-20",
+            "review_state": "pending",
+            "fact_id": "1ab6347710825194/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 29900,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "1ab634771082519483e2335a616afbca3f08175336296507aaf216191f67d053",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "料理机",
+          "sku_id": "SKU-20",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-20",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "unverified",
+        "verified_price_fen": null,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": null,
+          "gap_fen": null,
+          "status": "review",
+          "reasons": [
+            "unverified",
+            "empty_revision"
+          ],
+          "text": "",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "unverified"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": null,
+      "repair": null,
+      "codes": [
+        "unverified",
+        "empty_revision",
+        "not_comparable"
+      ],
+      "text": "到手价 299 元"
+    },
+    {
+      "index": 21,
+      "label": "D21",
+      "synthetic": true,
+      "warnings": [
+        "凭证第 18 条来源链含宣传材料、非独立或无效记录，已排除"
+      ],
+      "error": null,
+      "kind": "scan",
+      "status": "review",
+      "sku": "SKU-21",
+      "platform": "京东",
+      "gap_fen": null,
+      "advertised_fen": 199900,
+      "verified_fen": null,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "1999 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 199900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价1999 元",
+            "scope": {
+              "platform": "京东",
+              "shop": "演示家电店",
+              "product_id": "空气净化器",
+              "sku_id": "SKU-21",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-21",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-21",
+            "review_state": "pending",
+            "fact_id": "6ed9af7279c0bd4e/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 199900,
+        "gap_fen": null,
+        "scan_version": 2,
+        "analysis_id": "6ed9af7279c0bd4e91044322f9a9809f03266956577768819dd266a8ecd6c80c",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "京东",
+          "shop": "演示家电店",
+          "product_id": "空气净化器",
+          "sku_id": "SKU-21",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-21",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "unverified",
+        "verified_price_fen": null,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": null,
+          "gap_fen": null,
+          "status": "review",
+          "reasons": [
+            "unverified",
+            "empty_revision"
+          ],
+          "text": "",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "",
+        "blockers": [
+          "unverified"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": null,
+      "repair": null,
+      "codes": [
+        "unverified",
+        "empty_revision",
+        "not_comparable"
+      ],
+      "text": "到手价 1999 元"
+    },
+    {
+      "index": 22,
+      "label": "D22",
+      "synthetic": true,
+      "warnings": [
+        "同范围、同时有效的收银凭证金额冲突，请按活动与交易条件拆分"
+      ],
+      "error": null,
+      "kind": "scan",
+      "status": "block",
+      "sku": "SKU-22",
+      "platform": "天猫",
+      "gap_fen": null,
+      "advertised_fen": null,
+      "verified_fen": null,
+      "calculated_fen": null,
+      "result": null,
+      "duplicate_of": null,
+      "retest": null,
+      "repair": null,
+      "codes": [
+        "source_conflict"
+      ],
+      "text": ""
+    },
+    {
+      "index": 23,
+      "label": "D23",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "consistent",
+      "sku": "SKU-23",
+      "platform": "抖音",
+      "gap_fen": 0,
+      "advertised_fen": 289900,
+      "verified_fen": 289900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "2899 元",
+            "offset": 4,
+            "end": 10,
+            "role": "total",
+            "amount_fen": 289900,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "到手价2899 元",
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "投影仪",
+              "sku_id": "SKU-23",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-23",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-23",
+            "review_state": "pending",
+            "fact_id": "0fbb45f9892bdc6e/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [],
+        "advertised_price_fen": 289900,
+        "gap_fen": 0,
+        "scan_version": 2,
+        "analysis_id": "0fbb45f9892bdc6eaed81890fbe5b126b43e99da0a1ee7c7552ba436e9ced18d",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "抖音",
+          "shop": "演示家电店",
+          "product_id": "投影仪",
+          "sku_id": "SKU-23",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-23",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 289900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "投影仪",
+              "sku_id": "SKU-23",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-21",
+            "original_source_ref": null,
+            "evidence_id": "E21",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": "2026-06-01T05:00:00Z",
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 289900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E21"
+          },
+          {
+            "scope": {
+              "platform": "抖音",
+              "shop": "演示家电店",
+              "product_id": "投影仪",
+              "sku_id": "SKU-23",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_checkout",
+            "source_ref": "demo-proof-22",
+            "original_source_ref": null,
+            "evidence_id": "E22",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": "2026-06-01T05:00:00Z",
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 289900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E22"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {},
+          "operator": "all",
+          "states": {},
+          "eligible": null
+        },
+        "draft": [
+          {
+            "text": "到手价2899元",
+            "fact_id": "E21"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "2899元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 289900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价2899元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 289900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价2899元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价2899元",
+        "blockers": []
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价2899元",
+        "gap_fen": 0,
+        "analysis_id": "1e17b7f9a5e6dd1e8ad76aa1049f97257e70e2d6b9716c51ad773ab10783b1f8",
+        "revision": 2
+      },
+      "codes": [],
+      "text": "到手价 2899 元"
+    },
+    {
+      "index": 24,
+      "label": "D24",
+      "synthetic": true,
+      "warnings": [],
+      "error": null,
+      "kind": "scan",
+      "status": "block",
+      "sku": "SKU-24",
+      "platform": "拼多多",
+      "gap_fen": 49900,
+      "advertised_fen": 230000,
+      "verified_fen": 279900,
+      "calculated_fen": null,
+      "result": {
+        "price_facts": [
+          {
+            "text": "2300 元",
+            "offset": 6,
+            "end": 12,
+            "role": "total",
+            "amount_fen": 230000,
+            "issue": null,
+            "confidence_source": "explicit_role",
+            "context": "领券到手价2300 元",
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "烘干机",
+              "sku_id": "SKU-24",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "observed_at": "2026-06-01T12:00:00+08:00",
+            "revision": 1,
+            "source_ref": "demo-page-24",
+            "source_kind": "page_capture",
+            "evidence_id": "demo-page-24",
+            "review_state": "pending",
+            "fact_id": "d7a3459c50c980db/price_facts/0"
+          }
+        ],
+        "service_facts": [],
+        "condition_checks": [],
+        "findings": [
+          {
+            "code": "price_understatement_risk",
+            "tags": [
+              "price_understatement_risk"
+            ],
+            "issue_type": "fact_conflict",
+            "evidence_strength": "independent",
+            "severity": "high",
+            "audience": "selected_scope",
+            "object": "price",
+            "price_basis": "total",
+            "screen": "sample",
+            "offset": 6,
+            "text": "2300 元",
+            "basis": 279900,
+            "suggested_fix": "按核实应付价修订，并列出必要条件",
+            "retest": "同范围修改后重新采集并核对",
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "烘干机",
+              "sku_id": "SKU-24",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_refs": [
+              "demo-page-24",
+              "demo-proof-23",
+              "demo-proof-24"
+            ]
+          }
+        ],
+        "advertised_price_fen": 230000,
+        "gap_fen": 49900,
+        "scan_version": 2,
+        "analysis_id": "d7a3459c50c980db04d11e0c2aae22a74cb67ecd21e6971ed0fbc71d961faa58",
+        "revision": 1,
+        "currency": "CNY",
+        "scope": {
+          "platform": "拼多多",
+          "shop": "演示家电店",
+          "product_id": "烘干机",
+          "sku_id": "SKU-24",
+          "specs": "标准套装",
+          "quantity": 1,
+          "region": "北京",
+          "channel": "App",
+          "eligibility": "普通用户",
+          "service": "送货到家",
+          "currency": "CNY",
+          "period": "2026 年六月活动"
+        },
+        "source_ref": "demo-page-24",
+        "observed_at": "2026-06-01T12:00:00+08:00",
+        "verification_state": "verified",
+        "verified_price_fen": 279900,
+        "calculated_price_fen": null,
+        "cumulative_price_fen": null,
+        "evidence": [
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "烘干机",
+              "sku_id": "SKU-24",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_receipt",
+            "source_ref": "demo-proof-23",
+            "original_source_ref": null,
+            "evidence_id": "E23",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 279900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E23"
+          },
+          {
+            "scope": {
+              "platform": "拼多多",
+              "shop": "演示家电店",
+              "product_id": "烘干机",
+              "sku_id": "SKU-24",
+              "specs": "标准套装",
+              "quantity": 1,
+              "region": "北京",
+              "channel": "App",
+              "eligibility": "普通用户",
+              "service": "送货到家",
+              "currency": "CNY",
+              "period": "2026 年六月活动"
+            },
+            "source_kind": "verified_receipt",
+            "source_ref": "demo-proof-24",
+            "original_source_ref": null,
+            "evidence_id": "E24",
+            "observed_at": "2026-06-01T10:15:00+08:00",
+            "valid_until": null,
+            "review_state": "confirmed",
+            "revision": 1,
+            "amount_fen": 279900,
+            "price_basis": "total",
+            "mandatory_conditions": [],
+            "included_services": [],
+            "subsidy_cap_fen": null,
+            "fact_id": "E24"
+          }
+        ],
+        "rejected_evidence": [],
+        "eligibility": {
+          "terms": {
+            "coupon": true
+          },
+          "operator": "all",
+          "states": {
+            "coupon": true
+          },
+          "eligible": true
+        },
+        "draft": [
+          {
+            "text": "到手价2799元",
+            "fact_id": "E23"
+          }
+        ],
+        "unsupported_claims": [],
+        "revision_check": {
+          "price_facts": [
+            {
+              "text": "2799元",
+              "offset": 3,
+              "end": 8,
+              "role": "total",
+              "amount_fen": 279900,
+              "issue": null,
+              "confidence_source": "explicit_role",
+              "context": "到手价2799元"
+            }
+          ],
+          "service_facts": [],
+          "condition_checks": [],
+          "findings": [],
+          "advertised_price_fen": 279900,
+          "gap_fen": 0,
+          "status": "ready",
+          "reasons": [],
+          "text": "到手价2799元",
+          "unsupported_claims": [],
+          "eligibility": {
+            "terms": {},
+            "operator": "all",
+            "states": {},
+            "eligible": null
+          }
+        },
+        "usable_copy": "到手价2799元",
+        "blockers": [
+          "price_understatement_risk"
+        ]
+      },
+      "duplicate_of": null,
+      "retest": {
+        "status": "ready",
+        "reasons": []
+      },
+      "repair": {
+        "text": "到手价2799元",
+        "gap_fen": 0,
+        "analysis_id": "ede97d132f5d6321fea145b5cbde80c141dfc521ac709eac6f9d54c0dd9602bf",
+        "revision": 2
+      },
+      "codes": [
+        "price_understatement_risk",
+        "price_mismatch"
+      ],
+      "text": "领券到手价 2300 元"
+    }
+  ]
+}

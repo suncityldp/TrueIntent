@@ -1,0 +1,13 @@
+INFO:     Started server process [74844]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:12662 (Press CTRL+C to quit)
+Note flow passed ok 家用空调怎么选
+实测3款
+仅限会员
+Goals, page-by-page panel and handoff passed 40 scripted HTTP requests
+Note outcomes passed de66625e41484182b9ad3f06279a8195 manual partial -> CSV completed -> linked random trial
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [74844]

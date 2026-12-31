@@ -51,7 +51,7 @@ def train_import(import_sha256: str, split: str, calibration: str,
     batches = {}
     source_files = {}
     for data in feature_files:
-        batch = parse_feature_batch(data, feature_source_sha256, rows)
+        batch = parse_feature_batch(data, feature_source_sha256, rows, canonical_journey=reconciliation is None)
         if batch["family"] in batches:
             raise ValueError(f"重复的 AI 特征族：{batch['family']}")
         if reconciliation is not None:

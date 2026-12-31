@@ -1,5 +1,5 @@
 {
   "name": "trueintent",
-  "version": "0.9.1",
-  "description": "TrueIntent for commerce and creator experiments. Screen offers and purchase journeys, forecast delayed refunds, allocate review slots and reconcile appliance campaigns. Review titles, thumbnails and video openings, backtest views, lock predictions, import outcomes and retest misses with 38 MCP tools."
+  "version": "0.9.2",
+  "description": "TrueIntent for commerce and creator experiments. Screen offers and purchase journeys, forecast delayed refunds, allocate review slots and reconcile appliance campaigns. 小红书图文诊断、逐页读者盲测、标题封面交叉比较、发布回填与账号校准。Review video openings, backtest views and retest misses with 38 MCP tools."
 }

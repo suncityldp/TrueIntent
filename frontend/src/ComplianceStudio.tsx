@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ComplianceCheck from './ComplianceCheck'
 import {
   api,
   fmt,
@@ -29,7 +30,17 @@ const severityLabel: Record<'low' | 'medium' | 'high', string> = {
   low: '低风险',
 }
 
-export default function ComplianceStudio({ presets, personas, provider, onOpenModelDrawer }: Props) {
+export default function ComplianceStudio(props: Props) {
+  const [legacy, setLegacy] = useState(false)
+  return <div className="form-stack">
+    <button className="subtle-button" type="button" onClick={() => setLegacy(!legacy)}>
+      {legacy ? '返回 v2 独立核价' : '打开旧版 v1 模拟样例及 AI 试读'}
+    </button>
+    {legacy ? <><strong>旧版模拟样例 · 仅供重放，不能作为独立核价</strong><LegacyScan {...props} /></> : <ComplianceCheck />}
+  </div>
+}
+
+function LegacyScan({ presets, personas, provider, onOpenModelDrawer }: Props) {
   const [activePresetId, setActivePresetId] = useState<string>(presets[0]?.id ?? 'custom')
   const [visible, setVisible] = useState<VisibleStimulus>(
     presets[0]?.visible_stimulus ?? {

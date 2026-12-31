@@ -2,6 +2,17 @@ import { useState } from 'react'
 import { api } from './types'
 import type { ReviewReport } from './JourneyReport'
 
+type Frozen = {feature_family:string;binding_id:string;feature_available_at:string;plan:{variant_id:string}}
+type Bundle = {ready:boolean;issues:unknown[];manifest:unknown;inputs_csv:string;features_csv:string}
+function download(text:string,name:string){
+  const url=URL.createObjectURL(new Blob([text],{type:name.endsWith('csv')?'text/csv;charset=utf-8':'application/json'}))
+  const a=document.createElement('a')
+  a.href=url
+  a.download=name
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),10000)
+}
+
 export default function JourneyBinding({ r }: { r: ReviewReport }) {
   const [plan, setPlan] = useState({
     campaign_id: '',
@@ -14,6 +25,28 @@ export default function JourneyBinding({ r }: { r: ReviewReport }) {
     use_frozen_weights: false,
   })
   const [note, setNote] = useState('')
+  const [targets,setTargets]=useState('[]')
+  const [legacy,setLegacy]=useState<Frozen[]>([])
+  const [zone,setZone]=useState(Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Shanghai')
+  const [bundle,setBundle]=useState<Bundle>()
+  function populate(items:Frozen[]){
+    setLegacy(items.filter(b=>b.feature_family==="journey_v2"))
+    setBundle(undefined)
+    setTargets(JSON.stringify(items.map(b=>({binding_id:b.binding_id,evidence_at:b.feature_available_at,source_ref:'',
+      product_title:'',product_description:'',final_price_fen:null,channel:'',traffic_source:'',attribution_window:''})),null,2))
+  }
+  async function prepare(){
+    try{
+      setBundle(undefined)
+      const payload={legacy_bindings:legacy,targets:JSON.parse(targets),timezone:zone,feature_family:'journey_v3'}
+      const send=(preflight_only:boolean)=>api<Bundle>('/api/journey/feature-export',{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,preflight_only})})
+      const check=await send(true)
+      if(!check.ready){setNote(JSON.stringify(check.issues,null,2));return}
+      setNote('已核对绑定、预测行与时间。下方可下载同批材料。')
+      setBundle(await send(false))
+    }catch(e){setNote(String(e))}
+  }
   const labels = {
     campaign_id: '活动',
     experiment_id: '实验',
@@ -25,7 +58,7 @@ export default function JourneyBinding({ r }: { r: ReviewReport }) {
   }
   async function bind() {
     try {
-      const b = await api('/api/journey/bind/' + r.id, {
+      const b = await api<Frozen>('/api/journey/bind/' + r.id, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -34,6 +67,7 @@ export default function JourneyBinding({ r }: { r: ReviewReport }) {
           measurement_end: new Date(plan.measurement_end).toISOString(),
         }),
       })
+      populate([b])
       const url = URL.createObjectURL(new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' }))
       const link = document.createElement('a')
       link.href = url
@@ -82,6 +116,28 @@ export default function JourneyBinding({ r }: { r: ReviewReport }) {
         多情景使用原面板冻结权重
       </label>
       <button onClick={() => void bind()}>绑定并导出事前特征</button>
+      <details>
+        <summary>导出业务特征 · journey_v3</summary>
+        <p>载入本机冻结的单条或多条绑定，或 v2 原始绑定文件，按原始事前记录补齐商品、价格（分）、渠道、统计归因窗口、依据及时间。训练时按预测输入原顺序附加真实结果。</p>
+        <label>导入已有绑定 JSON
+          <input type="file" multiple accept=".json" onChange={async e=>{
+            try{
+              const items=await Promise.all(Array.from(e.target.files||[]).map(async f=>JSON.parse(await f.text())))
+              populate(items.flat())
+            }catch(err){setNote(String(err))}
+          }}/>
+        </label>
+        <label>商家时区<input value={zone} onChange={e=>{setZone(e.target.value);setBundle(undefined)}}/></label>
+        <label>事前补充资料 JSON<textarea rows={12} value={targets} onChange={e=>{setTargets(e.target.value);setBundle(undefined)}}/></label>
+        <button onClick={()=>void prepare()}>核对并导出业务特征</button>
+        {bundle&&<>
+          <p>请将预测输入与特征 CSV 原样配对导入业务预测。</p>
+          <button onClick={()=>download(bundle.inputs_csv,'inputs.csv')}>下载预测输入</button>
+          <button onClick={()=>download(bundle.features_csv,'features-journey_v3.csv')}>下载特征 CSV</button>
+          <button onClick={()=>download(JSON.stringify(bundle.manifest,null,2),'manifest.json')}>下载映射清单</button>
+          <pre>{JSON.stringify(bundle.manifest,null,2)}</pre>
+        </>}
+      </details>
       <label>
         导入关联结果 JSON
         <input

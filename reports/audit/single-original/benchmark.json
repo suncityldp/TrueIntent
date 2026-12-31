@@ -1,0 +1,21 @@
+{
+  "browser": "145.0.7632.6",
+  "mode": "previous-single",
+  "single_ms": [
+    1026.39,
+    892.04,
+    882.2,
+    907.74,
+    907.61
+  ],
+  "batch_ms": [],
+  "metrics": {
+    "input_sha256": "bc316ae3676acff350a665ecc6bbfe540691de5007770f658a8734c68dfc8ce2",
+    "documents": 40,
+    "pricing_sha256": "55589382f1160873263e468c974382cdb2a3937b2d1956121d71ac4512e0e850",
+    "omitted_condition_usable": 20,
+    "complete_usable": 20,
+    "detected_understatements": 10
+  },
+  "single_median_ms": 907.61
+}

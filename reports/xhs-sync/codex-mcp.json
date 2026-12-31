@@ -1,0 +1,25 @@
+{
+  "name": "trueintent",
+  "enabled": true,
+  "disabled_reason": null,
+  "transport": {
+    "type": "stdio",
+    "command": "python",
+    "args": [
+      "-I",
+      "-X",
+      "utf8",
+      "scripts/start_mcp.py"
+    ],
+    "env": {
+      "PYTHONUTF8": "1",
+      "PYTHONPATH": "backend"
+    },
+    "env_vars": [],
+    "cwd": null
+  },
+  "enabled_tools": null,
+  "disabled_tools": null,
+  "startup_timeout_sec": null,
+  "tool_timeout_sec": null
+}

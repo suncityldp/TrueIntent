@@ -38,6 +38,7 @@ class DiscountRule(BaseModel):
 
 
 class QuoteInput(BaseModel):
+    quote_version: Literal[1] = 1
     unit_price: Decimal = Field(ge=0)
     quantity: int = Field(ge=1)
     shipping_fee: Decimal = Field(default=Decimal(0), ge=0)

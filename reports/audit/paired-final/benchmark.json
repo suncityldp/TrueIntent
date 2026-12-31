@@ -1,0 +1,29 @@
+{
+  "browser": "145.0.7632.6",
+  "mode": "paired",
+  "single_ms": [
+    1024.45,
+    1025.36,
+    915.9,
+    942.79,
+    916.37
+  ],
+  "batch_ms": [
+    90.11,
+    68.24,
+    65.2,
+    67.75,
+    68.08
+  ],
+  "metrics": {
+    "input_sha256": "bc316ae3676acff350a665ecc6bbfe540691de5007770f658a8734c68dfc8ce2",
+    "documents": 40,
+    "pricing_sha256": "55589382f1160873263e468c974382cdb2a3937b2d1956121d71ac4512e0e850",
+    "omitted_condition_usable": 0,
+    "complete_usable": 20,
+    "detected_understatements": 10
+  },
+  "single_median_ms": 942.79,
+  "batch_median_ms": 68.08,
+  "ratio": 13.848266745005875
+}

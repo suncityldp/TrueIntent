@@ -1,0 +1,191 @@
+{
+  "checks": [
+    {
+      "case": "E2E-2",
+      "checkout_fen": 306000,
+      "gap_fen": 6000,
+      "unknown_scenarios": 2
+    },
+    {
+      "width": 360,
+      "cases": [
+        "A01",
+        "A03",
+        "A04",
+        "A06",
+        "A07",
+        "K06",
+        "E2E-1"
+      ]
+    },
+    {
+      "width": 390,
+      "cases": [
+        "A01",
+        "A03",
+        "A04",
+        "A06",
+        "A07",
+        "K06",
+        "E2E-1"
+      ]
+    },
+    {
+      "width": 1440,
+      "cases": [
+        "A01",
+        "A03",
+        "A04",
+        "A06",
+        "A07",
+        "K06",
+        "E2E-1"
+      ]
+    },
+    {
+      "site": "jd",
+      "variant": "dynamic",
+      "count": 1
+    },
+    {
+      "site": "jd",
+      "variant": "partial",
+      "count": 0
+    },
+    {
+      "site": "tmall",
+      "variant": "dynamic",
+      "count": 2
+    },
+    {
+      "site": "tmall",
+      "variant": "partial",
+      "count": 0
+    },
+    {
+      "site": "douyin",
+      "variant": "dynamic",
+      "count": 1
+    },
+    {
+      "site": "douyin",
+      "variant": "partial",
+      "count": 0
+    },
+    {
+      "site": "pdd",
+      "variant": "dynamic",
+      "count": 2
+    },
+    {
+      "site": "pdd",
+      "variant": "partial",
+      "count": 0
+    },
+    {
+      "case": "A10",
+      "stale": false,
+      "worker_generation": true,
+      "tab_change": true,
+      "synthetic_separate": true
+    },
+    {
+      "case": "K02",
+      "same_analysis": true
+    }
+  ],
+  "network": [
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": null,
+      "amount_fen": null
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "local_ocr",
+      "amount_fen": 249900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": null,
+      "amount_fen": null
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "local_ocr",
+      "amount_fen": 249900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": null,
+      "amount_fen": null
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "local_ocr",
+      "amount_fen": 249900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    },
+    {
+      "scan_version": 2,
+      "sku_id": "AC",
+      "source_kind": "verified_checkout",
+      "amount_fen": 299900
+    }
+  ],
+  "errors": [],
+  "passed": true
+}

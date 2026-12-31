@@ -6,7 +6,9 @@ let capturedPriceBanner = "";
 let shelfPool = [];
 
 function getServerUrl() {
-  return ($("serverUrl")?.value || "").trim().replace(/\/+$/, "") || "http://127.0.0.1:8000";
+  const url = $("serverUrl")?.value.trim().replace(/\/+$/, "") || "http://127.0.0.1:8000";
+  if (!/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(url)) throw new Error("仅支持本机回环服务");
+  return url;
 }
 
 function updateConnSummary(onlineText) {
@@ -99,6 +101,7 @@ async function detectLocalModel() {
     }
     $("baseUrl").value = first.base_url;
     if (first.suggested_chat_model) $("chatModel").value = first.suggested_chat_model;
+    $("baseUrl").dispatchEvent(new Event("input"));
     if (first.suggested_embedding_model) $("embedModel").value = first.suggested_embedding_model;
     saveNonSecretConfig();
     updateConnSummary("已连本地服务");
@@ -124,7 +127,7 @@ async function uploadDataUrlAsMaterial(dataUrl, filename) {
 function getGrabbedState() {
   return {
     title: ($("title")?.value || "").trim(),
-    price: Math.max(0, Number($("price")?.value) || 0),
+    price: $("price").value === "" ? null : $("price").valueAsNumber,
     copyA: ($("copyA")?.value || "").trim(),
     copyB: ($("copyB")?.value || "").trim(),
     capturedViewportMaterialId,
@@ -134,125 +137,7 @@ function getGrabbedState() {
 }
 
 async function grabCurrentPage() {
-  $("statusMsg").textContent = "正在截取首屏视口并抓取主图轮播与价格/券浮层…";
-  capturedViewportMaterialId = null;
-  capturedCarouselUrls = [];
-  capturedPriceBanner = "";
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) throw new Error("未找到活动标签页");
-
-    let captureNote = "";
-    try {
-      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
-      if (dataUrl) {
-        const uploaded = await uploadDataUrlAsMaterial(dataUrl, `viewport-${Date.now()}.png`);
-        capturedViewportMaterialId = uploaded.id;
-        captureNote = `首屏视口截图已上传（${uploaded.width}×${uploaded.height}）`;
-      }
-    } catch (capErr) {
-      captureNote = `视口截图跳过（${capErr?.message || capErr}）`;
-    }
-
-    const [{ result }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: () => {
-        const pickText = (selectors) => {
-          for (const sel of selectors) {
-            const el = document.querySelector(sel);
-            const t = el?.innerText?.trim();
-            if (t) return t;
-          }
-          return "";
-        };
-        const title = pickText([
-          "#productTitle",
-          ".sku-name",
-          "[class*='MainTitle']",
-          "[class*='ItemHeader--mainTitle']",
-          "h1",
-        ]) || document.title || "";
-
-        const couponParts = [];
-        for (const sel of [
-          ".summary-price-wrap",
-          ".p-price",
-          "[class*='Price--priceText']",
-          "[class*='Coupon']",
-          "[class*='promo']",
-          "#corePrice_feature_div",
-          "#apex_desktop",
-        ]) {
-          document.querySelectorAll(sel).forEach((el) => {
-            const txt = (el.innerText || "").replace(/\s+/g, " ").trim();
-            if (txt && txt.length <= 160 && !couponParts.includes(txt)) {
-              couponParts.push(txt);
-            }
-          });
-        }
-        const priceBanner = couponParts.slice(0, 4).join(" | ");
-
-        const gallerySelectors = [
-          "#spec-list img",
-          ".lh img",
-          "[class*='PicGallery'] img",
-          "[class*='thumbnails'] img",
-          "#altImages img",
-          "[class*='carousel'] img",
-          "[class*='swiper'] img",
-        ];
-        const carouselUrls = [];
-        for (const sel of gallerySelectors) {
-          document.querySelectorAll(sel).forEach((img) => {
-            const src = img.getAttribute("data-origin") || img.getAttribute("data-src") || img.currentSrc || img.src || "";
-            if (src && /^https?:\/\//i.test(src) && !carouselUrls.includes(src) && carouselUrls.length < 6) {
-              carouselUrls.push(src);
-            }
-          });
-          if (carouselUrls.length >= 6) break;
-        }
-
-        const text = (document.body?.innerText || "").replace(/\s+/g, " ").trim().slice(0, 1500);
-        const priceSource = priceBanner || text;
-        const priceMatch = priceSource.match(/(?:¥|￥|RMB)\s*(\d+(?:\.\d{1,2})?)/i) || priceSource.match(/(\d{2,5})\s*元/);
-        return {
-          title: title.slice(0, 120),
-          price: priceMatch ? Number(priceMatch[1]) : null,
-          priceBanner: priceBanner.slice(0, 260),
-          carouselUrls,
-          snippet: (priceBanner ? `${priceBanner}\n` : "") + text.slice(0, 400),
-        };
-      },
-    });
-    if (result?.title) $("title").value = result.title;
-    if (result?.price) {
-      $("price").value = String(result.price);
-      if ($("compTrueNetPrice") && (!$("compTrueNetPrice").value || $("compTrueNetPrice").value === "2999")) {
-        $("compTrueNetPrice").value = String(result.price);
-      }
-    }
-    if (result?.priceBanner) capturedPriceBanner = result.priceBanner;
-    if (Array.isArray(result?.carouselUrls)) capturedCarouselUrls = result.carouselUrls;
-    if (result?.snippet) {
-      $("copyA").value = result.snippet;
-      if (!$("copyB").value.trim()) {
-        $("copyB").value = `${result.title}：核心卖点透明展示，到手价与补贴门槛直白写明，支持免费送装拆旧与 7 天无理由退换。`;
-      }
-    }
-    const summaryEl = $("captureSummary");
-    if (summaryEl) {
-      summaryEl.textContent = `${captureNote} · 识别轮播主图 ${capturedCarouselUrls.length} 张${capturedPriceBanner ? " · 已提取价格/券浮层" : ""}`;
-    }
-    const state = { ok: true, ...getGrabbedState() };
-    if (window.TI_V08?.onPageGrabbed) {
-      window.TI_V08.onPageGrabbed(state);
-    }
-    $("statusMsg").textContent = "已抓取当前商品页！已自动同步至 A/B 改稿、货架、体检、定价试探与购买链路。";
-    return state;
-  } catch (err) {
-    $("statusMsg").textContent = `抓取失败（系统受保护页面无法读取）：${err}`;
-    return { ok: false, error: String(err) };
-  }
+  return Capture.grab();
 }
 
 function buildProvider() {
@@ -272,7 +157,15 @@ function buildProvider() {
 
 function buildAbExperimentPayload(includeProvider = true, personas = []) {
   const title = $("title").value.trim() || "当前网页方案";
-  const price = Math.max(0, Number($("price").value) || 0);
+  const supplied = Capture.money($("price").value);
+  const ledger = Capture.verifiedLedger();
+  if (Capture.state.capture || Capture.state.analysis) {
+    const revision = Capture.currentRevision();
+    if (!revision.text) return { error: revision.message };
+    if (!ledger) return { error: "请先核实同范围价格，再运行对比。" };
+  }
+  if (supplied == null && !ledger) return { error: "请手工录入有效参考价或完成独立核价。" };
+  const price = ledger?.true_net_price ?? supplied / 100;
   const copyA = $("copyA").value.trim();
   const copyB = $("copyB").value.trim();
   const evalProtocol = $("evalProtocol")?.value || "counterbalanced_pairwise";
@@ -300,7 +193,7 @@ function buildAbExperimentPayload(includeProvider = true, personas = []) {
       image_material_id: capturedViewportMaterialId,
       media_slots: mediaSlots,
       ground_truth_ledger: isolateTruth
-        ? { true_list_price: price, true_net_price: price, mandatory_conditions: [], included_services: [] }
+        ? ledger
         : null,
     },
     variants: [
@@ -356,6 +249,7 @@ async function runComparison() {
     $("statusMsg").textContent = "请先展开上方「模型与服务连接」填写聊天模型，或点击「探测本地模型」。";
     return;
   }
+  const seq = Capture.current();
   const checkPayload = buildAbExperimentPayload(false);
   if (checkPayload.error) {
     $("statusMsg").textContent = checkPayload.error;
@@ -374,14 +268,20 @@ async function runComparison() {
     });
     if (!genRes.ok) throw new Error(await genRes.text());
     const generated = await genRes.json();
-
+    if (Capture.current() !== seq) return;
+    const payload = buildAbExperimentPayload(true, generated.personas);
+    if (payload.error) {
+      $("statusMsg").textContent = payload.error;
+      return;
+    }
     const expRes = await fetch(`${getServerUrl()}/api/experiments`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildAbExperimentPayload(true, generated.personas)),
+      body: JSON.stringify(payload),
     });
     if (!expRes.ok) throw new Error(await expRes.text());
     const result = await expRes.json();
+    if (Capture.current() !== seq) return;
     lastExperimentId = result.id;
     renderResult(result);
     const modeLabel = result.evaluation_protocol === "counterbalanced_pairwise"
@@ -575,7 +475,9 @@ function addToShelf(isSelf) {
     $("statusMsg").textContent = "货架对比池最多支持 6 个商品，请先删掉不需要的旧商品。";
     return;
   }
-  const price = Math.max(0, Number($("price")?.value) || 0);
+  const amount = Capture.money($("price").value);
+  if (amount == null) { $("statusMsg").textContent = "请手动确认货架展示价。"; return; }
+  const price = amount / 100;
   const rawSnippet = ($("copyA")?.value || "").trim();
   const highlights = rawSnippet
     ? rawSnippet.split(/\r?\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 5).map((s) => s.slice(0, 120))
@@ -666,7 +568,7 @@ async function runShelfComparison() {
   if (btn) btn.disabled = true;
   $("statusMsg").textContent = `正在生成 6 人挑刺团并对 ${shelfPool.length} 个商品运行顺位轮换货架比价…`;
   try {
-    const avgPrice = Math.round(shelfPool.reduce((acc, x) => acc + (Number(x.price) || 0), 0) / shelfPool.length) || 2999;
+    const avgPrice = Math.round(shelfPool.reduce((acc, x) => acc + (Number(x.price) || 0), 0) / shelfPool.length);
     const base = getServerUrl();
     const personaResp = await fetch(`${base}/api/personas/generate`, {
       method: "POST",
@@ -779,71 +681,12 @@ function renderComplianceResult(data, containerEl = $("complianceResultBox")) {
 }
 
 function getComplianceInputs() {
-  const displayTitle = ($("title")?.value || "").trim() || "当前网页促销商品";
-  const marketingCopy = ($("copyA")?.value || "").trim();
-  if (!marketingCopy && !capturedPriceBanner) {
-    return { error: "请先点击「一键抓取当前页面」，或在「A/B 改稿」粘贴当前页面文案后再体检。" };
-  }
-  const trueNetPrice = Number($("compTrueNetPrice")?.value || 0);
-  if (!Number.isFinite(trueNetPrice) || trueNetPrice <= 0) {
-    return { error: "请填写有效的后台真实到手价（大于 0）。" };
-  }
-  const rawList = Number($("compTrueListPrice")?.value || 0);
-  const trueListPrice = Number.isFinite(rawList) && rawList >= trueNetPrice ? rawList : trueNetPrice;
-  const rawCap = ($("compSubsidyCap")?.value || "").trim();
-  const subsidyCap = rawCap === "" ? null : Number(rawCap);
-  const conditions = ($("compConditions")?.value || "")
-    .split(/\r?\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return {
-    visible_stimulus: {
-      display_title: displayTitle,
-      display_price_banner: capturedPriceBanner || marketingCopy.split(/\n/)[0]?.slice(0, 120) || "",
-      display_bullets: [],
-      marketing_copy: marketingCopy,
-      media_slots: [],
-    },
-    ground_truth_ledger: {
-      true_list_price: trueListPrice,
-      true_net_price: trueNetPrice,
-      subsidy_cap_amount: Number.isFinite(subsidyCap) ? subsidyCap : null,
-      mandatory_conditions: conditions,
-      included_services: [],
-    },
-  };
+  return Capture.inputs();
 }
 
 async function runComplianceScan() {
   saveNonSecretConfig();
-  const inputs = getComplianceInputs();
-  if (inputs.error) {
-    $("statusMsg").textContent = inputs.error;
-    return;
-  }
-
-  const btn = $("runComplianceBtn");
-  if (btn) btn.disabled = true;
-  $("statusMsg").textContent = "正在执行 0 模型调用规则扫描…";
-  try {
-    const resp = await fetch(`${getServerUrl()}/api/compliance/scan`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        visible_stimulus: inputs.visible_stimulus,
-        ground_truth_ledger: inputs.ground_truth_ledger,
-        run_llm_audit: false,
-      }),
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || resp.statusText);
-    renderComplianceResult(data);
-    $("statusMsg").textContent = `防误导体检完成（风险分 ${data.overall_risk_score}/100，未消耗大模型 Token，不构成正式法务意见）。`;
-  } catch (err) {
-    $("statusMsg").textContent = `体检失败：${err}`;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
+  await Capture.scan();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -854,6 +697,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (saved.serverUrl) $("serverUrl").value = saved.serverUrl;
         if (saved.baseUrl) $("baseUrl").value = saved.baseUrl;
         if (saved.chatModel) $("chatModel").value = saved.chatModel;
+        $("baseUrl").dispatchEvent(new Event("input"));
         if (saved.embedModel) $("embedModel").value = saved.embedModel;
         if (saved.anchorPack) $("anchorPack").value = saved.anchorPack;
         if (Array.isArray(saved.shelfPool)) shelfPool = saved.shelfPool;

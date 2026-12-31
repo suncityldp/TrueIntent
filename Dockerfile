@@ -4,6 +4,9 @@ WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+COPY backend/trueintent/xhs_goals.json /app/backend/trueintent/xhs_goals.json
+COPY examples/v092/air-conditioner.json /app/examples/v092/air-conditioner.json
+COPY examples/audit/ /app/examples/audit/
 RUN npm run build
 
 FROM python:3.12-slim AS runtime
@@ -14,8 +17,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/backend \
     TRUEINTENT_DB=/app/data/trueintent.sqlite3
 
-COPY backend/requirements.txt ./backend/requirements.txt
-RUN pip install --no-cache-dir -r backend/requirements.txt
+COPY backend/requirements.txt backend/constraints-v092.txt ./backend/
+RUN pip install --no-cache-dir -c backend/constraints-v092.txt -r backend/requirements.txt
 
 COPY backend/ ./backend/
 COPY examples/ ./examples/

@@ -1,0 +1,11 @@
+8618c78f520da5689ed7b2970f6c86c244d81c51
+## main...origin/main
+?? TrueIntent-5b9fd4e.zip
+?? TrueIntent-b8bda01.zip
+?? TrueIntent-reliability.bundle
+?? TrueIntent-reliability.patch
+?? docs/assets/trueintent-hero-16x9.png
+?? reports/TrueIntent-0.4.1-tech-report.zip
+?? reports/journey-v090/TrueIntent-v0.9.0-overlay.sha256
+?? reports/journey-v090/TrueIntent-v0.9.0-overlay.zip
+?? reports/share-041/

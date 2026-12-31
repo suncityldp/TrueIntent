@@ -51,6 +51,12 @@ def mismatch(left, right):
         return "unconfirmed_sku"
 
 
+def quote_scope(step, pid):
+    inputs = step.get("quote_inputs") or {}
+    item = inputs.get(pid, inputs.get("*")) or {}
+    return (item.get("scope"), step.get("reading_mode", "natural"))
+
+
 def paired(a, b, base, current, weights, policy, exited):
     reason = mismatch(base, current)
     diff = {p: b[p] - a[p] for p in a if p in b}
@@ -67,6 +73,9 @@ def paired(a, b, base, current, weights, policy, exited):
             ] += 1
         elif reason:
             excluded[reason] += 1
+        elif quote_scope(base, p) != quote_scope(current, p):
+            excluded["scope_changed"] += 1
+            del diff[p]
     if reason:
         diff = {}
     n = len(diff)

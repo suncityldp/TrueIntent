@@ -1,0 +1,78 @@
+{
+  "synthetic": true,
+  "source": "frontend/public/campaign-v2.json",
+  "settlement": "frontend/public/settlement-v2.json",
+  "cases": [
+    {
+      "subsidy_a_fen": 30000,
+      "lock": "22eb7639be3ad9b10fa19db5d132a0a97e6bb3cc09bed56f680bb07b89d2470f",
+      "economic_pick": "B",
+      "release_pick": "B",
+      "status": {
+        "A": "blocked",
+        "B": "eligible_for_test"
+      },
+      "predictions_yuan_per_1000": {
+        "A": 24053.333333333332,
+        "B": 123480.0
+      }
+    },
+    {
+      "subsidy_a_fen": 5000,
+      "lock": "940043097714284753dea6283eeb3847c9d28c10551e63621ce5bef90b75fd85",
+      "economic_pick": "A",
+      "release_pick": "B",
+      "status": {
+        "A": "blocked",
+        "B": "eligible_for_test"
+      },
+      "predictions_yuan_per_1000": {
+        "A": 160720.0,
+        "B": 123480.0
+      }
+    },
+    {
+      "subsidy_a_fen": 11812,
+      "lock": "fa74b3790ce9860ece333dbb21dafecfd062ac2f6a22522c14389b974ac44c3e",
+      "economic_pick": "A",
+      "release_pick": "B",
+      "status": {
+        "A": "blocked",
+        "B": "eligible_for_test"
+      },
+      "predictions_yuan_per_1000": {
+        "A": 123481.06666666667,
+        "B": 123480.0
+      }
+    },
+    {
+      "subsidy_a_fen": 11813,
+      "lock": "f2bc69ad8f385bb49ae21c578010d0bb23b6bbea427847d3664de7e4ddcc6feb",
+      "economic_pick": "B",
+      "release_pick": "B",
+      "status": {
+        "A": "blocked",
+        "B": "eligible_for_test"
+      },
+      "predictions_yuan_per_1000": {
+        "A": 123475.6,
+        "B": 123480.0
+      }
+    }
+  ],
+  "settlement_sha256": "dc423f1b5de87d08657ac58d1b87136f9f8040f8eaa6ef0cb5dc619b361bbd2b",
+  "customer_net_fen": {
+    "1": 329900,
+    "2": 319900,
+    "3": 319900,
+    "4": 0,
+    "10": 0
+  },
+  "merchant_received_fen": {
+    "1": 329900,
+    "2": 319900,
+    "3": 325900,
+    "4": 0,
+    "10": 0
+  }
+}

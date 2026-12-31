@@ -1,0 +1,11 @@
+{
+  "ui": "G10 H10",
+  "schema": 3,
+  "sha256": "9b973cd4b146abd1df046905ff58ca30130483a9ba7dc84884f4fcbec22cd994",
+  "verifiedDownload": true,
+  "featureRows": 1,
+  "aMAE": 50000,
+  "bMAE": 0,
+  "difference": 16.666666666666668,
+  "errors": []
+}

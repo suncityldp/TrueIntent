@@ -1,0 +1,25 @@
+{
+  "goals": {
+    "general": "通用诊断",
+    "save": "促进收藏",
+    "comment": "有效评论",
+    "consult": "有效咨询",
+    "open": "吸引打开",
+    "share": "推动分享",
+    "follow": "新增关注",
+    "consider": "产品种草",
+    "book": "成功预约",
+    "visit": "到店核销",
+    "buy": "净购买",
+    "reach": "目标触达",
+    "understand": "读懂并会用",
+    "awareness": "品牌认知"
+  },
+  "entries": {
+    "unknown": "尚未确定",
+    "feed": "推荐浏览",
+    "search": "主动搜索",
+    "profile": "主页回访",
+    "other": "其他来源"
+  }
+}

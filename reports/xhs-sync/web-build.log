@@ -1,0 +1,22 @@
+
+> trueintent-frontend@0.9.2 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 89 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            0.40 kB │ gzip:   0.33 kB
+dist/assets/JourneyStudio-DcX2ljZ0.css     2.92 kB │ gzip:   1.10 kB
+dist/assets/AuditWorkbench-O6YvbyX7.css    5.34 kB │ gzip:   1.72 kB
+dist/assets/OfferCheck-Bzj88xhG.css        6.04 kB │ gzip:   1.80 kB
+dist/assets/Xhs-CFwnLXWc.css              10.68 kB │ gzip:   2.90 kB
+dist/assets/index-Mnd6FyLK.css            36.95 kB │ gzip:   8.16 kB
+dist/assets/CreatorLedger-BsUXYRGq.js     11.03 kB │ gzip:   4.49 kB
+dist/assets/OfferCheck-DwirXS4N.js        17.61 kB │ gzip:   7.37 kB
+dist/assets/AuditWorkbench-BEG7F7oK.js    21.77 kB │ gzip:   6.30 kB
+dist/assets/JourneyStudio-DMS4A83v.js     56.73 kB │ gzip:  19.28 kB
+dist/assets/Xhs-CvuNlkNe.js               67.02 kB │ gzip:  24.03 kB
+dist/assets/index-zvTkcmA8.js            493.61 kB │ gzip: 150.32 kB
+✓ built in 809ms

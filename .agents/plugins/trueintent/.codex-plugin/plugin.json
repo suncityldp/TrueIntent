@@ -1,0 +1,12 @@
+{
+  "name": "trueintent",
+  "version": "0.9.2",
+  "description": "MarketBench 项目插件。诊断小红书图文、比较标题和封面、试读、回填与复测，也支持电商实验和视频复盘。",
+  "skills": "./skills/",
+  "mcpServers": "./mcp_config.json",
+  "interface": {
+    "displayName": "TrueIntent",
+    "shortDescription": "在 MarketBench 项目根目录使用小红书笔记诊断和电商实验。",
+    "defaultPrompt": ["请检查小红书笔记的标题、封面和正文，先核对目标和材料。"]
+  }
+}

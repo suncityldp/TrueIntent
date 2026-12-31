@@ -1,0 +1,10 @@
+INFO:     Started server process [38972]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8019 (Press CTRL+C to quit)
+封面文字识别 可用
+3.12.10 首页与计价检查通过
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [38972]

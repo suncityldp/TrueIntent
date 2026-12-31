@@ -1,0 +1,28 @@
+.....FFF..                                                               [100%]
+================================== FAILURES ===================================
+_ test_duration_and_count_respect_boundaries[\u5468\u516d\u5468\u65e5\u95e8\u796899\u5143-\u5468\u672b\u95e8\u796899\u5143-missing0] _
+backend\tests\test_xhs_context.py:60: in test_duration_and_count_respect_boundaries
+    assert analyze(Note(title=title, body=body))["unmatched"] == missing
+E   AssertionError: assert ['6周'] == []
+E     
+E     Left contains one more item: '6周'
+E     Use -v to get more diff
+_ test_duration_and_count_respect_boundaries[\u5341\u4e8c\u5468\u8bfe\u7a0b-\u5b66\u5b8c2\u5468\u53ef\u4ee5\u8bd5\u542c-missing1] _
+backend\tests\test_xhs_context.py:60: in test_duration_and_count_respect_boundaries
+    assert analyze(Note(title=title, body=body))["unmatched"] == missing
+E   AssertionError: assert [] == ['12周']
+E     
+E     Right contains one more item: '12周'
+E     Use -v to get more diff
+_ test_duration_and_count_respect_boundaries[\u5171\u4e8c\u5341\u4e09\u4ef6-\u5305\u88f9\u91cc\u670923\u4ef6-missing2] _
+backend\tests\test_xhs_context.py:60: in test_duration_and_count_respect_boundaries
+    assert analyze(Note(title=title, body=body))["unmatched"] == missing
+E   AssertionError: assert ['3件'] == []
+E     
+E     Left contains one more item: '3件'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED backend/tests/test_xhs_context.py::test_duration_and_count_respect_boundaries[\u5468\u516d\u5468\u65e5\u95e8\u796899\u5143-\u5468\u672b\u95e8\u796899\u5143-missing0]
+FAILED backend/tests/test_xhs_context.py::test_duration_and_count_respect_boundaries[\u5341\u4e8c\u5468\u8bfe\u7a0b-\u5b66\u5b8c2\u5468\u53ef\u4ee5\u8bd5\u542c-missing1]
+FAILED backend/tests/test_xhs_context.py::test_duration_and_count_respect_boundaries[\u5171\u4e8c\u5341\u4e09\u4ef6-\u5305\u88f9\u91cc\u670923\u4ef6-missing2]
+3 failed, 7 passed in 2.04s

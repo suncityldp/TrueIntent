@@ -48,6 +48,7 @@ type Metric = JourneyStep & {
   quotes: Record<string, Quote>
   counts: Record<string, Fraction>
   price_unknown_share: number | null
+  distribution?: {mean_under_fen:number|null;conditional_mean_under_fen:number|null;under_share:number|null;over_share:number|null;comparable:Fraction;verified:Fraction;reason:string|null}
   verifiable: Fraction
   step_dropoff_rate: number | null
   sample_quotes: { persona_id: string; quote: string }[]
@@ -77,6 +78,7 @@ export type ReviewReport = {
   max_adjacent_shock_step: Metric | null
   max_price_shock_step: Metric | null
   vs_previous_state: string
+  condition_audit?:{condition_id:string;text:string;first_seen_step:number|null;required_by_step:number;disclosure_state:string;review_state:string}[]
   findings: {
     step_index: number
     fact: string
@@ -98,6 +100,7 @@ export type Comparison = {
   comparison: {
     summary_zh: string
     single_variable: boolean
+    condition_changes?:{added:string[];resolved:string[];remaining:string[];incomparable:string[]}
     changes: string[]
     confounds: string[]
     completion_bounds_pp: number[] | null
@@ -195,7 +198,13 @@ function Detail({ r }: { r: ReviewReport }) {
       <h2>{r.journey_name} · 先改哪里</h2>
       {r.demo && <strong className="j-tag">{r.demo}</strong>}
       {r.findings.length === 0 && <p>缺少足够的对照证据，暂不提出改法。</p>}
-      {r.findings.slice(0, 3).map((x, i) => (
+      {cur.distribution&&<section aria-label="理解误差">
+        <h3>第 {index} 屏 · 可核价 {pct(cur.distribution.verified.share)} · 可比 {cur.distribution.comparable.count} 人</h3>
+        <p>低估 {pct(cur.distribution.under_share)}，高估 {pct(cur.distribution.over_share)}，人均低估 {cur.distribution.mean_under_fen===null?'未知':(cur.distribution.mean_under_fen/100).toFixed(2)+' 元'}，仅低估者均值 {cur.distribution.conditional_mean_under_fen===null?'不适用':(cur.distribution.conditional_mean_under_fen/100).toFixed(2)+' 元'}。</p>
+        {cur.distribution.reason&&<p>暂无可比金额 · {cur.distribution.reason}</p>}
+        {r.condition_audit?.map(c=><p key={c.condition_id}>{c.text} · 应在第 {c.required_by_step} 屏披露 · {c.first_seen_step?'首见第 '+c.first_seen_step+' 屏':'采集范围内未见'} · {c.review_state==='confirmed'?'已复核':'待补证'}</p>)}
+      </section>}
+      {r.findings.map((x, i) => (
         <article key={i}>
           <button
             type="button"
@@ -421,7 +430,7 @@ function Detail({ r }: { r: ReviewReport }) {
   )
 }
 export default function JourneyReport({ result }: { result: Report }) {
-  if (result.report_schema_version !== 2)
+  if (![2,3].includes(result.report_schema_version))
     return (
       <details open>
         <summary>旧口径，未做同人校正 · 只读</summary>
@@ -443,6 +452,12 @@ export default function JourneyReport({ result }: { result: Report }) {
             <h2>{result.comparison.single_variable ? '单变量复测' : '探索性比较'}</h2>
             {result.journey_a.demo && <p>{result.journey_a.demo}</p>}
             <strong>{result.comparison.summary_zh}</strong>
+            {result.comparison.condition_changes&&<div>
+              <p>新增 · {result.comparison.condition_changes.added.join('、')||'无'}</p>
+              <p>已解决 · {result.comparison.condition_changes.resolved.join('、')||'无'}</p>
+              <p>仍需整改 · {result.comparison.condition_changes.remaining.join('、')||'无'}</p>
+              <p>不可比较 · {result.comparison.condition_changes.incomparable.join('、')||'无'}</p>
+            </div>}
             <p>
               {result.comparison.changes
                 .join(' · ')

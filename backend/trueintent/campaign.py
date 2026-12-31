@@ -136,7 +136,7 @@ def explain(offer):
     return findings
 
 
-def freeze(data: Campaign):
+def validate_snapshot(data: Campaign):
     plan = data.roster.plan
     if plan.experiment_id in data.development_ids:
         raise ValueError("该活动已参与开发")
@@ -156,26 +156,41 @@ def freeze(data: Campaign):
         if early.material_version != a.material_version:
             raise ValueError("实投素材与分流计划不一致")
         counts[a.material_version][early.state] += 1
+    return versions, rates, counts
+
+
+def project(counts, rates, offer):
+    kept, returned = expected_counts(counts, rates)
+    price = Fraction(str(offer.ledger.true_net_price)) * 100
+    if price.denominator != 1:
+        raise ValueError("到手价最多两位小数")
+    cost = offer.unit_fen
+    parts = {
+        "gmv": (kept + returned) * price,
+        "refund": -returned * price,
+        "goods_and_other": -kept * cost.goods_and_other,
+        "subsidy": -kept * cost.subsidy,
+        "installation": -(kept + returned) * cost.installation,
+        "reverse": -returned * cost.reverse,
+    }
+    return kept, returned, parts
+
+
+def freeze(data: Campaign):
+    if getattr(data, "campaign_version", None) == 2:
+        from .campaign_v2 import decide
+
+        return decide(data)
+    plan = data.roster.plan
+    versions, rates, counts = validate_snapshot(data)
     predicted, baseline, report = {}, {}, {}
     for version in versions:
         c = counts[version]
         n = c.total()
         if not n:
             raise ValueError("存在空组")
-        kept, returned = expected_counts(c, rates)
         offer = data.offers[version]
-        price = Fraction(str(offer.ledger.true_net_price)) * 100
-        if price.denominator != 1:
-            raise ValueError("到手价最多两位小数")
-        cost = offer.unit_fen
-        parts = {
-            "gmv": (kept + returned) * price,
-            "refund": -returned * price,
-            "goods_and_other": -kept * cost.goods_and_other,
-            "subsidy": -kept * cost.subsidy,
-            "installation": -(kept + returned) * cost.installation,
-            "reverse": -returned * cost.reverse,
-        }
+        _, _, parts = project(c, rates, offer)
         predicted[version] = sum(parts.values()) * 10 / n
         baseline[version] = Fraction(c["open"], n)
         report[version] = {
@@ -198,9 +213,15 @@ def freeze(data: Campaign):
 
 
 def settle(data: Campaign, saved: dict, actual: Settlement):
+    if getattr(data, "campaign_version", 1) != getattr(actual, "campaign_version", 1):
+        raise ValueError("活动与结算协议不一致")
     lock = freeze(data)
     if saved != lock:
         raise ValueError("与预先保存的预测摘要不一致")
+    if getattr(data, "campaign_version", None) == 2:
+        from .campaign_events import reconcile_events
+
+        return reconcile_events(data, lock, actual)
     if (
         actual.experiment_id != lock["experiment_id"]
         or actual.through != data.as_of + timedelta(days=11)
@@ -270,23 +291,30 @@ def settle(data: Campaign, saved: dict, actual: Settlement):
     }
 
 
-if __name__ == "__main__":
+def main():
+    from .campaign_v2 import load_campaign, load_settlement
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--settlement", type=Path)
     args = parser.parse_args()
-    campaign = Campaign.model_validate_json(
-        args.campaign.read_text(encoding="utf-8-sig")
-    )
+    campaign = load_campaign(args.campaign.read_text(encoding="utf-8-sig"))
     if args.settlement:
         saved = json.loads(args.report.read_text(encoding="utf-8-sig"))
-        actual = Settlement.model_validate_json(
-            args.settlement.read_text(encoding="utf-8-sig")
-        )
+        actual = load_settlement(args.settlement.read_text(encoding="utf-8-sig"))
         print(json.dumps(settle(campaign, saved, actual), ensure_ascii=False, indent=2))
     else:
         report = freeze(campaign)
         with args.report.open("x", encoding="utf-8") as out:
             json.dump(report, out, ensure_ascii=False, indent=2, allow_nan=False)
         print(report["sha256"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except ValueError as exc:
+        from .campaign_v2 import issue
+
+        raise SystemExit(json.dumps(issue(exc), ensure_ascii=False)) from None

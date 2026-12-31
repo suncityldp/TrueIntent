@@ -1,0 +1,29 @@
+{
+  "manifest": "0.9.2",
+  "origin": "lbpobgmefbllabmiechflcgnigamhgnh",
+  "source": "local synthetic selection",
+  "diagnosis": {
+    "objective": "general",
+    "entry": "unknown",
+    "label": "通用诊断",
+    "entry_label": "尚未确定",
+    "metric": "先确认想观察的动作",
+    "guard": "",
+    "entry_check": "入口未指定，先核对标题和封面的承诺是否在首段兑现。",
+    "state": "verify",
+    "first": "168元对应每人，不能直接当成双人。请按正文「两个人一起是336元」核对并同时写清条件。",
+    "source": "这次体验每人168元，两个人一起是336元",
+    "location": "正文",
+    "keep": "这次体验每人168元，两个人一起是336元",
+    "reader": "读者能准确说出这篇解决什么问题吗？",
+    "suggested": {
+      "entry": "unknown",
+      "objective": "general",
+      "reason": "还没有明确的读者动作，先检查稿件是否自洽。"
+    },
+    "concern": "",
+    "concern_found": false
+  },
+  "ocr": "ok",
+  "errors": []
+}

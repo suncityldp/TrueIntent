@@ -119,11 +119,40 @@ def feature_frame(rows: list[dict], *, extended: bool = False, drop_length_featu
     return pd.DataFrame(records)
 
 
-def _augmented_frame(rows: list[dict], batches: list[dict], *, extended: bool = False, drop_length_features: bool = False) -> pd.DataFrame:
+def _fit_journey_preprocessing(rows, batches):
+    """Fit using exactly the current training fold. Never inspect validation values."""
+    from statistics import median
+    from importlib.metadata import version
+    from .journey_v3 import COLUMNS, VERSION
+
+    batch=next((b for b in batches if b["family"]=="journey_v3"),None)
+    if batch is None:
+        return {}
+    values=[batch["values"][prediction_row_id(r)] for r in rows]
+    empty=[]
+    medians={}
+    for column in COLUMNS:
+        observed=[v[column] for v in values if v[column] is not None]
+        if not observed:
+            empty.append(column)
+        medians[column]=median(observed) if observed else 0
+    return dict(version=VERSION, columns=list(batch["columns"]), medians=medians, unavailable=empty,
+                units={c:("fen" if c.endswith("_fen") else "step" if c.endswith("_step") else
+                          "count" if c.endswith("_count") else "effective_sample_size" if c=="pair_ess" else
+                          "indicator" if c.endswith("__missing") or c=="has_rankable_pair" else "share")
+                       for c in batch["columns"]},
+                dependencies={n:version(n) for n in ["numpy","pandas","scikit-learn","catboost","joblib"]})
+
+
+def _augmented_frame(rows: list[dict], batches: list[dict], *, preprocessing=None, extended: bool = False, drop_length_features: bool = False) -> pd.DataFrame:
     frame = feature_frame(rows, extended=extended, drop_length_features=drop_length_features)
     for batch in batches:
+        values=[batch["values"][prediction_row_id(row)] for row in rows]
+        if batch["family"]=="journey_v3" and (not preprocessing or preprocessing["columns"]!=list(batch["columns"]) or
+                preprocessing["version"]!=batch["version"]):
+            raise ValueError("缺少训练折拟合的逐屏预处理参数，或版本和列不匹配")
         for column in batch["columns"]:
-            frame[column] = [batch["values"][prediction_row_id(row)][column] for row in rows]
+            frame[column]=[v[column] if v[column] is not None else preprocessing["medians"][column] for v in values]
     return frame
 
 
@@ -375,6 +404,7 @@ def _train_oof_adaptive(
         for m_name in base_model_names:
             oof_probs[f"{m_name}_plus_{name}"] = np.zeros(len(training), dtype=float)
 
+    fold_preprocessing=[]
     for tr_idx, val_idx in folds:
         tr_rows = [training[i] for i in tr_idx]
         val_rows = [training[i] for i in val_idx]
@@ -405,8 +435,12 @@ def _train_oof_adaptive(
 
         for name, batches in ablation_batches_by_name.items():
             aug_cols = list(numeric_cols) + [col for batch in batches for col in batch["columns"]]
-            aug_tr = _augmented_frame(tr_rows, batches, extended=extended_features, drop_length_features=drop_length_features)
-            aug_val = _augmented_frame(val_rows, batches, extended=extended_features, drop_length_features=drop_length_features)
+            fold_transform=_fit_journey_preprocessing(tr_rows,batches)
+            if fold_transform:
+                fold_preprocessing.append(dict(training_groups=sorted({_row_group_key(r,mode) for r in tr_rows}),
+                    validation_groups=sorted({_row_group_key(r,mode) for r in val_rows}),**fold_transform))
+            aug_tr = _augmented_frame(tr_rows, batches, preprocessing=fold_transform, extended=extended_features, drop_length_features=drop_length_features)
+            aug_val = _augmented_frame(val_rows, batches, preprocessing=fold_transform, extended=extended_features, drop_length_features=drop_length_features)
             aug_fitted = _fit_base_models(
                 aug_tr, tr_rows, categorical_cols, aug_cols,
                 mode=mode, target=target, catboost_iterations=oof_cb_iters, catboost_depth=4,
@@ -441,12 +475,13 @@ def _train_oof_adaptive(
 
     ablation_models: dict[str, Any] = {}
     ablation_catboost: dict[str, Any] = {}
+    preprocessing=_fit_journey_preprocessing(training, ai_feature_batches.values())
     ablation_pglm: dict[str, Any] = {}
     ablation_cascaded: dict[str, Any] = {}
     for name, batches in ablation_batches_by_name.items():
         aug_cols = list(numeric_cols) + [col for batch in batches for col in batch["columns"]]
-        aug_dev = _augmented_frame(training, batches, extended=extended_features, drop_length_features=drop_length_features)
-        aug_test = _augmented_frame(test, batches, extended=extended_features, drop_length_features=drop_length_features)
+        aug_dev = _augmented_frame(training, batches, preprocessing=preprocessing, extended=extended_features, drop_length_features=drop_length_features)
+        aug_test = _augmented_frame(test, batches, preprocessing=preprocessing, extended=extended_features, drop_length_features=drop_length_features)
         aug_full = _fit_base_models(
             aug_dev, training, categorical_cols, aug_cols,
             mode=mode, target=target, catboost_iterations=catboost_iterations, catboost_depth=4,
@@ -600,7 +635,10 @@ def _train_oof_adaptive(
         "prediction_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in prediction_files.items()},
         "scope": "仅训练导入文件的聚合计数；预测时点、访客去重、原始实验独立性与来源真实性需另行核验",
     }
+    if preprocessing:
+        metadata.update(journey_preprocessing=preprocessing, journey_folds=fold_preprocessing)
     saved_models = {
+        **({"journey_preprocessing":preprocessing} if preprocessing else {}),
         "pairwise_delta_glm": full_models["pairwise_delta_glm"],
         "logistic": full_models["logistic"],
         "catboost": full_models["catboost"],
@@ -715,11 +753,12 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
     variants = [(family, [batch]) for family, batch in sorted(ai_feature_batches.items())]
     if "content_embedding" in ai_feature_batches and "ssr" in ai_feature_batches:
         variants.append(("content_embedding_ssr", [ai_feature_batches["content_embedding"], ai_feature_batches["ssr"]]))
+    preprocessing=_fit_journey_preprocessing(fitting, ai_feature_batches.values())
     for name, batches in variants:
         ablation_batches_by_name[name] = batches
         numeric_columns = list(numeric_cols) + [column for batch in batches for column in batch["columns"]]
-        augmented_train = _augmented_frame(fitting, batches, extended=extended_features)
-        augmented_test = _augmented_frame(test, batches, extended=extended_features)
+        augmented_train = _augmented_frame(fitting, batches, preprocessing=preprocessing, extended=extended_features)
+        augmented_test = _augmented_frame(test, batches, preprocessing=preprocessing, extended=extended_features)
         augmented, augmented_outcomes, augmented_weights = _binomial_training(augmented_train, fitting)
         transform = ColumnTransformer([
             ("categorical", OneHotEncoder(handle_unknown="ignore"), list(categorical_cols)),
@@ -736,7 +775,7 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         ablation_catboost[name] = cb_model
         probabilities[f"catboost_plus_{name}"] = cb_model.predict_proba(augmented_test)[:, 1]
         if interval_rows:
-            aug_interval = _augmented_frame(interval_rows, batches, extended=extended_features)
+            aug_interval = _augmented_frame(interval_rows, batches, preprocessing=preprocessing, extended=extended_features)
             interval_probabilities[f"logistic_plus_{name}"] = model.predict_proba(aug_interval)[:, 1]
             interval_probabilities[f"catboost_plus_{name}"] = cb_model.predict_proba(aug_interval)[:, 1]
     calibrators = {}
@@ -752,7 +791,7 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
                 interval_probabilities[f"{name}_platt"] = platt.predict_proba(_logit(interval_probabilities[name]))[:, 1]
                 interval_probabilities[f"{name}_isotonic"] = isotonic.predict(interval_probabilities[name])
         for name, batches in ablation_batches_by_name.items():
-            aug_cal = _augmented_frame(calibration_rows, batches, extended=extended_features)
+            aug_cal = _augmented_frame(calibration_rows, batches, preprocessing=preprocessing, extended=extended_features)
             for prefix, model in ((f"logistic_plus_{name}", ablation_models[name]),
                                   (f"catboost_plus_{name}", ablation_catboost[name])):
                 cal_probs = model.predict_proba(aug_cal)[:, 1]
@@ -812,7 +851,9 @@ def train(rows: list[dict], source_sha256: str, mode: str = "experiment", test_f
         "prediction_sha256": {name: hashlib.sha256(data).hexdigest() for name, data in prediction_files.items()},
         "scope": "仅训练导入文件的聚合计数；预测时点、访客去重、原始实验独立性与来源真实性需另行核验",
     }
-    return metadata, {"logistic": logistic, "catboost": catboost, "global_rate": global_rate,
+    if preprocessing:
+        metadata["journey_preprocessing"]=preprocessing
+    return metadata, {**({"journey_preprocessing":preprocessing} if preprocessing else {}),"logistic": logistic, "catboost": catboost, "global_rate": global_rate,
                       "segment_totals": dict(segment_totals), "calibrators": calibrators,
                       "prediction_interval": {"alpha": prediction_interval_alpha, "radius_by_model": interval_radii} if interval_rows else None,
                       "ablation_logistic": ablation_models,
@@ -862,7 +903,7 @@ if __name__ == "__main__":
         parser.error("业务导入批次不存在")
     batches = {}
     for path in args.feature_file:
-        batch = parse_feature_batch(path.read_bytes(), args.import_sha256, imported_rows)
+        batch = parse_feature_batch(path.read_bytes(), args.import_sha256, imported_rows, canonical_journey=True)
         if batch["family"] in batches:
             parser.error(f"重复的 AI 特征族：{batch['family']}")
         batches[batch["family"]] = batch

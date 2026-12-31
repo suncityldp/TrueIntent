@@ -1,0 +1,63 @@
+{
+  "passed": 28,
+  "failed": 0,
+  "skipped": 0,
+  "command": "python -m pytest backend/tests/test_capture_v092.py backend/tests/test_journey_v092.py -q -ra --basetemp=<new-temporary-directory>",
+  "nodes": [
+    "test_A03_A04",
+    "test_A03_provenance",
+    "test_C02_C05[C02-\\u5230\\u624b\\u4ef7 2999 \\u5143\\uff0c\\u8d60\\u4ef7\\u503c399\\u5143\\u6ee4\\u82af]",
+    "test_C02_C05[C03-\\u672c\\u6b3e\\u5230\\u624b\\u4ef72999\\u5143\\uff0c\\u4e0d\\u53c2\\u52a0\\u4e00\\u4ef7\\u5168\\u5305\\uff0c\\u9ad8\\u7a7a\\u4f5c\\u4e1a\\u53e6\\u6536100\\u5143/\\u53f0]",
+    "test_C02_C05[C04-\\u672c\\u6b3e\\u5230\\u624b\\u4ef72999\\u5143\\uff0c\\u57fa\\u7840\\u5b89\\u88c5\\u514d\\u8d39\\uff0c\\u9ad8\\u7a7a\\u4f5c\\u4e1a\\u8d39\\u6bcf\\u53f0100\\u5143]",
+    "test_C02_C05[C05-\\u672c\\u6b3e\\u5230\\u624b\\u4ef72499\\u5143\\uff0c\\u514d\\u8d39\\u5b89\\u88c5]",
+    "test_A01_A02_A05_A06_A07_A09_A10_B05_C01_node_to_api",
+    "test_A08",
+    "test_A09",
+    "test_C06",
+    "test_C07",
+    "test_C08",
+    "test_K02_K07_scan_mcp",
+    "test_A08_generated_claims",
+    "test_G01_G02_G03_G07_baseline",
+    "test_H01_H02_baseline",
+    "test_G01_G02_G03_H04",
+    "test_G04",
+    "test_G05_H03_H05",
+    "test_G06",
+    "test_G07_G08_G09",
+    "test_G10_H03",
+    "test_H01_H02_H04_H06_H07",
+    "test_H08_H09_H10_E2E_4",
+    "test_G08_G09_quoted_reference",
+    "test_G08_K03_vision",
+    "test_K04_journey_jobs",
+    "test_F06_G09_K03_retired_material"
+  ],
+  "source": {
+    "backend/tests/test_journey_v092.py": {
+      "original_sha256": "941adaf81d7c30570ed062540d8d880590569c451c6b02607666a9b7e36b4d04",
+      "updated_sha256": "e9a447cbe18f545e7adfff034178ab9f9e98a3b22f5982b13c1f2b0ffcb92e7b",
+      "normalized_ast_sha256": "51c9c6e8efc80c438d26427c11ca2deb39665c846d6e2b3f8331350e634dd8d1"
+    },
+    "backend/tests/test_capture_v092.py": {
+      "original_sha256": "d01be60c18554dafe4b3926a1d3569b10b29c78be18e2394a7a9b2f0f8903242",
+      "updated_sha256": "12a25f7f08196c1f105443e344193ffb3a79b68681593f384b523f12118355ed",
+      "normalized_ast_sha256": "56ac8189b26528322a5b09eeca3bd9452d5e55e932e3d8c557c0b57e4b5bf87d"
+    },
+    "backend/trueintent/journey_v3.py": {
+      "original_sha256": "26c52fe30a3abe26fd10ebd76360a3dc005a5fc5b3dac663f583fb4ec1600461",
+      "updated_sha256": "5d823d662365097fd91f5f9bf31a4b1bc273022b8d624194ef318b1d7e82b2ac",
+      "normalized_ast_sha256": "1682f5955e5b29f1521d4681f2490637c6258dcc9a4705ffcc4a296637a81dec"
+    },
+    "backend/trueintent/journey_export.py": {
+      "original_sha256": "73a6d0947bcd303783252c5971dc22d29a97943ef6c809aba3c0298c537dca7e",
+      "updated_sha256": "0d31482953b1bd162e7fb8258aa0f5d99d78c7f8215689bee77658aeb2a9d080",
+      "normalized_ast_sha256": "4b1a8f7582d39a47549129b8ac67b7b9675e06bf370d202464c2e90beedb5a40"
+    }
+  },
+  "normalization": "Compare Python AST after normalizing leading local imports and simple dict keyword calls.",
+  "docker_run": "20261226T003743Z-a7418bbb",
+  "docker_image": "sha256:f545173513d12bbb1f5531888bdd3515d0f764da177b149ed79d3a39e520de3d",
+  "ruff_check_new_python": 24,
+  "ruff_format_new_python": 24
+}

@@ -9,8 +9,9 @@ import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from . import creator, creator_ledger, creator_review, preflight
-from .campaign import Campaign, Settlement, freeze, settle
+from . import creator, creator_ledger, creator_review, preflight, xhs_api
+from .campaign import freeze, settle
+from .campaign_v2 import CampaignInput, SettlementInput, issue
 from .decision import DecisionModel
 from .delayed_feedback import DAY, Click, Snapshot, read_inputs
 from .review_budget import adjust, allocate, calibrate
@@ -18,6 +19,7 @@ from .review_budget import adjust, allocate, calibrate
 router = APIRouter(prefix="/api/review")
 router.include_router(creator_review.router)
 router.include_router(creator_ledger.router)
+router.include_router(xhs_api.router)
 
 
 class Budget(BaseModel):
@@ -135,17 +137,19 @@ def analyze(
 
 
 @router.post("/freeze")
-def freeze_campaign(campaign: Campaign):
+def freeze_campaign(campaign: CampaignInput):
     try:
         return freeze(campaign)
     except ValueError as exc:
+        if getattr(campaign, "campaign_version", None) == 2:
+            raise HTTPException(422, issue(exc)) from exc
         raise HTTPException(422, str(exc)) from exc
 
 
 class Reveal(BaseModel, extra="forbid"):
-    campaign: Campaign
+    campaign: CampaignInput
     saved: dict
-    settlement: Settlement
+    settlement: SettlementInput
 
 
 @router.post("/settle")
@@ -153,6 +157,8 @@ def settle_campaign(request: Reveal):
     try:
         return settle(request.campaign, request.saved, request.settlement)
     except ValueError as exc:
+        if getattr(request.campaign, "campaign_version", None) == 2:
+            raise HTTPException(422, issue(exc)) from exc
         raise HTTPException(422, str(exc)) from exc
 
 

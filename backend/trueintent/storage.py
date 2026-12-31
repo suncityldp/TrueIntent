@@ -23,9 +23,15 @@ def _ensure_column(connection: sqlite3.Connection, table: str, column: str, col_
 
 
 def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
+    from .migration_v092 import upgrade
     resolved = db_path.resolve()
     if resolved in _INITIALIZED_PATHS and db_path.exists():
         return
+    upgrade(connection, db_path, _initialize_tables)
+    _INITIALIZED_PATHS.add(resolved)
+
+
+def _initialize_tables(connection, db_path):
     connection.execute("CREATE TABLE IF NOT EXISTS experiments (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, payload TEXT NOT NULL)")
     connection.execute("CREATE TABLE IF NOT EXISTS outcomes (experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (experiment_id, variant_id), FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
     connection.execute("CREATE TABLE IF NOT EXISTS outcome_versions (sequence INTEGER PRIMARY KEY AUTOINCREMENT, experiment_id TEXT NOT NULL, variant_id TEXT NOT NULL, saved_at TEXT, payload TEXT NOT NULL, FOREIGN KEY (experiment_id) REFERENCES experiments(id))")
@@ -62,7 +68,6 @@ def _ensure_schema(connection: sqlite3.Connection, db_path: Path):
         "trial_id TEXT NOT NULL, plan TEXT NOT NULL, outcome TEXT, "
         "post_id TEXT, UNIQUE(platform, account, trial_id), UNIQUE(platform, account, post_id))"
     )
-    _INITIALIZED_PATHS.add(resolved)
 
 
 @contextmanager
@@ -479,7 +484,10 @@ def list_followups(experiment_id: str) -> list[dict]:
 
 
 def save_host_judging_packet(packet: dict):
+    from .journey_privacy import require_current
     with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        require_current(db,packet)
         db.execute(
             "INSERT OR REPLACE INTO host_judging_packets VALUES (?, ?, ?)",
             (packet["id"], packet["created_at"], json.dumps(packet, ensure_ascii=False)),
@@ -507,7 +515,10 @@ def get_mobile_capture_session(session_id: str) -> dict | None:
 
 
 def save_journey_eval(record: dict):
+    from .journey_privacy import require_current
     with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        require_current(db,record)
         db.execute(
             "INSERT OR REPLACE INTO journey_evals VALUES (?, ?, ?)",
             (record["id"], record["created_at"], json.dumps(record, ensure_ascii=False)),

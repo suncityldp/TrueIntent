@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import secrets
 import shutil
 import socket
@@ -256,9 +257,12 @@ def redact(mask):
         image = ImageOps.exif_transpose(im).convert("RGB")
         for region in mask.regions:
             ImageDraw.Draw(image).rectangle(region.box(*image.size), fill="black")
-        return _save_normalized_frame(
-            image, "masked.jpg", quality=98, model_id="redacted"
+        result = _save_normalized_frame(
+            image, "masked.jpg", quality=98, model_id="redacted", max_width=image.width
         )
+        from .ocr_local import retire
+        retire(mask.material_id, "remasked")
+        return result
 
 
 def dedup_keyframe_sequence(
@@ -471,7 +475,7 @@ def _token_sha256(token: str) -> str:
 
 
 def _public_session_view(session: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in session.items() if k != "token_hash"}
+    return {k: v for k, v in session.items() if k not in ("token_hash","owner_hash","local_url","mobile_url")}
 
 
 def create_capture_session(
@@ -481,6 +485,7 @@ def create_capture_session(
     request_host: str = "127.0.0.1:8000",
     request_scheme: str = "http",
     ttl_minutes: int = 30,
+    session_version: int = 1,
 ) -> dict[str, Any]:
     """Create a short-lived LAN mobile capture upload session + inline QR SVG."""
     session_id = secrets.token_urlsafe(7).replace("-", "").replace("_", "")[:10]
@@ -505,11 +510,13 @@ def create_capture_session(
         else clean_host
     )
     query = f"s={session_id}&t={token}"
-    mobile_url = f"{scheme}://{mobile_host}/mobile-capture?{query}"
-    local_url = f"{scheme}://{clean_host}/mobile-capture?{query}"
+    separator = "#" if session_version == 2 else "?"
+    mobile_url = f"{scheme}://{mobile_host}/mobile-capture{separator}{query}"
+    local_url = f"{scheme}://{clean_host}/mobile-capture{separator}{query}"
     svg = qr_svg.generate_qr_svg(mobile_url, scale=6)
 
     record = {
+        "owner_hash": _token_sha256(owner := secrets.token_urlsafe(24)),
         "id": session_id,
         "created_at": now.isoformat(),
         "expires_at": expires_at,
@@ -517,13 +524,13 @@ def create_capture_session(
         "app_platform": app_platform,
         "journey_name": journey_name,
         "lan_ip": lan_ip,
-        "mobile_url": mobile_url,
-        "local_url": local_url,
+        "session_version": session_version,
         "items": [],
     }
     storage.save_mobile_capture_session(record)
     return {
         "session_id": session_id,
+        "owner_token": owner,
         "token": token,
         "expires_at": expires_at,
         "app_platform": app_platform,
@@ -541,6 +548,8 @@ def verify_capture_session(session_id: str, token: str) -> dict[str, Any]:
     session = storage.get_mobile_capture_session(session_id)
     if session is None:
         raise LookupError(f"扫码上传会话不存在：{session_id}")
+    if token and hmac.compare_digest(_token_sha256(token), session.get("owner_hash", "")):
+        return _public_session_view(session)
     if not token or not hmac.compare_digest(
         _token_sha256(token), str(session.get("token_hash", ""))
     ):
@@ -550,8 +559,8 @@ def verify_capture_session(session_id: str, token: str) -> dict[str, Any]:
         expires_dt = datetime.fromisoformat(expires_raw)
         if datetime.now(timezone.utc) > expires_dt:
             raise PermissionError("扫码上传会话已过期，请在电脑端重新生成二维码")
-    except ValueError:
-        pass
+    except (TypeError, ValueError) as exc:
+        raise PermissionError("无有效会话期限") from exc
     return _public_session_view(session)
 
 
@@ -565,6 +574,8 @@ def append_capture_items(
     """Append or replace captured mobile steps on an authenticated session and re-index 1..12."""
     verify_capture_session(session_id, token)
     raw_session = storage.get_mobile_capture_session(session_id)
+    if not raw_session or not hmac.compare_digest(_token_sha256(token), raw_session["token_hash"]):
+        raise PermissionError("上传访问口令无效")
     assert raw_session is not None
     existing = [] if replace else list(raw_session.get("items") or [])
     combined = existing + list(new_steps)
@@ -577,5 +588,12 @@ def append_capture_items(
         reindexed.append(entry)
     raw_session["items"] = reindexed
     raw_session["updated_at"] = datetime.now(timezone.utc).isoformat()
-    storage.save_mobile_capture_session(raw_session)
+    if raw_session.get("session_version")==2:
+        raw_session["token_hash"]=""
+        with storage.connect() as db:
+            updated=db.execute("UPDATE mobile_capture_sessions SET payload=? WHERE id=? AND json_extract(payload, '$.token_hash')=?",
+                (json.dumps(raw_session, ensure_ascii=False),session_id,_token_sha256(token)))
+            if updated.rowcount!=1: raise PermissionError("上传会话已使用")
+    else:
+        storage.save_mobile_capture_session(raw_session)
     return _public_session_view(raw_session)

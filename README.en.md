@@ -4,7 +4,25 @@
 
 ![TrueIntent](docs/assets/trueintent-hero.png)
 
+**Xiaohongshu image notes**. Open 内容运营 → 小红书笔记 or use `#creator/xhs`. Try the 知识轮播 example and switch from saves to substantive comments to see how the advice changes.
+
+- **笔记诊断** checks the title, cover, body and up to 12 additional pages without a model. Start with a general review or choose one of 13 goals. Select the traffic entry point separately.
+- **读者盲测** simulates readers page by page and compares two drafts in both orders. Estimate requests locally, then confirm before sending redacted material to your configured model.
+- **图文复盘** records actual post outcomes manually or by CSV. Natural traffic supports descriptive comparisons. Only eligible randomized tests can produce a winner.
+
+[Guide and API](docs/xhs.md) · [Reader tests](docs/xhs-panel.md) · [Outcome tracking](docs/xhs-outcomes.md)
+
+**Can a customer actually get the advertised price?** Open 分人群核价 and choose 试用会员价案例. Compare each stated total with independent checkout evidence for the same item and combination of membership, coupon and trade-in status. Export a checkout checklist or verify a revised price block. [Guide](docs/offer-check.md) · [Synthetic example](examples/offer-check/demo.json) · [Validation and limitations](reports/offer-check/review.md)
+
+**Pre-launch batch review**. Open 批量上架核查 on the home screen and try the 24 synthetic examples. Import up to 200 v2 scan or quote files, or match a CSV of public claims to a separate CSV of checkout evidence. Review flagged pages, edit suggested copy, rerun the checks and export a CSV work order or a JSON archive. This local workflow requires no model key. [Guide and API](docs/batch-audit.md) · [CSV fields](docs/audit-tables.md) · [Local test report](reports/audit/review.md)
+
 TrueIntent is a local workspace for e-commerce and creator experiments. Before launch, check what shoppers might expect from “free installation” or whether a video delivers on its headline. After launch, test those predictions against payments, refunds, completed views and follows.
+
+**v0.9.2 · What is due today?** Open 优惠与实际支出 on the home screen, then 加载空调示例. The synthetic AC costs CNY 3,060 at checkout and 3,180 with drilling. Change eligibility to compare scenarios. Page captures require independent price evidence. Campaigns distinguish economic rank from test eligibility. No merchant or human validation is implied.
+
+[Install, local OCR and rollback](docs/v092-migration.md) · [Contracts](docs/v092-contracts.md) · [Journey v3](docs/v092-journey.md) · [Campaign events](docs/v092-campaign.md) · [Local acceptance](reports/v092/acceptance.md) · [Field protocol](docs/v092-field.md)
+
+Use Python 3.12 and Node 20.19.5. Install with `python -m pip install -c backend/constraints-v092.txt -r backend/requirements.txt -r backend/requirements-ocr.txt`, then `npm --prefix frontend ci` and `npm --prefix frontend run build`. Set PYTHONPATH to backend and TRUEINTENT_DB to a fresh path. Run `python -m uvicorn trueintent.api:app --host 127.0.0.1 --no-access-log`. OCR runs on the service host after redaction. Prepare Chromium and a local Docker image as described in the migration guide before running `python scripts/verify_v092.py --suite all-offline --out reports/v092`. Omit the OCR requirements for a manual-only installation. Existing v1/v2 records retain their original interpretation.
 
 **v0.9.1 · Screen-by-screen review**　A listing shows CNY 2,499. Only checkout mentions the trade-in requirement. When does a shopper without an old appliance realize the price is CNY 2,999? Select **录屏逐屏盲测 → 打开离线示例**, check the evidence, copy A to B, disclose eligibility up front and export the comparison. The offline example uses synthetic screens and fixed answers. No API key is needed. [Guide](docs/journey-v090.md) · [Integration checks](reports/v091-acceptance.md) · [Journey checks](reports/v090-acceptance.md) · [Changes](CHANGELOG.md)
 
@@ -127,7 +145,7 @@ Open the [workspace](http://127.0.0.1:8000), [API docs](http://127.0.0.1:8000/do
 ## Browser and agent integrations
 
 - **Chrome / Edge.** Enable developer mode on the extensions page and load [extensions/chrome-sidebar](extensions/chrome-sidebar) as an unpacked extension. Use 内容运营 to capture a title and selected script, check claims and send the draft to the local workspace for visual review. Use 页面实验 for product pages and 方案复核 for shortlists and appliance studies. [Sidebar guide](extensions/chrome-sidebar/README.md)
-- **MCP.** Install the backend dependencies. Configure the client to run `python -m trueintent.mcp_server` from the repository root using the virtual environment's Python with `PYTHONPATH=backend`. Version 0.9.1 provides 38 tools for commerce, delayed feedback, campaign settlement and creator analytics. The agent can judge blind commerce comparisons. Point both clients at the same `TRUEINTENT_DB` to share experiment records. [Example configuration](.agents/plugins/trueintent/mcp_config.json) · [Tool reference](.agents/skills/trueintent/references/workspace.md) · [Agent guide](.agents/skills/trueintent/SKILL.md)
+- **MCP.** Install the backend dependencies. Configure the client to run `python -I -X utf8 scripts/start_mcp.py` from the repository root. The [project plugin, Skill, MCP and Chrome sidebar](docs/xhs-sync.md) support the Xiaohongshu note workflow. Version 0.9.2 provides 38 tools for commerce, delayed feedback, campaign settlement and creator analytics. The agent can judge blind commerce comparisons. Point both clients at the same `TRUEINTENT_DB` to share experiment records. [Example configuration](.agents/plugins/trueintent/mcp_config.json) · [Tool reference](.agents/skills/trueintent/references/workspace.md) · [Agent guide](.agents/skills/trueintent/SKILL.md)
 
 ## License and contributions
 

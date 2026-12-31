@@ -1,0 +1,10 @@
+..F                                                                      [100%]
+================================== FAILURES ===================================
+_____________ test_question_about_price_does_not_offer_a_discount _____________
+backend\tests\test_xhs.py:31: in test_question_about_price_does_not_offer_a_discount
+    assert not warnings("第一次选空调怎么核价")
+E   AssertionError: assert not [{'code': 'terms_title', 'area': 'title', 'category': 'condition', 'severity': 'risk', ...}]
+E    +  where [{'code': 'terms_title', 'area': 'title', 'category': 'condition', 'severity': 'risk', ...}] = <function test_question_about_price_does_not_offer_a_discount.<locals>.warnings at 0x000001D35222D6C0>('第一次选空调怎么核价')
+=========================== short test summary info ===========================
+FAILED backend/tests/test_xhs.py::test_question_about_price_does_not_offer_a_discount
+1 failed, 2 passed in 1.67s
